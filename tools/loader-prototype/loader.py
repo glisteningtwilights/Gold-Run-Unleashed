@@ -1,5 +1,5 @@
 """Throwaway prototype: load an Android arm64 ELF into Unicorn, relocate it, stub its imports."""
-import struct, sys, collections
+import struct, sys, collections, os
 from unicorn import *
 from unicorn.arm64_const import *
 from elftools.elf.elffile import ELFFile
@@ -38,6 +38,8 @@ class Machine:
         self.unimpl = collections.Counter()
         self.trace = collections.deque(maxlen=40)
         self.log = []
+        self.global_exports = {}
+        self.lib_by_name = {}
         self.hist = collections.Counter()
         uc.hook_add(UC_HOOK_CODE, self._stub_hook, begin=STUB_BASE, end=STUB_BASE + 0x100000)
 
@@ -109,6 +111,8 @@ class Machine:
                 return base + s["st_value"], False
             if s.name in data_symbols:
                 return self.data_for(s.name), True
+            if s.name in self.global_exports:
+                return self.global_exports[s.name], True
             return self.stub_for(s.name), True
         counts = collections.Counter()
         def apply(off, size):
@@ -133,7 +137,10 @@ class Machine:
         if "DT_INIT_ARRAY" in tags:
             for i in range(tags["DT_INIT_ARRAYSZ"] // 8):
                 ia.append(self.u64(base + tags["DT_INIT_ARRAY"] + i * 8))
-        return dict(base=base, size=total, exports=exports, init_array=ia, reloc_counts=dict(counts))
+        self.global_exports.update(exports)
+        name = os.path.basename(path); info = dict(base=base, size=total, exports=exports, init_array=ia, reloc_counts=dict(counts), name=name)
+        self.lib_by_name[name] = info
+        return info
 
     # ---- nested guest call from inside a stub (used for qsort/bsearch comparators and similar)
     def nested_call(self, fn, *args):

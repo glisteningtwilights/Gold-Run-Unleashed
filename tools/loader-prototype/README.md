@@ -7,3 +7,7 @@ Result so far: the game's `libil2cpp.so` starts up, loads its metadata, initiali
 The production loader will be C++ with a faster translator. This prototype exists to learn which Android surface the game needs, and is not part of any release.
 
     python demo_il2cpp.py <libil2cpp.so> <Data folder>
+
+## Stage 3: engine libraries and fake Java VM
+
+`jni.py` stands in for the JavaVM/JNIEnv. `run_engine_stage.py` loads libil2cpp, libmain and libunity, runs their init arrays (464 entries in libunity) and calls both `JNI_OnLoad`s. Result: both succeed; the engine registers 60 native methods across 12 `com/unity3d/player/*` classes (render, pause/resume, input, surface changes, etc.). These are the entry points the host must call to drive the engine.

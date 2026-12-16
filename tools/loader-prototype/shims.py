@@ -524,3 +524,21 @@ def _qsort(m, base, n, size, cmp, *a):
     items.sort(key=functools.cmp_to_key(c))
     for i, b in enumerate(items): m.wr(base + i * size, b)
     return 0
+
+
+@shim("dlopen")
+def _dlopen2(m, name, flags, *a):
+    n = os.path.basename(m.cstr(name)) if name else ""
+    m.log.append(f"[dlopen] {n}")
+    lib = m.lib_by_name.get(n)
+    return lib["base"] if lib else (m.data_for("dlhandle:" + n, 16) if n else 0)
+@shim("dlsym")
+def _dlsym2(m, h, name, *a):
+    n = m.cstr(name)
+    for lib in m.lib_by_name.values():
+        if (h == 0 or h == lib["base"]) and n in lib["exports"]: return lib["exports"][n]
+    if h in [l["base"] for l in m.lib_by_name.values()] or h == 0: m.log.append(f"[dlsym] {n} not found")
+    return 0
+
+for _n in ("pthread_condattr_init", "pthread_condattr_setclock", "pthread_cond_init", "pthread_condattr_destroy", "pthread_rwlock_init", "mprotect"):
+    SH.setdefault(_n, (lambda m, *a: 0))
