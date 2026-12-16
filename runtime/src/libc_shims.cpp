@@ -39,7 +39,7 @@ void install_libc_shims(Machine& m) {
     M.add_shim("__cxa_atexit", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("__cxa_guard_acquire", [](Machine& m, const uint64_t* a) { if (m.mem().read<uint8_t>(a[0])) return uint64_t(0); return uint64_t(1); });
     M.add_shim("__cxa_guard_release", [](Machine& m, const uint64_t* a) { m.mem().write<uint8_t>(a[0], 1); return uint64_t(0); });
-    M.add_shim("__errno", [](Machine& m, const uint64_t*) { static uint64_t e = 0; if (!e) e = m.alloc(8); return e; });
+    M.add_shim("__errno", [](Machine& m, const uint64_t*) { if (!m.errno_addr) m.errno_addr = m.alloc(8); return m.errno_addr; });
     M.add_shim("abort", [](Machine& m, const uint64_t*) { std::fprintf(stderr, "[gru] guest called abort(), lr=0x%llx\n", (unsigned long long)m.cpu().reg(30)); m.fatal(); return uint64_t(0); });
     M.add_shim("__stack_chk_fail", [](Machine& m, const uint64_t*) { std::fprintf(stderr, "[gru] stack check failed, lr=0x%llx\n", (unsigned long long)m.cpu().reg(30)); m.fatal(); return uint64_t(0); });
     M.add_shim("sysconf", [](Machine&, const uint64_t* a) { return a[0] == 39 ? uint64_t(4096) : a[0] == 97 ? uint64_t(8) : uint64_t(1); });  // _SC_PAGESIZE, _SC_NPROCESSORS_CONF

@@ -34,7 +34,7 @@ void install_sys_shims(Machine& M) {
     // ---- stdio on host files
     static std::map<uint64_t, FILE*> files;
     M.add_shim("fopen", [](Machine& m, const uint64_t* a) {
-        std::string p = m.cstr(a[0]); const std::string pre = "/data/Data"; if (p.compare(0, pre.size(), pre) == 0) p = m.data_dir + p.substr(pre.size());
+        std::string p = m.host_path(m.cstr(a[0]));
         FILE* f = std::fopen(p.c_str(), m.cstr(a[1]).c_str()); if (!f) return uint64_t(0);
         uint64_t h = m.alloc(16); files[h] = f; return h; });
     M.add_shim("fclose", [](Machine&, const uint64_t* a) { auto it = files.find(a[0]); if (it == files.end()) return uint64_t(-1); std::fclose(it->second); files.erase(it); return uint64_t(0); });
@@ -43,8 +43,9 @@ void install_sys_shims(Machine& M) {
     M.add_shim("fseek", [](Machine&, const uint64_t* a) { auto it = files.find(a[0]); return it == files.end() ? uint64_t(-1) : uint64_t(int64_t(std::fseek(it->second, long(a[1]), int(a[2])))); });
     M.add_shim("ftell", [](Machine&, const uint64_t* a) { auto it = files.find(a[0]); return it == files.end() ? uint64_t(-1) : uint64_t(std::ftell(it->second)); });
     M.add_shim("feof", [](Machine&, const uint64_t* a) { auto it = files.find(a[0]); return it == files.end() ? uint64_t(1) : uint64_t(std::feof(it->second) != 0); });
+    M.add_shim("fseeko", [](Machine&, const uint64_t* a) { auto it = files.find(a[0]); return it == files.end() ? uint64_t(-1) : uint64_t(int64_t(std::fseek(it->second, long(a[1]), int(a[2])))); });
     M.add_shim("fflush", [](Machine&, const uint64_t*) { return uint64_t(0); });
-    M.add_shim("fwrite", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[0], a[1] * a[2]); if (p) std::fwrite(p, a[1], a[2], stderr); return a[2]; });
+    M.add_shim("fwrite", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[0], a[1] * a[2]); auto it = files.find(a[3]); if (p) std::fwrite(p, a[1], a[2], it != files.end() ? it->second : stderr); return a[2]; });
     M.add_shim("fputs", [](Machine& m, const uint64_t* a) { std::fputs(m.cstr(a[0]).c_str(), stderr); return uint64_t(1); });
 
     // ---- setjmp / longjmp: jmp_buf layout is ours (x19-x30, sp, d8-d15), always 8-byte slots

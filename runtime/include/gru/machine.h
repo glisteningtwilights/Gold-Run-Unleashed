@@ -41,8 +41,14 @@ public:
     // ---- cooperative guest threads (one host thread; switches happen only at blocking calls)
     struct GThread {
         int id = 0; CpuState st; enum { Runnable, Blocked, Done } state = Runnable;
-        uint64_t key = 0, retval = 0, tls = 0, stack_base = 0, stack_size = 0; int64_t wake_ns = -1; uint64_t mutex = 0; bool is_cond = false;
+        uint64_t key = 0, retval = 0, tls = 0, stack_base = 0, stack_size = 0; int64_t wake_ns = -1; uint64_t mutex = 0; bool is_cond = false; bool errno_style = false, in_sigsuspend = false;   // errno_style: a timeout returns -1 with errno=ETIMEDOUT instead of the code
+        struct Frame { CpuState st; int state; uint64_t key, mutex; int64_t wake_ns; bool is_cond, errno_style, in_sigsuspend; };
+        std::vector<Frame> sigframes;   // saved contexts while signal handlers run on this thread
     };
+    std::map<int, uint64_t> sig_handlers;   // signal number -> guest handler
+    void deliver_signal(int tid, int sig);
+    void signal_return();
+    uint64_t errno_addr = 0;
     int create_thread(uint64_t start, uint64_t arg);
     int cur_tid() const { return cur_; }
     GThread* thread(int id) { return id >= 0 && id < int(threads_.size()) ? &threads_[id] : nullptr; }
@@ -59,6 +65,14 @@ public:
     std::map<std::string, int> unimplemented;   // import name -> times called
     bool trace = false;
     bool fatal_ = false;
+    bool trace_shims = false;   // GRU_TRACE=2: log every shim call
+    std::string apk_path;   // host path of the player's APK; appears to the engine as /data/app/base.apk
+    std::string host_path(std::string p) const {
+        const std::string pre = "/data/Data";
+        if (p == "/data/app/base.apk" && !apk_path.empty()) return apk_path;
+        if (p.compare(0, pre.size(), pre) == 0) return data_dir + p.substr(pre.size());
+        return p;
+    }
     std::string data_dir;   // host directory that /data/Data maps to
 
     uint64_t stub_for(const std::string& name);   // guest address of an import stub for `name`
@@ -71,7 +85,7 @@ private:
     GuestMemory mem_;
     std::vector<std::unique_ptr<Cpu>> cpus_; Cpu* cur_cpu_ = nullptr; int depth_ = 0;
     std::vector<GThread> threads_; int cur_ = 0;
-    enum class Halt { None, Sentinel, ThreadExit, Switch } halt_ = Halt::None;
+    enum class Halt { None, Sentinel, ThreadExit, Switch, SigReturn } halt_ = Halt::None;
     std::vector<uint8_t> stub_mem_, data_mem_, sentinel_mem_, tls_mem_, heap_mem_, stack_mem_;
     std::vector<std::unique_ptr<ElfImage>> images_;
     std::map<std::string, uint64_t> exports_;
@@ -90,6 +104,10 @@ void install_file_shims(Machine&);
 void install_thread_shims(Machine&);
 void install_printf_shims(Machine&);
 void install_misc_shims(Machine&);
+void install_zlib_shims(Machine&);
+void install_fs_shims(Machine&);
+void install_signal_shims(Machine&);
+void install_libm_shims(Machine&);
 void install_sys_shims(Machine&);
 
 }  // namespace gru

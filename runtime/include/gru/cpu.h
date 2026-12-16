@@ -35,6 +35,7 @@ public:
     virtual void restore(const CpuState& s) = 0;
 
     std::function<void(Cpu&, uint32_t imm)> on_svc;
+    std::function<void(Cpu&)> on_yield;   // YIELD hint (spin-wait loops): lets other guest threads run
 };
 
 std::unique_ptr<Cpu> make_dynarmic_cpu(GuestMemory& mem);

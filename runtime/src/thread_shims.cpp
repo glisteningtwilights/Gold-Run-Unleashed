@@ -71,21 +71,22 @@ void install_thread_shims(Machine& M) {
     M.add_shim("sem_init", [](Machine& m, const uint64_t* a) { g_sem[a[0]] = int64_t(a[2]); (void)m; return uint64_t(0); });
     M.add_shim("sem_destroy", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("sem_post", [](Machine& m, const uint64_t* a) { g_sem[a[0]]++; m.wake(a[0], 1, 0); return uint64_t(0); });
+    M.add_shim("sem_getvalue", [](Machine& m, const uint64_t* a) { m.mem().write<int32_t>(a[1], int32_t(g_sem[a[0]])); return uint64_t(0); });
     M.add_shim("sem_trywait", [](Machine&, const uint64_t* a) { if (g_sem[a[0]] > 0) { g_sem[a[0]]--; return uint64_t(0); } return uint64_t(-1); });
     M.add_shim("sem_wait", [](Machine& m, const uint64_t* a) {
         if (g_sem[a[0]] > 0) { g_sem[a[0]]--; return uint64_t(0); } m.block_current(a[0]); return uint64_t(0); });
     M.add_shim("sem_timedwait", [](Machine& m, const uint64_t* a) {
-        if (g_sem[a[0]] > 0) { g_sem[a[0]]--; return uint64_t(0); } m.block_current(a[0], abs_to_rel(timespec_ns(m, a[1]))); return uint64_t(0); });
+        if (g_sem[a[0]] > 0) { g_sem[a[0]]--; return uint64_t(0); } m.block_current(a[0], abs_to_rel(timespec_ns(m, a[1]))); m.thread(m.cur_tid())->errno_style = true; return uint64_t(0); });
 
-    M.add_shim("pthread_create", [](Machine& m, const uint64_t* a) { int id = m.create_thread(a[2], a[3]); m.mem().write<uint64_t>(a[0], uint64_t(id)); return uint64_t(0); });
+    M.add_shim("pthread_create", [](Machine& m, const uint64_t* a) { int id = m.create_thread(a[2], a[3]); m.mem().write<uint64_t>(a[0], uint64_t(id) + 1); /* pthread_t is never zero */ return uint64_t(0); });
     M.add_shim("pthread_join", [](Machine& m, const uint64_t* a) {
-        auto* t = m.thread(int(a[0])); if (!t) return uint64_t(ESRCH);
+        auto* t = m.thread(int(a[0]) - 1); if (!t) return uint64_t(ESRCH);
         if (a[1]) m.mem().write<uint64_t>(a[1], t->retval);
-        if (t->state != Machine::GThread::Done) m.join_wait(int(a[0]));
+        if (t->state != Machine::GThread::Done) m.join_wait(int(a[0]) - 1);
         return uint64_t(0); });
     // bionic pthread_attr_t (aarch64): stack_base at +8, stack_size at +16
     M.add_shim("pthread_getattr_np", [](Machine& m, const uint64_t* a) {
-        auto* t = m.thread(int(a[0])); if (!t) t = m.thread(m.cur_tid());
+        auto* t = m.thread(int(a[0]) - 1); if (!t) t = m.thread(m.cur_tid());
         for (int i = 0; i < 56; i += 8) m.mem().write<uint64_t>(a[1] + i, 0);
         m.mem().write<uint64_t>(a[1] + 8, t->stack_base); m.mem().write<uint64_t>(a[1] + 16, t->stack_size); return uint64_t(0); });
     M.add_shim("pthread_attr_getstack", [](Machine& m, const uint64_t* a) {
@@ -93,7 +94,7 @@ void install_thread_shims(Machine& M) {
     M.add_shim("pthread_attr_getstacksize", [](Machine& m, const uint64_t* a) { m.mem().write<uint64_t>(a[1], m.mem().read<uint64_t>(a[0] + 16)); return uint64_t(0); });
     M.add_shim("pthread_detach", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("pthread_exit", [](Machine& m, const uint64_t* a) { m.exit_current(a[0]); return uint64_t(0); });
-    M.add_shim("pthread_self", [](Machine& m, const uint64_t*) { return uint64_t(m.cur_tid()); });
+    M.add_shim("pthread_self", [](Machine& m, const uint64_t*) { return uint64_t(m.cur_tid()) + 1; });
     M.add_shim("pthread_equal", [](Machine&, const uint64_t* a) { return uint64_t(a[0] == a[1]); });
     M.add_shim("pthread_setname_np", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("pthread_key_create", [](Machine& m, const uint64_t* a) { m.mem().write<uint32_t>(a[0], g_next_key++); return uint64_t(0); });
@@ -106,7 +107,7 @@ void install_thread_shims(Machine& M) {
     M.add_shim("sched_yield", [](Machine& m, const uint64_t*) { m.yield_current(); return uint64_t(0); });
     M.add_shim("usleep", [](Machine& m, const uint64_t* a) { m.block_current(0xdead0000 + m.cur_tid(), int64_t(a[0]) * 1000); return uint64_t(0); });
     M.add_shim("sleep", [](Machine& m, const uint64_t* a) { m.block_current(0xdead0000 + m.cur_tid(), int64_t(a[0]) * 1000000000ll); return uint64_t(0); });
-    M.add_shim("nanosleep", [](Machine& m, const uint64_t* a) { m.block_current(0xdead0000 + m.cur_tid(), timespec_ns(m, a[0])); return uint64_t(0); });
+    M.add_shim("nanosleep", [](Machine& m, const uint64_t* a) { static int n = 0; if (m.trace && (++n % 2000) == 1) std::fprintf(stderr, "[gru] nanosleep #%d tid=%d lr=0x%llx ns=%lld\n", n, m.cur_tid(), (unsigned long long)m.cpu().reg(30), (long long)timespec_ns(m, a[0])); m.block_current(0xdead0000 + m.cur_tid(), timespec_ns(m, a[0])); return uint64_t(0); });
     M.add_shim("syscall", [](Machine& m, const uint64_t* a) {
         switch (a[0]) {
             case 98: {   // futex

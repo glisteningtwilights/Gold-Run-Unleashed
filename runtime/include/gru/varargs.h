@@ -42,4 +42,6 @@ struct ArgReader {
     }
 };
 
+std::string format(Machine& m, const std::string& fmt, ArgReader& r);   // printf formatting over guest arguments
+
 }  // namespace gru

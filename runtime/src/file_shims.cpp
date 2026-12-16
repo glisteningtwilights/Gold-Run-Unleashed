@@ -10,11 +10,7 @@
 namespace gru {
 
 void install_file_shims(Machine& M) {
-    static auto host_path = [](Machine& m, uint64_t g) {
-        std::string p = m.cstr(g); const std::string pre = "/data/Data";
-        if (p.compare(0, pre.size(), pre) == 0) return m.data_dir + p.substr(pre.size());
-        return p;
-    };
+    static auto host_path = [](Machine& m, uint64_t g) { return m.host_path(m.cstr(g)); };
     static std::map<int, int> fds;   // guest fd -> host fd (identity for now)
     M.add_shim("open", [](Machine& m, const uint64_t* a) { int fd = ::open(host_path(m, a[0]).c_str(), O_RDONLY); return uint64_t(int64_t(fd)); });
     M.add_shim("open64", [](Machine& m, const uint64_t* a) { int fd = ::open(host_path(m, a[0]).c_str(), O_RDONLY); return uint64_t(int64_t(fd)); });
@@ -29,6 +25,11 @@ void install_file_shims(Machine& M) {
     M.add_shim("read", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::read(int(a[0]), p, a[2])) : uint64_t(-1); });
     M.add_shim("pread", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::pread(int(a[0]), p, a[2], int64_t(a[3]))) : uint64_t(-1); });
     M.add_shim("pread64", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::pread(int(a[0]), p, a[2], int64_t(a[3]))) : uint64_t(-1); });
+    auto stat_impl = [](Machine& m, const uint64_t* a) {   // stat(path, buf) / lstat
+        struct stat st; if (::stat(m.host_path(m.cstr(a[0])).c_str(), &st) != 0) return uint64_t(-1);
+        std::vector<uint8_t> b(128, 0); uint32_t mode = st.st_mode; int64_t sz = st.st_size;
+        std::memcpy(&b[16], &mode, 4); std::memcpy(&b[48], &sz, 8); int64_t bs = 4096; std::memcpy(&b[56], &bs, 8); std::memcpy(m.mem().ptr(a[2 - 1], 128), b.data(), 128); return uint64_t(0); };
+    M.add_shim("stat", stat_impl); M.add_shim("stat64", stat_impl); M.add_shim("lstat", stat_impl);
     M.add_shim("access", [](Machine& m, const uint64_t* a) { return uint64_t(int64_t(::access(host_path(m, a[0]).c_str(), int(a[1])))); });
     auto fstat_impl = [](Machine& m, const uint64_t* a) {   // bionic aarch64 struct stat: size at +48, mode at +16
         struct stat st; if (::fstat(int(a[0]), &st) != 0) return uint64_t(-1);

@@ -25,6 +25,7 @@ public:
     Object* get(uint64_t handle);
     uint64_t new_class(const std::string& name);
     void throw_new(const std::string& cls) { pending_exception_ = new_instance(cls); }
+    void set_static(const std::string& cls, const std::string& name, uint64_t v) { static_fields_[cls + "." + name] = v; }
     uint64_t pending_exception() const { return pending_exception_; }
     void clear_exception() { pending_exception_ = 0; }
     void register_method(const std::string& cls, const std::string& name, const std::string& sig, Method fn) { methods_[cls + "." + name + sig] = std::move(fn); }

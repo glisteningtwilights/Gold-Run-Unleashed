@@ -5,7 +5,6 @@
 #include <cstring>
 
 namespace gru {
-namespace {
 std::string format(Machine& m, const std::string& fmt, ArgReader& r) {
     std::string out;
     for (size_t i = 0; i < fmt.size(); i++) {
@@ -29,11 +28,10 @@ std::string format(Machine& m, const std::string& fmt, ArgReader& r) {
     }
     return out;
 }
-uint64_t put(Machine& m, uint64_t dst, uint64_t cap, const std::string& s) {
+static uint64_t put(Machine& m, uint64_t dst, uint64_t cap, const std::string& s) {
     if (cap) { size_t n = std::min<size_t>(s.size(), cap - 1); if (auto* p = m.mem().ptr(dst, n + 1)) { std::memcpy(p, s.data(), n); p[n] = 0; } }
     return s.size();
 }
-}  // namespace
 
 void install_printf_shims(Machine& M) {
     // fixed args come first in registers; the reader continues from the next register
@@ -45,6 +43,10 @@ void install_printf_shims(Machine& M) {
     M.add_shim("__android_log_print", [](Machine& m, const uint64_t* a) { ArgReader r(m, 0, a, 3); auto s = format(m, m.cstr(a[2]), r); std::fprintf(stderr, "[android:%s] %s\n", m.cstr(a[1]).c_str(), s.c_str()); return uint64_t(0); });
     M.add_shim("__android_log_vprint", [](Machine& m, const uint64_t* a) { ArgReader r(m, 1, a, 3); auto s = format(m, m.cstr(a[2]), r); std::fprintf(stderr, "[android:%s] %s\n", m.cstr(a[1]).c_str(), s.c_str()); return uint64_t(0); });
     M.add_shim("__android_log_write", [](Machine& m, const uint64_t* a) { std::fprintf(stderr, "[android:%s] %s\n", m.cstr(a[1]).c_str(), m.cstr(a[2]).c_str()); return uint64_t(0); });
+    M.add_shim("fprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 0, a, 2); auto s = format(m, m.cstr(a[1]), r); std::fputs(s.c_str(), stderr); return uint64_t(s.size()); });
+    M.add_shim("vfprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 1, a, 2); auto s = format(m, m.cstr(a[1]), r); std::fputs(s.c_str(), stderr); return uint64_t(s.size()); });
+    M.add_shim("vprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 1, a, 1); auto s = format(m, m.cstr(a[0]), r); std::fputs(s.c_str(), stderr); return uint64_t(s.size()); });
+    M.add_shim("vasprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 1, a, 2); auto s = format(m, m.cstr(a[1]), r); m.mem().write<uint64_t>(a[0], m.alloc_cstr(s)); return uint64_t(s.size()); });
     M.add_shim("puts", [](Machine& m, const uint64_t* a) { std::fprintf(stderr, "%s\n", m.cstr(a[0]).c_str()); return uint64_t(1); });
 }
 

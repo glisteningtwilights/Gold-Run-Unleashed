@@ -1,4 +1,5 @@
 #include "gru/cpu.h"
+#include <cstdio>
 #include <dynarmic/interface/A64/a64.h>
 #include <dynarmic/interface/A64/config.h>
 #include <dynarmic/interface/exclusive_monitor.h>
@@ -64,7 +65,10 @@ private:
 
     void InterpreterFallback(VAddr, size_t) override { jit_->HaltExecution(); }
     void CallSVC(std::uint32_t imm) override { if (on_svc) on_svc(*this, imm); else jit_->HaltExecution(); }
-    void ExceptionRaised(VAddr, Exception) override { jit_->HaltExecution(); }
+    void ExceptionRaised(VAddr pc, Exception e) override {
+        if (e == Exception::Yield) { jit_->SetPC(pc + 4); if (on_yield) on_yield(*this); else jit_->HaltExecution(); return; }
+        std::fprintf(stderr, "[gru] CPU exception %d at pc=0x%llx insn=0x%08x\n", int(e), (unsigned long long)pc, mem_.read<uint32_t>(pc));
+        jit_->HaltExecution(); }
     void AddTicks(std::uint64_t) override {}
     std::uint64_t GetTicksRemaining() override { return 1ull << 60; }
     std::uint64_t GetCNTPCT() override { return 0; }

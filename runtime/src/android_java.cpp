@@ -49,6 +49,44 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     for (const char* n : {"getPath", "getAbsolutePath"}) reg("java/io/File", n, "()Ljava/lang/String;", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.new_string(j.get(thiz)->s); return v; });
 
     // UnityPlayer
+
+    // Package, storage and environment
+    const std::string apk_guest = "/data/app/base.apk";
+    reg("android/content/Context", "getPackageCodePath", "()Ljava/lang/String;", string(apk_guest));
+    reg("android/content/Context", "getPackageName", "()Ljava/lang/String;", string("com.example.game"));
+    auto file = [](std::string path) { return [path](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("java/io/File"); j.get(v.i)->s = path; return v; }; };
+    reg("android/content/Context", "getFilesDir", "()Ljava/io/File;", file("/data/Data/files"));
+    reg("android/content/Context", "getObbDir", "()Ljava/io/File;", file("/data/Data/obb"));
+    reg("android/content/Context", "getObbDirs", "()[Ljava/io/File;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("[Ljava/io/File;"); auto* o = j.get(v.i); o->kind = Jvm::Object::Array; uint64_t f = j.new_instance("java/io/File"); j.get(f)->s = "/data/Data/obb"; o->items.push_back(f); return v; });
+    reg("android/os/Environment", "getExternalStorageState", "()Ljava/lang/String;", string("mounted"));
+    reg("java/lang/String", "equals", "(Ljava/lang/Object;)Z", [str](Jvm& j, uint64_t thiz, Args& a) { V v; v.i = str(j, thiz) == str(j, a[0].i); return v; });
+    reg("java/io/File", "toString", "()Ljava/lang/String;", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.new_string(j.get(thiz)->s); return v; });
+    reg("java/io/File", "<init>", "(Ljava/lang/String;)V", [str](Jvm& j, uint64_t thiz, Args& a) { j.get(thiz)->s = str(j, a[0].i); return V{}; });
+    reg("java/io/File", "<init>", "(Ljava/io/File;Ljava/lang/String;)V", [str](Jvm& j, uint64_t thiz, Args& a) { j.get(thiz)->s = str(j, a[0].i) + "/" + str(j, a[1].i); return V{}; });
+    reg("java/io/File", "exists", "()Z", yes);
+    reg("android/content/pm/PackageManager", "getPackageInfo", "(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/content/pm/PackageInfo"); j.get(v.i)->fields["versionName"] = j.new_string("26.6.5.21458"); return v; });
+    reg("android/content/Context", "getPackageManager", "()Landroid/content/pm/PackageManager;", obj("android/content/pm/PackageManager"));
+    reg("android/content/Context", "getApplicationInfo", "()Landroid/content/pm/ApplicationInfo;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/content/pm/ApplicationInfo"); auto* o = j.get(v.i); o->fields["targetSdkVersion"] = 34; o->fields["sourceDir"] = j.new_string("/data/app/base.apk"); o->fields["nativeLibraryDir"] = j.new_string("/data/app/lib"); o->fields["dataDir"] = j.new_string("/data/Data"); return v; });
+    reg("java/lang/ClassLoader", "findLibrary", "(Ljava/lang/String;)Ljava/lang/String;", [str](Jvm& j, uint64_t, Args& a) { V v; v.i = j.new_string("/data/app/lib/lib" + str(j, a[0].i) + ".so"); return v; });
+    reg("com/google/androidgamesdk/PlayAssetDeliveryUnityWrapper", "init", "(Lcom/unity3d/player/UnityPlayer;Landroid/content/Context;)Lcom/unity3d/player/PlayAssetDeliveryUnityWrapper;", none);
+    reg("com/unity3d/player/PlayAssetDeliveryUnityWrapper", "init", "(Lcom/unity3d/player/UnityPlayer;Landroid/content/Context;)Lcom/unity3d/player/PlayAssetDeliveryUnityWrapper;", none);
+    reg("com/unity3d/player/PlayAssetDeliveryUnityWrapper", "playCoreApiMissing", "()Z", yes);
+    jvm.set_static("android/os/Build$VERSION", "SDK_INT", 34);
+    jvm.set_static("android/os/Build$VERSION", "RELEASE", jvm.new_string("14"));
+    jvm.set_static("android/os/Build", "MANUFACTURER", jvm.new_string("Generic"));
+    jvm.set_static("android/os/Build", "MODEL", jvm.new_string("PC"));
+    jvm.set_static("android/content/Context", "DISPLAY_SERVICE", jvm.new_string("display"));
+    // Display
+    reg("android/content/Context", "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;", obj("android/hardware/display/DisplayManager"));
+    reg("android/hardware/display/DisplayManager", "getDisplay", "(I)Landroid/view/Display;", obj("android/view/Display"));
+    reg("android/view/Display", "getDisplayId", "()I", none);
+    reg("android/view/Display", "getRotation", "()I", none);
+    reg("android/view/Display", "getWidth", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 540; return v; });
+    reg("android/view/Display", "getHeight", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 960; return v; });
+    reg("android/view/Display", "getRealMetrics", "(Landroid/util/DisplayMetrics;)V", [](Jvm& j, uint64_t, Args& a) { auto* o = j.get(a[0].i); if (o) { o->fields["widthPixels"] = 540; o->fields["heightPixels"] = 960; o->fields["densityDpi"] = 320; } return V{}; });
+    reg("android/view/Display", "getRefreshRate", "()F", [](Jvm&, uint64_t, Args&) { V v; v.d = 60.0; return v; });
+    reg("android/content/res/Resources", "getIdentifier", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I", none);
+    reg("android/view/ContextThemeWrapper", "getResources", "()Landroid/content/res/Resources;", obj("android/content/res/Resources"));
     reg("com/unity3d/player/UnityPlayer", "executeMainThreadJobs", "()V", none);
     reg("com/unity3d/player/UnityPlayer", "initializeGoogleAr", "()Z", none);
     reg("com/unity3d/player/UnityPlayer", "shouldSetGameState", "()Z", none);
