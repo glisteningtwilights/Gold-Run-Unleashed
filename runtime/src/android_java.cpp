@@ -54,6 +54,11 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/app/Activity", "getAndroidApiVersion", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 34; return v; });
     reg("android/app/Activity", "getInternetConnectionType", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });
     reg("android/app/Activity", "getGplay", "()Z", none);
+    reg("android/app/Activity", "getAppVersion", "()Ljava/lang/String;", string("26.6.5"));
+    reg("android/app/Activity", "getUid", "()Ljava/lang/String;", string("00000000-0000-4000-8000-000000000001"));
+    reg("android/app/Activity", "getUserAgentName", "()Ljava/lang/String;", string("TalkingTomGoldRun"));
+    reg("com/outfit7/engine/compliance/ComplianceBinding", "isCompliant", "(Ljava/lang/String;Ljava/lang/String;)Z", yes);
+    reg("com/outfit7/engine/billing/BillingBinding", "isStoreAvailable", "()Z", yes);
     reg("android/app/Activity", "dispatchException", "(Ljava/lang/String;[Ljava/lang/String;)V", [str](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[game] managed exception dispatched to Java: %s\n", str(j, a[0].i).c_str()); return V{}; });
     reg("com/unity3d/player/UnityPlayer", "forName", "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;", for_name);
 
@@ -156,6 +161,15 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         int64_t now = Machine::now_ns(); if (best->at > now) return best->at - now;
         auto fn = std::move(best->fn); tasks->erase(best); if (jvm_trace) std::fprintf(stderr, "[gru] running a queued Java callback\n"); fn(); return 0; };
 
+    // messages the game's Java layer sends to its C# side (UnitySendMessage): the post-loading dialog has nothing to show here, so it reports itself closed
+    auto send_message = [&jvm, java_thread](const char* obj, const char* method, const char* payload) {
+        Machine& m = jvm.machine(); uint64_t fn = 0;
+        for (auto& [k, v] : jvm.natives) if (k.rfind("com/unity3d/player/UnityPlayer.nativeUnitySendMessage", 0) == 0) fn = v;
+        if (!fn) return;
+        if (*java_thread < 0) *java_thread = m.create_parked_thread();
+        uint64_t pa = jvm.new_byte_array(payload);
+        m.call_on_thread(*java_thread, fn, {jvm.env(), jvm.new_class("com/unity3d/player/UnityPlayer"), jvm.new_string(obj), jvm.new_string(method), pa}); };
+    reg("com/outfit7/engine/loadingscreen/LoadingScreenBinding", "showPostLoadingDialog", "()V", [post, send_message](Jvm&, uint64_t, Args&) { post(0, [send_message] { send_message("NativeInterface", "_OnPostLoadingDialogClosed", ""); }); return V{}; });
     reg("bitter/jnibridge/JNIBridge", "newInterfaceProxy", "(J[Ljava/lang/Class;)Ljava/lang/Object;", [](Jvm& j, uint64_t, Args& a) {
         V v; v.i = j.new_instance("java/lang/reflect/Proxy"); auto* o = j.get(v.i); o->fields["ptr"] = a[0].i;
         auto* arr = j.get(a[1].i); if (arr && !arr->items.empty()) { o->fields["iface"] = arr->items[0]; o->items = arr->items; } return v; });

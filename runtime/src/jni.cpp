@@ -69,6 +69,7 @@ static std::string to_u8(const std::u16string& u) {
 }
 
 uint64_t Jvm::new_string(const std::string& s) { Object o; o.kind = Object::String; o.s = s; return ref(std::move(o)); }
+uint64_t Jvm::new_byte_array(const std::string& b) { Object o; o.kind = Object::Array; o.s = "B"; for (unsigned char ch : b) o.items.push_back(ch); return ref(std::move(o)); }
 uint64_t Jvm::new_int_array(const std::vector<uint64_t>& v) { Object o; o.kind = Object::Array; o.s = "I"; o.items = v; return ref(std::move(o)); }
 uint64_t Jvm::new_class(const std::string& cls) { Object o; o.kind = Object::Class; o.s = cls; return ref(std::move(o)); }
 uint64_t Jvm::new_instance(const std::string& cls) { Object o; o.kind = Object::Instance; o.s = cls; return ref(std::move(o)); }

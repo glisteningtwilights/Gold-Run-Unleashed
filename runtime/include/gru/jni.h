@@ -22,6 +22,7 @@ public:
     uint64_t env() const { return env_; }
 
     uint64_t new_string(const std::string& s);
+    uint64_t new_byte_array(const std::string& bytes);              // a Java byte[] holding `bytes`
     uint64_t new_int_array(const std::vector<uint64_t>& values);   // a Java int[] holding `values`
     uint64_t new_instance(const std::string& cls);
     Object* get(uint64_t handle);
