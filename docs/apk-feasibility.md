@@ -47,3 +47,5 @@ The project uses a loader: the original ARM64 libraries run from the player's ow
 - The engine registers 60 native methods across 12 `com/unity3d/player/*` classes via RegisterNatives.
 - `UnityPlayer.initJni` returns cleanly; first Java call requested: `getClassLoader`.
 - Next: fill Java stand-ins, then EGL/GLES (ANGLE). The Python/Unicorn prototype has served its purpose; further work moves to the C++ loader.
+
+The Python prototype that produced these measurements has been replaced by the C++ runtime, which reproduces them (same relocation counts, 464 libunity init functions, 60 registered natives, `initJni` first asking for `getClassLoader`) and runs `il2cpp_init` in about 1.3 s instead of 6 s.

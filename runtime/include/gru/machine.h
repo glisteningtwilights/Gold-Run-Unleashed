@@ -45,6 +45,7 @@ public:
     GThread* thread(int id) { return id >= 0 && id < int(threads_.size()) ? &threads_[id] : nullptr; }
     void block_current(uint64_t key, int64_t timeout_ns = -1, uint64_t mutex = 0, bool is_cond = false);
     int wake(uint64_t key, int max, uint64_t result = 0);        // wakes up to `max` waiters, returns how many
+    void fatal();   // stop the current top-level call (abort, bad memory access)
     void yield_current();
     void exit_current(uint64_t retval);
     void join_wait(int id);
@@ -54,10 +55,11 @@ public:
     void add_shim(const std::string& name, Shim fn) { shims_[name] = std::move(fn); }
     std::map<std::string, int> unimplemented;   // import name -> times called
     bool trace = false;
+    bool fatal_ = false;
     std::string data_dir;   // host directory that /data/Data maps to
 
+    uint64_t stub_for(const std::string& name);   // guest address of an import stub for `name`
 private:
-    uint64_t stub_for(const std::string& name);
     uint64_t data_symbol(const std::string& name, uint64_t size);
     void handle_svc(Cpu& c, uint32_t idx);
     Cpu& cpu_at(int depth);
@@ -82,5 +84,7 @@ private:
 void install_libc_shims(Machine&);
 void install_file_shims(Machine&);
 void install_thread_shims(Machine&);
+void install_printf_shims(Machine&);
+void install_misc_shims(Machine&);
 
 }  // namespace gru

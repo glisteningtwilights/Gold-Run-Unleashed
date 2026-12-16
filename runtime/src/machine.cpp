@@ -27,6 +27,8 @@ Machine::Machine() {
     install_libc_shims(*this);
     install_file_shims(*this);
     install_thread_shims(*this);
+    install_printf_shims(*this);
+    install_misc_shims(*this);
 }
 
 uint64_t Machine::stub_for(const std::string& name) {
@@ -119,7 +121,7 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
     c.restore(st);
     for (;;) {
         halt_ = Halt::None; c.run();
-        if (halt_ == Halt::Sentinel && cur_ == 0) return c.reg(0);
+        if (halt_ == Halt::Sentinel && cur_ == 0) { if (fatal_) { fatal_ = false; std::fprintf(stderr, "[gru] guest call aborted\n"); } return c.reg(0); }
         if (halt_ == Halt::Sentinel) return 0;   // stray halt (abort etc.)
         if (halt_ == Halt::Switch) threads_[cur_].st = c.save();
         if (halt_ == Halt::ThreadExit) { threads_[cur_].state = GThread::Done; wake(0x7000000000000000ull + cur_, 1 << 30); }
@@ -158,6 +160,7 @@ int Machine::wake(uint64_t key, int max, uint64_t result) {
         t.state = GThread::Runnable; t.wake_ns = -1; if (t.id != cur_) t.st.x[0] = result; n++; }
     return n;
 }
+void Machine::fatal() { halt_ = Halt::Sentinel; cur_cpu_->halt(); fatal_ = true; }
 void Machine::yield_current() { threads_[cur_].state = GThread::Runnable; halt_ = Halt::Switch; cur_cpu_->halt(); }
 void Machine::exit_current(uint64_t rv) { threads_[cur_].retval = rv; halt_ = Halt::ThreadExit; cur_cpu_->halt(); }
 void Machine::join_wait(int id) { block_current(0x7000000000000000ull + id); }

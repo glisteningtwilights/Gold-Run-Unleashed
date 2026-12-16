@@ -28,6 +28,7 @@ public:
     virtual void run() = 0;                                  // returns when halt() is called (e.g. from an svc handler)
     virtual void halt() = 0;
     virtual void invalidate(uint64_t addr, uint64_t size) = 0;
+    virtual void set_vec_lo(int index, uint64_t bits) = 0;    // low 64 bits of v0..v31 (float/double returns)
     virtual CpuState save() const = 0;
     virtual void restore(const CpuState& s) = 0;
 
