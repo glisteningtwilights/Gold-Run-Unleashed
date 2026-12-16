@@ -14,6 +14,8 @@ jobs:
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 15
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -31,6 +33,19 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME:-dev}"; [[ "$GITHUB_REF" == refs/tags/* ]] || version=dev
           bash scripts/package-release.sh build "$version"
+      - name: Release notes
+        run: |
+          {
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "Release $GITHUB_REF_NAME"; else
+              echo "Nightly build of the latest code. Untested; for trying things out. Replaced by each new nightly run."; fi
+            echo
+            echo "Commit: $(git log -1 --format='%h  %s  (%cd)' --date=short)"
+            echo
+            echo "Recent changes:"
+            git log -10 --format='- %h %s'
+            echo
+            echo "You need your own Talking Tom Gold Run APK bundle (version 26.6.5.21458). None of the game is included."
+          } > release-notes.md
       - uses: actions/upload-artifact@v4
         with:
           name: GoldRunUnleashed-win-x64
@@ -38,9 +53,9 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'dev-build' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Development build' }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'nightly' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Nightly Build' }}
           target_commitish: ${{ github.sha }}
-          body: ${{ startsWith(github.ref, 'refs/tags/v') && '' || 'Automatic development build of the latest code. Untested; for trying things out.' }}
+          body_path: release-notes.md
           files: GoldRunUnleashed-*-win-x64.zip
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') || contains(github.ref_name, '-') }}

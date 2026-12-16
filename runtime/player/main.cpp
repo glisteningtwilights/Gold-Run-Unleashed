@@ -2,7 +2,9 @@
 #include "audio_out.h"
 #include "gru/gles.h"
 #include "gru/session.h"
+#include <atomic>
 #include <chrono>
+#include <mutex>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -16,14 +18,14 @@
 
 namespace {
 struct Args {
-    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot; bool audio = true;
+    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true;
 };
 
 bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; i++) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
-        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--no-audio") a.audio = false;
+        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
@@ -38,17 +40,20 @@ void pace(Clock::time_point& next) {   // 60 frames per second
 }
 
 #ifdef _WIN32
-gru::Session* g_session = nullptr; bool g_quit = false; bool g_mouse_down = false; int g_w = 540, g_h = 960;
+struct Input { int kind; float x, y; };   // kind: touch action, or -1 focus lost / -2 focus gained
+std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_quit{false}; std::atomic<bool> g_failed{false};
+void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu); g_inputs.push_back({k, x, y}); }
+bool g_mouse_down = false; int g_w = 540, g_h = 960;
 LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto pos = [&](float& x, float& y) { RECT r; GetClientRect(h, &r); x = float(GET_X_LPARAM(lp)) * g_w / std::max<LONG>(1, r.right); y = float(GET_Y_LPARAM(lp)) * g_h / std::max<LONG>(1, r.bottom); };
     float x, y;
     switch (msg) {
-        case WM_LBUTTONDOWN: SetCapture(h); g_mouse_down = true; pos(x, y); if (g_session) g_session->touch(gru::kActionDown, 0, x, y); return 0;
-        case WM_MOUSEMOVE: if (g_mouse_down) { pos(x, y); if (g_session) g_session->touch(gru::kActionMove, 0, x, y); } return 0;
-        case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); if (g_session) g_session->touch(gru::kActionUp, 0, x, y); } return 0;
-        case WM_SETFOCUS: if (g_session) g_session->set_focus(true); return 0;
-        case WM_KILLFOCUS: if (g_session) g_session->set_focus(false); return 0;
-        case WM_CLOSE: g_quit = true; return 0;
+        case WM_LBUTTONDOWN: SetCapture(h); g_mouse_down = true; pos(x, y); push(gru::kActionDown, x, y); return 0;
+        case WM_MOUSEMOVE: if (g_mouse_down) { pos(x, y); push(gru::kActionMove, x, y); } return 0;
+        case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(gru::kActionUp, x, y); } return 0;
+        case WM_SETFOCUS: push(-2); return 0;
+        case WM_KILLFOCUS: push(-1); return 0;
+        case WM_CLOSE: g_quit = true; PostQuitMessage(0); return 0;
         case WM_DESTROY: PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(h, msg, wp, lp);
@@ -58,10 +63,12 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 int main(int argc, char** argv) {
     Args a; if (!parse(argc, argv, a)) return 2;
+    if (!a.log.empty()) { std::freopen(a.log.c_str(), "w", stderr); std::freopen(a.log.c_str(), "a", stdout); }
+    std::fprintf(stderr, "Gold Run: Unleashed player, backend %s, window %dx%d\n", a.backend.c_str(), a.opt.width, a.opt.height);
     gru::set_graphics_backend(a.backend);
 #ifdef _WIN32
     HINSTANCE inst = GetModuleHandleW(nullptr);
-    WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedWindow"; wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); RegisterClassW(&wc);
+    WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedWindow"; wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&wc);
     RECT r{0, 0, a.opt.width, a.opt.height}; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
     HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
@@ -69,17 +76,28 @@ int main(int argc, char** argv) {
     gru::set_native_window(hwnd, a.opt.width, a.opt.height);
 #endif
     if (a.audio) if (auto sink = gru::make_device_sink()) gru::set_audio_sink(sink); else std::fprintf(stderr, "no audio output device; running silent\n");
+    // The game runs on its own thread so the window stays responsive while it loads (the first start takes a while).
+    std::thread game([&] {
+        gru::Session session; std::string err;
+        if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
+        std::fprintf(stderr, "game started\n");
+        auto next = Clock::now();
+        while (!g_quit) {
+            std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else session.touch(e.kind, 0, e.x, e.y); }
+            session.frame(); pace(next);
+        }
+    });
+    for (MSG msg; !g_quit;) {
+        if (!GetMessageW(&msg, nullptr, 0, 0)) { g_quit = true; break; }
+        TranslateMessage(&msg); DispatchMessageW(&msg);
+    }
+    g_quit = true; game.join(); DestroyWindow(hwnd);
+    if (g_failed) MessageBoxW(nullptr, L"The game could not start. Details are in logs\\player.log.", L"Gold Run: Unleashed", MB_ICONERROR);
+#else
     gru::Session session; std::string err;
     if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); return 1; }
     auto next = Clock::now();
-#ifdef _WIN32
-    g_session = &session;
-    for (MSG msg; !g_quit;) {
-        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { if (msg.message == WM_QUIT) g_quit = true; TranslateMessage(&msg); DispatchMessageW(&msg); }
-        session.frame(); pace(next);
-    }
-    g_session = nullptr; DestroyWindow(hwnd);
-#else
     int presents = 0;   // development aids: save frames as PPM files and tap the screen
     gru::g_on_present = [&](int w, int h) {
         if (a.shot.empty() || a.shot_every <= 0 || ++presents % a.shot_every) return;
