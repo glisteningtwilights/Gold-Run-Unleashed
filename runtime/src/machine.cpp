@@ -117,6 +117,8 @@ uint64_t Machine::map_pages(uint64_t hint, uint64_t size, bool fixed) {
     mem_.commit(a, size); return a;
 }
 uint64_t Machine::alloc_cstr(const std::string& s) { uint64_t a = alloc(s.size() + 1); std::memcpy(mem_.ptr(a, s.size() + 1), s.c_str(), s.size() + 1); return a; }
+void Machine::set_errno(int e) { if (!errno_addr) errno_addr = alloc(8); mem_.write<uint32_t>(errno_addr, uint32_t(e)); }
+
 std::string Machine::cstr(uint64_t addr, size_t max) const {
     std::string s; for (size_t i = 0; i < max; i++) { char c = mem_.read<char>(addr + i); if (!c) break; s += c; } return s;
 }
@@ -161,15 +163,17 @@ bool Machine::schedule_next() {
             int id = (cur_ + k) % n;
             if (threads_[id].state == GThread::Runnable) { cur_ = id; cur_cpu_->restore(threads_[id].st); return true; }
         }
-        if (idle_hook) { int64_t w = idle_hook(); if (w == 0) continue; if (w > 0 && (earliest < 0 || now + w < earliest)) earliest = now + w; }
-        if (earliest < 0) return false;
         static int64_t last_report = 0; if (trace && now - last_report > 10'000'000'000ll) { last_report = now;
-            std::fprintf(stderr, "[gru] all guest threads are waiting:\n");
+            if (const char* d = std::getenv("GRU_DUMP")) { std::string spec = d; size_t i = 0; while (i < spec.size()) { size_t j = spec.find(',', i); if (j == std::string::npos) j = spec.size(); uint64_t a = std::strtoull(spec.substr(i, j - i).c_str(), nullptr, 16);
+                std::fprintf(stderr, "[gru] mem 0x%llx:", (unsigned long long)a); for (int w = 0; w < 48; w++) { if (w % 8 == 0) std::fprintf(stderr, "\n   +%03x:", w * 4); std::fprintf(stderr, " %08x", mem_.read<uint32_t>(a + w * 4)); } std::fprintf(stderr, "\n"); i = j + 1; } }
+            std::fprintf(stderr, "[gru] all guest threads are waiting: (counter@0x214240d8=%llu, thread0 x19=%llu)\n", (unsigned long long)mem_.read<uint64_t>(0x214240d8), (unsigned long long)threads_[0].st.x[19]);
             for (auto& t : threads_) { std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx wake_in=%lldms pc=0x%llx lr=0x%llx\n", t.id, int(t.state), (unsigned long long)t.key, t.wake_ns < 0 ? -1ll : (long long)((t.wake_ns - now) / 1000000), (unsigned long long)t.st.pc, (unsigned long long)t.st.x[30]);
-            if (t.id == 0 || t.id == 22 || t.id == 1 || t.id == 27 || t.id == 20) { std::string bt = "[gru]      stack:"; char b[40]; int n = 0;   // conservative backtrace: code addresses found on the stack
-                for (uint64_t p = t.st.sp; p < t.st.sp + 0x1000 && n < 16; p += 8) { if (!mem_.ptr(p, 8)) break; uint64_t v = mem_.read<uint64_t>(p);
+            if (t.id <= 2 || t.id >= 20) { std::string bt = "[gru]      stack:"; char b[40]; int n = 0;   // conservative backtrace: code addresses found on the stack
+                for (uint64_t p = t.st.sp; p < t.st.sp + 0x3000 && n < (t.id == 0 ? 150 : 16); p += 8) { if (!mem_.ptr(p, 8)) break; uint64_t v = mem_.read<uint64_t>(p);
                     if ((v >= 0x10000000 && v < 0x1A000000) || (v >= 0x20000000 && v < 0x22000000)) { std::snprintf(b, sizeof b, " 0x%llx", (unsigned long long)v); bt += b; n++; } }
                 std::fprintf(stderr, "%s\n", bt.c_str()); } } }
+        if (idle_hook) { int64_t w = idle_hook(); if (w == 0) continue; if (w > 0 && (earliest < 0 || now + w < earliest)) earliest = now + w; }
+        if (earliest < 0) return false;
         std::this_thread::sleep_for(std::chrono::nanoseconds(std::min<int64_t>(earliest - now, 5'000'000)));
     }
 }
@@ -193,14 +197,14 @@ int Machine::wake(uint64_t key, int max, uint64_t result) {
 int Machine::create_parked_thread() {
     int id = create_thread(0, 0); auto& t = threads_[id]; t.state = GThread::Blocked; t.key = ~0ull; t.wake_ns = -1; return id;
 }
-uint64_t Machine::call_on_thread(int tid, uint64_t fn, std::initializer_list<uint64_t> args) {
+uint64_t Machine::call_on_thread(int tid, uint64_t fn, std::initializer_list<uint64_t> args, bool on_saved_stack) {
     int saved_cur = cur_; Halt saved_halt = halt_; Cpu* outer = cur_cpu_; auto& t = threads_[tid];
     cur_ = tid; Cpu& c = cpu_at(++depth_); cur_cpu_ = &c;
-    CpuState st; st.tls = t.tls; st.pc = fn; st.sp = (t.stack_base + t.stack_size - 0x100) & ~15ull; st.x[30] = kSentinel;
+    CpuState st; st.tls = t.tls; st.pc = fn; st.sp = (t.stack_base + t.stack_size - 0x100) & ~15ull; if (on_saved_stack) st.sp = (t.st.sp - 0x800) & ~15ull; st.x[30] = kSentinel;
     int i = 0; for (auto v : args) st.x[i++] = v;
-    c.restore(st); halt_ = Halt::None; c.run(); uint64_t r = c.reg(0);
+    CpuState keep = t.st; c.restore(st); halt_ = Halt::None; c.run(); t.st = keep; uint64_t r = c.reg(0);
     if (halt_ == Halt::Switch || halt_ == Halt::ThreadExit) std::fprintf(stderr, "[gru] a host-driven callback tried to block or exit\n");
-    --depth_; cur_cpu_ = outer; halt_ = saved_halt; cur_ = saved_cur; t.state = GThread::Blocked; t.key = ~0ull; return r;
+    --depth_; cur_cpu_ = outer; halt_ = saved_halt; cur_ = saved_cur; if (!on_saved_stack) { t.state = GThread::Blocked; t.key = ~0ull; } return r;
 }
 void Machine::deliver_signal(int tid, int sig, bool saved) {
     auto h = sig_handlers.find(sig); if (h == sig_handlers.end() || tid < 0 || tid >= int(threads_.size())) return;

@@ -5,11 +5,13 @@
 #include "gru/android_java.h"
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <thread>
+#include <vector>
 #include <cstdlib>
 int main(int argc, char** argv) {
     if (argc < 3) { std::puts("usage: gru_engine_check <dir with arm64 libs> <host Data dir>"); return 2; }
-    gru::Machine m; std::string err, dir = argv[1]; m.data_dir = argv[2]; m.trace = std::getenv("GRU_TRACE") != nullptr; m.trace_shims = m.trace && std::string(std::getenv("GRU_TRACE")) == "2"; if (const char* ap = std::getenv("GRU_APK")) m.apk_path = ap;
+    gru::Machine m; std::string err, dir = argv[1]; m.data_dir = argv[2]; m.user_dir = std::getenv("GRU_USER") ? std::getenv("GRU_USER") : "/tmp/gru-user"; { std::error_code ec; for (const char* d : {"/files", "/cache", "/obb"}) std::filesystem::create_directories(m.user_dir + d, ec); } m.trace = std::getenv("GRU_TRACE") != nullptr; m.trace_shims = m.trace && std::string(std::getenv("GRU_TRACE")) == "2"; if (const char* ap = std::getenv("GRU_APK")) m.apk_path = ap;
     if (const char* w = std::getenv("GRU_WATCHDOG")) { int secs = std::atoi(w); std::thread([&m, secs] { for (;;) { std::this_thread::sleep_for(std::chrono::seconds(secs)); m.request_dump(); } }).detach(); }
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};
     for (auto& [n, base] : libs) if (!m.load_library(dir + "/" + n, base, err)) { std::printf("load %s failed: %s\n", n, err.c_str()); return 1; }
@@ -32,12 +34,26 @@ int main(int argc, char** argv) {
     auto nat = [&](const char* cls, const char* sig) { auto it = jvm.natives.find(std::string("com/unity3d/player/") + cls + sig); return it == jvm.natives.end() ? 0ull : it->second; };
     const char* P = "UnityPlayerForActivityOrService";
     uint64_t player = jvm.new_instance("com/unity3d/player/UnityPlayerForActivityOrService");
+
+    int present_count = 0; int shot_at = std::getenv("GRU_SHOT_AT") ? std::atoi(std::getenv("GRU_SHOT_AT")) : 0; const char* shot_path = std::getenv("GRU_SHOT");
+    gru::g_on_present = [&](int w, int h) {
+        present_count++;
+        int every = std::getenv("GRU_SHOT_EVERY") ? std::atoi(std::getenv("GRU_SHOT_EVERY")) : 0;
+        if (shot_path && ((every > 0 && present_count % every == 0) || present_count == shot_at)) {
+            using ReadPixels = void (*)(int, int, int, int, unsigned, unsigned, void*);
+            auto rp = reinterpret_cast<ReadPixels>(gru::gl_host().proc("glReadPixels")); if (!rp) return;
+            std::vector<unsigned char> px(size_t(w) * h * 4); rp(0, 0, w, h, 0x1908, 0x1401, px.data());
+            char name[512]; std::snprintf(name, sizeof name, "%s.%d.ppm", shot_path, present_count); FILE* f = std::fopen(name, "wb"); std::fprintf(f, "P6\n%d %d\n255\n", w, h);
+            for (int y = h - 1; y >= 0; y--) for (int x = 0; x < w; x++) std::fwrite(&px[(size_t(y) * w + x) * 4], 1, 3, f);
+            std::fclose(f); std::fprintf(stderr, "[gru] saved %s\n", name);
+        } };
+    int render_calls = std::getenv("GRU_RENDERS") ? std::atoi(std::getenv("GRU_RENDERS")) : 3;
     if (std::getenv("GRU_RUN_FRAMES")) {
         jvm.java_calls.clear();
         if (auto f = nat(P, ".nativeFocusChanged(Z)V")) m.call(f, {jvm.env(), player, 1});
         if (auto f = nat(P, ".nativeRecreateGfxState(ILandroid/view/Surface;)V")) m.call(f, {jvm.env(), player, 0, jvm.new_instance("android/view/Surface")});
         if (auto f = nat(P, ".nativeResume()V")) m.call(f, {jvm.env(), player});
-        for (int i = 0; i < 3; i++) if (auto f = nat(P, ".nativeRender()Z")) std::printf("nativeRender -> %llu\n", (unsigned long long)m.call(f, {jvm.env(), player}));
+        for (int i = 0; i < render_calls; i++) if (auto f = nat(P, ".nativeRender()Z")) { auto r = m.call(f, {jvm.env(), player}); if (i < 5 || i % 50 == 0) std::fprintf(stderr, "nativeRender #%d -> %llu (presents so far: %d)\n", i, (unsigned long long)r, present_count); }
         std::puts("Java calls after frames:");
         for (auto& [k, c] : jvm.java_calls) std::printf("  %s x%d%s\n", k.c_str(), c, jvm.unimplemented_java.count(k) ? "  (no implementation yet)" : "");
     }

@@ -24,6 +24,36 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("java/lang/Class", "forName", "(Ljava/lang/String;)Ljava/lang/Class;", for_name);
     reg("java/lang/ClassLoader", "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;", [str](Jvm& j, uint64_t, Args& a) { V v; std::string n = str(j, a[0].i); for (auto& c : n) if (c == '.') c = '/'; v.i = j.new_class(n); return v; });
 
+    // Unity's reflection helper: the engine asks it for Method/Field/Constructor objects, then converts them to JNI ids with FromReflected*
+    auto reflected = [str](const char* kind, bool ctor, bool has_sig) { return [str, kind, ctor, has_sig](Jvm& j, uint64_t, Args& a) {
+        V v; std::string cls = str(j, a[0].i), name = ctor ? "<init>" : str(j, a[1].i), sig = ctor ? str(j, a[1].i) : (has_sig ? str(j, a[2].i) : "");
+        v.i = j.new_instance(kind); auto* o = j.get(v.i); o->s = cls + "|" + name + "|" + sig; o->fields["static"] = (!ctor && a.size() > 3) ? uint64_t(a[3].i & 0xff) : 0; return v; }; };
+    reg("com/unity3d/player/ReflectionHelper", "getMethodID", "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/reflect/Method;", reflected("java/lang/reflect/Method", false, true));
+    reg("com/unity3d/player/ReflectionHelper", "getFieldID", "(Ljava/lang/Class;Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/reflect/Field;", reflected("java/lang/reflect/Field", false, true));
+    reg("com/unity3d/player/ReflectionHelper", "getConstructorID", "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/reflect/Constructor;", reflected("java/lang/reflect/Constructor", true, false));
+    // the game's own activity methods that its C# plugin layer calls through Unity's AndroidJavaObject
+    {   // platform bindings handed out by the game's activity; each one is its own stand-in object so later calls resolve against the right class
+        static const char* bindings[][2] = {
+            {"getLoadingScreen", "com/outfit7/engine/loadingscreen/LoadingScreenBinding"}, {"getPurchaseManagerWrapper", "com/outfit7/engine/billing/BillingBinding"},
+            {"getAdManager", "com/outfit7/engine/inventory/InventoryBinding"}, {"getAudioManager", "com/outfit7/engine/talkback/TalkbackBinding"},
+            {"getAuthentication", "com/outfit7/engine/authentication/AuthenticationBinding"}, {"getChangeableIcon", "com/outfit7/engine/changeableicon/ChangeableIconBinding"},
+            {"getComplianceManagerWrapper", "com/outfit7/engine/compliance/ComplianceBinding"}, {"getDreamBubble", "com/outfit7/engine/dreambubble/DreamBubbleBinding"},
+            {"getFileManager", "com/outfit7/engine/filemanager/FileManagerBinding"}, {"getGameCenter", "com/outfit7/engine/gamecenter/GameCenterBinding"},
+            {"getHubMapPlugin", "com/outfit7/engine/crosspromo/CrossPromoBinding"}, {"getPermissions", "com/outfit7/engine/permissions/PermissionsBinding"},
+            {"getPromoNewsManager", "com/outfit7/engine/inventory/InventoryBinding$PromoNewsBinding"}, {"getUserStateBinding", "com/outfit7/engine/userstate/UserStateBinding"},
+            {"getUserSupportBinding", "com/outfit7/engine/usersupport/UserSupportBinding"}};
+        for (auto& b : bindings) reg("android/app/Activity", b[0], "()Ljava/lang/Object;", obj(b[1]));
+    }
+    // plain configuration values the C# asks the platform layer for (compatibility constants, not game content)
+    reg("android/app/Activity", "getStoreGroup", "()Ljava/lang/String;", string("googleplay"));
+    reg("android/app/Activity", "getAppLanguage", "()Ljava/lang/String;", string("en"));
+    reg("android/app/Activity", "getAppLocale", "()Ljava/lang/String;", string("en_US"));
+    reg("android/app/Activity", "getCountryCode", "()Ljava/lang/String;", string("US"));
+    reg("android/app/Activity", "getPlatform", "()Ljava/lang/String;", string("android"));
+    reg("android/app/Activity", "getAndroidApiVersion", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 34; return v; });
+    reg("android/app/Activity", "getInternetConnectionType", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });
+    reg("android/app/Activity", "getGplay", "()Z", none);
+    reg("android/app/Activity", "dispatchException", "(Ljava/lang/String;[Ljava/lang/String;)V", [str](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[game] managed exception dispatched to Java: %s\n", str(j, a[0].i).c_str()); return V{}; });
     reg("com/unity3d/player/UnityPlayer", "forName", "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;", for_name);
 
     // Intent / Bundle: no launch extras
@@ -47,7 +77,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
 
     // Process, files
     reg("android/os/Process", "setThreadPriority", "(II)V", none);
-    reg("android/content/Context", "getExternalFilesDir", "(Ljava/lang/String;)Ljava/io/File;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("java/io/File"); j.get(v.i)->s = "/data/Data/files"; return v; });
+    reg("android/content/Context", "getExternalFilesDir", "(Ljava/lang/String;)Ljava/io/File;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("java/io/File"); j.get(v.i)->s = "/data/user/0/com.example.game/files"; return v; });
     for (const char* n : {"getPath", "getAbsolutePath"}) reg("java/io/File", n, "()Ljava/lang/String;", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.new_string(j.get(thiz)->s); return v; });
 
     // UnityPlayer
@@ -57,8 +87,10 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/content/Context", "getPackageCodePath", "()Ljava/lang/String;", string(apk_guest));
     reg("android/content/Context", "getPackageName", "()Ljava/lang/String;", string("com.example.game"));
     auto file = [](std::string path) { return [path](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("java/io/File"); j.get(v.i)->s = path; return v; }; };
-    reg("android/content/Context", "getFilesDir", "()Ljava/io/File;", file("/data/Data/files"));
-    reg("android/content/Context", "getObbDir", "()Ljava/io/File;", file("/data/Data/obb"));
+    reg("android/content/Context", "getCacheDir", "()Ljava/io/File;", file("/data/user/0/com.example.game/cache"));
+    reg("android/content/Context", "getExternalCacheDir", "()Ljava/io/File;", file("/data/user/0/com.example.game/cache"));
+    reg("android/content/Context", "getFilesDir", "()Ljava/io/File;", file("/data/user/0/com.example.game/files"));
+    reg("android/content/Context", "getObbDir", "()Ljava/io/File;", file("/data/user/0/com.example.game/obb"));
     reg("android/content/Context", "getObbDirs", "()[Ljava/io/File;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("[Ljava/io/File;"); auto* o = j.get(v.i); o->kind = Jvm::Object::Array; uint64_t f = j.new_instance("java/io/File"); j.get(f)->s = "/data/Data/obb"; o->items.push_back(f); return v; });
     reg("android/os/Environment", "getExternalStorageState", "()Ljava/lang/String;", string("mounted"));
     reg("java/lang/String", "equals", "(Ljava/lang/Object;)Z", [str](Jvm& j, uint64_t thiz, Args& a) { V v; v.i = str(j, thiz) == str(j, a[0].i); return v; });
@@ -73,6 +105,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("com/google/androidgamesdk/PlayAssetDeliveryUnityWrapper", "init", "(Lcom/unity3d/player/UnityPlayer;Landroid/content/Context;)Lcom/unity3d/player/PlayAssetDeliveryUnityWrapper;", none);
     reg("com/unity3d/player/PlayAssetDeliveryUnityWrapper", "init", "(Lcom/unity3d/player/UnityPlayer;Landroid/content/Context;)Lcom/unity3d/player/PlayAssetDeliveryUnityWrapper;", none);
     reg("com/unity3d/player/PlayAssetDeliveryUnityWrapper", "playCoreApiMissing", "()Z", yes);
+    jvm.set_static("com/unity3d/player/UnityPlayer", "currentActivity", jvm.new_instance("android/app/Activity"));
     jvm.set_static("android/os/Build$VERSION", "SDK_INT", 34);
     jvm.set_static("android/os/Build$VERSION", "RELEASE", jvm.new_string("14"));
     jvm.set_static("android/os/Build", "MANUFACTURER", jvm.new_string("Generic"));
@@ -95,26 +128,30 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     auto tasks = std::make_shared<std::deque<Task>>();
     auto java_thread = std::make_shared<int>(-1);
     auto invoke_proxy = [&jvm, java_thread](uint64_t proxy, const char* method, const char* sig, std::vector<uint64_t> args) {
-        auto* p = jvm.get(proxy); if (!p || !p->fields.count("ptr")) return;
+        auto* p = jvm.get(proxy); if (!p || !p->fields.count("ptr")) { if (jvm.machine().trace) std::fprintf(stderr, "[gru] callback %s skipped: 0x%llx is not a proxy (%s)\n", method, (unsigned long long)proxy, p ? p->s.c_str() : "unknown handle"); return; }
         Machine& m = jvm.machine(); uint64_t fn = 0;
         for (auto& [k, v] : jvm.natives) if (k.rfind("bitter/jnibridge/JNIBridge.invoke", 0) == 0) fn = v;
         if (!fn) { std::fprintf(stderr, "[gru] JNIBridge.invoke is not registered\n"); return; }
+        if (m.trace) { auto* ic0 = jvm.get(p->fields["iface"]); std::fprintf(stderr, "[gru] callback %s on proxy 0x%llx iface=0x%llx (%s)\n", method, (unsigned long long)proxy, (unsigned long long)p->fields["iface"], ic0 ? ic0->s.c_str() : "?"); }
         if (*java_thread < 0) *java_thread = m.create_parked_thread();
-        uint64_t mo = jvm.new_instance("java/lang/reflect/Method"); auto* ic = jvm.get(p->fields["iface"]); jvm.get(mo)->s = (ic ? ic->s : std::string("?")) + "|" + method + "|" + sig;
+        uint64_t mo = jvm.new_instance("java/lang/reflect/Method"); uint64_t want = p->fields["iface"]; std::string wname = std::string(method) == "doFrame" ? "android/view/Choreographer$FrameCallback" : std::string(method) == "handleMessage" ? "android/os/Handler$Callback" : std::string(method) == "run" ? "java/lang/Runnable" : "";
+        for (uint64_t it : p->items) { auto* c = jvm.get(it); if (c && c->s == wname) want = it; }
+        p->fields["iface"] = want; auto* ic = jvm.get(want); jvm.get(mo)->s = (ic ? ic->s : std::string("?")) + "|" + method + "|" + sig;
         uint64_t arr = jvm.new_instance("[Ljava/lang/Object;"); auto* ao = jvm.get(arr); ao->kind = Jvm::Object::Array; ao->items = args;
         uint64_t cls = jvm.new_class("bitter/jnibridge/JNIBridge");
         m.call_on_thread(*java_thread, fn, {jvm.env(), cls, p->fields["ptr"], p->fields["iface"], mo, arr});
     };
     auto post = [tasks](int64_t delay_ns, std::function<void()> fn) { tasks->push_back({Machine::now_ns() + delay_ns, std::move(fn)}); };
-    jvm.machine().idle_hook = [tasks]() -> int64_t {
+    bool jvm_trace = jvm.machine().trace;
+    jvm.machine().idle_hook = [tasks, jvm_trace]() -> int64_t {
         if (tasks->empty()) return -1;
         auto best = tasks->begin(); for (auto it = tasks->begin(); it != tasks->end(); ++it) if (it->at < best->at) best = it;
         int64_t now = Machine::now_ns(); if (best->at > now) return best->at - now;
-        auto fn = std::move(best->fn); tasks->erase(best); fn(); return 0; };
+        auto fn = std::move(best->fn); tasks->erase(best); if (jvm_trace) std::fprintf(stderr, "[gru] running a queued Java callback\n"); fn(); return 0; };
 
     reg("bitter/jnibridge/JNIBridge", "newInterfaceProxy", "(J[Ljava/lang/Class;)Ljava/lang/Object;", [](Jvm& j, uint64_t, Args& a) {
         V v; v.i = j.new_instance("java/lang/reflect/Proxy"); auto* o = j.get(v.i); o->fields["ptr"] = a[0].i;
-        auto* arr = j.get(a[1].i); if (arr && !arr->items.empty()) o->fields["iface"] = arr->items[0]; return v; });
+        auto* arr = j.get(a[1].i); if (arr && !arr->items.empty()) { o->fields["iface"] = arr->items[0]; o->items = arr->items; } return v; });
     reg("java/lang/reflect/Method", "getName", "()Ljava/lang/String;", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.new_string(j.get(thiz)->s); return v; });
     reg("android/os/Handler", "<init>", "(Landroid/os/Looper;Landroid/os/Handler$Callback;)V", [](Jvm& j, uint64_t thiz, Args& a) { j.get(thiz)->fields["cb"] = a[1].i; return V{}; });
     reg("android/os/Handler", "obtainMessage", "(I)Landroid/os/Message;", [](Jvm& j, uint64_t thiz, Args& a) { V v; v.i = j.new_instance("android/os/Message"); auto* o = j.get(v.i); o->fields["target"] = thiz; o->fields["what"] = a[0].i; return v; });
@@ -123,9 +160,15 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         return V{}; });
     reg("android/os/Handler", "post", "(Ljava/lang/Runnable;)Z", [post, invoke_proxy](Jvm&, uint64_t, Args& a) { uint64_t r = a[0].i; post(0, [invoke_proxy, r] { invoke_proxy(r, "run", "()V", {}); }); V v; v.i = 1; return v; });
     reg("android/os/Handler", "postDelayed", "(Ljava/lang/Runnable;J)Z", [post, invoke_proxy](Jvm&, uint64_t, Args& a) { uint64_t r = a[0].i; int64_t ms = int64_t(a[1].i); post(ms * 1000000, [invoke_proxy, r] { invoke_proxy(r, "run", "()V", {}); }); V v; v.i = 1; return v; });
+    reg("android/app/Activity", "runOnUiThread", "(Ljava/lang/Runnable;)V", [post, invoke_proxy](Jvm&, uint64_t, Args& a) { uint64_t r = a[0].i; post(0, [invoke_proxy, r] { invoke_proxy(r, "run", "()V", {}); }); return V{}; });
     reg("android/view/Choreographer", "getInstance", "()Landroid/view/Choreographer;", obj("android/view/Choreographer"));
     reg("android/view/Choreographer", "postFrameCallback", "(Landroid/view/Choreographer$FrameCallback;)V", [post, invoke_proxy](Jvm& j, uint64_t, Args& a) {
-        uint64_t cb = a[0].i; Jvm* jp = &j; post(16'000'000, [invoke_proxy, cb, jp] { (void)jp; invoke_proxy(cb, "doFrame", "(J)V", {}); }); return V{}; });
+        uint64_t cb = a[0].i; Jvm* jp = &j; post(16'000'000, [invoke_proxy, cb, jp] {
+            uint64_t box = jp->new_instance("java/lang/Long"); jp->get(box)->fields["value"] = uint64_t(Machine::now_ns());
+            invoke_proxy(cb, "doFrame", "(J)V", {box}); }); return V{}; });
+    reg("java/lang/Long", "longValue", "()J", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.get(thiz)->fields["value"]; return v; });
+    reg("java/lang/Boolean", "<init>", "(Z)V", [](Jvm& j, uint64_t thiz, Args& a) { j.get(thiz)->fields["value"] = a[0].i; return V{}; });
+    reg("java/lang/Boolean", "booleanValue", "()Z", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.get(thiz)->fields["value"]; return v; });
     reg("com/unity3d/player/UnityPlayer", "executeMainThreadJobs", "()V", none);
     reg("com/unity3d/player/UnityPlayer", "initializeGoogleAr", "()Z", none);
     reg("com/unity3d/player/UnityPlayer", "shouldSetGameState", "()Z", none);

@@ -17,12 +17,29 @@ void install_fs_shims(Machine& M) {
     auto path = [](Machine& m, uint64_t g) { return m.host_path(m.cstr(g)); };
     auto ret = [](int r) { return uint64_t(int64_t(r)); };
 
-    auto open_impl = [path](Machine& m, const uint64_t* a) {   // bionic and Linux share the generic open flag values
-        int fl = int(a[1]);
-        if (fl & 03) { std::error_code ec; fs::create_directories(fs::path(path(m, a[0])).parent_path(), ec); }
-        return uint64_t(int64_t(::open(path(m, a[0]).c_str(), fl, mode_t(a[2] ? a[2] : 0644)))); };
-    M.add_shim("open", open_impl); M.add_shim("open64", open_impl); M.add_shim("openat", [path](Machine& m, const uint64_t* a) {
-        int fl = int(a[2]); return uint64_t(int64_t(::open(path(m, a[1]).c_str(), fl, mode_t(a[3] ? a[3] : 0644)))); });
+    // the guest passes aarch64 Linux flag values, which differ from the host's (O_DIRECTORY, O_NOFOLLOW, O_DIRECT, O_LARGEFILE)
+    auto host_flags = [](int g) {
+        int h = g & 3; if (h == 3) h = O_RDWR;
+        if (g & 0100) h |= O_CREAT; if (g & 0200) h |= O_EXCL; if (g & 01000) h |= O_TRUNC; if (g & 02000) h |= O_APPEND;
+#ifdef O_DIRECTORY
+        if (g & 040000) h |= O_DIRECTORY;
+#endif
+#ifdef O_NOFOLLOW
+        if (g & 0100000) h |= O_NOFOLLOW;
+#endif
+#ifdef O_CLOEXEC
+        if (g & 02000000) h |= O_CLOEXEC;
+#endif
+        return h; };
+    auto open_impl = [path, host_flags](Machine& m, const uint64_t* a) {
+        int fl = host_flags(int(a[1])), mode = mode_t(a[2] ? a[2] : 0644);
+        if (fl & (O_WRONLY | O_RDWR | O_CREAT)) { std::error_code ec; fs::create_directories(fs::path(path(m, a[0])).parent_path(), ec); }
+        int fd = ::open(path(m, a[0]).c_str(), fl, mode);
+        if (fd < 0) { int e = errno; m.set_errno(e); if (m.trace && e != ENOENT) std::fprintf(stderr, "[gru] open failed: %s (flags 0x%x) errno %d\n", path(m, a[0]).c_str(), unsigned(a[1]), e); }
+        return uint64_t(int64_t(fd)); };
+    M.add_shim("open", open_impl); M.add_shim("open64", open_impl); M.add_shim("openat", [path, host_flags](Machine& m, const uint64_t* a) {
+        int fl = host_flags(int(a[2])); if (fl & (O_WRONLY | O_RDWR | O_CREAT)) { std::error_code ec; fs::create_directories(fs::path(path(m, a[1])).parent_path(), ec); }
+        return uint64_t(int64_t(::open(path(m, a[1]).c_str(), fl, mode_t(a[3] ? a[3] : 0644)))); });
     M.add_shim("write", [](Machine& m, const uint64_t* a) {
         auto* p = m.mem().ptr(a[1], a[2]); if (!p) return uint64_t(-1);
         if (a[0] == 1 || a[0] == 2) { std::fwrite(p, 1, a[2], stderr); std::fflush(stderr); return a[2]; }
@@ -54,7 +71,7 @@ void install_fs_shims(Machine& M) {
     struct Dir { std::vector<std::string> names; size_t next = 0; uint64_t ent = 0; };
     static std::map<uint64_t, Dir> dirs;
     M.add_shim("opendir", [path](Machine& m, const uint64_t* a) {
-        std::error_code ec; fs::directory_iterator it(path(m, a[0]), ec); if (ec) return uint64_t(0);
+        std::error_code ec; fs::directory_iterator it(path(m, a[0]), ec); if (ec) { m.set_errno(ec.value()); return uint64_t(0); }
         Dir d; d.names = {".", ".."}; for (auto& e : it) d.names.push_back(e.path().filename().string());
         uint64_t h = m.alloc(16); d.ent = m.alloc(280); dirs[h] = std::move(d); return h; });
     auto readdir_impl = [](Machine& m, const uint64_t* a) {

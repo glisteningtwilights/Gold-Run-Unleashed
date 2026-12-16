@@ -70,7 +70,7 @@ void install_thread_shims(Machine& M) {
 
     M.add_shim("sem_init", [](Machine& m, const uint64_t* a) { g_sem[a[0]] = int64_t(a[2]); (void)m; return uint64_t(0); });
     M.add_shim("sem_destroy", [](Machine&, const uint64_t*) { return uint64_t(0); });
-    M.add_shim("sem_post", [](Machine& m, const uint64_t* a) { g_sem[a[0]]++; m.wake(a[0], 1, 0); return uint64_t(0); });
+    M.add_shim("sem_post", [](Machine& m, const uint64_t* a) { if (m.wake(a[0], 1, 0) == 0) g_sem[a[0]]++; return uint64_t(0); });   // a waiter takes the count directly
     M.add_shim("sem_getvalue", [](Machine& m, const uint64_t* a) { m.mem().write<int32_t>(a[1], int32_t(g_sem[a[0]])); return uint64_t(0); });
     M.add_shim("sem_trywait", [](Machine&, const uint64_t* a) { if (g_sem[a[0]] > 0) { g_sem[a[0]]--; return uint64_t(0); } return uint64_t(-1); });
     M.add_shim("sem_wait", [](Machine& m, const uint64_t* a) {
@@ -112,10 +112,11 @@ void install_thread_shims(Machine& M) {
         switch (a[0]) {
             case 98: {   // futex
                 uint64_t uaddr = a[1]; int op = int(a[2]) & 0x7f;
+                if (m.trace_shims) std::fprintf(stderr, "[futex t%d] op=%d uaddr=0x%llx val=0x%llx cur=0x%x\n", m.cur_tid(), op, (unsigned long long)uaddr, (unsigned long long)a[3], m.mem().read<uint32_t>(uaddr));
                 if (op == 0 || op == 9) {
                     if (m.mem().read<uint32_t>(uaddr) != uint32_t(a[3])) return uint64_t(-EAGAIN);
                     int64_t to = -1; if (a[4]) to = (op == 9) ? abs_to_rel(timespec_ns(m, a[4])) : timespec_ns(m, a[4]);
-                    m.block_current(uaddr, to); return uint64_t(0);
+                    m.block_current(uaddr, to); m.thread(m.cur_tid())->errno_style = true; return uint64_t(0);
                 }
                 if (op == 1 || op == 10) return uint64_t(m.wake(uaddr, int(a[3]), 0));
                 return uint64_t(0);

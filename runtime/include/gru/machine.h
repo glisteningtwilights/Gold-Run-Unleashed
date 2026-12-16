@@ -55,7 +55,7 @@ public:
     // Runs when no guest thread can run. Returns -1 when there is nothing to do, 0 after doing work, else ns until the next work item.
     std::function<int64_t()> idle_hook;
     int create_parked_thread();                                                              // a thread that is never scheduled; used to run host-driven callbacks
-    uint64_t call_on_thread(int tid, uint64_t fn, std::initializer_list<uint64_t> args);   // run a guest function to completion on that thread's stack
+    uint64_t call_on_thread(int tid, uint64_t fn, std::initializer_list<uint64_t> args, bool on_saved_stack = false);   // on_saved_stack: run below the thread's own (blocked) stack pointer   // run a guest function to completion on that thread's stack
     uint64_t errno_addr = 0;
     int create_thread(uint64_t start, uint64_t arg);
     int cur_tid() const { return cur_; }
@@ -79,9 +79,13 @@ public:
         const std::string pre = "/data/Data";
         if (p == "/data/app/base.apk" && !apk_path.empty()) return apk_path;
         if (p.compare(0, pre.size(), pre) == 0) return data_dir + p.substr(pre.size());
+        const std::string upre = "/data/user/0";
+        if (!user_dir.empty() && p.compare(0, upre.size(), upre) == 0) return user_dir + p.substr(upre.size());
         return p;
     }
-    std::string data_dir;   // host directory that /data/Data maps to
+    std::string data_dir;   // host directory that /data/Data maps to (the engine's own data, extracted from the APK)
+    std::string user_dir;   // host directory that /data/user/0 maps to (saves, caches, preferences: everything the player creates)
+    void set_errno(int e);  // sets the guest's errno
 
     uint64_t stub_for(const std::string& name);   // guest address of an import stub for `name`
 private:
