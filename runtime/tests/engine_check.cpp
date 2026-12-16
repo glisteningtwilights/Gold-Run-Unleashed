@@ -1,5 +1,6 @@
 // Dev check: loads libil2cpp, libmain and libunity from a directory, runs init functions and both JNI_OnLoad calls,
 // then lists the native methods the engine registered.
+#include "gru/audio.h"
 #include "gru/jni.h"
 #include "gru/gles.h"
 #include "gru/android_java.h"
@@ -59,7 +60,7 @@ int main(int argc, char** argv) {
         auto inject = [&](int action, float x, float y) { auto it = jvm.natives.find("com/unity3d/player/UnityPlayer.nativeInjectEvent(Landroid/view/InputEvent;)Z"); if (it == jvm.natives.end()) return;
             int64_t now = gru::Machine::now_ns(); auto ev = gru::new_motion_event(jvm, action, {{0, x, y}}, now, now); auto r = m.call(it->second, {jvm.env(), player, ev}); std::fprintf(stderr, "[gru] touch %s at %.0f,%.0f -> %llu\n", action == gru::kActionDown ? "down" : action == gru::kActionMove ? "move" : "up", x, y, (unsigned long long)r); };
         for (int i = 0; i < render_calls; i++) if (auto f = nat(P, ".nativeRender()Z")) {
-            for (auto& tp : taps) { static const int hold = std::getenv("GRU_TAP_HOLD") ? std::atoi(std::getenv("GRU_TAP_HOLD")) : 4; if (i == tp.at) inject(gru::kActionDown, tp.x, tp.y); if (i > tp.at && i < tp.at + hold) inject(gru::kActionMove, tp.x + (i - tp.at) % 2, tp.y); if (i == tp.at + hold) inject(gru::kActionUp, tp.x, tp.y); } auto r = m.call(f, {jvm.env(), player}); if (i < 5 || i % 50 == 0) std::fprintf(stderr, "nativeRender #%d -> %llu (presents so far: %d)\n", i, (unsigned long long)r, present_count); }
+            for (auto& tp : taps) { static const int hold = std::getenv("GRU_TAP_HOLD") ? std::atoi(std::getenv("GRU_TAP_HOLD")) : 4; if (i == tp.at) inject(gru::kActionDown, tp.x, tp.y); if (i > tp.at && i < tp.at + hold) inject(gru::kActionMove, tp.x + (i - tp.at) % 2, tp.y); if (i == tp.at + hold) inject(gru::kActionUp, tp.x, tp.y); } gru::audio_pump(m, gru::Machine::now_ns()); auto r = m.call(f, {jvm.env(), player}); if (i < 5 || i % 50 == 0) std::fprintf(stderr, "nativeRender #%d -> %llu (presents so far: %d)\n", i, (unsigned long long)r, present_count); }
         std::puts("Java calls after frames:");
         for (auto& [k, c] : jvm.java_calls) std::printf("  %s x%d%s\n", k.c_str(), c, jvm.unimplemented_java.count(k) ? "  (no implementation yet)" : "");
     }

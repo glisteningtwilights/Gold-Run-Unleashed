@@ -1,5 +1,6 @@
 #include <atomic>
 #include "gru/machine.h"
+#include "gru/audio.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -37,6 +38,7 @@ Machine::Machine() {
     install_fs_shims(*this);
     install_signal_shims(*this);
     install_libm_shims(*this);
+    install_aaudio_shims(*this);
     install_sys_shims(*this);
 }
 

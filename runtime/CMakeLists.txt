@@ -13,7 +13,7 @@ FetchContent_Declare(dynarmic
 FetchContent_MakeAvailable(dynarmic)
 
 find_package(ZLIB REQUIRED)
-add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp src/machine.cpp src/libc_shims.cpp src/file_shims.cpp src/thread_shims.cpp src/jni.cpp src/android_java.cpp src/sys_shims.cpp src/zlib_shims.cpp src/fs_shims.cpp src/signal_shims.cpp src/libm_shims.cpp src/gles.cpp src/gles_generated.cpp src/gles_manual.cpp src/egl_shims.cpp src/printf_shims.cpp)
+add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp src/machine.cpp src/libc_shims.cpp src/file_shims.cpp src/thread_shims.cpp src/jni.cpp src/android_java.cpp src/sys_shims.cpp src/zlib_shims.cpp src/fs_shims.cpp src/signal_shims.cpp src/libm_shims.cpp src/gles.cpp src/gles_generated.cpp src/gles_manual.cpp src/egl_shims.cpp src/printf_shims.cpp src/aaudio_shims.cpp)
 target_include_directories(gru_loader PUBLIC include)
 target_link_libraries(gru_loader PUBLIC dynarmic ZLIB::ZLIB ${CMAKE_DL_LIBS})
 
