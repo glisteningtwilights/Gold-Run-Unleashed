@@ -10,6 +10,7 @@ The production loader will be C++ with a faster translator. This prototype exist
 
 ## Stage 3: engine libraries and fake Java VM
 
-`jni.py` stands in for the JavaVM/JNIEnv. `run_engine_stage.py` loads libil2cpp, libmain and libunity, runs their init arrays (464 entries in libunity) and calls both `JNI_OnLoad`s. Result: both succeed; the engine registers 60 native methods across 12 `com/unity3d/player/*` classes (render, pause/resume, input, surface changes, etc.). These are the entry points the host must call to drive the engine.
 
 `run_engine_init.py` additionally calls `UnityPlayer.initJni(context, 0)`. It returns cleanly and its first Java request is `Context.getClassLoader()`. Every Java call the engine makes lands in a registry (`jvm.methods`) that logs unimplemented ones, so the Java stand-ins can be filled in one call at a time.
+
+Cleanup rule: once the C++ runtime matches a prototype stage, that stage's Python script is deleted (history keeps it). Stage 1 (demo_il2cpp.py) and the loader itself go when the C++ loader runs il2cpp_init.
