@@ -8,6 +8,7 @@
 #include <cstring>
 #include <string>
 #include <thread>
+#include <vector>
 #ifdef _WIN32
 #include <windows.h>
 #include <windowsx.h>
@@ -15,14 +16,14 @@
 
 namespace {
 struct Args {
-    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0; bool audio = true;
+    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot; bool audio = true;
 };
 
 bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; i++) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
-        else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--no-audio") a.audio = false;
+        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--no-audio") a.audio = false;
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
@@ -79,7 +80,21 @@ int main(int argc, char** argv) {
     }
     g_session = nullptr; DestroyWindow(hwnd);
 #else
-    for (int i = 0; i < (a.headless_frames ? a.headless_frames : 600); i++) { session.frame(); pace(next); }
+    int presents = 0;   // development aids: save frames as PPM files and tap the screen
+    gru::g_on_present = [&](int w, int h) {
+        if (a.shot.empty() || a.shot_every <= 0 || ++presents % a.shot_every) return;
+        using ReadPixels = void (*)(int, int, int, int, unsigned, unsigned, void*);
+        auto rp = reinterpret_cast<ReadPixels>(gru::gl_host().proc("glReadPixels")); if (!rp) return;
+        std::vector<unsigned char> px(size_t(w) * h * 4); rp(0, 0, w, h, 0x1908, 0x1401, px.data());
+        std::string name = a.shot + "." + std::to_string(presents) + ".ppm"; FILE* f = std::fopen(name.c_str(), "wb"); if (!f) return;
+        std::fprintf(f, "P6\n%d %d\n255\n", w, h);
+        for (int y = h - 1; y >= 0; y--) for (int x = 0; x < w; x++) std::fwrite(&px[(size_t(y) * w + x) * 4], 1, 3, f);
+        std::fclose(f); };
+    for (int i = 0; i < (a.headless_frames ? a.headless_frames : 600); i++) {
+        if (i == a.tap_at) session.touch(gru::kActionDown, 0, a.tap_x, a.tap_y);
+        if (i == a.tap_at + 4) session.touch(gru::kActionUp, 0, a.tap_x, a.tap_y);
+        session.frame(); pace(next);
+    }
 #endif
     return 0;
 }

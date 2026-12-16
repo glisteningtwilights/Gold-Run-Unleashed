@@ -8,6 +8,9 @@
 #include <memory>
 
 namespace gru {
+static int g_display_w = 540, g_display_h = 960;
+void set_display_size(int w, int h) { g_display_w = w; g_display_h = h; }
+
 
 void install_android_java(Jvm& jvm, const std::string& data_dir) {
     using V = Jvm::Value; using Args = std::vector<Jvm::Value>;
@@ -122,13 +125,13 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/hardware/display/DisplayManager", "getDisplay", "(I)Landroid/view/Display;", obj("android/view/Display"));
     reg("android/view/Display", "getDisplayId", "()I", none);
     reg("android/view/Display", "getRotation", "()I", none);
-    reg("android/view/Display", "getWidth", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 540; return v; });
-    reg("android/view/Display", "getHeight", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 960; return v; });
-    reg("android/view/Display", "getRealMetrics", "(Landroid/util/DisplayMetrics;)V", [](Jvm& j, uint64_t, Args& a) { auto* o = j.get(a[0].i); if (o) { o->fields["widthPixels"] = 540; o->fields["heightPixels"] = 960; o->fields["densityDpi"] = 320; } return V{}; });
+    reg("android/view/Display", "getWidth", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = g_display_w; return v; });
+    reg("android/view/Display", "getHeight", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = g_display_h; return v; });
+    reg("android/view/Display", "getRealMetrics", "(Landroid/util/DisplayMetrics;)V", [](Jvm& j, uint64_t, Args& a) { auto* o = j.get(a[0].i); if (o) { o->fields["widthPixels"] = g_display_w; o->fields["heightPixels"] = g_display_h; o->fields["densityDpi"] = 320; } return V{}; });
     // window size (the engine maps touch coordinates through these): the full 540x960 surface
     reg("android/view/WindowManager", "getMaximumWindowMetrics", "()Landroid/view/WindowMetrics;", obj("android/view/WindowMetrics"));
     reg("android/view/WindowManager", "getCurrentWindowMetrics", "()Landroid/view/WindowMetrics;", obj("android/view/WindowMetrics"));
-    reg("android/view/WindowMetrics", "getBounds", "()Landroid/graphics/Rect;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/graphics/Rect"); auto* o = j.get(v.i); o->fields["left"] = 0; o->fields["top"] = 0; o->fields["right"] = 540; o->fields["bottom"] = 960; return v; });
+    reg("android/view/WindowMetrics", "getBounds", "()Landroid/graphics/Rect;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/graphics/Rect"); auto* o = j.get(v.i); o->fields["left"] = 0; o->fields["top"] = 0; o->fields["right"] = g_display_w; o->fields["bottom"] = g_display_h; return v; });
     reg("android/graphics/Rect", "width", "()I", [](Jvm& j, uint64_t t, Args&) { V v; auto* o = j.get(t); v.i = o ? o->fields["right"] - o->fields["left"] : 0; return v; });
     reg("android/graphics/Rect", "height", "()I", [](Jvm& j, uint64_t t, Args&) { V v; auto* o = j.get(t); v.i = o ? o->fields["bottom"] - o->fields["top"] : 0; return v; });
     reg("android/view/Display", "getRefreshRate", "()F", [](Jvm&, uint64_t, Args&) { V v; v.d = 60.0; return v; });

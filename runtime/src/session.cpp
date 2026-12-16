@@ -21,6 +21,7 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
     { std::error_code ec; for (const char* d : {"/files", "/cache", "/obb"}) std::filesystem::create_directories(opt.user_dir + d, ec); }
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};
     for (auto& [n, base] : libs) if (!m.load_library(opt.lib_dir + "/" + n, base, err)) { err = std::string("could not load ") + n + ": " + err; return false; }
+    set_display_size(opt.width, opt.height); set_native_size(opt.width, opt.height);
     install_graphics(m, opt.width, opt.height);
     jvm_ = std::make_unique<Jvm>(m);
     install_android_java(*jvm_, m.data_dir);

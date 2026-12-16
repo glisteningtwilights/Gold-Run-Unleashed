@@ -14,6 +14,7 @@ void* g_window = nullptr;
 std::string g_backend = "d3d11";
 }  // namespace
 
+void set_native_size(int width, int height) { g_w = width; g_h = height; }
 void set_native_window(void* handle, int width, int height) { g_window = handle; g_w = width; g_h = height; }
 void set_graphics_backend(const std::string& name) { g_backend = name; }
 

@@ -3,6 +3,9 @@
 
 namespace gru {
 
+// Size of the screen the engine sees (set before the session starts).
+void set_display_size(int width, int height);
+
 // Registers the stand-ins for the Android/Unity Java classes the engine calls into.
 void install_android_java(Jvm& jvm, const std::string& data_dir);
 
