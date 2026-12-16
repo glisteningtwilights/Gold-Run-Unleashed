@@ -1,4 +1,5 @@
 // libm, string, time and sorting stand-ins implemented on the host C library.
+#include "gru/portable.h"
 #include "gru/machine.h"
 #include "gru/varargs.h"
 #include <algorithm>

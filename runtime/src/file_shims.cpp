@@ -1,4 +1,5 @@
 // File and time stand-ins. Guest paths under /data/Data map to the host data directory set with Machine::set_data_dir.
+#include "gru/portable.h"
 #include "gru/machine.h"
 #include <chrono>
 #include <cstdio>

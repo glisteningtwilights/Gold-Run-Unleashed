@@ -1,5 +1,6 @@
 // Writable file system stand-ins: the engine extracts and caches files under its data directory, so files can be
 // created, written, renamed, listed and removed there. Also the string helpers libc exposes that the engine uses.
+#include "gru/portable.h"
 #include "gru/machine.h"
 #include <cerrno>
 #include <cstdio>
