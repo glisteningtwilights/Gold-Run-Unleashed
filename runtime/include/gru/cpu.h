@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -8,6 +9,13 @@ namespace gru {
 
 // CPU translator interface. The loader only talks to this, so the backend (Dynarmic today)
 // can be swapped without touching the rest of the runtime.
+struct CpuState {
+    std::array<uint64_t, 31> x{};
+    uint64_t sp = 0, pc = 0, tls = 0;
+    std::array<std::array<uint64_t, 2>, 32> v{};
+    uint32_t fpcr = 0, fpsr = 0, pstate = 0;
+};
+
 class Cpu {
 public:
     virtual ~Cpu() = default;
@@ -20,6 +28,8 @@ public:
     virtual void run() = 0;                                  // returns when halt() is called (e.g. from an svc handler)
     virtual void halt() = 0;
     virtual void invalidate(uint64_t addr, uint64_t size) = 0;
+    virtual CpuState save() const = 0;
+    virtual void restore(const CpuState& s) = 0;
 
     std::function<void(Cpu&, uint32_t imm)> on_svc;
 };

@@ -6,7 +6,6 @@ Result so far: the game's `libil2cpp.so` starts up, loads its metadata, initiali
 
 The production loader will be C++ with a faster translator. This prototype exists to learn which Android surface the game needs, and is not part of any release.
 
-    python demo_il2cpp.py <libil2cpp.so> <Data folder>
 
 ## Stage 3: engine libraries and fake Java VM
 

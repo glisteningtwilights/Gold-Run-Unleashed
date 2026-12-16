@@ -1,0 +1,53 @@
+// File and time stand-ins. Guest paths under /data/Data map to the host data directory set with Machine::set_data_dir.
+#include "gru/machine.h"
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace gru {
+
+void install_file_shims(Machine& M) {
+    static auto host_path = [](Machine& m, uint64_t g) {
+        std::string p = m.cstr(g); const std::string pre = "/data/Data";
+        if (p.compare(0, pre.size(), pre) == 0) return m.data_dir + p.substr(pre.size());
+        return p;
+    };
+    static std::map<int, int> fds;   // guest fd -> host fd (identity for now)
+    M.add_shim("open", [](Machine& m, const uint64_t* a) { int fd = ::open(host_path(m, a[0]).c_str(), O_RDONLY); return uint64_t(int64_t(fd)); });
+    M.add_shim("open64", [](Machine& m, const uint64_t* a) { int fd = ::open(host_path(m, a[0]).c_str(), O_RDONLY); return uint64_t(int64_t(fd)); });
+    M.add_shim("write", [](Machine& m, const uint64_t* a) {
+        auto* p = m.mem().ptr(a[1], a[2]); if (!p) return uint64_t(-1);
+        if (a[0] == 1 || a[0] == 2) { std::fwrite(p, 1, a[2], stderr); std::fflush(stderr); }
+        return a[2]; });
+    M.add_shim("close", [](Machine&, const uint64_t* a) { return uint64_t(int64_t(a[0] > 2 ? ::close(int(a[0])) : 0)); });
+    M.add_shim("dup", [](Machine&, const uint64_t* a) { return uint64_t(int64_t(::dup(int(a[0])))); });
+    M.add_shim("lseek", [](Machine&, const uint64_t* a) { return uint64_t(::lseek(int(a[0]), int64_t(a[1]), int(a[2]))); });
+    M.add_shim("lseek64", [](Machine&, const uint64_t* a) { return uint64_t(::lseek(int(a[0]), int64_t(a[1]), int(a[2]))); });
+    M.add_shim("read", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::read(int(a[0]), p, a[2])) : uint64_t(-1); });
+    M.add_shim("pread", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::pread(int(a[0]), p, a[2], int64_t(a[3]))) : uint64_t(-1); });
+    M.add_shim("pread64", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::pread(int(a[0]), p, a[2], int64_t(a[3]))) : uint64_t(-1); });
+    M.add_shim("access", [](Machine& m, const uint64_t* a) { return uint64_t(int64_t(::access(host_path(m, a[0]).c_str(), int(a[1])))); });
+    auto fstat_impl = [](Machine& m, const uint64_t* a) {   // bionic aarch64 struct stat: size at +48, mode at +16
+        struct stat st; if (::fstat(int(a[0]), &st) != 0) return uint64_t(-1);
+        uint8_t buf[128] = {}; uint32_t mode = st.st_mode; int64_t size = st.st_size; int64_t blksize = 4096;
+        std::memcpy(buf + 16, &mode, 4); std::memcpy(buf + 48, &size, 8); std::memcpy(buf + 56, &blksize, 8);
+        std::memcpy(m.mem().ptr(a[1], 128), buf, 128); return uint64_t(0); };
+    M.add_shim("fstat", fstat_impl); M.add_shim("fstat64", fstat_impl);
+    M.add_shim("mmap", [](Machine& m, const uint64_t* a) {   // file-backed read-only mapping: copy into the heap
+        uint64_t len = a[1]; int fd = int(int64_t(a[4])); uint64_t p = m.alloc(len, 4096);
+        if (fd >= 0) { ssize_t n = ::pread(fd, m.mem().ptr(p, len), len, int64_t(a[5])); (void)n; }
+        return p; });
+    M.add_shim("munmap", [](Machine&, const uint64_t*) { return uint64_t(0); });
+    M.add_shim("mprotect", [](Machine&, const uint64_t*) { return uint64_t(0); });
+    M.add_shim("madvise", [](Machine&, const uint64_t*) { return uint64_t(0); });
+    M.add_shim("clock_gettime", [](Machine& m, const uint64_t* a) {
+        auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        m.mem().write<int64_t>(a[1], ns / 1000000000); m.mem().write<int64_t>(a[1] + 8, ns % 1000000000); return uint64_t(0); });
+    M.add_shim("getauxval", [](Machine&, const uint64_t*) { return uint64_t(0); });
+    M.add_shim("__system_property_get", [](Machine&, const uint64_t*) { return uint64_t(0); });
+}
+
+}  // namespace gru

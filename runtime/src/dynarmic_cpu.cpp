@@ -1,6 +1,7 @@
 #include "gru/cpu.h"
 #include <dynarmic/interface/A64/a64.h>
 #include <dynarmic/interface/A64/config.h>
+#include <dynarmic/interface/exclusive_monitor.h>
 
 namespace gru {
 namespace {
@@ -8,9 +9,10 @@ using namespace Dynarmic::A64;
 
 class DynarmicCpu final : public Cpu, private UserCallbacks {
 public:
-    explicit DynarmicCpu(GuestMemory& mem) : mem_(mem) {
+    explicit DynarmicCpu(GuestMemory& mem) : mem_(mem), monitor_(1) {
         UserConfig cfg;
         cfg.callbacks = this;
+        cfg.global_monitor = &monitor_;
         cfg.tpidr_el0 = &tls_;
         cfg.tpidrro_el0 = &tls_;
         cfg.define_unpredictable_behaviour = true;
@@ -25,6 +27,16 @@ public:
     void run() override { jit_->ClearHalt(); jit_->Run(); }
     void halt() override { jit_->HaltExecution(); }
     void invalidate(uint64_t a, uint64_t n) override { jit_->InvalidateCacheRange(a, n); }
+    CpuState save() const override {
+        CpuState s; s.x = jit_->GetRegisters(); s.sp = jit_->GetSP(); s.pc = jit_->GetPC(); s.tls = tls_;
+        auto v = jit_->GetVectors(); for (int i = 0; i < 32; i++) s.v[i] = {v[i][0], v[i][1]};
+        s.fpcr = jit_->GetFpcr(); s.fpsr = jit_->GetFpsr(); s.pstate = jit_->GetPstate(); return s;
+    }
+    void restore(const CpuState& s) override {
+        jit_->SetRegisters(s.x); jit_->SetSP(s.sp); jit_->SetPC(s.pc); tls_ = s.tls;
+        std::array<Vector, 32> v; for (int i = 0; i < 32; i++) v[i] = {s.v[i][0], s.v[i][1]};
+        jit_->SetVectors(v); jit_->SetFpcr(s.fpcr); jit_->SetPstate(s.pstate);
+    }
 
 private:
     std::uint8_t MemoryRead8(VAddr a) override { return mem_.read<uint8_t>(a); }
@@ -56,6 +68,7 @@ private:
 
     GuestMemory& mem_;
     std::uint64_t tls_ = 0;
+    Dynarmic::ExclusiveMonitor monitor_;
     std::unique_ptr<Jit> jit_;
 };
 }  // namespace

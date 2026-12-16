@@ -1,0 +1,86 @@
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <set>
+#include <string>
+#include <unordered_map>
+#include <vector>
+#include "gru/cpu.h"
+#include "gru/elf_loader.h"
+#include "gru/guest_memory.h"
+
+namespace gru {
+
+// Guest address map (mirrors the prototype).
+constexpr uint64_t kStubBase = 0x08000000, kDataBase = 0x09000000, kSentinel = 0x0A000000, kTlsBase = 0x0B000000;
+constexpr uint64_t kHeapBase = 0x40000000, kHeapSize = 0x30000000, kStackTop = 0x7F000000, kStackSize = 0x800000;
+
+class Machine {
+public:
+    using Shim = std::function<uint64_t(Machine&, const uint64_t* args)>;   // args = x0..x7
+    Machine();
+
+    bool load_library(const std::string& path, uint64_t base, std::string& error);
+    uint64_t call(uint64_t fn, std::initializer_list<uint64_t> args = {});         // top level: runs the scheduler until fn returns
+    uint64_t nested_call(uint64_t fn, std::initializer_list<uint64_t> args = {});  // from inside a shim (qsort comparators etc.); cannot block
+    uint64_t find_export(const std::string& name) const;
+    const ElfImage* image(const std::string& name) const;
+
+    // guest memory helpers
+    uint64_t alloc(uint64_t size, uint64_t align = 16);
+    uint64_t alloc_cstr(const std::string& s);
+    std::string cstr(uint64_t addr, size_t max = 4096) const;
+    GuestMemory& mem() { return mem_; }
+    Cpu& cpu() { return *cur_cpu_; }
+
+    // ---- cooperative guest threads (one host thread; switches happen only at blocking calls)
+    struct GThread {
+        int id = 0; CpuState st; enum { Runnable, Blocked, Done } state = Runnable;
+        uint64_t key = 0, retval = 0, tls = 0, stack_base = 0, stack_size = 0; int64_t wake_ns = -1; uint64_t mutex = 0; bool is_cond = false;
+    };
+    int create_thread(uint64_t start, uint64_t arg);
+    int cur_tid() const { return cur_; }
+    GThread* thread(int id) { return id >= 0 && id < int(threads_.size()) ? &threads_[id] : nullptr; }
+    void block_current(uint64_t key, int64_t timeout_ns = -1, uint64_t mutex = 0, bool is_cond = false);
+    int wake(uint64_t key, int max, uint64_t result = 0);        // wakes up to `max` waiters, returns how many
+    void yield_current();
+    void exit_current(uint64_t retval);
+    void join_wait(int id);
+    static int64_t now_ns();
+    std::function<void(GThread&)> cond_timeout_hook;   // set by the sync shims: timed-out cond waiters must retake their mutex
+
+    void add_shim(const std::string& name, Shim fn) { shims_[name] = std::move(fn); }
+    std::map<std::string, int> unimplemented;   // import name -> times called
+    bool trace = false;
+    std::string data_dir;   // host directory that /data/Data maps to
+
+private:
+    uint64_t stub_for(const std::string& name);
+    uint64_t data_symbol(const std::string& name, uint64_t size);
+    void handle_svc(Cpu& c, uint32_t idx);
+    Cpu& cpu_at(int depth);
+    bool schedule_next();   // picks the next runnable thread into cpu_; false on deadlock
+
+    GuestMemory mem_;
+    std::vector<std::unique_ptr<Cpu>> cpus_; Cpu* cur_cpu_ = nullptr; int depth_ = 0;
+    std::vector<GThread> threads_; int cur_ = 0;
+    enum class Halt { None, Sentinel, ThreadExit, Switch } halt_ = Halt::None;
+    std::vector<uint8_t> stub_mem_, data_mem_, sentinel_mem_, tls_mem_, heap_mem_, stack_mem_;
+    std::vector<std::unique_ptr<ElfImage>> images_;
+    std::map<std::string, uint64_t> exports_;
+    std::unordered_map<std::string, uint32_t> stub_index_;
+    std::vector<std::string> stub_names_;
+    std::unordered_map<std::string, uint64_t> data_syms_;
+    std::unordered_map<std::string, Shim> shims_;
+    uint64_t heap_top_ = kHeapBase, data_top_ = kDataBase;
+    uint64_t last_ret_ = 0;
+    friend void install_libc_shims(Machine&);
+};
+
+void install_libc_shims(Machine&);
+void install_file_shims(Machine&);
+void install_thread_shims(Machine&);
+
+}  // namespace gru

@@ -1,0 +1,165 @@
+#include "gru/machine.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <thread>
+#include <cstring>
+#include <fstream>
+#include <iterator>
+
+namespace gru {
+
+Machine::Machine() {
+    stub_mem_.assign(0x100000, 0); data_mem_.assign(0x100000, 0); sentinel_mem_.assign(0x1000, 0);
+    tls_mem_.assign(0x10000, 0); heap_mem_.assign(kHeapSize, 0); stack_mem_.assign(kStackSize, 0);
+    mem_.map(kStubBase, stub_mem_.data(), stub_mem_.size());
+    mem_.map(kDataBase, data_mem_.data(), data_mem_.size());
+    mem_.map(kSentinel, sentinel_mem_.data(), sentinel_mem_.size());
+    mem_.map(kTlsBase, tls_mem_.data(), tls_mem_.size());
+    mem_.map(kHeapBase, heap_mem_.data(), heap_mem_.size());
+    mem_.map(kStackTop - kStackSize, stack_mem_.data(), stack_mem_.size());
+    uint32_t halt = 0xd4000001u | (0xFFFFu << 5);                    // svc #0xFFFF
+    std::memcpy(sentinel_mem_.data(), &halt, 4);
+    uint32_t exitc = 0xd4000001u | (0xFFFEu << 5);                   // svc #0xFFFE (thread exit)
+    std::memcpy(sentinel_mem_.data() + 8, &exitc, 4);
+    cur_cpu_ = &cpu_at(0);
+    threads_.emplace_back(); threads_[0].id = 0; threads_[0].tls = kTlsBase; threads_[0].stack_base = kStackTop - kStackSize; threads_[0].stack_size = kStackSize;
+    install_libc_shims(*this);
+    install_file_shims(*this);
+    install_thread_shims(*this);
+}
+
+uint64_t Machine::stub_for(const std::string& name) {
+    auto it = stub_index_.find(name);
+    if (it != stub_index_.end()) return kStubBase + 8ull * it->second;
+    uint32_t idx = uint32_t(stub_names_.size()); stub_names_.push_back(name); stub_index_[name] = idx;
+    uint32_t code[2] = {0xd4000001u | (idx << 5), 0xd65f03c0u};      // svc #idx ; ret
+    std::memcpy(stub_mem_.data() + 8ull * idx, code, 8);
+    return kStubBase + 8ull * idx;
+}
+
+uint64_t Machine::data_symbol(const std::string& name, uint64_t size) {
+    auto it = data_syms_.find(name); if (it != data_syms_.end()) return it->second;
+    uint64_t a = data_top_; data_top_ += (size + 15) & ~15ull; data_syms_[name] = a; return a;
+}
+
+Cpu& Machine::cpu_at(int depth) {
+    while (int(cpus_.size()) <= depth) {
+        cpus_.push_back(make_dynarmic_cpu(mem_));
+        cpus_.back()->on_svc = [this](Cpu& c, uint32_t imm) { handle_svc(c, imm); };
+    }
+    return *cpus_[depth];
+}
+
+int64_t Machine::now_ns() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void Machine::handle_svc(Cpu& c, uint32_t idx) {
+    if (idx == 0xFFFF) { halt_ = Halt::Sentinel; c.halt(); return; }
+    if (idx == 0xFFFE) { threads_[cur_].retval = c.reg(0); halt_ = Halt::ThreadExit; c.halt(); return; }
+    if (idx >= stub_names_.size()) { halt_ = Halt::Sentinel; c.halt(); return; }
+    const std::string& n = stub_names_[idx];
+    uint64_t a[8]; for (int i = 0; i < 8; i++) a[i] = c.reg(i);
+    auto it = shims_.find(n);
+    uint64_t r = 0;
+    if (it != shims_.end()) r = it->second(*this, a); else unimplemented[n]++;
+    if (trace) std::fprintf(stderr, "[shim] %s%s\n", n.c_str(), it == shims_.end() ? " (unimplemented)" : "");
+    c.set_reg(0, r);
+}
+
+bool Machine::load_library(const std::string& path, uint64_t base, std::string& err) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) { err = "cannot open " + path; return false; }
+    std::vector<uint8_t> file((std::istreambuf_iterator<char>(in)), {});
+    auto img = std::make_unique<ElfImage>();
+    std::string name = path.substr(path.find_last_of("/\\") + 1);
+    if (!load_elf(file, name, base, *img, err)) return false;
+    static const std::set<std::string> kData = {"__sF", "stderr", "environ", "__stack_chk_guard"};
+    for (auto& r : img->import_relocs) {
+        uint64_t target;
+        auto ex = exports_.find(r.symbol);
+        if (ex != exports_.end()) target = ex->second;
+        else if (kData.count(r.symbol)) target = data_symbol(r.symbol, r.symbol == "__sF" ? 0x400 : 16);
+        else target = stub_for(r.symbol);
+        if (r.type == 257) target += r.addend;
+        std::memcpy(img->memory.data() + r.where, &target, 8);
+    }
+    mem_.map(base, img->memory.data(), img->memory.size());
+    for (auto& [k, v] : img->exports) exports_[k] = v;
+    images_.push_back(std::move(img));
+    return true;
+}
+
+uint64_t Machine::find_export(const std::string& n) const { auto it = exports_.find(n); return it == exports_.end() ? 0 : it->second; }
+const ElfImage* Machine::image(const std::string& n) const { for (auto& i : images_) if (i->name == n) return i.get(); return nullptr; }
+
+uint64_t Machine::alloc(uint64_t size, uint64_t align) {
+    heap_top_ = (heap_top_ + align - 1) & ~(align - 1);
+    uint64_t a = heap_top_; heap_top_ += size ? size : 1; return a;
+}
+uint64_t Machine::alloc_cstr(const std::string& s) { uint64_t a = alloc(s.size() + 1); std::memcpy(mem_.ptr(a, s.size() + 1), s.c_str(), s.size() + 1); return a; }
+std::string Machine::cstr(uint64_t addr, size_t max) const {
+    std::string s; for (size_t i = 0; i < max; i++) { char c = mem_.read<char>(addr + i); if (!c) break; s += c; } return s;
+}
+
+uint64_t Machine::nested_call(uint64_t fn, std::initializer_list<uint64_t> args) {
+    Cpu* outer = cur_cpu_; uint64_t sp = outer->save().sp; Halt saved = halt_;
+    Cpu& c = cpu_at(++depth_); cur_cpu_ = &c;
+    CpuState st; st.tls = outer->save().tls; st.pc = fn; st.sp = (sp - 0x400) & ~15ull; st.x[30] = kSentinel;
+    int i = 0; for (auto v : args) st.x[i++] = v;
+    c.restore(st); c.run();
+    uint64_t r = c.reg(0); --depth_; cur_cpu_ = outer; halt_ = saved; return r;
+}
+
+uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
+    Cpu& c = *cur_cpu_; cur_ = 0; threads_[0].state = GThread::Runnable;
+    CpuState st; st.tls = threads_[0].tls; st.pc = fn; st.sp = kStackTop - 0x100; st.x[30] = kSentinel;
+    int i = 0; for (auto v : args) st.x[i++] = v;
+    c.restore(st);
+    for (;;) {
+        halt_ = Halt::None; c.run();
+        if (halt_ == Halt::Sentinel && cur_ == 0) return c.reg(0);
+        if (halt_ == Halt::Sentinel) return 0;   // stray halt (abort etc.)
+        if (halt_ == Halt::Switch) threads_[cur_].st = c.save();
+        if (halt_ == Halt::ThreadExit) { threads_[cur_].state = GThread::Done; wake(0x7000000000000000ull + cur_, 1 << 30); }
+        if (!schedule_next()) { std::fprintf(stderr, "[gru] deadlock: all guest threads blocked\n"); return 0; }
+    }
+}
+
+bool Machine::schedule_next() {
+    for (;;) {
+        int64_t now = now_ns(), earliest = -1; int n = int(threads_.size());
+        for (auto& t : threads_) if (t.state == GThread::Blocked && t.wake_ns >= 0) {
+            if (now >= t.wake_ns) { t.state = GThread::Runnable; t.st.x[0] = 110; t.wake_ns = -1; if (t.is_cond && cond_timeout_hook) cond_timeout_hook(t); }
+            else if (earliest < 0 || t.wake_ns < earliest) earliest = t.wake_ns;
+        }
+        for (int k = 1; k <= n; k++) {
+            int id = (cur_ + k) % n;
+            if (threads_[id].state == GThread::Runnable) { cur_ = id; cur_cpu_->restore(threads_[id].st); return true; }
+        }
+        if (earliest < 0) return false;
+        std::this_thread::sleep_for(std::chrono::nanoseconds(std::min<int64_t>(earliest - now, 5'000'000)));
+    }
+}
+
+int Machine::create_thread(uint64_t start, uint64_t arg) {
+    GThread t; t.id = int(threads_.size()); uint64_t stack = alloc(0x100000, 16), tls = alloc(0x1000, 16);
+    t.tls = tls; t.st.tls = tls; t.stack_base = stack; t.stack_size = 0x100000; t.st.pc = start; t.st.sp = (stack + 0x100000 - 0x100) & ~15ull; t.st.x[0] = arg; t.st.x[30] = kSentinel + 8;
+    threads_.push_back(t); return t.id;
+}
+void Machine::block_current(uint64_t key, int64_t timeout_ns, uint64_t mutex, bool is_cond) {
+    auto& t = threads_[cur_]; t.state = GThread::Blocked; t.key = key; t.mutex = mutex; t.is_cond = is_cond;
+    t.wake_ns = timeout_ns >= 0 ? now_ns() + timeout_ns : -1; halt_ = Halt::Switch; cur_cpu_->halt();
+}
+int Machine::wake(uint64_t key, int max, uint64_t result) {
+    int n = 0;
+    for (auto& t : threads_) if (n < max && t.state == GThread::Blocked && t.key == key) {
+        t.state = GThread::Runnable; t.wake_ns = -1; if (t.id != cur_) t.st.x[0] = result; n++; }
+    return n;
+}
+void Machine::yield_current() { threads_[cur_].state = GThread::Runnable; halt_ = Halt::Switch; cur_cpu_->halt(); }
+void Machine::exit_current(uint64_t rv) { threads_[cur_].retval = rv; halt_ = Halt::ThreadExit; cur_cpu_->halt(); }
+void Machine::join_wait(int id) { block_current(0x7000000000000000ull + id); }
+
+}  // namespace gru

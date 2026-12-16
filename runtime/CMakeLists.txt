@@ -12,7 +12,7 @@ FetchContent_Declare(dynarmic
   GIT_SUBMODULES externals/fmt externals/mcl externals/xbyak externals/robin-map externals/zydis externals/zycore)
 FetchContent_MakeAvailable(dynarmic)
 
-add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp)
+add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp src/machine.cpp src/libc_shims.cpp src/file_shims.cpp src/thread_shims.cpp)
 target_include_directories(gru_loader PUBLIC include)
 target_link_libraries(gru_loader PUBLIC dynarmic)
 
@@ -20,3 +20,5 @@ add_executable(gru_elf_check tests/elf_check.cpp)
 target_link_libraries(gru_elf_check PRIVATE gru_loader)
 add_executable(gru_cpu_smoke tests/cpu_smoke.cpp)
 target_link_libraries(gru_cpu_smoke PRIVATE gru_loader)
+add_executable(gru_init_check tests/init_check.cpp)
+target_link_libraries(gru_init_check PRIVATE gru_loader)
