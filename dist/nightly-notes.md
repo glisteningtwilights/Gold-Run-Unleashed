@@ -10,6 +10,7 @@ This is an early test version, rebuilt whenever there is something new to try. E
 ### Where things stand
 - The game starts, draws its home screen and the run itself, and responds to taps and mouse clicks in testing outside Windows.
 - Windows is brand new and has hardly been tested on real hardware. That is what this build is for.
+- Controls: mouse or touch, plus WASD or the arrow keys to swipe (Space also jumps). Turn on "Debug console while playing" in the launcher to watch the game's output live.
 - Not working yet: sound output has never been heard by a person, and mods, Discord status, save import/export and the in-game settings screen are still to come.
 
 ### If something goes wrong

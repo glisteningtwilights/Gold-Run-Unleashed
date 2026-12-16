@@ -20,6 +20,7 @@ struct Graphics {
 
 struct LauncherSettings {
     bool discord_presence = true;       // on by default, can be turned off
+    bool debug_console = false;         // open a console window with live log output while the game runs
     bool purchases_enabled = false;     // off by default: purchases are claimed for free instead
     std::string ads_mode = "instant_reward";   // "instant_reward" or "offline"
 };

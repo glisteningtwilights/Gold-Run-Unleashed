@@ -14,24 +14,45 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <windowsx.h>
+#include <fcntl.h>
+#include <io.h>
 #endif
 
 namespace {
 struct Args {
-    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true;
+    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true, debug = false;
 };
 
 bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; i++) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
-        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
+        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
         std::fprintf(stderr, "usage: gru_player --libs <dir> --data <dir> --user <dir> --apk <file> [--backend d3d11|vulkan|opengl] [--headless <frames>] [--no-audio]\n"); return false; }
     return true;
 }
+
+#ifdef _WIN32
+// Everything the program prints goes to the log file, and also to a console window in debug mode.
+void start_logging(const Args& a) {
+    HANDLE con = nullptr;
+    if (a.debug && AllocConsole()) { con = GetStdHandle(STD_OUTPUT_HANDLE); SetConsoleTitleW(L"Gold Run: Unleashed (debug)"); }
+    HANDLE rd, wr; if (!CreatePipe(&rd, &wr, nullptr, 0)) return;
+    int fd = _open_osfhandle(reinterpret_cast<intptr_t>(wr), 0); _dup2(fd, 1); _dup2(fd, 2); std::setvbuf(stdout, nullptr, _IONBF, 0);
+    std::string path = a.log;
+    std::thread([rd, con, path] {
+        FILE* f = path.empty() ? nullptr : std::fopen(path.c_str(), "wb"); char buf[4096]; DWORD n;
+        while (ReadFile(rd, buf, sizeof buf, &n, nullptr) && n) { if (f) { std::fwrite(buf, 1, n, f); std::fflush(f); } if (con) { DWORD w; WriteFile(con, buf, n, &w, nullptr); } }
+    }).detach();
+}
+#else
+void start_logging(const Args& a) {
+    if (!a.log.empty()) { if (!std::freopen(a.log.c_str(), "w", stderr)) return; if (!std::freopen(a.log.c_str(), "a", stdout)) return; }
+}
+#endif
 
 using Clock = std::chrono::steady_clock;
 void pace(Clock::time_point& next) {   // 60 frames per second
@@ -59,6 +80,10 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONDOWN: SetCapture(h); g_mouse_down = true; pos(x, y); push(gru::kActionDown, x, y); return 0;
         case WM_MOUSEMOVE: if (g_mouse_down) { pos(x, y); push(gru::kActionMove, x, y); } return 0;
         case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(gru::kActionUp, x, y); } return 0;
+        case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys swipe: left, right, up (jump), down (slide)
+            if (lp & (1 << 30)) return 0;   // ignore key repeat
+            switch (wp) { case 'A': case VK_LEFT: push(100); break; case 'D': case VK_RIGHT: push(101); break; case 'W': case VK_UP: case VK_SPACE: push(102); break; case 'S': case VK_DOWN: push(103); break; }
+            return 0; }
         case WM_SETFOCUS: push(-2); return 0;
         case WM_KILLFOCUS: push(-1); return 0;
         case WM_ERASEBKGND: if (g_shown) return 1; break;
@@ -74,7 +99,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 int main(int argc, char** argv) {
     Args a; if (!parse(argc, argv, a)) return 2;
-    if (!a.log.empty()) { std::freopen(a.log.c_str(), "w", stderr); std::freopen(a.log.c_str(), "a", stdout); }
+    start_logging(a);
     std::fprintf(stderr, "Gold Run: Unleashed player, backend %s, window %dx%d\n", a.backend.c_str(), a.opt.width, a.opt.height);
     std::setvbuf(stderr, nullptr, _IONBF, 0);
 #ifdef _WIN32
@@ -99,11 +124,20 @@ int main(int argc, char** argv) {
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
         std::fprintf(stderr, "game started\n");
         auto next = Clock::now(); auto t0 = next; long frames = 0;
+        std::vector<int> swipes; int swipe_step = -1, swipe_dir = 0;   // a key press becomes a short touch swipe over six frames
+        const float cx = a.opt.width * 0.5f, cy = a.opt.height * 0.55f, dist = a.opt.height * 0.18f;
         while (!g_quit) {
             if (frames % 300 == 0) std::fprintf(stderr, "frame %ld after %lld s\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()));
             frames++;
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else session.touch(e.kind, 0, e.x, e.y); }
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind >= 100) swipes.push_back(e.kind - 100); else session.touch(e.kind, 0, e.x, e.y); }
+            if (swipe_step < 0 && !swipes.empty()) { swipe_dir = swipes.front(); swipes.erase(swipes.begin()); swipe_step = 0; }
+            if (swipe_step >= 0) {
+                static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; float t = swipe_step <= 4 ? swipe_step * 0.25f : 1.0f;
+                float x = cx + dx[swipe_dir] * dist * t, y = cy + dy[swipe_dir] * dist * t;
+                session.touch(swipe_step == 0 ? gru::kActionDown : swipe_step == 5 ? gru::kActionUp : gru::kActionMove, 1, x, y);
+                swipe_step = swipe_step == 5 ? -1 : swipe_step + 1;
+            }
             session.frame(); pace(next);
         }
     });
