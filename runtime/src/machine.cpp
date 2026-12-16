@@ -76,7 +76,7 @@ void Machine::handle_svc(Cpu& c, uint32_t idx) {
     auto it = shims_.find(n);
     uint64_t r = 0;
     if (it != shims_.end()) r = it->second(*this, a); else unimplemented[n]++;
-    if (trace && ((trace_shims && it != shims_.end()) || (it == shims_.end() && unimplemented[n] == 1))) std::fprintf(stderr, "[shim] %s%s\n", n.c_str(), it == shims_.end() ? " (unimplemented)" : "");
+    if (trace && ((trace_shims && it != shims_.end()) || (it == shims_.end() && unimplemented[n] == 1))) std::fprintf(stderr, "[shim t%d] %s(0x%llx, 0x%llx, 0x%llx)%s\n", cur_, n.c_str(), (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], it == shims_.end() ? " (unimplemented)" : "");
     c.set_reg(0, r);
 }
 
@@ -137,11 +137,15 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
     c.restore(st);
     for (;;) {
         halt_ = Halt::None; c.run();
+        if (dump_request.exchange(false) && halt_ == Halt::None) {
+            CpuState st = c.save(); std::fprintf(stderr, "[gru] watchdog: thread %d pc=0x%llx lr=0x%llx sp=0x%llx\n", cur_, (unsigned long long)st.pc, (unsigned long long)st.x[30], (unsigned long long)st.sp);
+            for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx pc=0x%llx lr=0x%llx\n", t.id, int(t.state), (unsigned long long)t.key, (unsigned long long)t.st.pc, (unsigned long long)t.st.x[30]);
+            threads_[cur_].st = st; halt_ = Halt::Switch; }
         if (halt_ == Halt::Sentinel && cur_ == 0) { if (fatal_) { fatal_ = false; std::fprintf(stderr, "[gru] guest call aborted\n"); } return c.reg(0); }
         if (halt_ == Halt::Sentinel) return 0;   // stray halt (abort etc.)
         if (halt_ == Halt::Switch) threads_[cur_].st = c.save();
         if (halt_ == Halt::SigReturn) signal_return();
-        if (halt_ == Halt::ThreadExit) { threads_[cur_].state = GThread::Done; wake(0x7000000000000000ull + cur_, 1 << 30); }
+        if (halt_ == Halt::ThreadExit) { if (trace) std::fprintf(stderr, "[gru] thread %d exited\n", cur_); threads_[cur_].state = GThread::Done; wake(0x7000000000000000ull + cur_, 1 << 30); }
         if (!schedule_next()) { std::fprintf(stderr, "[gru] deadlock: all guest threads blocked\n"); return 0; }
     }
 }
@@ -157,7 +161,15 @@ bool Machine::schedule_next() {
             int id = (cur_ + k) % n;
             if (threads_[id].state == GThread::Runnable) { cur_ = id; cur_cpu_->restore(threads_[id].st); return true; }
         }
+        if (idle_hook) { int64_t w = idle_hook(); if (w == 0) continue; if (w > 0 && (earliest < 0 || now + w < earliest)) earliest = now + w; }
         if (earliest < 0) return false;
+        static int64_t last_report = 0; if (trace && now - last_report > 10'000'000'000ll) { last_report = now;
+            std::fprintf(stderr, "[gru] all guest threads are waiting:\n");
+            for (auto& t : threads_) { std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx wake_in=%lldms pc=0x%llx lr=0x%llx\n", t.id, int(t.state), (unsigned long long)t.key, t.wake_ns < 0 ? -1ll : (long long)((t.wake_ns - now) / 1000000), (unsigned long long)t.st.pc, (unsigned long long)t.st.x[30]);
+            if (t.id == 0 || t.id == 22 || t.id == 1 || t.id == 27 || t.id == 20) { std::string bt = "[gru]      stack:"; char b[40]; int n = 0;   // conservative backtrace: code addresses found on the stack
+                for (uint64_t p = t.st.sp; p < t.st.sp + 0x1000 && n < 16; p += 8) { if (!mem_.ptr(p, 8)) break; uint64_t v = mem_.read<uint64_t>(p);
+                    if ((v >= 0x10000000 && v < 0x1A000000) || (v >= 0x20000000 && v < 0x22000000)) { std::snprintf(b, sizeof b, " 0x%llx", (unsigned long long)v); bt += b; n++; } }
+                std::fprintf(stderr, "%s\n", bt.c_str()); } } }
         std::this_thread::sleep_for(std::chrono::nanoseconds(std::min<int64_t>(earliest - now, 5'000'000)));
     }
 }
@@ -165,6 +177,7 @@ bool Machine::schedule_next() {
 int Machine::create_thread(uint64_t start, uint64_t arg) {
     GThread t; t.id = int(threads_.size()); uint64_t stack = alloc(0x100000, 16), tls = alloc(0x1000, 16);
     t.tls = tls; t.st.tls = tls; t.stack_base = stack; t.stack_size = 0x100000; t.st.pc = start; t.st.sp = (stack + 0x100000 - 0x100) & ~15ull; t.st.x[0] = arg; t.st.x[30] = kSentinel + 8;
+    if (trace) std::fprintf(stderr, "[gru] create thread %d start=0x%llx arg=0x%llx\n", t.id, (unsigned long long)start, (unsigned long long)arg);
     threads_.push_back(t); return t.id;
 }
 void Machine::block_current(uint64_t key, int64_t timeout_ns, uint64_t mutex, bool is_cond) {
@@ -177,19 +190,43 @@ int Machine::wake(uint64_t key, int max, uint64_t result) {
         t.state = GThread::Runnable; t.wake_ns = -1; t.errno_style = false; if (t.id != cur_) t.st.x[0] = result; n++; }
     return n;
 }
-void Machine::deliver_signal(int tid, int sig) {
+int Machine::create_parked_thread() {
+    int id = create_thread(0, 0); auto& t = threads_[id]; t.state = GThread::Blocked; t.key = ~0ull; t.wake_ns = -1; return id;
+}
+uint64_t Machine::call_on_thread(int tid, uint64_t fn, std::initializer_list<uint64_t> args) {
+    int saved_cur = cur_; Halt saved_halt = halt_; Cpu* outer = cur_cpu_; auto& t = threads_[tid];
+    cur_ = tid; Cpu& c = cpu_at(++depth_); cur_cpu_ = &c;
+    CpuState st; st.tls = t.tls; st.pc = fn; st.sp = (t.stack_base + t.stack_size - 0x100) & ~15ull; st.x[30] = kSentinel;
+    int i = 0; for (auto v : args) st.x[i++] = v;
+    c.restore(st); halt_ = Halt::None; c.run(); uint64_t r = c.reg(0);
+    if (halt_ == Halt::Switch || halt_ == Halt::ThreadExit) std::fprintf(stderr, "[gru] a host-driven callback tried to block or exit\n");
+    --depth_; cur_cpu_ = outer; halt_ = saved_halt; cur_ = saved_cur; t.state = GThread::Blocked; t.key = ~0ull; return r;
+}
+void Machine::deliver_signal(int tid, int sig, bool saved) {
     auto h = sig_handlers.find(sig); if (h == sig_handlers.end() || tid < 0 || tid >= int(threads_.size())) return;
-    if (tid == cur_) { nested_call(h->second, {uint64_t(sig), 0, 0}); return; }
     auto& t = threads_[tid]; if (t.state == GThread::Done) return;
-    t.sigframes.push_back({t.st, int(t.state), t.key, t.mutex, t.wake_ns, t.is_cond, t.errno_style, t.in_sigsuspend});
+    uint64_t bit = 1ull << (sig - 1);
+    if (t.blocked & bit) { t.pending.push_back(sig); return; }
+    uint64_t during = t.blocked | bit | (sig_masks.count(sig) ? sig_masks[sig] : 0);
+    if (tid == cur_ && !saved) { uint64_t old = t.blocked; t.blocked = during; nested_call(h->second, {uint64_t(sig), 0, 0}); threads_[tid].blocked = old; drain_signals(tid); return; }
+    t.sigframes.push_back({t.st, int(t.state), t.key, t.mutex, t.wake_ns, t.is_cond, t.errno_style, t.in_sigsuspend, t.blocked});
     t.st.sp = (t.st.sp - 0x400) & ~15ull; t.st.pc = h->second; t.st.x[0] = uint64_t(sig); t.st.x[1] = 0; t.st.x[2] = 0; t.st.x[30] = kSentinel + 16;
-    t.state = GThread::Runnable; t.wake_ns = -1; t.in_sigsuspend = false;
+    t.state = GThread::Runnable; t.wake_ns = -1; t.in_sigsuspend = false; t.blocked = during;
+}
+void Machine::drain_signals(int tid, bool saved) {
+    auto& t = threads_[tid];
+    for (size_t i = 0; i < t.pending.size();) {
+        int sig = t.pending[i]; if (t.blocked & (1ull << (sig - 1))) { i++; continue; }
+        t.pending.erase(t.pending.begin() + i); deliver_signal(tid, sig, saved); i = 0;
+    }
 }
 void Machine::signal_return() {
     auto& t = threads_[cur_]; if (t.sigframes.empty()) return;
     auto f = t.sigframes.back(); t.sigframes.pop_back();
-    t.st = f.st; t.state = decltype(t.state)(f.state); t.key = f.key; t.mutex = f.mutex; t.wake_ns = f.wake_ns; t.is_cond = f.is_cond; t.errno_style = f.errno_style;
-    if (f.in_sigsuspend) { t.state = GThread::Runnable; t.st.x[0] = uint64_t(-1); t.wake_ns = -1; }
+    t.st = f.st; t.state = decltype(t.state)(f.state); t.key = f.key; t.mutex = f.mutex; t.wake_ns = f.wake_ns; t.is_cond = f.is_cond; t.errno_style = f.errno_style; t.blocked = f.blocked;
+    if (f.in_sigsuspend) { t.state = GThread::Runnable; t.st.x[0] = uint64_t(-1); t.wake_ns = -1; t.blocked = t.saved_mask; }
+    // signals that were held while the handler ran are delivered next
+    if (!t.pending.empty()) drain_signals(cur_, true);
 }
 void Machine::fatal() { halt_ = Halt::Sentinel; cur_cpu_->halt(); fatal_ = true; }
 void Machine::yield_current() { threads_[cur_].state = GThread::Runnable; halt_ = Halt::Switch; cur_cpu_->halt(); }

@@ -2,7 +2,9 @@
 #include "gru/android_java.h"
 #include <cstdio>
 #include <fstream>
+#include <deque>
 #include <iterator>
+#include <memory>
 
 namespace gru {
 
@@ -87,6 +89,43 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/view/Display", "getRefreshRate", "()F", [](Jvm&, uint64_t, Args&) { V v; v.d = 60.0; return v; });
     reg("android/content/res/Resources", "getIdentifier", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I", none);
     reg("android/view/ContextThemeWrapper", "getResources", "()Landroid/content/res/Resources;", obj("android/content/res/Resources"));
+
+    // ---- Java message loop: callbacks the engine registered (Handler, Runnable, Choreographer) run when the guest is idle
+    struct Task { int64_t at; std::function<void()> fn; };
+    auto tasks = std::make_shared<std::deque<Task>>();
+    auto java_thread = std::make_shared<int>(-1);
+    auto invoke_proxy = [&jvm, java_thread](uint64_t proxy, const char* method, const char* sig, std::vector<uint64_t> args) {
+        auto* p = jvm.get(proxy); if (!p || !p->fields.count("ptr")) return;
+        Machine& m = jvm.machine(); uint64_t fn = 0;
+        for (auto& [k, v] : jvm.natives) if (k.rfind("bitter/jnibridge/JNIBridge.invoke", 0) == 0) fn = v;
+        if (!fn) { std::fprintf(stderr, "[gru] JNIBridge.invoke is not registered\n"); return; }
+        if (*java_thread < 0) *java_thread = m.create_parked_thread();
+        uint64_t mo = jvm.new_instance("java/lang/reflect/Method"); auto* ic = jvm.get(p->fields["iface"]); jvm.get(mo)->s = (ic ? ic->s : std::string("?")) + "|" + method + "|" + sig;
+        uint64_t arr = jvm.new_instance("[Ljava/lang/Object;"); auto* ao = jvm.get(arr); ao->kind = Jvm::Object::Array; ao->items = args;
+        uint64_t cls = jvm.new_class("bitter/jnibridge/JNIBridge");
+        m.call_on_thread(*java_thread, fn, {jvm.env(), cls, p->fields["ptr"], p->fields["iface"], mo, arr});
+    };
+    auto post = [tasks](int64_t delay_ns, std::function<void()> fn) { tasks->push_back({Machine::now_ns() + delay_ns, std::move(fn)}); };
+    jvm.machine().idle_hook = [tasks]() -> int64_t {
+        if (tasks->empty()) return -1;
+        auto best = tasks->begin(); for (auto it = tasks->begin(); it != tasks->end(); ++it) if (it->at < best->at) best = it;
+        int64_t now = Machine::now_ns(); if (best->at > now) return best->at - now;
+        auto fn = std::move(best->fn); tasks->erase(best); fn(); return 0; };
+
+    reg("bitter/jnibridge/JNIBridge", "newInterfaceProxy", "(J[Ljava/lang/Class;)Ljava/lang/Object;", [](Jvm& j, uint64_t, Args& a) {
+        V v; v.i = j.new_instance("java/lang/reflect/Proxy"); auto* o = j.get(v.i); o->fields["ptr"] = a[0].i;
+        auto* arr = j.get(a[1].i); if (arr && !arr->items.empty()) o->fields["iface"] = arr->items[0]; return v; });
+    reg("java/lang/reflect/Method", "getName", "()Ljava/lang/String;", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.new_string(j.get(thiz)->s); return v; });
+    reg("android/os/Handler", "<init>", "(Landroid/os/Looper;Landroid/os/Handler$Callback;)V", [](Jvm& j, uint64_t thiz, Args& a) { j.get(thiz)->fields["cb"] = a[1].i; return V{}; });
+    reg("android/os/Handler", "obtainMessage", "(I)Landroid/os/Message;", [](Jvm& j, uint64_t thiz, Args& a) { V v; v.i = j.new_instance("android/os/Message"); auto* o = j.get(v.i); o->fields["target"] = thiz; o->fields["what"] = a[0].i; return v; });
+    reg("android/os/Message", "sendToTarget", "()V", [&jvm, post, invoke_proxy](Jvm&, uint64_t thiz, Args&) {
+        Jvm* jp = &jvm; post(0, [jp, invoke_proxy, thiz] { auto* msg = jp->get(thiz); if (!msg) return; auto* h = jp->get(msg->fields["target"]); if (h && h->fields.count("cb")) invoke_proxy(h->fields["cb"], "handleMessage", "(Landroid/os/Message;)Z", {thiz}); });
+        return V{}; });
+    reg("android/os/Handler", "post", "(Ljava/lang/Runnable;)Z", [post, invoke_proxy](Jvm&, uint64_t, Args& a) { uint64_t r = a[0].i; post(0, [invoke_proxy, r] { invoke_proxy(r, "run", "()V", {}); }); V v; v.i = 1; return v; });
+    reg("android/os/Handler", "postDelayed", "(Ljava/lang/Runnable;J)Z", [post, invoke_proxy](Jvm&, uint64_t, Args& a) { uint64_t r = a[0].i; int64_t ms = int64_t(a[1].i); post(ms * 1000000, [invoke_proxy, r] { invoke_proxy(r, "run", "()V", {}); }); V v; v.i = 1; return v; });
+    reg("android/view/Choreographer", "getInstance", "()Landroid/view/Choreographer;", obj("android/view/Choreographer"));
+    reg("android/view/Choreographer", "postFrameCallback", "(Landroid/view/Choreographer$FrameCallback;)V", [post, invoke_proxy](Jvm& j, uint64_t, Args& a) {
+        uint64_t cb = a[0].i; Jvm* jp = &j; post(16'000'000, [invoke_proxy, cb, jp] { (void)jp; invoke_proxy(cb, "doFrame", "(J)V", {}); }); return V{}; });
     reg("com/unity3d/player/UnityPlayer", "executeMainThreadJobs", "()V", none);
     reg("com/unity3d/player/UnityPlayer", "initializeGoogleAr", "()Z", none);
     reg("com/unity3d/player/UnityPlayer", "shouldSetGameState", "()Z", none);

@@ -17,6 +17,7 @@ public:
     using Method = std::function<Value(Jvm&, uint64_t thiz, std::vector<Value>& args)>;
 
     explicit Jvm(Machine& m);
+    Machine& machine() { return m_; }
     uint64_t java_vm() const { return vm_; }
     uint64_t env() const { return env_; }
 
@@ -46,7 +47,8 @@ private:
     std::map<uint64_t, MethodId> mids_;
     std::map<uint64_t, MethodId> fids_;
     std::map<std::string, Method> methods_;
-    std::map<std::string, uint64_t> static_fields_;
+    std::map<std::string, uint64_t> static_fields_, mid_by_key_;
+    uint64_t mid_for(const std::string& cls, const std::string& name, const std::string& sig, bool is_static);
     void install();
     uint64_t do_call(const std::string& rtype, uint64_t thiz, uint64_t mid, const uint64_t* x, int variant, int first_arg_reg);
 };

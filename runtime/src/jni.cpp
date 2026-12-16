@@ -53,6 +53,12 @@ uint64_t Jvm::new_string(const std::string& s) { Object o; o.kind = Object::Stri
 uint64_t Jvm::new_class(const std::string& cls) { Object o; o.kind = Object::Class; o.s = cls; return ref(std::move(o)); }
 uint64_t Jvm::new_instance(const std::string& cls) { Object o; o.kind = Object::Instance; o.s = cls; return ref(std::move(o)); }
 
+uint64_t Jvm::mid_for(const std::string& cls, const std::string& name, const std::string& sig, bool is_static) {
+    std::string key = std::string(is_static ? "S" : "I") + cls + "." + name + sig;
+    auto it = mid_by_key_.find(key); if (it != mid_by_key_.end()) return it->second;
+    uint64_t id = next_mid_; next_mid_ += 8; mids_[id] = {cls, name, sig, is_static}; mid_by_key_[key] = id; return id;
+}
+
 uint64_t Jvm::do_call(const std::string& rtype_unused, uint64_t thiz, uint64_t mid, const uint64_t* x, int variant, int first) {
     (void)rtype_unused;
     auto it = mids_.find(mid); if (it == mids_.end()) return 0;
@@ -107,7 +113,13 @@ void Jvm::install() {
         for (uint64_t i = 0; i < a[3]; i++) { uint64_t e = a[2] + 24 * i; natives[cn + "." + m.cstr(m.mem().read<uint64_t>(e)) + m.cstr(m.mem().read<uint64_t>(e + 8))] = m.mem().read<uint64_t>(e + 16); }
         return uint64_t(0); });
     auto mid = [this](bool st) { return [this, st](Machine& m, const uint64_t* a) {
-        auto* c = get(a[1]); uint64_t id = next_mid_; next_mid_ += 8; mids_[id] = {c ? c->s : "?", m.cstr(a[2]), m.cstr(a[3]), st}; if (m.trace) std::fprintf(stderr, "[java] lookup %s%s.%s%s\n", st ? "static " : "", mids_[id].cls.c_str(), mids_[id].name.c_str(), mids_[id].sig.c_str()); return id; }; };
+        auto* c = get(a[1]); std::string cls = c ? c->s : "?", name = m.cstr(a[2]), sig = m.cstr(a[3]);
+        if (m.trace) std::fprintf(stderr, "[java] lookup %s%s.%s%s\n", st ? "static " : "", cls.c_str(), name.c_str(), sig.c_str());
+        return mid_for(cls, name, sig, st); }; };
+    S("FromReflectedMethod", [this](Machine&, const uint64_t* a) {   // reflected Method stand-ins carry "class|name|signature"
+        auto* o = get(a[1]); if (!o) return uint64_t(0);
+        size_t p1 = o->s.find('|'), p2 = o->s.find('|', p1 + 1); if (p1 == std::string::npos || p2 == std::string::npos) return uint64_t(0);
+        return mid_for(o->s.substr(0, p1), o->s.substr(p1 + 1, p2 - p1 - 1), o->s.substr(p2 + 1), false); });
     S("GetMethodID", mid(false)); S("GetStaticMethodID", mid(true));
     auto fid = [this](bool st) { return [this, st](Machine& m, const uint64_t* a) {
         auto* c = get(a[1]); uint64_t id = next_mid_; next_mid_ += 8; fids_[id] = {c ? c->s : "?", m.cstr(a[2]), m.cstr(a[3]), st}; if (m.trace) std::fprintf(stderr, "[java] field %s%s.%s %s\n", st ? "static " : "", fids_[id].cls.c_str(), fids_[id].name.c_str(), fids_[id].sig.c_str()); return id; }; };

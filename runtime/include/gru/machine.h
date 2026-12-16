@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <atomic>
 #include <functional>
 #include <map>
 #include <memory>
@@ -41,13 +42,20 @@ public:
     // ---- cooperative guest threads (one host thread; switches happen only at blocking calls)
     struct GThread {
         int id = 0; CpuState st; enum { Runnable, Blocked, Done } state = Runnable;
-        uint64_t key = 0, retval = 0, tls = 0, stack_base = 0, stack_size = 0; int64_t wake_ns = -1; uint64_t mutex = 0; bool is_cond = false; bool errno_style = false, in_sigsuspend = false;   // errno_style: a timeout returns -1 with errno=ETIMEDOUT instead of the code
-        struct Frame { CpuState st; int state; uint64_t key, mutex; int64_t wake_ns; bool is_cond, errno_style, in_sigsuspend; };
+        uint64_t key = 0, retval = 0, tls = 0, stack_base = 0, stack_size = 0; int64_t wake_ns = -1; uint64_t mutex = 0; bool is_cond = false; bool errno_style = false, in_sigsuspend = false; uint64_t blocked = 0, saved_mask = 0; std::vector<int> pending;   // signal mask and signals waiting for it to open   // errno_style: a timeout returns -1 with errno=ETIMEDOUT instead of the code
+        struct Frame { CpuState st; int state; uint64_t key, mutex; int64_t wake_ns; bool is_cond, errno_style, in_sigsuspend; uint64_t blocked; };
         std::vector<Frame> sigframes;   // saved contexts while signal handlers run on this thread
     };
-    std::map<int, uint64_t> sig_handlers;   // signal number -> guest handler
-    void deliver_signal(int tid, int sig);
+    std::map<int, uint64_t> sig_handlers, sig_masks;   // signal number -> guest handler / sa_mask while it runs
+    void drain_signals(int tid, bool saved = false);   // deliver pending signals the thread's mask no longer blocks
+    void deliver_signal(int tid, int sig, bool saved = false);   // saved: the thread's context is in GThread::st even if it is the current one
     void signal_return();
+    std::atomic<bool> dump_request{false};   // set from a watchdog thread: print where each guest thread is, then carry on
+    void request_dump() { dump_request = true; cur_cpu_->halt(); }
+    // Runs when no guest thread can run. Returns -1 when there is nothing to do, 0 after doing work, else ns until the next work item.
+    std::function<int64_t()> idle_hook;
+    int create_parked_thread();                                                              // a thread that is never scheduled; used to run host-driven callbacks
+    uint64_t call_on_thread(int tid, uint64_t fn, std::initializer_list<uint64_t> args);   // run a guest function to completion on that thread's stack
     uint64_t errno_addr = 0;
     int create_thread(uint64_t start, uint64_t arg);
     int cur_tid() const { return cur_; }

@@ -3,11 +3,14 @@
 #include "gru/jni.h"
 #include "gru/gles.h"
 #include "gru/android_java.h"
+#include <chrono>
 #include <cstdio>
+#include <thread>
 #include <cstdlib>
 int main(int argc, char** argv) {
     if (argc < 3) { std::puts("usage: gru_engine_check <dir with arm64 libs> <host Data dir>"); return 2; }
     gru::Machine m; std::string err, dir = argv[1]; m.data_dir = argv[2]; m.trace = std::getenv("GRU_TRACE") != nullptr; m.trace_shims = m.trace && std::string(std::getenv("GRU_TRACE")) == "2"; if (const char* ap = std::getenv("GRU_APK")) m.apk_path = ap;
+    if (const char* w = std::getenv("GRU_WATCHDOG")) { int secs = std::atoi(w); std::thread([&m, secs] { for (;;) { std::this_thread::sleep_for(std::chrono::seconds(secs)); m.request_dump(); } }).detach(); }
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};
     for (auto& [n, base] : libs) if (!m.load_library(dir + "/" + n, base, err)) { std::printf("load %s failed: %s\n", n, err.c_str()); return 1; }
     gru::install_graphics(m, 540, 960);
