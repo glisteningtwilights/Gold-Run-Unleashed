@@ -12,8 +12,8 @@ FetchContent_Declare(dynarmic
   GIT_SUBMODULES externals/fmt externals/mcl externals/xbyak externals/robin-map externals/zydis externals/zycore)
 FetchContent_MakeAvailable(dynarmic)
 
-if(WIN32)
-  # Windows has no system zlib or GLES headers: fetch them at configure time (headers only for Khronos).
+if(WIN32 AND NOT DEFINED ENV{MSYSTEM})
+  # Windows without a package manager: fetch zlib and the Khronos headers at configure time (headers only for Khronos).
   FetchContent_Declare(zlib GIT_REPOSITORY https://github.com/madler/zlib.git GIT_TAG v1.3.1)
   set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
   FetchContent_MakeAvailable(zlib)

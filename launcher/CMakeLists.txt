@@ -13,3 +13,12 @@ target_link_libraries(gru_launcher_core PUBLIC miniz nlohmann_json::nlohmann_jso
 
 add_executable(launcher_core_check tests/core_check.cpp)
 target_link_libraries(launcher_core_check PRIVATE gru_launcher_core)
+
+if(WIN32)
+  FetchContent_Declare(stb GIT_REPOSITORY https://github.com/nothings/stb.git GIT_TAG master GIT_SHALLOW TRUE)
+  FetchContent_MakeAvailable(stb)
+  add_executable(GoldRunUnleashed WIN32 app/main_win.cpp)
+  target_include_directories(GoldRunUnleashed PRIVATE app ${stb_SOURCE_DIR})
+  target_link_libraries(GoldRunUnleashed PRIVATE gru_launcher_core comctl32 comdlg32 shell32)
+  target_link_options(GoldRunUnleashed PRIVATE -municode)
+endif()

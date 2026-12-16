@@ -1,0 +1,22 @@
+Gold Run: Unleashed
+===================
+
+How to start
+  1. Double-click GoldRunUnleashed.exe.
+  2. Press "Choose APK..." and pick your own Talking Tom Gold Run APK bundle
+     (the version shown in the release notes). It is copied into the "game" folder.
+  3. Press Play.
+
+What is in this folder
+  GoldRunUnleashed.exe   the launcher
+  runtime/               the program files
+  game/                  your APK and what was unpacked from it
+  mods/                  installed mods
+  saves/                 your saves
+  settings/              settings, plain text, safe to edit
+  logs/                  recent logs
+  cache/                 safe to delete
+
+To uninstall, delete this folder. Nothing is stored anywhere else.
+
+This project contains none of the game's files. You supply your own APK.
