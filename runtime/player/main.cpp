@@ -76,6 +76,7 @@ int main(int argc, char** argv) {
     gru::set_native_window(hwnd, a.opt.width, a.opt.height);
 #endif
     if (a.audio) if (auto sink = gru::make_device_sink()) gru::set_audio_sink(sink); else std::fprintf(stderr, "no audio output device; running silent\n");
+#ifdef _WIN32
     // The game runs on its own thread so the window stays responsive while it loads (the first start takes a while).
     std::thread game([&] {
         gru::Session session; std::string err;
