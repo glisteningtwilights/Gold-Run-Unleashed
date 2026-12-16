@@ -15,25 +15,26 @@ uint64_t Session::native(const char* tail) const {
 }
 
 bool Session::start(const SessionOptions& opt, std::string& err) {
+    auto step = [&](const char* text, double f) { std::fprintf(stderr, "step: %s\n", text); if (opt.on_step) opt.on_step(text, f); };
     machine_ = std::make_unique<Machine>();
     Machine& m = *machine_;
     m.data_dir = opt.data_dir; m.user_dir = opt.user_dir; m.apk_path = opt.apk_path;
     { std::error_code ec; for (const char* d : {"/files", "/cache", "/obb"}) std::filesystem::create_directories(opt.user_dir + d, ec); }
-    std::fprintf(stderr, "step: loading the game libraries\n");
+    step("Loading the game libraries", 0.10);
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};
     for (auto& [n, base] : libs) if (!m.load_library(opt.lib_dir + "/" + n, base, err)) { err = std::string("could not load ") + n + ": " + err; return false; }
     set_display_size(opt.width, opt.height); set_native_size(opt.width, opt.height);
-    std::fprintf(stderr, "step: starting graphics\n");
+    step("Starting graphics", 0.40);
     install_graphics(m, opt.width, opt.height);
     jvm_ = std::make_unique<Jvm>(m);
     install_android_java(*jvm_, m.data_dir);
-    std::fprintf(stderr, "step: running library start-up code\n");
+    step("Preparing the engine", 0.50);
     for (auto& [n, base] : libs) { auto* img = m.image(n); for (uint64_t fn : img->init_array) m.call(fn, {0, 0, 0}); }
     for (const char* n : {"libmain.so", "libunity.so"}) {
         auto* img = m.image(n); auto e = img->exports.find("JNI_OnLoad");
         if (e != img->exports.end()) m.call(e->second, {jvm_->java_vm(), 0});
     }
-    std::fprintf(stderr, "step: starting the engine\n");
+    step("Starting the engine", 0.70);
     uint64_t init = native("UnityPlayer.initJni(Landroid/content/Context;I)V");
     if (!init) { err = "the engine did not register its native methods"; return false; }
     m.call(init, {jvm_->env(), jvm_->new_instance("com/unity3d/player/UnityPlayer"), jvm_->new_instance("android/app/Activity"), 0});
@@ -42,7 +43,7 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
     auto pn = [&](const char* tail) { return native((std::string(P) + tail).c_str()); };
     render_ = pn(".nativeRender()Z"); inject_ = native("UnityPlayer.nativeInjectEvent(Landroid/view/InputEvent;)Z"); focus_ = pn(".nativeFocusChanged(Z)V");
     if (!render_) { err = "the engine has no render entry point"; return false; }
-    std::fprintf(stderr, "step: engine ready, first frames\n");
+    step("Loading game data", 0.85);
     set_focus(true);
     if (auto f = pn(".nativeRecreateGfxState(ILandroid/view/Surface;)V")) m.call(f, {jvm_->env(), player_, 0, jvm_->new_instance("android/view/Surface")});
     if (auto f = pn(".nativeResume()V")) m.call(f, {jvm_->env(), player_});

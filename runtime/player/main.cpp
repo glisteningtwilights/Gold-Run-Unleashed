@@ -19,6 +19,7 @@
 #endif
 
 namespace {
+std::atomic<bool> g_quit{false};
 struct Args {
     gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true, debug = false;
 };
@@ -35,24 +36,29 @@ bool parse(int argc, char** argv, Args& a) {
     return true;
 }
 
+// Everything the program prints goes to the log file; debug mode also shows it live in a console window.
+void start_logging(const Args& a) {
+    if (!a.log.empty()) {
+        if (!std::freopen(a.log.c_str(), "w", stderr)) return;
 #ifdef _WIN32
-// Everything the program prints goes to the log file, and also to a console window in debug mode.
-void start_logging(const Args& a) {
-    HANDLE con = nullptr;
-    if (a.debug && AllocConsole()) { con = GetStdHandle(STD_OUTPUT_HANDLE); SetConsoleTitleW(L"Gold Run: Unleashed (debug)"); }
-    HANDLE rd, wr; if (!CreatePipe(&rd, &wr, nullptr, 0)) return;
-    int fd = _open_osfhandle(reinterpret_cast<intptr_t>(wr), 0); _dup2(fd, 1); _dup2(fd, 2); std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::string path = a.log;
-    std::thread([rd, con, path] {
-        FILE* f = path.empty() ? nullptr : std::fopen(path.c_str(), "wb"); char buf[4096]; DWORD n;
-        while (ReadFile(rd, buf, sizeof buf, &n, nullptr) && n) { if (f) { std::fwrite(buf, 1, n, f); std::fflush(f); } if (con) { DWORD w; WriteFile(con, buf, n, &w, nullptr); } }
-    }).detach();
-}
+        _dup2(_fileno(stderr), _fileno(stdout));   // one shared file position, so the two never overwrite each other
 #else
-void start_logging(const Args& a) {
-    if (!a.log.empty()) { if (!std::freopen(a.log.c_str(), "w", stderr)) return; if (!std::freopen(a.log.c_str(), "a", stdout)) return; }
-}
+        if (!std::freopen(a.log.c_str(), "a", stdout)) return;
 #endif
+    }
+    std::setvbuf(stderr, nullptr, _IONBF, 0); std::setvbuf(stdout, nullptr, _IONBF, 0);
+#ifdef _WIN32
+    if (a.debug && AllocConsole()) {
+        SetConsoleTitleW(L"Gold Run: Unleashed (debug)");
+        HANDLE con = CreateFileW(L"CONOUT$", GENERIC_WRITE, FILE_SHARE_WRITE | FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+        std::string path = a.log;
+        std::thread([con, path] {   // follow the log file and copy new text to the console
+            FILE* f = nullptr; while (!f && !g_quit) { f = path.empty() ? nullptr : std::fopen(path.c_str(), "rb"); if (!f) Sleep(100); }
+            char buf[4096]; while (f && !g_quit) { size_t n = std::fread(buf, 1, sizeof buf, f); if (n) { DWORD w; WriteFile(con, buf, DWORD(n), &w, nullptr); } else { std::clearerr(f); Sleep(100); } }
+        }).detach();
+    }
+#endif
+}
 
 using Clock = std::chrono::steady_clock;
 void pace(Clock::time_point& next) {   // 60 frames per second
@@ -62,10 +68,23 @@ void pace(Clock::time_point& next) {   // 60 frames per second
 
 #ifdef _WIN32
 struct Input { int kind; float x, y; };   // kind: touch action, or -1 focus lost / -2 focus gained
-std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_quit{false}; std::atomic<bool> g_failed{false};
+std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_failed{false};
 void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu); g_inputs.push_back({k, x, y}); }
 bool g_mouse_down = false; int g_w = 540, g_h = 960;
-std::atomic<bool> g_shown{false};
+std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
+void paint_loading(HWND h, HDC dc) {   // a plain dark screen with the game name, a status line and a progress bar
+    RECT r; GetClientRect(h, &r); HBRUSH bg = CreateSolidBrush(RGB(0x1b, 0x1b, 0x1f)); FillRect(dc, &r, bg); DeleteObject(bg);
+    int w = r.right, hgt = r.bottom; HFONT title = CreateFontW(-MulDiv(18, 96, 72), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+    HFONT small = CreateFontW(-MulDiv(10, 96, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); SetBkMode(dc, TRANSPARENT);
+    RECT t{0, hgt / 2 - 60, w, hgt / 2 - 20}; SelectObject(dc, title); SetTextColor(dc, RGB(0xec, 0xec, 0xf0)); DrawTextW(dc, L"Gold Run: Unleashed", -1, &t, DT_CENTER | DT_SINGLELINE);
+    std::string s; { std::lock_guard<std::mutex> l(g_status_mu); s = g_status; } std::wstring ws(s.begin(), s.end());
+    RECT st{0, hgt / 2 + 18, w, hgt / 2 + 44}; SelectObject(dc, small); SetTextColor(dc, RGB(0x9a, 0x9a, 0xa6)); DrawTextW(dc, ws.c_str(), -1, &st, DT_CENTER | DT_SINGLELINE);
+    int bw = std::min(w - 80, 320), bx = (w - bw) / 2, by = hgt / 2; RECT track{bx, by, bx + bw, by + 6}; HBRUSH tb = CreateSolidBrush(RGB(0x35, 0x35, 0x3d)); FillRect(dc, &track, tb); DeleteObject(tb);
+    double f = g_fraction; RECT fill{bx, by, bx + int(bw * f), by + 6};
+    if (f >= 0.85) { int span = bw / 4, pos = int((GetTickCount() / 8) % (bw + span)) - span; fill = {bx + std::max(0, pos), by, bx + std::min(bw, pos + span), by + 6}; }   // unknown length: sweep
+    HBRUSH fb = CreateSolidBrush(RGB(0x4c, 0x8d, 0xff)); if (fill.right > fill.left) FillRect(dc, &fill, fb); DeleteObject(fb);
+    DeleteObject(title); DeleteObject(small);
+}
 LONG WINAPI crash(EXCEPTION_POINTERS* e) {
     HMODULE mod = nullptr; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(e->ExceptionRecord->ExceptionAddress), &mod);
     wchar_t name[MAX_PATH] = L"?"; if (mod) GetModuleFileNameW(mod, name, MAX_PATH);
@@ -87,8 +106,9 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_SETFOCUS: push(-2); return 0;
         case WM_KILLFOCUS: push(-1); return 0;
         case WM_ERASEBKGND: if (g_shown) return 1; break;
-        case WM_PAINT: if (!g_shown) { PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps); RECT r; GetClientRect(h, &r); FillRect(dc, &r, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
-            SetBkMode(dc, TRANSPARENT); SetTextColor(dc, RGB(230, 230, 230)); DrawTextW(dc, L"Starting the game...\nThe first start can take a minute or two.", -1, &r, DT_CENTER | DT_VCENTER | DT_WORDBREAK); EndPaint(h, &ps); return 0; } break;
+        case WM_PAINT: if (!g_shown) { PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps); HDC mem = CreateCompatibleDC(dc); RECT r; GetClientRect(h, &r); HBITMAP bmp = CreateCompatibleBitmap(dc, r.right, r.bottom);
+            HGDIOBJ old = SelectObject(mem, bmp); paint_loading(h, mem); BitBlt(dc, 0, 0, r.right, r.bottom, mem, 0, 0, SRCCOPY); SelectObject(mem, old); DeleteObject(bmp); DeleteDC(mem); EndPaint(h, &ps); return 0; } break;
+        case WM_TIMER: if (!g_shown) InvalidateRect(h, nullptr, FALSE); return 0;
         case WM_CLOSE: g_quit = true; PostQuitMessage(0); return 0;
         case WM_DESTROY: PostQuitMessage(0); return 0;
     }
@@ -113,8 +133,9 @@ int main(int argc, char** argv) {
     HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
     g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW);
-    gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd);
+    gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd); SetTimer(hwnd, 1, 50, nullptr);
     gru::g_on_present = [](int, int) { g_shown = true; };
+    a.opt.on_step = [](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_status_mu); g_status = s; } g_fraction = f; };
 #endif
     if (a.audio) if (auto sink = gru::make_device_sink()) gru::set_audio_sink(sink); else std::fprintf(stderr, "no audio output device; running silent\n");
 #ifdef _WIN32

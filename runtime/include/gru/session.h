@@ -3,6 +3,7 @@
 #include "gru/android_java.h"
 #include "gru/jni.h"
 #include "gru/machine.h"
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -15,6 +16,7 @@ struct SessionOptions {
     std::string user_dir;   // where saves and caches live; created if missing
     std::string apk_path;   // the player's APK, for resources the engine reads from it
     int width = 540, height = 960;
+    std::function<void(const std::string& status, double fraction)> on_step;   // start-up progress, 0..1
 };
 
 class Session {

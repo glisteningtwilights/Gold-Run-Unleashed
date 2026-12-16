@@ -19,6 +19,8 @@ struct Graphics {
 };
 
 struct LauncherSettings {
+    std::string theme = "dark";         // "dark", "light" or "system"
+    std::string accent = "blue";        // "blue", "teal", "green", "violet", "coral" or "gold"
     bool discord_presence = true;       // on by default, can be turned off
     bool debug_console = false;         // open a console window with live log output while the game runs
     bool purchases_enabled = false;     // off by default: purchases are claimed for free instead
