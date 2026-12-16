@@ -26,13 +26,17 @@ Target: 26.6.5.21458 (versioncode 202606050), `.apkm` bundle with base plus arm6
 - `libil2cpp.so` imports about 250 system functions, almost all plain C library.
 - OpenGL ES, Vulkan and audio libraries are loaded at runtime rather than linked.
 
+## Loader prototype
+
+`tools/loader-prototype` (Python and Unicorn, throwaway) loads the arm64 `libil2cpp.so`, applies all relocations, runs its startup code with stand-ins for the C library, files and threads, and starts the runtime: 80 assemblies load, including the main game assembly, and a managed method runs through the runtime. The engine library (`libunity.so`), Java stand-ins, graphics, audio and input are not done yet.
+
 ## Decision
 
 The project uses a loader: the original ARM64 libraries run from the player's own APK through a CPU translator, with this project's own stand-ins for the Android and Unity-engine surface. See the design spec.
 
 ## Still unknown
 
-- CPU translator speed on real gameplay.
+- CPU translator speed on real gameplay (the prototype emulator is far slower than the planned JIT).
 - How much of the Java-side surface must be stood in for before the game boots.
 - Whether Burst-compiled code behaves the same way.
 - What startup does when the publisher's servers are unreachable.
