@@ -1,3 +1,7 @@
 # tools
 
-Local tooling that turns a player-supplied APK into build inputs. Not started yet.
+Local tooling for working with a player-supplied APK.
+
+| Tool | Purpose |
+| --- | --- |
+| `dump-check/` | Checks that libil2cpp.so and the metadata load and reports how many methods map to code addresses |

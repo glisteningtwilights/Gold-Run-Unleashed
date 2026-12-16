@@ -19,8 +19,8 @@ libunity*
 # Build output
 /build/
 /out/
-/bin/
-/obj/
+bin/
+obj/
 *.pdb
 *.ilk
 *.obj
