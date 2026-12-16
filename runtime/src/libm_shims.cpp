@@ -78,8 +78,8 @@ void install_libm_shims(Machine& M) {
         int32_t f[9] = {t.tm_sec, t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon, t.tm_year, t.tm_wday, t.tm_yday, t.tm_isdst};
         uint8_t b[56] = {}; std::memcpy(b, f, 36); std::memcpy(m.mem().ptr(dst, 56), b, 56); };
     auto read_tm = [](Machine& m, uint64_t src) { int32_t f[9]; std::memcpy(f, m.mem().ptr(src, 36), 36); struct tm t = {}; t.tm_sec = f[0]; t.tm_min = f[1]; t.tm_hour = f[2]; t.tm_mday = f[3]; t.tm_mon = f[4]; t.tm_year = f[5]; t.tm_wday = f[6]; t.tm_yday = f[7]; t.tm_isdst = 0; return t; };
-    M.add_shim("gettimeofday", [](Machine& m, const uint64_t* a) { struct timeval tv; ::gettimeofday(&tv, nullptr); if (a[0]) { m.mem().write<int64_t>(a[0], tv.tv_sec); m.mem().write<int64_t>(a[0] + 8, tv.tv_usec); } return uint64_t(0); });
-    M.add_shim("time", [](Machine& m, const uint64_t* a) { int64_t t = std::time(nullptr); if (a[0]) m.mem().write<int64_t>(a[0], t); return uint64_t(t); });
+    M.add_shim("gettimeofday", [](Machine& m, const uint64_t* a) { int64_t ns = Machine::wall_ns(); Machine::tick_ns(); if (a[0]) { m.mem().write<int64_t>(a[0], ns / 1000000000); m.mem().write<int64_t>(a[0] + 8, (ns % 1000000000) / 1000); } return uint64_t(0); });
+    M.add_shim("time", [](Machine& m, const uint64_t* a) { int64_t t = Machine::wall_ns() / 1000000000; Machine::tick_ns(); if (a[0]) m.mem().write<int64_t>(a[0], t); return uint64_t(t); });
     M.add_shim("difftime", [](Machine& m, const uint64_t* a) { return dret(m, double(int64_t(a[0]) - int64_t(a[1]))); });
     auto gm_r = [write_tm](Machine& m, const uint64_t* a) { time_t t = time_t(m.mem().read<int64_t>(a[0])); struct tm r; ::gmtime_r(&t, &r); write_tm(m, a[1], r); return a[1]; };
     M.add_shim("gmtime_r", gm_r); M.add_shim("localtime_r", gm_r);

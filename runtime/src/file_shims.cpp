@@ -47,7 +47,7 @@ void install_file_shims(Machine& M) {
     M.add_shim("mprotect", [](Machine& m, const uint64_t* a) { m.mem().commit(a[0], a[1]); return uint64_t(0); });
     M.add_shim("madvise", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("clock_gettime", [](Machine& m, const uint64_t* a) {
-        auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        int64_t ns = (a[0] == 0 || a[0] == 5 || a[0] == 8) ? Machine::wall_ns() : Machine::now_ns(); Machine::tick_ns();   // REALTIME clocks; everything else is monotonic
         m.mem().write<int64_t>(a[1], ns / 1000000000); m.mem().write<int64_t>(a[1] + 8, ns % 1000000000); return uint64_t(0); });
     M.add_shim("getauxval", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("__system_property_get", [](Machine&, const uint64_t*) { return uint64_t(0); });

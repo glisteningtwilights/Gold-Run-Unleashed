@@ -32,7 +32,7 @@ void mutex_acquire_for(Machine::GThread& t, uint64_t addr) {
 int64_t timespec_ns(Machine& m, uint64_t p) { return m.mem().read<int64_t>(p) * 1000000000ll + m.mem().read<int64_t>(p + 8); }
 int64_t abs_to_rel(int64_t abs_ns) {
     if (abs_ns > 1'000'000'000'000'000'000ll) {
-        int64_t sys = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+        int64_t sys = Machine::wall_ns();
         return std::max<int64_t>(abs_ns - sys, 0);
     }
     return std::max<int64_t>(abs_ns - Machine::now_ns(), 0);

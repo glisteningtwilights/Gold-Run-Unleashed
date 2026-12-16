@@ -1,3 +1,4 @@
+#include <atomic>
 #include "gru/machine.h"
 #include <algorithm>
 #include <chrono>
@@ -62,9 +63,16 @@ Cpu& Machine::cpu_at(int depth) {
     return *cpus_[depth];
 }
 
-int64_t Machine::now_ns() {
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
+namespace {
+int64_t real_steady() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+int64_t real_wall() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+std::atomic<int64_t> g_vt{real_steady()};
+const int64_t g_vt0 = g_vt.load(), g_wall0 = real_wall();
+}  // namespace
+int64_t Machine::now_ns() { return g_vt.load(); }
+int64_t Machine::tick_ns(int64_t d) { return g_vt.fetch_add(d) + d; }
+void Machine::advance_to(int64_t t) { int64_t c = g_vt.load(); while (t > c && !g_vt.compare_exchange_weak(c, t)) {} }
+int64_t Machine::wall_ns() { return g_wall0 + (g_vt.load() - g_vt0); }
 
 void Machine::handle_svc(Cpu& c, uint32_t idx) {
     if (idx == 0xFFFF) { halt_ = Halt::Sentinel; c.halt(); return; }
@@ -174,7 +182,7 @@ bool Machine::schedule_next() {
                 std::fprintf(stderr, "%s\n", bt.c_str()); } } }
         if (idle_hook) { int64_t w = idle_hook(); if (w == 0) continue; if (w > 0 && (earliest < 0 || now + w < earliest)) earliest = now + w; }
         if (earliest < 0) return false;
-        std::this_thread::sleep_for(std::chrono::nanoseconds(std::min<int64_t>(earliest - now, 5'000'000)));
+        advance_to(earliest);   // nothing can run until then, so skip the wait
     }
 }
 

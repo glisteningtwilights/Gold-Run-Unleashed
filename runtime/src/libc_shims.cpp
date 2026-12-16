@@ -57,7 +57,7 @@ void install_misc_shims(Machine& M) {
     for (const char* n : {"getenv", "setenv", "unsetenv", "setlocale", "dladdr", "readlink", "sigaction", "sigaddset", "sigdelset", "sigemptyset", "sigfillset",
                           "pthread_sigmask", "sigprocmask", "signal", "prctl", "setrlimit", "getrlimit", "atexit", "isatty", "fcntl", "ioctl"})
         M.add_shim(n, zero);
-    M.add_shim("clock", [](Machine&, const uint64_t*) { return uint64_t(Machine::now_ns() / 1000); });
+    M.add_shim("clock", [](Machine&, const uint64_t*) { Machine::tick_ns(); return uint64_t(Machine::now_ns() / 1000); });
     M.add_shim("strncmp", [](Machine& m, const uint64_t* a) { int r = m.cstr(a[0]).substr(0, a[2]).compare(m.cstr(a[1]).substr(0, a[2])); return uint64_t(int64_t(r < 0 ? -1 : r > 0)); });
     M.add_shim("strlcpy", [](Machine& m, const uint64_t* a) { auto s = m.cstr(a[1]); if (a[2]) { size_t n = std::min<size_t>(s.size(), a[2] - 1); std::memcpy(m.mem().ptr(a[0], n + 1), s.c_str(), n); m.mem().write<uint8_t>(a[0] + n, 0); } return uint64_t(s.size()); });
     M.add_shim("strchr", [](Machine& m, const uint64_t* a) { for (uint64_t p = a[0];; p++) { uint8_t c = m.mem().read<uint8_t>(p); if (c == uint8_t(a[1])) return p; if (!c) return uint64_t(0); } });

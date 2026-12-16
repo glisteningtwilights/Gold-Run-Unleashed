@@ -7,7 +7,16 @@
 namespace gru {
 namespace {
 struct Mapping { uint64_t guest = 0, capacity = 0; void* host = nullptr; uint64_t length = 0; GLbitfield access = 0; bool active = false; };
-std::map<GLenum, Mapping> g_maps;
+std::map<GLuint, Mapping> g_maps;   // keyed by buffer object: games rebind a target while another buffer on it is still mapped
+
+// The buffer currently bound to `target`, found through the matching *_BINDING query.
+GLuint bound_buffer(GlHost& host, GLenum target) {
+    GLenum q;
+    switch (target) {
+        case 0x8892: q = 0x8894; break; case 0x8893: q = 0x8895; break; case 0x8A11: q = 0x8A28; break; case 0x8F36: q = 0x8F36; break; case 0x8F37: q = 0x8F37; break;
+        case 0x88EB: q = 0x88ED; break; case 0x88EC: q = 0x88EF; break; case 0x8C8E: q = 0x8C8F; break; case 0x92C0: q = 0x92C1; break; case 0x90D2: q = 0x90D3; break;
+        case 0x8F3F: q = 0x8F43; break; case 0x90EE: q = 0x90EF; break; default: return 0; }
+    using F = void (*)(GLenum, GLint*); static F f = reinterpret_cast<F>(host.proc("glGetIntegerv")); GLint id = 0; if (f) f(q, &id); return GLuint(id); }
 std::map<std::string, uint64_t> g_strings;
 
 uint64_t guest_string(Machine& m, const char* s) {
@@ -27,6 +36,9 @@ std::vector<std::string> read_strings(Machine& m, uint64_t arr, uint64_t count, 
 }  // namespace
 
 void install_gles_manual(Machine& M, GlHost& host) {
+    // Program binaries cached by the host driver do not survive a restart intact, so never offer the game that cache: it compiles from source instead.
+    if (auto gi = M.shim("glGetIntegerv")) M.add_shim("glGetIntegerv", [gi](Machine& m, const uint64_t* a) { if (a[0] == 0x87FE /* GL_NUM_PROGRAM_BINARY_FORMATS */) { m.mem().write<int32_t>(a[1], 0); return uint64_t(0); } return gi(m, a); });
+    M.add_shim("glProgramBinary", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("glGetString", [&host](Machine& m, const uint64_t* a) {
         using F = const GLubyte* (*)(GLenum); static F f = reinterpret_cast<F>(host.proc("glGetString")); if (!f) return uint64_t(0);
         return guest_string(m, reinterpret_cast<const char*>(f(GLenum(a[0])))); });
@@ -53,11 +65,12 @@ void install_gles_manual(Machine& M, GlHost& host) {
 
     // Buffer mapping: the guest cannot see host memory, so a guest-side staging copy is handed out and written back on unmap.
     auto map_range = [&host](Machine& m, GLenum target, GLintptr off, GLsizeiptr len, GLbitfield access) -> uint64_t {
+        GLuint buf = bound_buffer(host, target);
         using F = void* (*)(GLenum, GLintptr, GLsizeiptr, GLbitfield); static F f = reinterpret_cast<F>(host.proc("glMapBufferRange")); if (!f) return 0;
         void* h = f(target, off, len, access); if (!h) return 0;
-        auto& mp = g_maps[target];
+        auto& mp = g_maps[buf];
         if (mp.capacity < uint64_t(len)) { mp.guest = m.alloc(uint64_t(len) + 64, 64); mp.capacity = uint64_t(len); }
-        if (!(access & GL_MAP_INVALIDATE_RANGE_BIT) && !(access & GL_MAP_INVALIDATE_BUFFER_BIT)) std::memcpy(m.mem().ptr(mp.guest, len), h, len);
+        if (!(access & GL_MAP_INVALIDATE_BUFFER_BIT)) std::memcpy(m.mem().ptr(mp.guest, len), h, len);   // start from what the buffer holds, so untouched parts survive the write-back
         mp.host = h; mp.length = uint64_t(len); mp.access = access; mp.active = true; return mp.guest; };
     M.add_shim("glMapBufferRange", [map_range](Machine& m, const uint64_t* a) { return map_range(m, GLenum(a[0]), GLintptr(a[1]), GLsizeiptr(a[2]), GLbitfield(a[3])); });
     auto map_whole = [&host, map_range](Machine& m, const uint64_t* a) {
@@ -67,7 +80,7 @@ void install_gles_manual(Machine& M, GlHost& host) {
     M.add_shim("glMapBuffer", map_whole); M.add_shim("glMapBufferOES", map_whole);
     auto unmap = [&host](Machine& m, const uint64_t* a) {
         using F = GLboolean (*)(GLenum); static F f = reinterpret_cast<F>(host.proc("glUnmapBuffer")); if (!f) return uint64_t(0);
-        auto it = g_maps.find(GLenum(a[0]));
+        auto it = g_maps.find(bound_buffer(host, GLenum(a[0])));
         if (it != g_maps.end() && it->second.active) {
             auto& mp = it->second; if (mp.access & GL_MAP_WRITE_BIT) std::memcpy(mp.host, m.mem().ptr(mp.guest, mp.length), mp.length); mp.active = false; }
         return uint64_t(f(GLenum(a[0]))); };

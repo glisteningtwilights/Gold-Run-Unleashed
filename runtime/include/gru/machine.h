@@ -66,10 +66,16 @@ public:
     void yield_current();
     void exit_current(uint64_t retval);
     void join_wait(int id);
-    static int64_t now_ns();
+    // Guest time is virtual: it advances only when every guest thread is waiting (the clock jumps to the next timeout) and by a few microseconds per clock read.
+    // That makes frame times a steady 16.7 ms however slowly the CPU emulation runs, and it makes sleeps instant.
+    static int64_t now_ns();                 // current virtual monotonic time
+    static int64_t tick_ns(int64_t d = 2000);  // advance by d and return the new time (used by guest clock reads)
+    static void advance_to(int64_t t);        // jump the virtual clock forward
+    static int64_t wall_ns();                // virtual wall-clock time since the Unix epoch
     std::function<void(GThread&)> cond_timeout_hook;   // set by the sync shims: timed-out cond waiters must retake their mutex
 
     void add_shim(const std::string& name, Shim fn) { shims_[name] = std::move(fn); }
+    Shim shim(const std::string& name) const { auto it = shims_.find(name); return it == shims_.end() ? Shim{} : it->second; }   // the current implementation, for wrapping
     std::map<std::string, int> unimplemented;   // import name -> times called
     bool trace = false;
     bool fatal_ = false;
