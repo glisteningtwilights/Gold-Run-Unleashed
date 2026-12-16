@@ -1,0 +1,65 @@
+#include "gru/cpu.h"
+#include <dynarmic/interface/A64/a64.h>
+#include <dynarmic/interface/A64/config.h>
+
+namespace gru {
+namespace {
+using namespace Dynarmic::A64;
+
+class DynarmicCpu final : public Cpu, private UserCallbacks {
+public:
+    explicit DynarmicCpu(GuestMemory& mem) : mem_(mem) {
+        UserConfig cfg;
+        cfg.callbacks = this;
+        cfg.tpidr_el0 = &tls_;
+        cfg.tpidrro_el0 = &tls_;
+        cfg.define_unpredictable_behaviour = true;
+        jit_ = std::make_unique<Jit>(cfg);
+    }
+    void set_reg(int i, uint64_t v) override { jit_->SetRegister(i, v); }
+    uint64_t reg(int i) const override { return jit_->GetRegister(i); }
+    void set_sp(uint64_t v) override { jit_->SetSP(v); }
+    void set_pc(uint64_t v) override { jit_->SetPC(v); }
+    uint64_t pc() const override { return jit_->GetPC(); }
+    void set_tls(uint64_t v) override { tls_ = v; }
+    void run() override { jit_->ClearHalt(); jit_->Run(); }
+    void halt() override { jit_->HaltExecution(); }
+    void invalidate(uint64_t a, uint64_t n) override { jit_->InvalidateCacheRange(a, n); }
+
+private:
+    std::uint8_t MemoryRead8(VAddr a) override { return mem_.read<uint8_t>(a); }
+    std::uint16_t MemoryRead16(VAddr a) override { return mem_.read<uint16_t>(a); }
+    std::uint32_t MemoryRead32(VAddr a) override { return mem_.read<uint32_t>(a); }
+    std::uint64_t MemoryRead64(VAddr a) override { return mem_.read<uint64_t>(a); }
+    Vector MemoryRead128(VAddr a) override { return {mem_.read<uint64_t>(a), mem_.read<uint64_t>(a + 8)}; }
+    void MemoryWrite8(VAddr a, std::uint8_t v) override { mem_.write(a, v); }
+    void MemoryWrite16(VAddr a, std::uint16_t v) override { mem_.write(a, v); }
+    void MemoryWrite32(VAddr a, std::uint32_t v) override { mem_.write(a, v); }
+    void MemoryWrite64(VAddr a, std::uint64_t v) override { mem_.write(a, v); }
+    void MemoryWrite128(VAddr a, Vector v) override { mem_.write(a, v[0]); mem_.write(a + 8, v[1]); }
+    bool MemoryWriteExclusive8(VAddr a, std::uint8_t v, std::uint8_t e) override { return cas(a, v, e); }
+    bool MemoryWriteExclusive16(VAddr a, std::uint16_t v, std::uint16_t e) override { return cas(a, v, e); }
+    bool MemoryWriteExclusive32(VAddr a, std::uint32_t v, std::uint32_t e) override { return cas(a, v, e); }
+    bool MemoryWriteExclusive64(VAddr a, std::uint64_t v, std::uint64_t e) override { return cas(a, v, e); }
+    bool MemoryWriteExclusive128(VAddr a, Vector v, Vector e) override {
+        if (mem_.read<uint64_t>(a) != e[0] || mem_.read<uint64_t>(a + 8) != e[1]) return false;
+        mem_.write(a, v[0]); mem_.write(a + 8, v[1]); return true;
+    }
+    template <class T> bool cas(VAddr a, T v, T e) { if (mem_.read<T>(a) != e) return false; mem_.write(a, v); return true; }
+
+    void InterpreterFallback(VAddr, size_t) override { jit_->HaltExecution(); }
+    void CallSVC(std::uint32_t imm) override { if (on_svc) on_svc(*this, imm); else jit_->HaltExecution(); }
+    void ExceptionRaised(VAddr, Exception) override { jit_->HaltExecution(); }
+    void AddTicks(std::uint64_t) override {}
+    std::uint64_t GetTicksRemaining() override { return 1ull << 60; }
+    std::uint64_t GetCNTPCT() override { return 0; }
+
+    GuestMemory& mem_;
+    std::uint64_t tls_ = 0;
+    std::unique_ptr<Jit> jit_;
+};
+}  // namespace
+
+std::unique_ptr<Cpu> make_dynarmic_cpu(GuestMemory& mem) { return std::make_unique<DynarmicCpu>(mem); }
+
+}  // namespace gru

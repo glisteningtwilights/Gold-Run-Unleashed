@@ -1,4 +1,22 @@
-add_library(gru_loader STATIC src/elf_loader.cpp)
+include(FetchContent)
+# Dynarmic (0BSD) is fetched at configure time, never vendored into this repo.
+set(DYNARMIC_FRONTENDS "A64" CACHE STRING "" FORCE)
+set(DYNARMIC_TESTS OFF CACHE BOOL "" FORCE)
+set(DYNARMIC_USE_BUNDLED_EXTERNALS ON CACHE BOOL "" FORCE)
+set(DYNARMIC_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
+set(DYNARMIC_USE_PRECOMPILED_HEADERS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(dynarmic
+  GIT_REPOSITORY https://github.com/azahar-emu/dynarmic.git
+  GIT_TAG a46601580d5512d324104f985b5f0209dc980ddc
+  GIT_SHALLOW FALSE
+  GIT_SUBMODULES externals/fmt externals/mcl externals/xbyak externals/robin-map externals/zydis externals/zycore)
+FetchContent_MakeAvailable(dynarmic)
+
+add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp)
 target_include_directories(gru_loader PUBLIC include)
+target_link_libraries(gru_loader PUBLIC dynarmic)
+
 add_executable(gru_elf_check tests/elf_check.cpp)
 target_link_libraries(gru_elf_check PRIVATE gru_loader)
+add_executable(gru_cpu_smoke tests/cpu_smoke.cpp)
+target_link_libraries(gru_cpu_smoke PRIVATE gru_loader)
