@@ -1,7 +1,10 @@
-# Gold-Run-Unleashed
-Talking Tom Gold Run recompiled for Windows with Native GPU & Modding Support
+<p align="center">
+    <img src="https://raw.githubusercontent.com/glisteningtwilights/Gold-Run-Unleashed/refs/heads/main/GoldRunUnleashed.png" width="512"/>
+</p>
 
-Private work in progress. Working title only: rename before this repo goes public.
+---
+
+Gold Run Unleashed is an unofficial Windows Port of Talking Tom Gold Run on Android and features native GPU & modding support.
 
 ## How this project is meant to work
 
