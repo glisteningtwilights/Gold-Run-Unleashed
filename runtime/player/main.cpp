@@ -44,6 +44,14 @@ struct Input { int kind; float x, y; };   // kind: touch action, or -1 focus los
 std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_quit{false}; std::atomic<bool> g_failed{false};
 void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu); g_inputs.push_back({k, x, y}); }
 bool g_mouse_down = false; int g_w = 540, g_h = 960;
+std::atomic<bool> g_shown{false};
+LONG WINAPI crash(EXCEPTION_POINTERS* e) {
+    HMODULE mod = nullptr; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(e->ExceptionRecord->ExceptionAddress), &mod);
+    wchar_t name[MAX_PATH] = L"?"; if (mod) GetModuleFileNameW(mod, name, MAX_PATH);
+    std::fprintf(stderr, "CRASH: exception %08lx at %p (module %ls +%llx)\n", e->ExceptionRecord->ExceptionCode, e->ExceptionRecord->ExceptionAddress, name,
+        static_cast<unsigned long long>(reinterpret_cast<char*>(e->ExceptionRecord->ExceptionAddress) - reinterpret_cast<char*>(mod)));
+    std::fflush(stderr); return EXCEPTION_CONTINUE_SEARCH;
+}
 LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto pos = [&](float& x, float& y) { RECT r; GetClientRect(h, &r); x = float(GET_X_LPARAM(lp)) * g_w / std::max<LONG>(1, r.right); y = float(GET_Y_LPARAM(lp)) * g_h / std::max<LONG>(1, r.bottom); };
     float x, y;
@@ -53,6 +61,9 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(gru::kActionUp, x, y); } return 0;
         case WM_SETFOCUS: push(-2); return 0;
         case WM_KILLFOCUS: push(-1); return 0;
+        case WM_ERASEBKGND: if (g_shown) return 1; break;
+        case WM_PAINT: if (!g_shown) { PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps); RECT r; GetClientRect(h, &r); FillRect(dc, &r, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
+            SetBkMode(dc, TRANSPARENT); SetTextColor(dc, RGB(230, 230, 230)); DrawTextW(dc, L"Starting the game...\nThe first start can take a minute or two.", -1, &r, DT_CENTER | DT_VCENTER | DT_WORDBREAK); EndPaint(h, &ps); return 0; } break;
         case WM_CLOSE: g_quit = true; PostQuitMessage(0); return 0;
         case WM_DESTROY: PostQuitMessage(0); return 0;
     }
@@ -65,6 +76,10 @@ int main(int argc, char** argv) {
     Args a; if (!parse(argc, argv, a)) return 2;
     if (!a.log.empty()) { std::freopen(a.log.c_str(), "w", stderr); std::freopen(a.log.c_str(), "a", stdout); }
     std::fprintf(stderr, "Gold Run: Unleashed player, backend %s, window %dx%d\n", a.backend.c_str(), a.opt.width, a.opt.height);
+    std::setvbuf(stderr, nullptr, _IONBF, 0);
+#ifdef _WIN32
+    SetUnhandledExceptionFilter(crash);
+#endif
     gru::set_graphics_backend(a.backend);
 #ifdef _WIN32
     HINSTANCE inst = GetModuleHandleW(nullptr);
@@ -73,7 +88,8 @@ int main(int argc, char** argv) {
     HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
     g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW);
-    gru::set_native_window(hwnd, a.opt.width, a.opt.height);
+    gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd);
+    gru::g_on_present = [](int, int) { g_shown = true; };
 #endif
     if (a.audio) if (auto sink = gru::make_device_sink()) gru::set_audio_sink(sink); else std::fprintf(stderr, "no audio output device; running silent\n");
 #ifdef _WIN32
@@ -82,8 +98,10 @@ int main(int argc, char** argv) {
         gru::Session session; std::string err;
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
         std::fprintf(stderr, "game started\n");
-        auto next = Clock::now();
+        auto next = Clock::now(); auto t0 = next; long frames = 0;
         while (!g_quit) {
+            if (frames % 300 == 0) std::fprintf(stderr, "frame %ld after %lld s\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()));
+            frames++;
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
             for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else session.touch(e.kind, 0, e.x, e.y); }
             session.frame(); pace(next);

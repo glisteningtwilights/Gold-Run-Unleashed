@@ -36,15 +36,11 @@ jobs:
       - name: Release notes
         run: |
           {
-            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "Release $GITHUB_REF_NAME"; else
-              echo "Nightly build of the latest code. Untested; for trying things out. Replaced by each new nightly run."; fi
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "# Gold Run: Unleashed $GITHUB_REF_NAME"; echo; fi
+            cat dist/nightly-notes.md
             echo
-            echo "Commit: $(git log -1 --format='%h  %s  (%cd)' --date=short)"
-            echo
-            echo "Recent changes:"
-            git log -10 --format='- %h %s'
-            echo
-            echo "You need your own Talking Tom Gold Run APK bundle (version 26.6.5.21458). None of the game is included."
+            echo "---"
+            echo "Built from commit $(git log -1 --format='%h' ) on $(git log -1 --format='%cd' --date=format:'%d %B %Y'): $(git log -1 --format='%s')"
           } > release-notes.md
       - uses: actions/upload-artifact@v4
         with:
