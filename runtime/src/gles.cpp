@@ -1,0 +1,70 @@
+#include "gru/gles.h"
+#include <cstdio>
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
+
+namespace gru {
+
+std::function<void(int, int)> g_on_present;
+
+namespace {
+void* open_lib(const char* name) {
+#ifdef _WIN32
+    return reinterpret_cast<void*>(LoadLibraryA(name));
+#else
+    return dlopen(name, RTLD_NOW | RTLD_GLOBAL);
+#endif
+}
+void* sym(void* lib, const char* name) {
+#ifdef _WIN32
+    return reinterpret_cast<void*>(GetProcAddress(reinterpret_cast<HMODULE>(lib), name));
+#else
+    return dlsym(lib, name);
+#endif
+}
+}  // namespace
+
+GlHost::GlHost() {
+#ifdef _WIN32
+    egl_ = open_lib("libEGL.dll"); gles_ = open_lib("libGLESv2.dll");
+#else
+    egl_ = open_lib("libEGL.so.1"); gles_ = open_lib("libGLESv2.so.2");
+#endif
+    if (!ok()) error = "could not load the host's EGL/GLES libraries (ANGLE on Windows)";
+}
+
+void* GlHost::proc(const char* name) {
+    if (!ok()) return nullptr;
+    void* p = sym(name[0] == 'e' ? egl_ : gles_, name);
+    if (!p) { using F = void* (*)(const char*); if (auto g = reinterpret_cast<F>(sym(egl_, "eglGetProcAddress"))) p = g(name); }
+    return p;
+}
+
+void GlHost::missing(const char* name) { if (missing_.insert(name).second) std::fprintf(stderr, "[gru] host has no %s\n", name); }
+
+void* host_ptr(Machine& m, uint64_t g) {
+    if (!g) return nullptr;
+    if (void* p = m.mem().ptr(g, 1)) return p;
+    return reinterpret_cast<void*>(g);   // buffer offset or opaque host value
+}
+
+GlHost& gl_host() { static GlHost h; return h; }
+
+void install_graphics(Machine& M, int width, int height) {
+    static int w, h; w = width; h = height;
+    GlHost& host = gl_host();
+    if (!host.ok()) std::fprintf(stderr, "[gru] %s\n", host.error.c_str());
+    install_gles_generated(M, host);
+    install_gles_manual(M, host);
+    install_egl_shims(M, host);
+    M.add_shim("ANativeWindow_getWidth", [](Machine&, const uint64_t*) { return uint64_t(w); });
+    M.add_shim("ANativeWindow_getHeight", [](Machine&, const uint64_t*) { return uint64_t(h); });
+    M.add_shim("ANativeWindow_getFormat", [](Machine&, const uint64_t*) { return uint64_t(1); });   // RGBA_8888
+    for (const char* n : {"ANativeWindow_setBuffersGeometry", "ANativeWindow_acquire", "ANativeWindow_release", "ALooper_acquire"})
+        M.add_shim(n, [](Machine&, const uint64_t*) { return uint64_t(0); });
+}
+
+}  // namespace gru

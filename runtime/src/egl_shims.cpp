@@ -1,0 +1,77 @@
+// EGL stand-ins. The engine's EGL calls are forwarded to the host's EGL (ANGLE on Windows). Window surfaces become
+// host pbuffers for now; the launcher's window presents the frame from the swap callback.
+#include "gru/gles.h"
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <map>
+#include <vector>
+
+namespace gru {
+namespace {
+std::map<std::string, uint64_t> g_egl_strings;
+int g_w = 540, g_h = 960;
+}  // namespace
+
+void install_egl_shims(Machine& M, GlHost& host) {
+    auto fn = [&host](const char* n) { return host.proc(n); };
+    M.add_shim("eglGetDisplay", [fn](Machine&, const uint64_t*) {
+        using P = EGLDisplay (*)(EGLenum, void*, const EGLint*); using D = EGLDisplay (*)(EGLNativeDisplayType);
+#ifndef _WIN32
+        if (auto p = reinterpret_cast<P>(fn("eglGetPlatformDisplayEXT"))) return reinterpret_cast<uint64_t>(p(EGL_PLATFORM_SURFACELESS_MESA, nullptr, nullptr));
+#endif
+        auto d = reinterpret_cast<D>(fn("eglGetDisplay")); return d ? reinterpret_cast<uint64_t>(d(EGL_DEFAULT_DISPLAY)) : uint64_t(0); });
+    M.add_shim("eglInitialize", [fn](Machine& m, const uint64_t* a) {
+        using F = EGLBoolean (*)(EGLDisplay, EGLint*, EGLint*); auto f = reinterpret_cast<F>(fn("eglInitialize"));
+        return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), static_cast<EGLint*>(host_ptr(m, a[1])), static_cast<EGLint*>(host_ptr(m, a[2])))) : uint64_t(0); });
+    M.add_shim("eglTerminate", [](Machine&, const uint64_t*) { return uint64_t(1); });
+    M.add_shim("eglBindAPI", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLenum); auto f = reinterpret_cast<F>(fn("eglBindAPI")); return f ? uint64_t(f(EGLenum(a[0]))) : uint64_t(0); });
+    M.add_shim("eglGetError", [fn](Machine&, const uint64_t*) { using F = EGLint (*)(); auto f = reinterpret_cast<F>(fn("eglGetError")); return f ? uint64_t(f()) : uint64_t(0x3000); });
+    M.add_shim("eglChooseConfig", [fn](Machine& m, const uint64_t* a) {   // keep only attributes the host understands; draw to pbuffers
+        std::vector<EGLint> at = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT};
+        for (uint64_t p = a[1]; p;) { int32_t k = m.mem().read<int32_t>(p), v = m.mem().read<int32_t>(p + 4); p += 8; if (k == EGL_NONE) break;
+            if (k == EGL_RED_SIZE || k == EGL_GREEN_SIZE || k == EGL_BLUE_SIZE || k == EGL_ALPHA_SIZE || k == EGL_DEPTH_SIZE || k == EGL_STENCIL_SIZE) { at.push_back(k); at.push_back(v); } }
+        at.push_back(EGL_NONE);
+        using F = EGLBoolean (*)(EGLDisplay, const EGLint*, EGLConfig*, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglChooseConfig"));
+        return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), at.data(), static_cast<EGLConfig*>(host_ptr(m, a[2])), EGLint(a[3]), static_cast<EGLint*>(host_ptr(m, a[4])))) : uint64_t(0); });
+    M.add_shim("eglGetConfigs", [fn](Machine& m, const uint64_t* a) {
+        using F = EGLBoolean (*)(EGLDisplay, EGLConfig*, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglGetConfigs"));
+        return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), static_cast<EGLConfig*>(host_ptr(m, a[1])), EGLint(a[2]), static_cast<EGLint*>(host_ptr(m, a[3])))) : uint64_t(0); });
+    M.add_shim("eglGetConfigAttrib", [fn](Machine& m, const uint64_t* a) {
+        using F = EGLBoolean (*)(EGLDisplay, EGLConfig, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglGetConfigAttrib"));
+        return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), EGLint(a[2]), static_cast<EGLint*>(host_ptr(m, a[3])))) : uint64_t(0); });
+    M.add_shim("eglCreateContext", [fn](Machine& m, const uint64_t* a) {
+        std::vector<EGLint> at; for (uint64_t p = a[3]; p;) { int32_t k = m.mem().read<int32_t>(p), v = m.mem().read<int32_t>(p + 4); p += 8; if (k == EGL_NONE) break; if (k == EGL_CONTEXT_CLIENT_VERSION) { at.push_back(k); at.push_back(v); } }
+        at.push_back(EGL_NONE);
+        using F = EGLContext (*)(EGLDisplay, EGLConfig, EGLContext, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreateContext"));
+        return f ? reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), reinterpret_cast<EGLContext>(a[2]), at.data())) : uint64_t(0); });
+    auto pbuffer = [fn](Machine&, const uint64_t* a) {
+        EGLint at[] = {EGL_WIDTH, g_w, EGL_HEIGHT, g_h, EGL_NONE};
+        using F = EGLSurface (*)(EGLDisplay, EGLConfig, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreatePbufferSurface"));
+        return f ? reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), at)) : uint64_t(0); };
+    M.add_shim("eglCreateWindowSurface", pbuffer);
+    M.add_shim("eglCreatePbufferSurface", pbuffer);
+    M.add_shim("eglDestroySurface", [](Machine&, const uint64_t*) { return uint64_t(1); });
+    M.add_shim("eglDestroyContext", [](Machine&, const uint64_t*) { return uint64_t(1); });
+    M.add_shim("eglMakeCurrent", [fn](Machine&, const uint64_t* a) {
+        using F = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface, EGLContext); auto f = reinterpret_cast<F>(fn("eglMakeCurrent"));
+        return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]), reinterpret_cast<EGLSurface>(a[2]), reinterpret_cast<EGLContext>(a[3]))) : uint64_t(0); });
+    M.add_shim("eglSwapBuffers", [fn](Machine&, const uint64_t* a) {
+        using F = EGLBoolean (*)(EGLDisplay, EGLSurface); auto f = reinterpret_cast<F>(fn("eglSwapBuffers"));
+        uint64_t r = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]))) : 0;
+        if (g_on_present) g_on_present(g_w, g_h); return r; });
+    M.add_shim("eglSwapInterval", [](Machine&, const uint64_t*) { return uint64_t(1); });
+    M.add_shim("eglQuerySurface", [](Machine& m, const uint64_t* a) {
+        int32_t attr = int32_t(a[2]); int v = attr == EGL_WIDTH ? g_w : attr == EGL_HEIGHT ? g_h : 0; m.mem().write<int32_t>(a[3], v); return uint64_t(1); });
+    M.add_shim("eglQueryString", [fn](Machine& m, const uint64_t* a) {
+        using F = const char* (*)(EGLDisplay, EGLint); auto f = reinterpret_cast<F>(fn("eglQueryString")); const char* s = f ? f(reinterpret_cast<EGLDisplay>(a[0]), EGLint(a[1])) : nullptr;
+        if (!s) return uint64_t(0); auto it = g_egl_strings.find(s); if (it != g_egl_strings.end()) return it->second; return g_egl_strings[s] = m.alloc_cstr(s); });
+    for (const char* n : {"eglGetCurrentContext", "eglGetCurrentDisplay", "eglGetCurrentSurface"}) {
+        std::string name = n; M.add_shim(n, [fn, name](Machine&, const uint64_t* a) { using F = void* (*)(EGLint); using G = void* (*)(); void* p = fn(name.c_str());
+            if (!p) return uint64_t(0); return reinterpret_cast<uint64_t>(name == "eglGetCurrentSurface" ? reinterpret_cast<F>(p)(EGLint(a[0])) : reinterpret_cast<G>(p)()); }); }
+    M.add_shim("eglGetProcAddress", [](Machine& m, const uint64_t* a) { return m.stub_for(m.cstr(a[0])); });
+    M.add_shim("eglReleaseThread", [](Machine&, const uint64_t*) { return uint64_t(1); });
+    M.add_shim("eglSurfaceAttrib", [](Machine&, const uint64_t*) { return uint64_t(1); });
+    M.add_shim("eglWaitClient", [](Machine&, const uint64_t*) { return uint64_t(1); });
+}
+
+}  // namespace gru

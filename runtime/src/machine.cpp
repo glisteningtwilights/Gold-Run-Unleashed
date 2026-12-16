@@ -18,6 +18,7 @@ Machine::Machine() {
     mem_.map(kTlsBase, tls_mem_.data(), tls_mem_.size());
     mem_.map(kHeapBase, heap_mem_.data(), heap_mem_.size());
     mem_.map(kStackTop - kStackSize, stack_mem_.data(), stack_mem_.size());
+    mem_.reserve(kArenaBase, kArenaSize);
     uint32_t halt = 0xd4000001u | (0xFFFFu << 5);                    // svc #0xFFFF
     std::memcpy(sentinel_mem_.data(), &halt, 4);
     uint32_t exitc = 0xd4000001u | (0xFFFEu << 5);                   // svc #0xFFFE (thread exit)
@@ -29,6 +30,7 @@ Machine::Machine() {
     install_thread_shims(*this);
     install_printf_shims(*this);
     install_misc_shims(*this);
+    install_sys_shims(*this);
 }
 
 uint64_t Machine::stub_for(const std::string& name) {
@@ -99,6 +101,12 @@ const ElfImage* Machine::image(const std::string& n) const { for (auto& i : imag
 uint64_t Machine::alloc(uint64_t size, uint64_t align) {
     heap_top_ = (heap_top_ + align - 1) & ~(align - 1);
     uint64_t a = heap_top_; heap_top_ += size ? size : 1; return a;
+}
+uint64_t Machine::map_pages(uint64_t hint, uint64_t size, bool fixed) {
+    size = (size + 0xFFF) & ~0xFFFull; uint64_t a;
+    if (fixed && hint >= kArenaBase && hint + size <= kArenaBase + kArenaSize) a = hint;
+    else { a = arena_top_; arena_top_ += size; if (arena_top_ > kArenaBase + kArenaSize) return uint64_t(-1); }
+    mem_.commit(a, size); return a;
 }
 uint64_t Machine::alloc_cstr(const std::string& s) { uint64_t a = alloc(s.size() + 1); std::memcpy(mem_.ptr(a, s.size() + 1), s.c_str(), s.size() + 1); return a; }
 std::string Machine::cstr(uint64_t addr, size_t max) const {

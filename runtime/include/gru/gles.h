@@ -1,0 +1,35 @@
+#pragma once
+#include <cstdint>
+#include <cstring>
+#include <set>
+#include <string>
+#include "gru/machine.h"
+#include "gru/varargs.h"
+
+namespace gru {
+
+// The host's EGL and GLES libraries (ANGLE on Windows, Mesa or the system's on Linux).
+class GlHost {
+public:
+    GlHost();
+    bool ok() const { return egl_ != nullptr && gles_ != nullptr; }
+    void* proc(const char* name);              // GLES/EGL function pointer, or null
+    void missing(const char* name);            // logs a command the host does not provide (once)
+    std::string error;
+private:
+    void* egl_ = nullptr; void* gles_ = nullptr; std::set<std::string> missing_;
+};
+
+// Guest pointer -> host pointer. Values outside guest memory (buffer offsets) pass through unchanged.
+void* host_ptr(Machine& m, uint64_t guest);
+
+// Called after each eglSwapBuffers with the surface size; the launcher shows the frame, tests read pixels.
+extern std::function<void(int width, int height)> g_on_present;
+
+void install_gles_generated(Machine& M, GlHost& host);
+void install_gles_manual(Machine& M, GlHost& host);
+void install_egl_shims(Machine& M, GlHost& host);
+GlHost& gl_host();
+void install_graphics(Machine& M, int width, int height);
+
+}  // namespace gru

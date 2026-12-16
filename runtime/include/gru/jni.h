@@ -23,17 +23,23 @@ public:
     uint64_t new_string(const std::string& s);
     uint64_t new_instance(const std::string& cls);
     Object* get(uint64_t handle);
+    uint64_t new_class(const std::string& name);
+    void throw_new(const std::string& cls) { pending_exception_ = new_instance(cls); }
+    uint64_t pending_exception() const { return pending_exception_; }
+    void clear_exception() { pending_exception_ = 0; }
     void register_method(const std::string& cls, const std::string& name, const std::string& sig, Method fn) { methods_[cls + "." + name + sig] = std::move(fn); }
 
     std::map<std::string, uint64_t> natives;          // "class.name(sig)" -> guest function pointer, from RegisterNatives
     std::map<std::string, int> java_calls;            // "class.name(sig)" -> times called
     std::map<std::string, int> unimplemented_java;    // subset without an implementation
     std::vector<std::string> classes_requested;
+    bool auto_objects = true;   // unimplemented methods that return an object return an empty instance so the caller can continue
 
 private:
     struct MethodId { std::string cls, name, sig; bool is_static; };
     uint64_t ref(Object o);
     Machine& m_;
+    uint64_t pending_exception_ = 0;
     uint64_t vm_ = 0, env_ = 0, next_handle_ = 0x70000000, next_mid_ = 0x60000000;
     std::map<uint64_t, Object> handles_;
     std::map<uint64_t, MethodId> mids_;

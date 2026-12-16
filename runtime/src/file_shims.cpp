@@ -36,12 +36,14 @@ void install_file_shims(Machine& M) {
         std::memcpy(buf + 16, &mode, 4); std::memcpy(buf + 48, &size, 8); std::memcpy(buf + 56, &blksize, 8);
         std::memcpy(m.mem().ptr(a[1], 128), buf, 128); return uint64_t(0); };
     M.add_shim("fstat", fstat_impl); M.add_shim("fstat64", fstat_impl);
-    M.add_shim("mmap", [](Machine& m, const uint64_t* a) {   // file-backed read-only mapping: copy into the heap
-        uint64_t len = a[1]; int fd = int(int64_t(a[4])); uint64_t p = m.alloc(len, 4096);
-        if (fd >= 0) { ssize_t n = ::pread(fd, m.mem().ptr(p, len), len, int64_t(a[5])); (void)n; }
+    M.add_shim("mmap", [](Machine& m, const uint64_t* a) {   // addr, len, prot, flags, fd, offset
+        uint64_t len = a[1]; int fd = int(int64_t(a[4])); bool fixed = (a[3] & 0x10) != 0;
+        uint64_t p = m.map_pages(a[0], len, fixed); if (p == uint64_t(-1)) return uint64_t(-1);
+        if (fd >= 0) { auto* h = m.mem().ptr(p, len); if (h) { ssize_t n = ::pread(fd, h, len, int64_t(a[5])); (void)n; } }
+        else if (fixed) { if (auto* h = m.mem().ptr(p, len)) std::memset(h, 0, len); }
         return p; });
     M.add_shim("munmap", [](Machine&, const uint64_t*) { return uint64_t(0); });
-    M.add_shim("mprotect", [](Machine&, const uint64_t*) { return uint64_t(0); });
+    M.add_shim("mprotect", [](Machine& m, const uint64_t* a) { m.mem().commit(a[0], a[1]); return uint64_t(0); });
     M.add_shim("madvise", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("clock_gettime", [](Machine& m, const uint64_t* a) {
         auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();

@@ -15,6 +15,7 @@ namespace gru {
 
 // Guest address map (mirrors the prototype).
 constexpr uint64_t kStubBase = 0x08000000, kDataBase = 0x09000000, kSentinel = 0x0A000000, kTlsBase = 0x0B000000;
+constexpr uint64_t kArenaBase = 0x100000000ull, kArenaSize = 0x1F00000000ull;   // sparse region for guest mmap
 constexpr uint64_t kHeapBase = 0x40000000, kHeapSize = 0x30000000, kStackTop = 0x7F000000, kStackSize = 0x800000;
 
 class Machine {
@@ -27,9 +28,11 @@ public:
     uint64_t nested_call(uint64_t fn, std::initializer_list<uint64_t> args = {});  // from inside a shim (qsort comparators etc.); cannot block
     uint64_t find_export(const std::string& name) const;
     const ElfImage* image(const std::string& name) const;
+    std::vector<const ElfImage*> all_images() const { std::vector<const ElfImage*> v; for (auto& i : images_) v.push_back(i.get()); return v; }
 
     // guest memory helpers
     uint64_t alloc(uint64_t size, uint64_t align = 16);
+    uint64_t map_pages(uint64_t hint, uint64_t size, bool fixed);   // guest mmap from the sparse arena
     uint64_t alloc_cstr(const std::string& s);
     std::string cstr(uint64_t addr, size_t max = 4096) const;
     GuestMemory& mem() { return mem_; }
@@ -76,6 +79,7 @@ private:
     std::vector<std::string> stub_names_;
     std::unordered_map<std::string, uint64_t> data_syms_;
     std::unordered_map<std::string, Shim> shims_;
+    uint64_t arena_top_ = kArenaBase;
     uint64_t heap_top_ = kHeapBase, data_top_ = kDataBase;
     uint64_t last_ret_ = 0;
     friend void install_libc_shims(Machine&);
@@ -86,5 +90,6 @@ void install_file_shims(Machine&);
 void install_thread_shims(Machine&);
 void install_printf_shims(Machine&);
 void install_misc_shims(Machine&);
+void install_sys_shims(Machine&);
 
 }  // namespace gru

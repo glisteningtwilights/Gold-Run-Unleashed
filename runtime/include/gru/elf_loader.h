@@ -17,6 +17,7 @@ struct ElfImage {
     struct Reloc { uint64_t where; std::string symbol; int64_t addend; uint32_t type; };
     std::vector<Reloc> import_relocs;           // relocations against imports (resolved by the host)
     size_t relative_relocs = 0;
+    uint64_t phoff = 0; uint16_t phnum = 0;     // program headers (inside the mapped image for these libraries)
 };
 
 // Parses an AArch64 ELF shared object from memory and maps it at `base`.

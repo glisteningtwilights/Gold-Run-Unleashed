@@ -27,6 +27,8 @@ public:
     void run() override { jit_->ClearHalt(); jit_->Run(); }
     void halt() override { jit_->HaltExecution(); }
     void invalidate(uint64_t a, uint64_t n) override { jit_->InvalidateCacheRange(a, n); }
+    uint64_t vec_lo(int i) const override { return jit_->GetVector(i)[0]; }
+    uint64_t sp() const override { return jit_->GetSP(); }
     void set_vec_lo(int i, uint64_t bits) override { jit_->SetVector(i, {bits, 0}); }
     CpuState save() const override {
         CpuState s; s.x = jit_->GetRegisters(); s.sp = jit_->GetSP(); s.pc = jit_->GetPC(); s.tls = tls_;

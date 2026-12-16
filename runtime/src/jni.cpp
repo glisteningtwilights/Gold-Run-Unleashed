@@ -50,6 +50,7 @@ Jvm::Jvm(Machine& m) : m_(m) { install(); }
 uint64_t Jvm::ref(Object o) { uint64_t h = next_handle_; next_handle_ += 8; handles_[h] = std::move(o); return h; }
 Jvm::Object* Jvm::get(uint64_t h) { auto it = handles_.find(h); return it == handles_.end() ? nullptr : &it->second; }
 uint64_t Jvm::new_string(const std::string& s) { Object o; o.kind = Object::String; o.s = s; return ref(std::move(o)); }
+uint64_t Jvm::new_class(const std::string& cls) { Object o; o.kind = Object::Class; o.s = cls; return ref(std::move(o)); }
 uint64_t Jvm::new_instance(const std::string& cls) { Object o; o.kind = Object::Instance; o.s = cls; return ref(std::move(o)); }
 
 uint64_t Jvm::do_call(const std::string& rtype_unused, uint64_t thiz, uint64_t mid, const uint64_t* x, int variant, int first) {
@@ -59,8 +60,13 @@ uint64_t Jvm::do_call(const std::string& rtype_unused, uint64_t thiz, uint64_t m
     ArgReader r(m_, variant, x, first); std::vector<Value> args;
     for (auto& t : ptypes) { Value v; if (t == "F" || t == "D") v.d = r.next_double(t == "F"); else v.i = r.next_int(); args.push_back(v); }
     std::string key = mi.cls + "." + mi.name + mi.sig; java_calls[key]++;
+    if (m_.trace) std::fprintf(stderr, "[java] %s\n", key.c_str());
     Value res; auto f = methods_.find(key);
-    if (f != methods_.end()) res = f->second(*this, thiz, args); else unimplemented_java[key]++;
+    if (f != methods_.end()) res = f->second(*this, thiz, args);
+    else {
+        unimplemented_java[key]++;
+        if (auto_objects && ret[0] == 'L') res.i = ret == "Ljava/lang/String;" ? new_string("") : new_instance(ret.substr(1, ret.size() - 2));
+    }
     if (ret == "F") { float fl = float(res.d); uint32_t b; std::memcpy(&b, &fl, 4); m_.cpu().set_vec_lo(0, b); }
     else if (ret == "D") { uint64_t b; std::memcpy(&b, &res.d, 8); m_.cpu().set_vec_lo(0, b); }
     return res.i;
@@ -68,6 +74,7 @@ uint64_t Jvm::do_call(const std::string& rtype_unused, uint64_t thiz, uint64_t m
 
 void Jvm::install() {
     auto names = jni_names();
+    if (names.size() != 235) std::fprintf(stderr, "[gru] JNI table has %zu entries, expected 235\n", names.size());
     uint64_t tbl = m_.alloc(8 * names.size());
     for (size_t i = 0; i < names.size(); i++) m_.mem().write<uint64_t>(tbl + 8 * i, m_.stub_for("JNI:" + names[i]));
     env_ = m_.alloc(16); m_.mem().write<uint64_t>(env_, tbl);
@@ -85,9 +92,12 @@ void Jvm::install() {
     S("GetObjectClass", [this](Machine&, const uint64_t* a) { Object o; o.kind = Object::Class; auto* x = get(a[1]); o.s = x ? x->s : "java/lang/Object"; return ref(std::move(o)); });
     for (const char* n : {"NewGlobalRef", "NewLocalRef", "NewWeakGlobalRef"}) S(n, [](Machine&, const uint64_t* a) { return a[1]; });
     for (const char* n : {"DeleteGlobalRef", "DeleteLocalRef", "DeleteWeakGlobalRef", "PushLocalFrame", "PopLocalFrame", "EnsureLocalCapacity", "MonitorEnter", "MonitorExit",
-                          "ExceptionClear", "ExceptionDescribe"}) S(n, [](Machine&, const uint64_t*) { return uint64_t(0); });
-    S("ExceptionCheck", [](Machine&, const uint64_t*) { return uint64_t(0); });
-    S("ExceptionOccurred", [](Machine&, const uint64_t*) { return uint64_t(0); });
+                          "ExceptionDescribe"}) S(n, [](Machine&, const uint64_t*) { return uint64_t(0); });
+    S("ExceptionClear", [this](Machine&, const uint64_t*) { pending_exception_ = 0; return uint64_t(0); });
+    S("ExceptionCheck", [this](Machine&, const uint64_t*) { return uint64_t(pending_exception_ != 0); });
+    S("ExceptionOccurred", [this](Machine&, const uint64_t*) { return pending_exception_; });
+    S("Throw", [this](Machine&, const uint64_t* a) { pending_exception_ = a[1]; return uint64_t(0); });
+    S("ThrowNew", [this](Machine& m, const uint64_t* a) { auto* c = get(a[1]); pending_exception_ = new_instance(c ? c->s : "java/lang/Exception"); (void)m; return uint64_t(0); });
     S("IsSameObject", [](Machine&, const uint64_t* a) { return uint64_t(a[1] == a[2]); });
     S("IsInstanceOf", [](Machine&, const uint64_t*) { return uint64_t(1); });
     S("GetJavaVM", [this](Machine& m, const uint64_t* a) { m.mem().write<uint64_t>(a[1], vm_); return uint64_t(0); });
@@ -97,10 +107,10 @@ void Jvm::install() {
         for (uint64_t i = 0; i < a[3]; i++) { uint64_t e = a[2] + 24 * i; natives[cn + "." + m.cstr(m.mem().read<uint64_t>(e)) + m.cstr(m.mem().read<uint64_t>(e + 8))] = m.mem().read<uint64_t>(e + 16); }
         return uint64_t(0); });
     auto mid = [this](bool st) { return [this, st](Machine& m, const uint64_t* a) {
-        auto* c = get(a[1]); uint64_t id = next_mid_; next_mid_ += 8; mids_[id] = {c ? c->s : "?", m.cstr(a[2]), m.cstr(a[3]), st}; return id; }; };
+        auto* c = get(a[1]); uint64_t id = next_mid_; next_mid_ += 8; mids_[id] = {c ? c->s : "?", m.cstr(a[2]), m.cstr(a[3]), st}; if (m.trace) std::fprintf(stderr, "[java] lookup %s%s.%s%s\n", st ? "static " : "", mids_[id].cls.c_str(), mids_[id].name.c_str(), mids_[id].sig.c_str()); return id; }; };
     S("GetMethodID", mid(false)); S("GetStaticMethodID", mid(true));
     auto fid = [this](bool st) { return [this, st](Machine& m, const uint64_t* a) {
-        auto* c = get(a[1]); uint64_t id = next_mid_; next_mid_ += 8; fids_[id] = {c ? c->s : "?", m.cstr(a[2]), m.cstr(a[3]), st}; return id; }; };
+        auto* c = get(a[1]); uint64_t id = next_mid_; next_mid_ += 8; fids_[id] = {c ? c->s : "?", m.cstr(a[2]), m.cstr(a[3]), st}; if (m.trace) std::fprintf(stderr, "[java] field %s%s.%s %s\n", st ? "static " : "", fids_[id].cls.c_str(), fids_[id].name.c_str(), fids_[id].sig.c_str()); return id; }; };
     S("GetFieldID", fid(false)); S("GetStaticFieldID", fid(true));
     for (const char* t : kTypes) {
         std::string ty = t;
@@ -118,7 +128,12 @@ void Jvm::install() {
             S(("CallNonvirtual" + t + "Method" + suf).c_str(), [this, v](Machine& m, const uint64_t* a) { (void)m; return do_call("", a[1], a[3], a, v, 4); });
         }
     }
-    S("NewStringUTF", [this](Machine& m, const uint64_t* a) { return new_string(m.cstr(a[1], 1 << 20)); });
+    for (int v = 0; v < 3; v++) {
+        const char* suf = v == 0 ? "" : v == 1 ? "V" : "A";
+        S((std::string("NewObject") + suf).c_str(), [this, v](Machine&, const uint64_t* a) {
+            auto* c = get(a[1]); uint64_t inst = new_instance(c ? c->s : "?"); do_call("", inst, a[2], a, v, 3); return inst; });
+    }
+    S("NewStringUTF", [this](Machine& m, const uint64_t* a) { auto str = m.cstr(a[1], 1 << 20); if (m.trace) std::fprintf(stderr, "[java] new String \"%s\"\n", str.c_str()); return new_string(str); });
     S("GetStringUTFChars", [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return m.alloc_cstr(o ? o->s : ""); });
     S("ReleaseStringUTFChars", [](Machine&, const uint64_t*) { return uint64_t(0); });
     S("GetStringUTFLength", [this](Machine&, const uint64_t* a) { auto* o = get(a[1]); return uint64_t(o ? o->s.size() : 0); });

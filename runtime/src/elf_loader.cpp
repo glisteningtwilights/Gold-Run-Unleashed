@@ -33,7 +33,7 @@ bool load_elf(const std::vector<uint8_t>& f, const std::string& name, uint64_t b
         if (ph.type == PT_DYNAMIC) { dyn_vaddr = ph.vaddr; have_dyn = true; }
     }
     if (!top || !have_dyn) { err = "no loadable segments or dynamic section"; return false; }
-    out = {}; out.name = name; out.base = base; out.memory.assign((top + 0xfff) & ~0xfffull, 0);
+    out = {}; out.phoff = eh.phoff; out.phnum = eh.phnum; out.name = name; out.base = base; out.memory.assign((top + 0xfff) & ~0xfffull, 0);
     for (int i = 0; i < eh.phnum; i++) {
         auto ph = rd<Phdr>(f, eh.phoff + uint64_t(i) * eh.phentsize);
         if (ph.type != PT_LOAD) continue;
