@@ -26,6 +26,11 @@ void* host_ptr(Machine& m, uint64_t guest);
 // Called after each eglSwapBuffers with the surface size; the launcher shows the frame, tests read pixels.
 extern std::function<void(int width, int height)> g_on_present;
 
+// Windows: the launcher's window. When set, the game's window surface is a real EGL window surface on it instead of an off-screen buffer.
+void set_native_window(void* handle, int width, int height);
+// Windows: which API ANGLE drives ("d3d11", "vulkan" or "opengl"; default "d3d11").
+void set_graphics_backend(const std::string& name);
+
 void install_gles_generated(Machine& M, GlHost& host);
 void install_gles_manual(Machine& M, GlHost& host);
 void install_egl_shims(Machine& M, GlHost& host);

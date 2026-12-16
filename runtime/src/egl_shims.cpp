@@ -10,13 +10,24 @@ namespace gru {
 namespace {
 std::map<std::string, uint64_t> g_egl_strings;
 int g_w = 540, g_h = 960;
+void* g_window = nullptr;
+std::string g_backend = "d3d11";
 }  // namespace
+
+void set_native_window(void* handle, int width, int height) { g_window = handle; g_w = width; g_h = height; }
+void set_graphics_backend(const std::string& name) { g_backend = name; }
 
 void install_egl_shims(Machine& M, GlHost& host) {
     auto fn = [&host](const char* n) { return host.proc(n); };
     M.add_shim("eglGetDisplay", [fn](Machine&, const uint64_t*) {
         using P = EGLDisplay (*)(EGLenum, void*, const EGLint*); using D = EGLDisplay (*)(EGLNativeDisplayType);
-#ifndef _WIN32
+#ifdef _WIN32
+        if (auto p = reinterpret_cast<P>(fn("eglGetPlatformDisplayEXT"))) {   // ANGLE: pick the API it drives
+            EGLint type = g_backend == "vulkan" ? 0x3450 : g_backend == "opengl" ? 0x320D : 0x3208;
+            EGLint at[] = {0x3203 /*EGL_PLATFORM_ANGLE_TYPE_ANGLE*/, type, EGL_NONE};
+            if (auto d = p(0x3202 /*EGL_PLATFORM_ANGLE_ANGLE*/, EGL_DEFAULT_DISPLAY, at)) return reinterpret_cast<uint64_t>(d);
+        }
+#else
         if (auto p = reinterpret_cast<P>(fn("eglGetPlatformDisplayEXT"))) return reinterpret_cast<uint64_t>(p(EGL_PLATFORM_SURFACELESS_MESA, nullptr, nullptr));
 #endif
         auto d = reinterpret_cast<D>(fn("eglGetDisplay")); return d ? reinterpret_cast<uint64_t>(d(EGL_DEFAULT_DISPLAY)) : uint64_t(0); });
@@ -27,7 +38,7 @@ void install_egl_shims(Machine& M, GlHost& host) {
     M.add_shim("eglBindAPI", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLenum); auto f = reinterpret_cast<F>(fn("eglBindAPI")); return f ? uint64_t(f(EGLenum(a[0]))) : uint64_t(0); });
     M.add_shim("eglGetError", [fn](Machine&, const uint64_t*) { using F = EGLint (*)(); auto f = reinterpret_cast<F>(fn("eglGetError")); return f ? uint64_t(f()) : uint64_t(0x3000); });
     M.add_shim("eglChooseConfig", [fn](Machine& m, const uint64_t* a) {   // keep only attributes the host understands; draw to pbuffers
-        std::vector<EGLint> at = {EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT};
+        std::vector<EGLint> at = {EGL_SURFACE_TYPE, g_window ? EGL_WINDOW_BIT : EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT};
         for (uint64_t p = a[1]; p;) { int32_t k = m.mem().read<int32_t>(p), v = m.mem().read<int32_t>(p + 4); p += 8; if (k == EGL_NONE) break;
             if (k == EGL_RED_SIZE || k == EGL_GREEN_SIZE || k == EGL_BLUE_SIZE || k == EGL_ALPHA_SIZE || k == EGL_DEPTH_SIZE || k == EGL_STENCIL_SIZE) { at.push_back(k); at.push_back(v); } }
         at.push_back(EGL_NONE);
@@ -48,7 +59,10 @@ void install_egl_shims(Machine& M, GlHost& host) {
         EGLint at[] = {EGL_WIDTH, g_w, EGL_HEIGHT, g_h, EGL_NONE};
         using F = EGLSurface (*)(EGLDisplay, EGLConfig, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreatePbufferSurface"));
         return f ? reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), at)) : uint64_t(0); };
-    M.add_shim("eglCreateWindowSurface", pbuffer);
+    M.add_shim("eglCreateWindowSurface", [fn, pbuffer](Machine& m, const uint64_t* a) {
+        if (!g_window) return pbuffer(m, a);
+        using F = EGLSurface (*)(EGLDisplay, EGLConfig, EGLNativeWindowType, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreateWindowSurface"));
+        return f ? reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), reinterpret_cast<EGLNativeWindowType>(g_window), nullptr)) : uint64_t(0); });
     M.add_shim("eglCreatePbufferSurface", pbuffer);
     M.add_shim("eglDestroySurface", [](Machine&, const uint64_t*) { return uint64_t(1); });
     M.add_shim("eglDestroyContext", [](Machine&, const uint64_t*) { return uint64_t(1); });
@@ -59,7 +73,7 @@ void install_egl_shims(Machine& M, GlHost& host) {
         using F = EGLBoolean (*)(EGLDisplay, EGLSurface); auto f = reinterpret_cast<F>(fn("eglSwapBuffers"));
         uint64_t r = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]))) : 0;
         if (g_on_present) g_on_present(g_w, g_h); return r; });
-    M.add_shim("eglSwapInterval", [](Machine&, const uint64_t*) { return uint64_t(1); });
+    M.add_shim("eglSwapInterval", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLDisplay, EGLint); auto f = reinterpret_cast<F>(fn("eglSwapInterval")); return f && g_window ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), EGLint(a[1]))) : uint64_t(1); });
     M.add_shim("eglQuerySurface", [](Machine& m, const uint64_t* a) {
         int32_t attr = int32_t(a[2]); int v = attr == EGL_WIDTH ? g_w : attr == EGL_HEIGHT ? g_h : 0; m.mem().write<int32_t>(a[3], v); return uint64_t(1); });
     M.add_shim("eglQueryString", [fn](Machine& m, const uint64_t* a) {
