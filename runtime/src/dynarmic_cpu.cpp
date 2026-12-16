@@ -17,6 +17,10 @@ public:
         cfg.tpidr_el0 = &tls_;
         cfg.tpidrro_el0 = &tls_;
         cfg.define_unpredictable_behaviour = true;
+        if (mem.page_table()) {   // direct guest->host access for plain loads/stores; anything unmapped or page-straddling still goes through the callbacks
+            cfg.page_table = mem.page_table(); cfg.page_table_address_space_bits = GuestMemory::kTableBits; cfg.silently_mirror_page_table = false;
+            cfg.detect_misaligned_access_via_page_table = 16 | 32 | 64 | 128; cfg.only_detect_misalignment_via_page_table_on_page_boundary = true;
+        }
         jit_ = std::make_unique<Jit>(cfg);
     }
     void set_reg(int i, uint64_t v) override { jit_->SetRegister(i, v); }

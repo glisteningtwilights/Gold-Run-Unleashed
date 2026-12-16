@@ -13,7 +13,24 @@ namespace gru {
 // Flat guest address space made of a few host-backed regions.
 class GuestMemory {
 public:
-    void map(uint64_t base, uint8_t* host, uint64_t size) { regions_.push_back({base, size, host}); }
+    static constexpr int kTableBits = 37;   // guest addresses below 2^37 get direct page-table access in the CPU
+    GuestMemory() {
+        size_t bytes = (size_t(1) << (kTableBits - 12)) * sizeof(void*);
+#ifdef _WIN32
+        table_ = static_cast<void**>(VirtualAlloc(nullptr, bytes, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
+#else
+        void* q = mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+        table_ = q == MAP_FAILED ? nullptr : static_cast<void**>(q);
+#endif
+    }
+    void** page_table() const { return table_; }
+    void map(uint64_t base, uint8_t* host, uint64_t size) { regions_.push_back({base, size, host}); if (!lazy_) expose(base, size); }
+    // Make [addr, addr+size) visible to the CPU's direct page-table path.
+    void expose(uint64_t addr, uint64_t size) {
+        if (!table_) return;
+        for (uint64_t pg = addr & ~0xFFFull; pg < addr + size; pg += 0x1000)
+            if (pg >> kTableBits == 0) if (auto p = ptr(pg, 0x1000)) table_[pg >> 12] = p;
+    }
     uint8_t* ptr(uint64_t addr, uint64_t len = 1) const {
         for (const auto& r : regions_)
             if (addr >= r.base && addr + len <= r.base + r.size) return r.host + (addr - r.base);
@@ -30,19 +47,20 @@ public:
         void* q = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
         uint8_t* p = q == MAP_FAILED ? nullptr : static_cast<uint8_t*>(q);
 #endif
-        if (p) map(base, p, size);
+        if (p) { lazy_ = true; map(base, p, size); lazy_ = false; }
         return p;
     }
     void commit(uint64_t addr, uint64_t size) {
 #ifdef _WIN32
         if (auto* p = ptr(addr, 1)) VirtualAlloc(p, size, MEM_COMMIT, PAGE_READWRITE);
-#else
-        (void)addr; (void)size;
 #endif
+        expose(addr, size);
     }
 private:
     struct Region { uint64_t base, size; uint8_t* host; };
     std::vector<Region> regions_;
+    void** table_ = nullptr;
+    bool lazy_ = false;
 };
 
 }  // namespace gru
