@@ -40,3 +40,10 @@ The project uses a loader: the original ARM64 libraries run from the player's ow
 - How much of the Java-side surface must be stood in for before the game boots.
 - Whether Burst-compiled code behaves the same way.
 - What startup does when the publisher's servers are unreachable.
+
+## Engine stage (loader prototype, stage 3)
+
+- All three libs (libil2cpp, libmain, libunity) load together; 464 libunity init functions run; both `JNI_OnLoad`s return 0x10006.
+- The engine registers 60 native methods across 12 `com/unity3d/player/*` classes via RegisterNatives.
+- `UnityPlayer.initJni` returns cleanly; first Java call requested: `getClassLoader`.
+- Next: fill Java stand-ins, then EGL/GLES (ANGLE). The Python/Unicorn prototype has served its purpose; further work moves to the C++ loader.
