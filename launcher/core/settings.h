@@ -1,0 +1,39 @@
+// Plain JSON settings in settings/, hand-editable. Unknown or missing keys fall back to defaults.
+#pragma once
+#include "layout.h"
+#include <string>
+
+namespace gru_launcher {
+
+enum class Aspect { Phone, Tablet, Desktop, Unlocked };
+
+struct Graphics {
+    std::string api = "d3d11";          // "d3d11", "vulkan" or "opengl" (ANGLE)
+    bool compat_layer = false;          // the optional mobile-graphics translation mode
+    std::string window_mode = "windowed";   // "windowed", "borderless" or "fullscreen"
+    Aspect aspect = Aspect::Phone;
+    double scale = 1.0;                 // window size multiplier for the chosen ratio
+    int unlocked_width = 540, unlocked_height = 960;   // used when aspect is Unlocked
+    bool vsync = true;
+    int frame_limit = 60;               // 0 = unlimited
+};
+
+struct LauncherSettings {
+    bool discord_presence = true;       // on by default, can be turned off
+    bool purchases_enabled = false;     // off by default: purchases are claimed for free instead
+    std::string ads_mode = "instant_reward";   // "instant_reward" or "offline"
+};
+
+struct WindowSize { int width, height; };
+
+const char* aspect_name(Aspect a);
+Aspect aspect_from_name(const std::string& s);
+// Client size of the game window for a ratio and scale. Phone 9:16, Tablet 3:4, Desktop 16:9 (landscape); Unlocked uses the stored size.
+WindowSize window_size(const Graphics& g);
+
+Graphics load_graphics(const Layout& l);
+bool save_graphics(const Layout& l, const Graphics& g, std::string& error);
+LauncherSettings load_launcher(const Layout& l);
+bool save_launcher(const Layout& l, const LauncherSettings& s, std::string& error);
+
+}  // namespace gru_launcher

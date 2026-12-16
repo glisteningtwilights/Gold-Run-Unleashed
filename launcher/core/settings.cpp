@@ -1,0 +1,62 @@
+#include "settings.h"
+#include <algorithm>
+#include <fstream>
+#include <nlohmann/json.hpp>
+
+namespace gru_launcher {
+using nlohmann::json;
+
+const char* aspect_name(Aspect a) {
+    switch (a) { case Aspect::Phone: return "phone"; case Aspect::Tablet: return "tablet"; case Aspect::Desktop: return "desktop"; default: return "unlocked"; }
+}
+Aspect aspect_from_name(const std::string& s) {
+    if (s == "tablet") return Aspect::Tablet; if (s == "desktop") return Aspect::Desktop; if (s == "unlocked") return Aspect::Unlocked; return Aspect::Phone;
+}
+
+WindowSize window_size(const Graphics& g) {
+    double s = std::clamp(g.scale, 0.5, 4.0); int w = 540, h = 960;
+    switch (g.aspect) {
+        case Aspect::Phone: w = 540; h = 960; break;
+        case Aspect::Tablet: w = 720; h = 960; break;
+        case Aspect::Desktop: w = 1280; h = 720; break;
+        case Aspect::Unlocked: w = std::max(g.unlocked_width, 320); h = std::max(g.unlocked_height, 240); s = 1.0; break;
+    }
+    return {int(w * s + 0.5), int(h * s + 0.5)};
+}
+
+namespace {
+json read(const std::filesystem::path& p) {
+    std::ifstream f(p); if (!f) return json::object();
+    json j = json::parse(f, nullptr, false); return j.is_object() ? j : json::object();
+}
+bool write(const std::filesystem::path& p, const json& j, std::string& error) {
+    std::error_code ec; std::filesystem::create_directories(p.parent_path(), ec);
+    std::ofstream f(p, std::ios::trunc); if (!f) { error = "cannot write " + p.string(); return false; }
+    f << j.dump(2) << "\n"; return bool(f);
+}
+}  // namespace
+
+Graphics load_graphics(const Layout& l) {
+    Graphics g; json j = read(l.settings() / "graphics.json");
+    g.api = j.value("api", g.api); g.compat_layer = j.value("compat_layer", g.compat_layer); g.window_mode = j.value("window_mode", g.window_mode);
+    g.aspect = aspect_from_name(j.value("aspect", std::string(aspect_name(g.aspect)))); g.scale = j.value("scale", g.scale);
+    g.unlocked_width = j.value("unlocked_width", g.unlocked_width); g.unlocked_height = j.value("unlocked_height", g.unlocked_height);
+    g.vsync = j.value("vsync", g.vsync); g.frame_limit = j.value("frame_limit", g.frame_limit);
+    if (g.api != "d3d11" && g.api != "vulkan" && g.api != "opengl") g.api = "d3d11";
+    return g;
+}
+bool save_graphics(const Layout& l, const Graphics& g, std::string& error) {
+    json j = {{"api", g.api}, {"compat_layer", g.compat_layer}, {"window_mode", g.window_mode}, {"aspect", aspect_name(g.aspect)}, {"scale", g.scale},
+              {"unlocked_width", g.unlocked_width}, {"unlocked_height", g.unlocked_height}, {"vsync", g.vsync}, {"frame_limit", g.frame_limit}};
+    return write(l.settings() / "graphics.json", j, error);
+}
+LauncherSettings load_launcher(const Layout& l) {
+    LauncherSettings s; json j = read(l.settings() / "launcher.json");
+    s.discord_presence = j.value("discord_presence", s.discord_presence); s.purchases_enabled = j.value("purchases_enabled", s.purchases_enabled); s.ads_mode = j.value("ads_mode", s.ads_mode);
+    return s;
+}
+bool save_launcher(const Layout& l, const LauncherSettings& s, std::string& error) {
+    json j = {{"discord_presence", s.discord_presence}, {"purchases_enabled", s.purchases_enabled}, {"ads_mode", s.ads_mode}};
+    return write(l.settings() / "launcher.json", j, error);
+}
+}  // namespace gru_launcher
