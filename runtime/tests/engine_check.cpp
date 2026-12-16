@@ -53,7 +53,13 @@ int main(int argc, char** argv) {
         if (auto f = nat(P, ".nativeFocusChanged(Z)V")) m.call(f, {jvm.env(), player, 1});
         if (auto f = nat(P, ".nativeRecreateGfxState(ILandroid/view/Surface;)V")) m.call(f, {jvm.env(), player, 0, jvm.new_instance("android/view/Surface")});
         if (auto f = nat(P, ".nativeResume()V")) m.call(f, {jvm.env(), player});
-        for (int i = 0; i < render_calls; i++) if (auto f = nat(P, ".nativeRender()Z")) { auto r = m.call(f, {jvm.env(), player}); if (i < 5 || i % 50 == 0) std::fprintf(stderr, "nativeRender #%d -> %llu (presents so far: %d)\n", i, (unsigned long long)r, present_count); }
+        // GRU_TAP=<render>:<x>:<y> taps the screen (down at that render call, up four renders later); several taps can be separated by commas
+        struct Tap { int at; float x, y; }; std::vector<Tap> taps;
+        if (const char* t = std::getenv("GRU_TAP")) { std::string spec = t; size_t p0 = 0; while (p0 < spec.size()) { size_t p1 = spec.find(',', p0); if (p1 == std::string::npos) p1 = spec.size(); Tap tp{}; if (std::sscanf(spec.substr(p0, p1 - p0).c_str(), "%d:%f:%f", &tp.at, &tp.x, &tp.y) == 3) taps.push_back(tp); p0 = p1 + 1; } }
+        auto inject = [&](int action, float x, float y) { auto it = jvm.natives.find("com/unity3d/player/UnityPlayer.nativeInjectEvent(Landroid/view/InputEvent;)Z"); if (it == jvm.natives.end()) return;
+            int64_t now = gru::Machine::now_ns(); auto ev = gru::new_motion_event(jvm, action, {{0, x, y}}, now, now); auto r = m.call(it->second, {jvm.env(), player, ev}); std::fprintf(stderr, "[gru] touch %s at %.0f,%.0f -> %llu\n", action == gru::kActionDown ? "down" : "up", x, y, (unsigned long long)r); };
+        for (int i = 0; i < render_calls; i++) if (auto f = nat(P, ".nativeRender()Z")) {
+            for (auto& tp : taps) { if (i == tp.at) inject(gru::kActionDown, tp.x, tp.y); if (i == tp.at + 4) inject(gru::kActionUp, tp.x, tp.y); } auto r = m.call(f, {jvm.env(), player}); if (i < 5 || i % 50 == 0) std::fprintf(stderr, "nativeRender #%d -> %llu (presents so far: %d)\n", i, (unsigned long long)r, present_count); }
         std::puts("Java calls after frames:");
         for (auto& [k, c] : jvm.java_calls) std::printf("  %s x%d%s\n", k.c_str(), c, jvm.unimplemented_java.count(k) ? "  (no implementation yet)" : "");
     }

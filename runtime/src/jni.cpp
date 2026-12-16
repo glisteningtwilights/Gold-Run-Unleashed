@@ -69,6 +69,7 @@ static std::string to_u8(const std::u16string& u) {
 }
 
 uint64_t Jvm::new_string(const std::string& s) { Object o; o.kind = Object::String; o.s = s; return ref(std::move(o)); }
+uint64_t Jvm::new_int_array(const std::vector<uint64_t>& v) { Object o; o.kind = Object::Array; o.s = "I"; o.items = v; return ref(std::move(o)); }
 uint64_t Jvm::new_class(const std::string& cls) { Object o; o.kind = Object::Class; o.s = cls; return ref(std::move(o)); }
 uint64_t Jvm::new_instance(const std::string& cls) { Object o; o.kind = Object::Instance; o.s = cls; return ref(std::move(o)); }
 
@@ -125,7 +126,11 @@ void Jvm::install() {
     S("Throw", [this](Machine&, const uint64_t* a) { pending_exception_ = a[1]; return uint64_t(0); });
     S("ThrowNew", [this](Machine& m, const uint64_t* a) { auto* c = get(a[1]); pending_exception_ = new_instance(c ? c->s : "java/lang/Exception"); (void)m; return uint64_t(0); });
     S("IsSameObject", [](Machine&, const uint64_t* a) { return uint64_t(a[1] == a[2]); });
-    S("IsInstanceOf", [](Machine&, const uint64_t*) { return uint64_t(1); });
+    S("IsInstanceOf", [this](Machine&, const uint64_t* a) {   // exact for input events (the engine branches on key vs. touch); permissive for everything else
+        auto* o = get(a[1]); auto* c = get(a[2]); if (!o) return uint64_t(1); if (!c || o->s == c->s) return uint64_t(1);
+        auto is_input = [](const std::string& n) { return n == "android/view/MotionEvent" || n == "android/view/KeyEvent" || n == "android/view/InputEvent"; };
+        if (is_input(o->s) && is_input(c->s)) return uint64_t(c->s == "android/view/InputEvent" ? 1 : 0);
+        return uint64_t(1); });
     S("GetJavaVM", [this](Machine& m, const uint64_t* a) { m.mem().write<uint64_t>(a[1], vm_); return uint64_t(0); });
     S("AllocObject", [this](Machine&, const uint64_t* a) { auto* c = get(a[1]); return new_instance(c ? c->s : "?"); });
     S("RegisterNatives", [this](Machine& m, const uint64_t* a) {
@@ -182,6 +187,23 @@ void Jvm::install() {
     S("ReleaseStringChars", [](Machine&, const uint64_t*) { return uint64_t(0); }); S("ReleaseStringCritical", [](Machine&, const uint64_t*) { return uint64_t(0); });
     S("GetStringRegion", [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); auto u = to_u16(o ? o->s : ""); for (uint64_t i = 0; i < a[3] && a[2] + i < u.size(); i++) m.mem().write<uint16_t>(a[4] + i * 2, u[a[2] + i]); return uint64_t(0); });
     S("GetStringUTFRegion", [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); auto u = to_u16(o ? o->s : ""); std::u16string sub = a[2] < u.size() ? u.substr(a[2], a[3]) : u""; auto b = to_u8(sub); for (size_t i = 0; i < b.size(); i++) m.mem().write<uint8_t>(a[4] + i, uint8_t(b[i])); m.mem().write<uint8_t>(a[4] + b.size(), 0); return uint64_t(0); });
+    // primitive arrays: elements live in Object::items (one 64-bit slot each, floats as bits); Object::s holds the JNI type letter
+    {   struct PT { const char* name; char letter; int size; };
+        static const PT pts[] = {{"Boolean", 'Z', 1}, {"Byte", 'B', 1}, {"Char", 'C', 2}, {"Short", 'S', 2}, {"Int", 'I', 4}, {"Long", 'J', 8}, {"Float", 'F', 4}, {"Double", 'D', 8}};
+        auto esize = [](char l) { switch (l) { case 'S': case 'C': return 2; case 'I': case 'F': return 4; case 'J': case 'D': return 8; default: return 1; } };
+        auto read_elems = [](Machine& m, uint64_t buf, int size, uint64_t count) { std::vector<uint64_t> v(count); for (uint64_t i = 0; i < count; i++) { uint64_t x = 0; std::memcpy(&x, m.mem().ptr(buf + i * size, size), size); v[i] = x; } return v; };
+        auto write_elems = [](Machine& m, uint64_t buf, int size, const std::vector<uint64_t>& v, uint64_t from, uint64_t count) { for (uint64_t i = 0; i < count && from + i < v.size(); i++) { uint64_t x = v[from + i]; std::memcpy(m.mem().ptr(buf + i * size, size), &x, size); } };
+        for (auto& t : pts) {
+            std::string n = t.name; char L = t.letter; int sz = t.size;
+            S(("New" + n + "Array").c_str(), [this, L](Machine&, const uint64_t* a) { Object o; o.kind = Object::Array; o.s = std::string(1, L); o.items.assign(a[1], 0); return ref(std::move(o)); });
+            S(("Get" + n + "ArrayRegion").c_str(), [this, sz, write_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o) write_elems(m, a[4], sz, o->items, a[2], a[3]); return uint64_t(0); });
+            S(("Set" + n + "ArrayRegion").c_str(), [this, sz, read_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o) { auto v = read_elems(m, a[4], sz, a[3]); for (uint64_t i = 0; i < a[3] && a[2] + i < o->items.size(); i++) o->items[a[2] + i] = v[i]; } return uint64_t(0); });
+            S(("Get" + n + "ArrayElements").c_str(), [this, sz, write_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (!o) return uint64_t(0); uint64_t p = m.alloc(o->items.size() * sz + 16, 16); write_elems(m, p, sz, o->items, 0, o->items.size()); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return p; });
+            S(("Release" + n + "ArrayElements").c_str(), [this, sz, read_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o && a[3] != 2 /* JNI_ABORT */) o->items = read_elems(m, a[2], sz, o->items.size()); return uint64_t(0); });
+        }
+        S("GetPrimitiveArrayCritical", [this, esize, write_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (!o) return uint64_t(0); int sz = esize(o->s.empty() ? 'B' : o->s[0]); uint64_t p = m.alloc(o->items.size() * sz + 16, 16); write_elems(m, p, sz, o->items, 0, o->items.size()); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return p; });
+        S("ReleasePrimitiveArrayCritical", [this, esize, read_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o && a[3] != 2) o->items = read_elems(m, a[2], esize(o->s.empty() ? 'B' : o->s[0]), o->items.size()); return uint64_t(0); });
+    }
     S("GetArrayLength", [this](Machine&, const uint64_t* a) { auto* o = get(a[1]); return uint64_t(o ? o->items.size() : 0); });
     S("NewObjectArray", [this](Machine&, const uint64_t* a) { Object o; o.kind = Object::Array; o.items.assign(a[1], a[3]); return ref(std::move(o)); });
     S("GetObjectArrayElement", [this](Machine&, const uint64_t* a) { auto* o = get(a[1]); return (o && a[2] < o->items.size()) ? o->items[a[2]] : 0ull; });

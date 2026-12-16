@@ -1,6 +1,7 @@
 // Stand-ins for the Android framework and Unity Java classes the engine calls into.
 #include "gru/android_java.h"
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <deque>
 #include <iterator>
@@ -119,6 +120,12 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/view/Display", "getWidth", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 540; return v; });
     reg("android/view/Display", "getHeight", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 960; return v; });
     reg("android/view/Display", "getRealMetrics", "(Landroid/util/DisplayMetrics;)V", [](Jvm& j, uint64_t, Args& a) { auto* o = j.get(a[0].i); if (o) { o->fields["widthPixels"] = 540; o->fields["heightPixels"] = 960; o->fields["densityDpi"] = 320; } return V{}; });
+    // window size (the engine maps touch coordinates through these): the full 540x960 surface
+    reg("android/view/WindowManager", "getMaximumWindowMetrics", "()Landroid/view/WindowMetrics;", obj("android/view/WindowMetrics"));
+    reg("android/view/WindowManager", "getCurrentWindowMetrics", "()Landroid/view/WindowMetrics;", obj("android/view/WindowMetrics"));
+    reg("android/view/WindowMetrics", "getBounds", "()Landroid/graphics/Rect;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/graphics/Rect"); auto* o = j.get(v.i); o->fields["left"] = 0; o->fields["top"] = 0; o->fields["right"] = 540; o->fields["bottom"] = 960; return v; });
+    reg("android/graphics/Rect", "width", "()I", [](Jvm& j, uint64_t t, Args&) { V v; auto* o = j.get(t); v.i = o ? o->fields["right"] - o->fields["left"] : 0; return v; });
+    reg("android/graphics/Rect", "height", "()I", [](Jvm& j, uint64_t t, Args&) { V v; auto* o = j.get(t); v.i = o ? o->fields["bottom"] - o->fields["top"] : 0; return v; });
     reg("android/view/Display", "getRefreshRate", "()F", [](Jvm&, uint64_t, Args&) { V v; v.d = 60.0; return v; });
     reg("android/content/res/Resources", "getIdentifier", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I", none);
     reg("android/view/ContextThemeWrapper", "getResources", "()Landroid/content/res/Resources;", obj("android/content/res/Resources"));
@@ -173,7 +180,52 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("com/unity3d/player/UnityPlayer", "initializeGoogleAr", "()Z", none);
     reg("com/unity3d/player/UnityPlayer", "shouldSetGameState", "()Z", none);
     reg("com/unity3d/player/UnityPlayer", "kill", "()V", [](Jvm&, uint64_t, Args&) { std::fprintf(stderr, "[gru] the engine asked to quit (UnityPlayer.kill)\n"); return V{}; });
+    // MotionEvent: the engine reads touches back out of the event object with these getters (values live in the instance's fields)
+    auto mfloat = [](float f) { uint32_t b; std::memcpy(&b, &f, 4); return uint64_t(b); };
+    auto field_i = [](const char* name) { return [name](Jvm& j, uint64_t t, Args&) { V v; v.i = j.get(t)->fields[name]; return v; }; };
+    reg("android/view/MotionEvent", "getAction", "()I", field_i("action"));
+    reg("android/view/MotionEvent", "getActionMasked", "()I", [](Jvm& j, uint64_t t, Args&) { V v; v.i = j.get(t)->fields["action"] & 0xff; return v; });
+    reg("android/view/MotionEvent", "getActionIndex", "()I", [](Jvm& j, uint64_t t, Args&) { V v; v.i = (j.get(t)->fields["action"] >> 8) & 0xff; return v; });
+    reg("android/view/MotionEvent", "getPointerCount", "()I", field_i("count"));
+    reg("android/view/MotionEvent", "getSource", "()I", field_i("source"));
+    reg("android/view/MotionEvent", "getDeviceId", "()I", field_i("device"));
+    reg("android/view/MotionEvent", "getEventTime", "()J", field_i("time"));
+    reg("android/view/MotionEvent", "getDownTime", "()J", field_i("down"));
+    reg("android/view/MotionEvent", "getHistorySize", "()I", none);
+    reg("android/view/MotionEvent", "getPointerId", "(I)I", [](Jvm& j, uint64_t t, Args& a) { V v; v.i = j.get(t)->fields["id" + std::to_string(a[0].i)]; return v; });
+    reg("android/view/MotionEvent", "findPointerIndex", "(I)I", [](Jvm& j, uint64_t t, Args& a) { V v; auto* o = j.get(t); v.i = uint64_t(-1); for (uint64_t i = 0; i < o->fields["count"]; i++) if (o->fields["id" + std::to_string(i)] == a[0].i) v.i = i; return v; });
+    auto axis = [mfloat](const char* base) { return [base](Jvm& j, uint64_t t, Args& a) { V v; uint32_t b = uint32_t(j.get(t)->fields[base + std::to_string(a[0].i)]); float f; std::memcpy(&f, &b, 4); v.d = f; return v; }; };
+    reg("android/view/MotionEvent", "getX", "(I)F", axis("x")); reg("android/view/MotionEvent", "getY", "(I)F", axis("y"));
+    reg("android/view/MotionEvent", "getRawX", "()F", [](Jvm& j, uint64_t t, Args&) { V v; uint32_t b = uint32_t(j.get(t)->fields["x0"]); float f; std::memcpy(&f, &b, 4); v.d = f; return v; });
+    reg("android/view/MotionEvent", "getRawY", "()F", [](Jvm& j, uint64_t t, Args&) { V v; uint32_t b = uint32_t(j.get(t)->fields["y0"]); float f; std::memcpy(&f, &b, 4); v.d = f; return v; });
+    reg("android/view/MotionEvent", "getPressure", "(I)F", [](Jvm&, uint64_t, Args&) { V v; v.d = 1.0; return v; });
+    reg("android/view/MotionEvent", "getSize", "(I)F", [](Jvm&, uint64_t, Args&) { V v; v.d = 0.1; return v; });
+    reg("android/view/MotionEvent", "getToolType", "(I)I", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });   // TOOL_TYPE_FINGER
+    // one touchscreen, so the engine's input layer creates its pointer device
+    reg("android/hardware/input/InputManager", "getInputDeviceIds", "()[I", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_int_array({1}); return v; });
+    reg("android/hardware/input/InputManager", "getInputDevice", "(I)Landroid/view/InputDevice;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/view/InputDevice"); return v; });
+    reg("android/view/InputDevice", "getDevice", "(I)Landroid/view/InputDevice;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/view/InputDevice"); return v; });
+    reg("android/view/InputDevice", "getDeviceIds", "()[I", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_int_array({1}); return v; });
+    reg("android/view/InputEvent", "getDevice", "()Landroid/view/InputDevice;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/view/InputDevice"); return v; });
+    reg("android/view/InputDevice", "getId", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });
+    reg("android/view/InputDevice", "getSources", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 0x1002; return v; });
+    reg("android/view/InputDevice", "getName", "()Ljava/lang/String;", string("touchscreen"));
+    reg("android/view/InputDevice", "getDescriptor", "()Ljava/lang/String;", string("touchscreen-0"));
+    reg("android/view/InputDevice", "getMotionRanges", "()Ljava/util/List;", obj("java/util/ArrayList"));
+    reg("android/view/MotionEvent", "obtain", "(Landroid/view/MotionEvent;)Landroid/view/MotionEvent;", [](Jvm& j, uint64_t, Args& a) { V v; auto* src = j.get(a[0].i); v.i = j.new_instance("android/view/MotionEvent"); if (src) j.get(v.i)->fields = src->fields; return v; });
+    reg("android/view/MotionEvent", "recycle", "()V", none);
+    (void)mfloat;
     (void)data_dir; (void)yes; (void)string;
+}
+
+uint64_t new_motion_event(Jvm& jvm, int action, const std::vector<TouchPointer>& pointers, int64_t down_time_ns, int64_t event_time_ns) {
+    uint64_t h = jvm.new_instance("android/view/MotionEvent"); auto* o = jvm.get(h);
+    o->fields["action"] = uint64_t(action); o->fields["count"] = pointers.size(); o->fields["source"] = 0x1002; /* SOURCE_TOUCHSCREEN */ o->fields["device"] = 1;
+    o->fields["time"] = uint64_t(event_time_ns / 1000000); o->fields["down"] = uint64_t(down_time_ns / 1000000);
+    for (size_t i = 0; i < pointers.size(); i++) {
+        uint32_t bx, by; std::memcpy(&bx, &pointers[i].x, 4); std::memcpy(&by, &pointers[i].y, 4);
+        o->fields["id" + std::to_string(i)] = uint64_t(pointers[i].id); o->fields["x" + std::to_string(i)] = bx; o->fields["y" + std::to_string(i)] = by; }
+    return h;
 }
 
 }  // namespace gru
