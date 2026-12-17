@@ -1,6 +1,7 @@
 #include "gru/session.h"
 #include "gru/audio.h"
 #include "gru/gles.h"
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <algorithm>
@@ -87,7 +88,7 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
 
 void Session::frame() {
-    audio_pump(*machine_, Machine::now_ns());
+    audio_pump(*machine_, std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());   // real time: the speakers play at real speed
     machine_->call(render_, {jvm_->env(), player_});
 }
 

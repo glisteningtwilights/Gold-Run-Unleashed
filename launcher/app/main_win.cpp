@@ -10,6 +10,7 @@
 #include <shellapi.h>
 #include <uxtheme.h>
 #include <windowsx.h>
+#include <algorithm>
 #include <atomic>
 #include <cstdlib>
 #include <cwctype>
@@ -250,6 +251,11 @@ void refresh_status() {
     InvalidateRect(g_win, nullptr, FALSE);
 }
 
+void save_all() {   // every launcher and graphics setting goes to settings\*.json; say so if that fails
+    std::string e1, e2; bool a = save_graphics(g_layout, g_gfx, e1), b = save_launcher(g_layout, g_set, e2); static bool warned = false;
+    if (!(a && b) && !warned) { warned = true; MessageBoxW(g_win, widen("Your settings could not be saved:\n" + (a ? e2 : e1) + "\n\nCheck that the launcher folder is writable.").c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
+}
+
 void read_controls() {
     static const char* apis[] = {"d3d11", "vulkan", "opengl"}; static const char* modes[] = {"windowed", "borderless", "fullscreen"}; static const char* themes[] = {"dark", "light", "system"};
     static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0};
@@ -257,7 +263,7 @@ void read_controls() {
     g_gfx.scale = scales[std::max(0, sel(kScale))]; g_gfx.vsync = checked(kVsync);
     g_set.discord_presence = checked(kDiscord); g_set.purchases_enabled = checked(kPurchases); g_set.debug_console = checked(kDebug); g_set.ads_mode = sel(kAds) == 1 ? "offline" : "instant_reward";
     g_set.theme = themes[std::max(0, sel(kTheme))]; g_set.accent = accents[std::max(0, sel(kAccent))];
-    std::string e; save_graphics(g_layout, g_gfx, e); save_launcher(g_layout, g_set, e);
+    save_all();
 }
 
 void play() {
@@ -363,7 +369,8 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             g_busy = false; ShowWindow(g_progress, SW_HIDE); refresh_status();
             if (!wp) MessageBoxW(h, widen(g_install_error).c_str(), L"Could not install", MB_ICONERROR);
             return 0;
-        case WM_CLOSE: DestroyWindow(h); return 0;
+        case WM_CLOSE: {
+            RECT wr; if (GetWindowRect(h, &wr)) { g_set.window_x = wr.left; g_set.window_y = wr.top; } g_set.last_tab = g_tab; read_controls(); DestroyWindow(h); return 0; }
         case WM_DESTROY: KillTimer(h, 1); PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(h, msg, wp, lp);
@@ -430,7 +437,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(3, L"Description", M, cy, 90); edit(3, kDescription, M + 100, cy, 456); cy += 42;
     button(3, L"Create mod", M, cy, 140, 34, kCreate); button(3, L"Open dev folder", M + 152, cy, 150, 34, kOpenDev);
     g_create_result = label(3, L"", M, cy + 44, cw, kCreateResult);
-    apply_theme(); refresh_mods(); show_tab(0); refresh_status(); ShowWindow(g_win, show); UpdateWindow(g_win); SetTimer(g_win, 1, 60, nullptr);
+    apply_theme(); refresh_mods(); show_tab(std::clamp(g_set.last_tab, 0, 3));
+    if (g_set.window_x != -32768) { POINT pt{g_set.window_x + 40, g_set.window_y + 20}; if (MonitorFromPoint(pt, MONITOR_DEFAULTTONULL)) SetWindowPos(g_win, nullptr, g_set.window_x, g_set.window_y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); }
+     refresh_status(); ShowWindow(g_win, show); UpdateWindow(g_win); SetTimer(g_win, 1, 60, nullptr);
     for (MSG m; GetMessageW(&m, nullptr, 0, 0) > 0;) { if (!IsDialogMessageW(g_win, &m)) { TranslateMessage(&m); DispatchMessageW(&m); } }
     return 0;
 }

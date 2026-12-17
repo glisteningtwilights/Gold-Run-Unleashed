@@ -13,6 +13,9 @@ int main(int argc, char** argv) {
     auto st = check_install(l); std::printf("installed=%d version=%s package=%s\n", st.installed, st.version.c_str(), st.package.c_str());
     Graphics g = load_graphics(l); g.aspect = Aspect::Tablet; std::string e2; save_graphics(l, g, e2);
     auto w = window_size(load_graphics(l)); std::printf("tablet window %dx%d\n", w.width, w.height);
+    { LauncherSettings a; a.theme = "light"; a.accent = "coral"; a.discord_presence = false; a.debug_console = true; a.purchases_enabled = true; a.ads_mode = "offline"; a.last_tab = 2; a.window_x = 100; a.window_y = 50; std::string e3;
+      bool ok = save_launcher(l, a, e3); LauncherSettings b = load_launcher(l);
+      std::printf("launcher settings round trip: saved=%d %s\n", ok, (b.theme == "light" && b.accent == "coral" && !b.discord_presence && b.debug_console && b.purchases_enabled && b.ads_mode == "offline" && b.last_tab == 2 && b.window_x == 100 && b.window_y == 50) ? "ok" : "MISMATCH"); }
     // mod manager: make two dev mods, one needing the other, and exercise ordering and saving
     std::filesystem::path out; std::string me;
     create_mod_template(l, {"avery.base_tweak", "Base Tweak", "Avery", "Changes things."}, out, me);

@@ -1,5 +1,6 @@
 // EGL stand-ins. The engine's EGL calls are forwarded to the host's EGL (ANGLE on Windows). Window surfaces become
 // host pbuffers for now; the launcher's window presents the frame from the swap callback.
+#include <cstdio>
 #include "gru/gles.h"
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -62,8 +63,14 @@ void install_egl_shims(Machine& M, GlHost& host) {
         return f ? reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), at)) : uint64_t(0); };
     M.add_shim("eglCreateWindowSurface", [fn, pbuffer](Machine& m, const uint64_t* a) {
         if (!g_window) return pbuffer(m, a);
+        // A window can only have one swap chain. The engine drops and recreates its surface when the app pauses or resumes,
+        // and eglDestroySurface keeps the surface alive, so the same one is handed out again.
+        static uint64_t surface = 0; if (surface) return surface;
         using F = EGLSurface (*)(EGLDisplay, EGLConfig, EGLNativeWindowType, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreateWindowSurface"));
-        return f ? reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), reinterpret_cast<EGLNativeWindowType>(g_window), nullptr)) : uint64_t(0); });
+        if (!f) return uint64_t(0);
+        surface = reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), reinterpret_cast<EGLNativeWindowType>(g_window), nullptr));
+        if (!surface) { using E = EGLint (*)(); auto err = reinterpret_cast<E>(fn("eglGetError")); std::fprintf(stderr, "[gru] could not create the window surface: EGL error 0x%x (window %p, %dx%d)\n", err ? unsigned(err()) : 0u, g_window, g_w, g_h); }
+        return surface; });
     M.add_shim("eglCreatePbufferSurface", pbuffer);
     M.add_shim("eglDestroySurface", [](Machine&, const uint64_t*) { return uint64_t(1); });
     M.add_shim("eglDestroyContext", [](Machine&, const uint64_t*) { return uint64_t(1); });

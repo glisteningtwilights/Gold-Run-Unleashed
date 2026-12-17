@@ -31,8 +31,11 @@ json read(const std::filesystem::path& p) {
 }
 bool write(const std::filesystem::path& p, const json& j, std::string& error) {
     std::error_code ec; std::filesystem::create_directories(p.parent_path(), ec);
-    std::ofstream f(p, std::ios::trunc); if (!f) { error = "cannot write " + p.string(); return false; }
-    f << j.dump(2) << "\n"; return bool(f);
+    std::filesystem::path tmp = p; tmp += ".tmp";   // write beside it, then swap in, so a crash never leaves half a file
+    { std::ofstream f(tmp, std::ios::trunc | std::ios::binary); if (!f) { error = "cannot write " + p.string(); return false; } f << j.dump(2) << "\n"; if (!f) { error = "cannot write " + p.string(); return false; } }
+    std::filesystem::rename(tmp, p, ec); if (ec) { std::filesystem::remove(p, ec); std::filesystem::rename(tmp, p, ec); }
+    if (ec) { error = "cannot replace " + p.string() + ": " + ec.message(); return false; }
+    return true;
 }
 }  // namespace
 
@@ -53,10 +56,12 @@ bool save_graphics(const Layout& l, const Graphics& g, std::string& error) {
 LauncherSettings load_launcher(const Layout& l) {
     LauncherSettings s; json j = read(l.settings() / "launcher.json");
     s.theme = j.value("theme", s.theme); s.accent = j.value("accent", s.accent); s.discord_presence = j.value("discord_presence", s.discord_presence); s.debug_console = j.value("debug_console", s.debug_console); s.purchases_enabled = j.value("purchases_enabled", s.purchases_enabled); s.ads_mode = j.value("ads_mode", s.ads_mode);
+    s.last_tab = j.value("last_tab", s.last_tab); s.window_x = j.value("window_x", s.window_x); s.window_y = j.value("window_y", s.window_y);
     return s;
 }
 bool save_launcher(const Layout& l, const LauncherSettings& s, std::string& error) {
-    json j = {{"theme", s.theme}, {"accent", s.accent}, {"discord_presence", s.discord_presence}, {"debug_console", s.debug_console}, {"purchases_enabled", s.purchases_enabled}, {"ads_mode", s.ads_mode}};
+    json j = {{"theme", s.theme}, {"accent", s.accent}, {"discord_presence", s.discord_presence}, {"debug_console", s.debug_console}, {"purchases_enabled", s.purchases_enabled}, {"ads_mode", s.ads_mode},
+              {"last_tab", s.last_tab}, {"window_x", s.window_x}, {"window_y", s.window_y}};
     return write(l.settings() / "launcher.json", j, error);
 }
 }  // namespace gru_launcher

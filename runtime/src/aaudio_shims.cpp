@@ -1,5 +1,6 @@
 // AAudio stand-in: FMOD (the game's audio engine) opens an output stream and pulls PCM through a data callback.
 // The callback is run on the guest side from audio_pump(), once per frame, for the virtual time that has elapsed.
+#include <cstdio>
 #include "gru/audio.h"
 #include "gru/machine.h"
 #include <cstring>
@@ -42,6 +43,7 @@ void install_aaudio_shims(Machine& M) {
     S("AAudioStreamBuilder_openStream", [](Machine& m, const uint64_t* a) {
         auto it = g_builders.find(a[0]); if (it == g_builders.end()) return uint64_t(uint32_t(-899));   // AAUDIO_ERROR_NULL
         Stream s; s.c = it->second; if (!s.c.frames) s.c.frames = 480; s.handle = g_next += 16; s.buffer = m.alloc(size_t(s.c.frames) * s.c.channels * bytes_per_sample(s.c.format) + 64);
+        std::fprintf(stderr, "[audio] stream: %d Hz, %d channels, %s, %d frames per callback\n", s.c.rate, s.c.channels, s.c.format == 2 ? "float" : "16-bit", s.c.frames);
         g_streams[s.handle] = s; m.mem().write<uint64_t>(a[1], s.handle); return uint64_t(kOk); });
     S("AAudioStream_close", [](Machine&, const uint64_t* a) { g_streams.erase(a[0]); return uint64_t(kOk); });
     S("AAudioStream_requestStart", [](Machine&, const uint64_t* a) { if (auto* s = stream(a[0])) { s->state = kStarted; s->last_ns = -1; s->owed = 0; } return uint64_t(kOk); });
