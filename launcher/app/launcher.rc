@@ -1,2 +1,23 @@
 #include <winuser.h>
 1 RT_MANIFEST "launcher.manifest"
+1 ICON "app.ico"
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+FILEOS 0x4
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Gold Run: Unleashed Launcher"
+      VALUE "ProductName", "Gold Run: Unleashed"
+      VALUE "OriginalFilename", "GoldRunUnleashed.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

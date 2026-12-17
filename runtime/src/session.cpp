@@ -163,7 +163,7 @@ void Session::time_probe() {
     auto f = [&](const char* cls, const char* n) { uint64_t o = br.call_static(ns, cls, n); uint64_t p = o ? br.unbox(o) : 0; return p ? machine_->mem().read<float>(p) : -1.0f; };
     auto i = [&](const char* cls, const char* n) { uint64_t o = br.call_static(ns, cls, n); uint64_t p = o ? br.unbox(o) : 0; return p ? int(machine_->mem().read<int32_t>(p)) : -1; };
     std::fprintf(stderr, "[time] scale=%.3f dt=%.4f unscaled_dt=%.4f unscaled_time=%.2f real=%.2f screen=%dx%d\n", f("Time", "get_timeScale"), f("Time", "get_deltaTime"), f("Time", "get_unscaledDeltaTime"), f("Time", "get_unscaledTime"), f("Time", "get_realtimeSinceStartup"), i("Screen", "get_width"), i("Screen", "get_height"));
-    std::fprintf(stderr, "[screen] dpi=%.2f dpi_factor=%.3f\n", f("Screen", "get_dpi"), f("QualitySettings", "get_resolutionScalingFixedDPIFactor"));
+    std::fprintf(stderr, "[screen] dpi=%.2f dpi_factor=%.3f target_fps=%d vsync=%d\n", f("Screen", "get_dpi"), f("QualitySettings", "get_resolutionScalingFixedDPIFactor"), i("Application", "get_targetFrameRate"), i("QualitySettings", "get_vSyncCount"));
 }
 
 // Every canvas and canvas scaler the game has, with the numbers that decide how big its UI is. Debug aid: a UI that is the wrong size shows up here as a scale factor

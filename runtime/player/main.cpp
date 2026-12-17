@@ -54,7 +54,11 @@ void start_logging(const Args& a) {
 #endif
     }
     std::setvbuf(stderr, nullptr, _IONBF, 0); std::setvbuf(stdout, nullptr, _IONBF, 0);
+}
+
 #ifdef _WIN32
+// The debug console opens after the game window is up, so the window (and its taskbar icon) comes first and the console does not take the taskbar slot.
+static void start_console(const Args& a) {
     if (a.debug && AllocConsole()) {
         SetConsoleTitleW(L"Gold Run: Unleashed (debug)");
         HANDLE con = CreateFileW(L"CONOUT$", GENERIC_WRITE, FILE_SHARE_WRITE | FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
@@ -64,14 +68,25 @@ void start_logging(const Args& a) {
             char buf[4096]; while (f && !g_quit) { size_t n = std::fread(buf, 1, sizeof buf, f); if (n) { DWORD w; WriteFile(con, buf, DWORD(n), &w, nullptr); } else { std::clearerr(f); Sleep(100); } }
         }).detach();
     }
-#endif
 }
-
+#endif
 using Clock = std::chrono::steady_clock;
 void pace(Clock::time_point& next) {   // 60 frames per second (not while the game is still loading: those frames are not shown, and the engine loads a little each frame)
     if (!gru::g_content_seen) { next = Clock::now(); return; }
     next += std::chrono::microseconds(16667);
-    auto now = Clock::now(); if (next > now) std::this_thread::sleep_for(next - now); else if (now - next > std::chrono::milliseconds(100)) next = now;
+    auto now = Clock::now();
+    if (next > now) {
+#ifdef _WIN32
+        // Windows sleeps in steps of about 15 ms, so a plain sleep to the next frame time overshoots and halves the frame rate. A high-resolution timer covers most of the wait
+        // and the last stretch is spent yielding, which lands on the deadline within a fraction of a millisecond.
+        static HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, 0x2 /* CREATE_WAITABLE_TIMER_HIGH_RESOLUTION */, TIMER_ALL_ACCESS);
+        const auto coarse = next - std::chrono::microseconds(1500);
+        if (timer && coarse > now) { LARGE_INTEGER due; due.QuadPart = -std::chrono::duration_cast<std::chrono::nanoseconds>(coarse - now).count() / 100; if (SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) WaitForSingleObject(timer, 100); }
+        while (Clock::now() < next) std::this_thread::yield();
+#else
+        std::this_thread::sleep_for(next - now);
+#endif
+    } else if (now - next > std::chrono::milliseconds(100)) next = now;
 }
 
 #ifdef _WIN32
@@ -166,7 +181,7 @@ int main(int argc, char** argv) {
     gru::set_graphics_backend(a.backend); gru::set_antialiasing(a.aa); gru::set_gl_debug(a.debug || std::getenv("GRU_GL_DEBUG"));
 #ifdef _WIN32
     HINSTANCE inst = GetModuleHandleW(nullptr);
-    WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedWindow"; wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&wc);
+    WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedWindow"; wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));  wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&wc);
     // The game draws at render_scale times the window size (the art is made for about 1080 pixels wide, so a 540-pixel window needs 2x to stay sharp) and the surface is shrunk to the window.
     const int win_w = a.opt.width, win_h = a.opt.height; { float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
       std::fprintf(stderr, "window %dx%d, rendering at %dx%d\n", win_w, win_h, a.opt.width, a.opt.height); }
@@ -183,7 +198,7 @@ int main(int argc, char** argv) {
             if (ic) SendMessageW(hwnd, WM_SETICON, sz == 32 ? ICON_BIG : ICON_SMALL, reinterpret_cast<LPARAM>(ic));
         }
     }
-    g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW);
+    g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW); UpdateWindow(hwnd); start_console(a); SetForegroundWindow(hwnd);
     gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd); SetTimer(hwnd, 1, 33, nullptr);
     gru::g_on_present = [](int, int) { if (gru::g_content_seen && gru::g_loading_hidden && gru::g_ui_settled) g_shown = true; };   // keep the loading screen until the game draws something other than black
     a.opt.on_step = [](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_status_mu); g_status = s; } g_fraction = f; };
