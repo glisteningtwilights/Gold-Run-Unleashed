@@ -11,5 +11,5 @@ for dll in libEGL.dll libGLESv2.dll; do cp "$(dirname "$(command -v gcc)")/$dll"
 for exe in "$out/GoldRunUnleashed.exe" "$out/runtime/GoldRun.exe" "$out/runtime/libEGL.dll" "$out/runtime/libGLESv2.dll"; do
   ldd "$exe" | awk '/ucrt64|mingw64/ {print $3}' | while read -r d; do cp -n "$d" "$out/runtime/"; done
 done
-zip -qr "GoldRunUnleashed-$version-win-x64.zip" "$out"
-echo "built GoldRunUnleashed-$version-win-x64.zip"
+zip -qr "GoldRunUnleashed-win64-portable.zip" "$out"
+echo "built GoldRunUnleashed-win64-portable.zip"

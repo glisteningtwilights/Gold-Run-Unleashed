@@ -31,4 +31,4 @@ jobs:
         run: |
           git log -1 --format=%s > body.md
           bash scripts/release-notes.sh "$TAG" body.md > notes.md
-          gh release create "$TAG" GoldRunUnleashed-*-win-x64.zip GoldRunUnleashed-Setup-*.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md
+          gh release create "$TAG" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md

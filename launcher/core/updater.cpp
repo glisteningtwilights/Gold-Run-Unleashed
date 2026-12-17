@@ -36,7 +36,7 @@ std::vector<ReleaseInfo> parse_releases(const std::string& text) {
         ReleaseInfo i; i.tag = r.value("tag_name", ""); i.page_url = r.value("html_url", ""); i.prerelease = r.value("prerelease", false);
         if (r.contains("assets") && r["assets"].is_array()) for (const auto& a : r["assets"]) {
             std::string n = a.value("name", "");
-            if (n.rfind("GoldRunUnleashed-Setup-", 0) == 0 && n.size() > 4 && n.compare(n.size() - 4, 4, ".exe") == 0) {
+            if (n == "GoldRunUnleashed-win64-setup.exe" || (n.rfind("GoldRunUnleashed-Setup-", 0) == 0 && n.size() > 4 && n.compare(n.size() - 4, 4, ".exe") == 0)) {   // the older name is still recognised
                 i.setup_name = n; i.setup_url = a.value("browser_download_url", ""); i.setup_size = a.value("size", 0LL);
                 std::string d = a.value("digest", ""); if (d.rfind("sha256:", 0) == 0) i.setup_sha256 = d.substr(7);
             }

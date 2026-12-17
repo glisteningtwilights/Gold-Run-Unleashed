@@ -6,8 +6,8 @@ A player who opens the folder should see a small, obvious structure.
 
 Two downloads from Releases:
 
-- **Setup** (`GoldRunUnleashed-Setup-<release>.exe`): installs for the current Windows account (no administrator needed) into `%LOCALAPPDATA%\Programs\Gold Run Unleashed`, adds a Start menu entry and an uninstaller. The launcher updates itself from Releases. Your game, mods, saves and settings live in `%LOCALAPPDATA%\Gold Run Unleashed` (same layout as below), so updating and uninstalling never touch them.
-- **Portable zip** (`GoldRunUnleashed-<release>-win-x64.zip`): unzip anywhere. No registry entry. It tells you when an update is out but does not install one.
+- **Setup** (`GoldRunUnleashed-win64-setup.exe`): installs for the current Windows account (no administrator needed) into `%LOCALAPPDATA%\Programs\Gold Run Unleashed`, adds a Start menu entry and an uninstaller. The launcher updates itself from Releases. Your game, mods, saves and settings live in `%LOCALAPPDATA%\Gold Run Unleashed` (same layout as below), so updating and uninstalling never touch them.
+- **Portable zip** (`GoldRunUnleashed-win64-portable.zip`): unzip anywhere. No registry entry. It tells you when an update is out but does not install one.
 
 The installed copy is recognised by a `GoldRunUnleashed.install` file next to the launcher. Delete it to run that folder as a portable copy.
 
