@@ -9,6 +9,8 @@
 #include <iterator>
 #include <chrono>
 #include <mutex>
+#include <cmath>
+#include <ctime>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -77,7 +79,7 @@ std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_failed{false};
 void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu); g_inputs.push_back({k, x, y}); }
 bool g_mouse_down = false; int g_w = 540, g_h = 960;
 std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
-std::string g_capture_dir;
+std::string g_capture_dir; bool g_debug = false;
 gru_player::Splash g_splash;
 ULONGLONG g_started = 0;
 void paint_splash(HDC dc, int w, int hgt) {
@@ -85,6 +87,7 @@ void paint_splash(HDC dc, int w, int hgt) {
     BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = w; bi.bmiHeader.biHeight = -hgt; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
     SetDIBitsToDevice(dc, 0, 0, w, hgt, 0, 0, 0, hgt, canvas.bgra.data(), &bi, DIB_RGB_COLORS);
 }
+bool g_content_wait() { return g_fraction >= 0.85 && !gru::g_content_seen; }
 gru_player::LoadingScreen g_loading; double g_shown_progress = 0.0;
 constexpr ULONGLONG kSplashMs = ULONGLONG(gru_player::kSplashSeconds * 1000.0);   // the Outfit7 launch screen's own length
 void paint_loading(HWND h, HDC dc) {
@@ -93,7 +96,18 @@ void paint_loading(HWND h, HDC dc) {
         RECT q; GetClientRect(h, &q); g_shown_progress += (std::min(0.97, double(g_fraction)) - g_shown_progress) * 0.2;
         gru_player::Bitmap b = gru_player::compose_loading(g_loading, q.right, q.bottom, g_shown_progress);
         BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = b.w; bi.bmiHeader.biHeight = -b.h; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
-        SetDIBitsToDevice(dc, 0, 0, b.w, b.h, 0, 0, 0, b.h, b.bgra.data(), &bi, DIB_RGB_COLORS); return; }   // a plain dark screen with the game name, a status line and a progress bar
+        SetDIBitsToDevice(dc, 0, 0, b.w, b.h, 0, 0, 0, b.h, b.bgra.data(), &bi, DIB_RGB_COLORS);
+        if (g_debug) {   // the game's own loading text style (white, bold, outlined in #143B66 3 dp wide) above the bar, saying what is going on
+            const double dp = b.w / 360.0; std::string s; { std::lock_guard<std::mutex> l(g_status_mu); s = g_status; }
+            char line[200]; std::snprintf(line, sizeof line, "%s  %d%%%s", s.c_str(), int(g_shown_progress * 100.0 / 0.97 + 0.5), g_content_wait() ? "\nwaiting for the first picture" : ""); std::wstring ws; for (const char* c = line; *c; c++) ws += wchar_t((unsigned char)*c);
+            HFONT f = CreateFontW(-int(18 * dp + 0.5), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Segoe UI"); HGDIOBJ old = SelectObject(dc, f); SetBkMode(dc, TRANSPARENT);
+            const int bar_top = b.h - int(24 * dp + 0.5) - int(32 * dp + 0.5), gap = int(8 * dp + 0.5), ow = std::max(1, int(3 * dp + 0.5));
+            RECT base{int(b.w * 0.05), bar_top - gap - int(80 * dp), int(b.w * 0.95), bar_top - gap};
+            SetTextColor(dc, RGB(0x14, 0x3B, 0x66));
+            for (int k = 0; k < 16; k++) { double a = k * 3.14159265 / 8; RECT r = base; OffsetRect(&r, int(std::lround(ow * std::cos(a))), int(std::lround(ow * std::sin(a)))); DrawTextW(dc, ws.c_str(), -1, &r, DT_CENTER | DT_BOTTOM | DT_WORDBREAK); }
+            SetTextColor(dc, RGB(255, 255, 255)); DrawTextW(dc, ws.c_str(), -1, &base, DT_CENTER | DT_BOTTOM | DT_WORDBREAK);
+            SelectObject(dc, old); DeleteObject(f); }
+        return; }   // a plain dark screen with the game name, a status line and a progress bar
     RECT r; GetClientRect(h, &r); HBRUSH bg = CreateSolidBrush(RGB(0x1b, 0x1b, 0x1f)); FillRect(dc, &r, bg); DeleteObject(bg);
     int w = r.right, hgt = r.bottom; HFONT title = CreateFontW(-MulDiv(18, 96, 72), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
     HFONT small = CreateFontW(-MulDiv(10, 96, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); SetBkMode(dc, TRANSPARENT);
@@ -155,6 +169,7 @@ int main(int argc, char** argv) {
     // The game draws at render_scale times the window size (the art is made for about 1080 pixels wide, so a 540-pixel window needs 2x to stay sharp) and the surface is shrunk to the window.
     const int win_w = a.opt.width, win_h = a.opt.height; { float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
       std::fprintf(stderr, "window %dx%d, rendering at %dx%d\n", win_w, win_h, a.opt.width, a.opt.height); }
+    g_debug = a.debug;
     { std::string l = a.log; size_t sl = l.find_last_of("/\\"); g_capture_dir = (sl == std::string::npos ? std::string(".") : l.substr(0, sl)) + "/capture"; }
     g_splash = gru_player::load_splash(a.opt.apk_path); g_loading = gru_player::load_loading_screen(a.opt.apk_path); g_started = GetTickCount64(); if (!g_splash.sound.empty()) gru::play_clip(g_splash.sound); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
     RECT r{0, 0, win_w, win_h}; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
@@ -186,7 +201,7 @@ int main(int argc, char** argv) {
             if (frames % 300 == 0) std::fprintf(stderr, "frame %ld after %lld s\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()));
             frames++;
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind == 111) gru::request_capture(300, g_capture_dir); else if (e.kind >= 100) { if (session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { if (session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
             if (swipe_step < 0 && !swipes.empty()) { swipe_dir = swipes.front(); swipes.erase(swipes.begin()); swipe_step = 0; }
             if (swipe_step >= 0) {
                 static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; float t = swipe_step <= 4 ? swipe_step * 0.25f : 1.0f;

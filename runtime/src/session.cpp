@@ -57,9 +57,11 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
     if (std::getenv("GRU_FAKE_SYSINFO"))
 #endif
         m.sysinfo_dir = write_sysinfo(m.cache_dir + "/sysinfo");
-    { std::error_code ec; for (const char* d : {"/files", "/obb"}) std::filesystem::create_directories(opt.user_dir + d, ec);
+    { std::error_code ec; std::filesystem::create_directories(opt.user_dir, ec);
       std::filesystem::create_directories(m.cache_dir, ec);
-      if (m.cache_dir != opt.user_dir + "/cache") for (const char* old : {"/cache/sysinfo", "/cache/gl_programs"}) std::filesystem::remove_all(opt.user_dir + old, ec); }   // older versions kept these inside saves
+      if (m.cache_dir != opt.user_dir + "/cache") for (const char* old : {"/cache/sysinfo", "/cache/gl_programs"}) std::filesystem::remove_all(opt.user_dir + old, ec);
+      for (const char* old : {"/cache", "/files", "/obb"}) std::filesystem::remove(opt.user_dir + old, ec);   // empty folders earlier versions made (remove() leaves any that hold something)
+      for (const auto& e : std::filesystem::directory_iterator(opt.user_dir, ec)) for (const char* regen : {"/files/il2cpp", "/files/MeshCache"}) std::filesystem::remove_all(e.path().string() + regen, ec); }   // now kept in the cache folder   // older versions kept these inside saves
     step("Loading the game libraries", 0.10);
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};
     for (auto& [n, base] : libs) if (!m.load_library(opt.lib_dir + "/" + n, base, err)) { err = std::string("could not load ") + n + ": " + err; return false; }
@@ -93,15 +95,17 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
 
 void Session::frame() {
-    // The game's clock used to move only when the engine slept or asked the time, so a slow frame (a shader compiling, new code being translated for the first
-    // time) counted as one 16 ms step and every animation after it ran in slow motion. The clock now follows the real one, as it does on a real device:
-    // each frame it catches up to real time, by at most a third of a second (the engine's own limit for one step); a longer stall is simply not replayed.
+    // The game's clock moves only when the engine sleeps or asks for the time, and an idle wait is skipped by jumping the clock forward. So the clock can run
+    // ahead of real time, and when it does it used to stand still while real time caught up: every animation driven by unscaled time froze (a pause dialog
+    // that appeared ten seconds late). Each frame the game clock now advances by at least the real time that passed since the previous frame (at most a
+    // third of a second), however far ahead of real time it already is, and never twice for the same time.
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
-    static int64_t offset = steady() - Machine::now_ns();   // real time minus game time
+    static int64_t v_prev = Machine::now_ns(), r_prev = steady();
     if (!std::getenv("GRU_FIXED_CLOCK")) {
-        const int64_t lag = (steady() - offset) - Machine::now_ns();
-        if (lag > 0) { const int64_t step = std::min<int64_t>(lag, 333000000); Machine::tick_ns(step); offset += lag - step; }
+        const int64_t dv = Machine::now_ns() - v_prev, dr = steady() - r_prev;
+        if (dv < dr) Machine::tick_ns(std::min<int64_t>(dr - dv, 333000000));
     }
+    v_prev = Machine::now_ns(); r_prev = steady();
     audio_pump(*machine_, steady());   // real time: the speakers play at real speed
     const auto t0 = steady();
     machine_->call(render_, {jvm_->env(), player_});
