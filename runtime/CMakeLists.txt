@@ -26,7 +26,7 @@ if(WIN32 AND NOT DEFINED ENV{MSYSTEM})
 else()
   find_package(ZLIB REQUIRED)
 endif()
-add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp src/machine.cpp src/libc_shims.cpp src/file_shims.cpp src/thread_shims.cpp src/jni.cpp src/android_java.cpp src/sys_shims.cpp src/zlib_shims.cpp src/fs_shims.cpp src/signal_shims.cpp src/libm_shims.cpp src/gles.cpp src/gles_generated.cpp src/gles_manual.cpp src/egl_shims.cpp src/printf_shims.cpp src/aaudio_shims.cpp src/session.cpp)
+add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp src/machine.cpp src/libc_shims.cpp src/file_shims.cpp src/thread_shims.cpp src/jni.cpp src/android_java.cpp src/sys_shims.cpp src/zlib_shims.cpp src/fs_shims.cpp src/signal_shims.cpp src/libm_shims.cpp src/gles.cpp src/gles_generated.cpp src/gles_manual.cpp src/egl_shims.cpp src/aa.cpp src/printf_shims.cpp src/aaudio_shims.cpp src/session.cpp)
 target_include_directories(gru_loader PUBLIC include ${GRU_GL_HEADERS})
 target_link_libraries(gru_loader PUBLIC dynarmic ZLIB::ZLIB ${CMAKE_DL_LIBS})
 

@@ -1,0 +1,154 @@
+// Anti-aliasing and rendering diagnostics that live between the engine and the host's GLES.
+//  - FXAA: before each frame is shown, the finished image is copied into a texture and redrawn through an edge-smoothing shader.
+//    This runs in a private GLES context that shares the engine's context, so none of the engine's GL state is touched.
+//  - Debug messages: in debug mode the host's GL driver reports errors and warnings to the log.
+#include "gru/gles.h"
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <cstdio>
+#include <cstring>
+#include <set>
+
+namespace gru {
+namespace {
+std::string g_aa = "off"; bool g_debug = false; void* g_config = nullptr;
+
+using GLenum_ = unsigned; using GLint_ = int; using GLuint_ = unsigned; using GLsizei_ = int;
+enum : unsigned { GL_VERTEX_SHADER_ = 0x8B31, GL_FRAGMENT_SHADER_ = 0x8B30, GL_COMPILE_STATUS_ = 0x8B81, GL_LINK_STATUS_ = 0x8B82, GL_TEXTURE_2D_ = 0x0DE1, GL_TEXTURE0_ = 0x84C0,
+    GL_RGBA_ = 0x1908, GL_UNSIGNED_BYTE_ = 0x1401, GL_TEXTURE_MIN_FILTER_ = 0x2801, GL_TEXTURE_MAG_FILTER_ = 0x2800, GL_LINEAR_ = 0x2601, GL_TEXTURE_WRAP_S_ = 0x2802, GL_TEXTURE_WRAP_T_ = 0x2803,
+    GL_CLAMP_TO_EDGE_ = 0x812F, GL_TRIANGLES_ = 4, GL_FRAMEBUFFER_ = 0x8D40, GL_READ_FRAMEBUFFER_ = 0x8CA8, GL_READ_FRAMEBUFFER_BINDING_ = 0x8CAA, GL_TEXTURE_BINDING_2D_ = 0x8069,
+    GL_ACTIVE_TEXTURE_ = 0x84E0, GL_DEPTH_TEST_ = 0x0B71, GL_STENCIL_TEST_ = 0x0B90, GL_BLEND_ = 0x0BE2, GL_CULL_FACE_ = 0x0B44, GL_SCISSOR_TEST_ = 0x0C11, GL_DEBUG_OUTPUT_ = 0x92E0, GL_DEBUG_OUTPUT_SYNCHRONOUS_ = 0x8242 };
+
+struct Gl {
+    void (*GenTextures)(GLsizei_, GLuint_*); void (*BindTexture)(GLenum_, GLuint_); void (*TexImage2D)(GLenum_, GLint_, GLint_, GLsizei_, GLsizei_, GLint_, GLenum_, GLenum_, const void*);
+    void (*TexParameteri)(GLenum_, GLenum_, GLint_); void (*CopyTexSubImage2D)(GLenum_, GLint_, GLint_, GLint_, GLint_, GLint_, GLsizei_, GLsizei_);
+    GLuint_ (*CreateShader)(GLenum_); void (*ShaderSource)(GLuint_, GLsizei_, const char* const*, const GLint_*); void (*CompileShader)(GLuint_); void (*GetShaderiv)(GLuint_, GLenum_, GLint_*);
+    void (*GetShaderInfoLog)(GLuint_, GLsizei_, GLsizei_*, char*); GLuint_ (*CreateProgram)(); void (*AttachShader)(GLuint_, GLuint_); void (*LinkProgram)(GLuint_); void (*GetProgramiv)(GLuint_, GLenum_, GLint_*);
+    void (*UseProgram)(GLuint_); GLint_ (*GetUniformLocation)(GLuint_, const char*); void (*Uniform1i)(GLint_, GLint_); void (*Uniform2f)(GLint_, float, float);
+    void (*Viewport)(GLint_, GLint_, GLsizei_, GLsizei_); void (*Disable)(GLenum_); void (*DrawArrays)(GLenum_, GLint_, GLsizei_); void (*GenVertexArrays)(GLsizei_, GLuint_*); void (*BindVertexArray)(GLuint_);
+    void (*GetIntegerv)(GLenum_, GLint_*); void (*ActiveTexture)(GLenum_); void (*BindFramebuffer)(GLenum_, GLuint_); void (*Flush)(); void (*ColorMask)(unsigned char, unsigned char, unsigned char, unsigned char);
+    bool load(GlHost& h) {
+#define L(n) n = reinterpret_cast<decltype(n)>(h.proc("gl" #n)); if (!n) return false;
+        L(GenTextures) L(BindTexture) L(TexImage2D) L(TexParameteri) L(CopyTexSubImage2D) L(CreateShader) L(ShaderSource) L(CompileShader) L(GetShaderiv) L(GetShaderInfoLog) L(CreateProgram) L(AttachShader) L(LinkProgram)
+        L(GetProgramiv) L(UseProgram) L(GetUniformLocation) L(Uniform1i) L(Uniform2f) L(Viewport) L(Disable) L(DrawArrays) L(GenVertexArrays) L(BindVertexArray) L(GetIntegerv) L(ActiveTexture) L(BindFramebuffer) L(Flush) L(ColorMask)
+#undef L
+        return true; }
+};
+
+const char* kVertex = "#version 300 es\nvoid main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }\n";
+// Edge-aware smoothing in the style of FXAA: find the edge direction from the luma of the four diagonal neighbours and blur along it.
+const char* kFragment = R"(#version 300 es
+precision highp float;
+uniform sampler2D uTex; uniform vec2 uInv; out vec4 o;
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+void main() {
+    vec2 uv = gl_FragCoord.xy * uInv;
+    vec4 m4 = texture(uTex, uv); vec3 rgbM = m4.rgb;
+    vec3 rgbNW = texture(uTex, uv + vec2(-1.0, -1.0) * uInv).rgb, rgbNE = texture(uTex, uv + vec2(1.0, -1.0) * uInv).rgb;
+    vec3 rgbSW = texture(uTex, uv + vec2(-1.0, 1.0) * uInv).rgb, rgbSE = texture(uTex, uv + vec2(1.0, 1.0) * uInv).rgb;
+    float lM = luma(rgbM), lNW = luma(rgbNW), lNE = luma(rgbNE), lSW = luma(rgbSW), lSE = luma(rgbSE);
+    float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+    if (lMax - lMin < max(0.0312, lMax * 0.125)) { o = m4; return; }
+    vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+    float reduce = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+    dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + reduce), -8.0, 8.0) * uInv;
+    vec3 a = 0.5 * (texture(uTex, uv + dir * (1.0 / 3.0 - 0.5)).rgb + texture(uTex, uv + dir * (2.0 / 3.0 - 0.5)).rgb);
+    vec3 b = a * 0.5 + 0.25 * (texture(uTex, uv + dir * -0.5).rgb + texture(uTex, uv + dir * 0.5).rgb);
+    float lB = luma(b); o = vec4((lB < lMin || lB > lMax) ? a : b, m4.a);
+}
+)";
+
+struct Fxaa {
+    bool tried = false, ok = false; Gl gl{}; EGLContext ctx = nullptr; GLuint_ tex = 0, prog = 0, vao = 0; int tw = 0, th = 0; GLint_ u_tex = -1, u_inv = -1;
+};
+Fxaa g_fxaa;
+
+GLuint_ compile(Gl& g, GLenum_ type, const char* src) {
+    GLuint_ s = g.CreateShader(type); g.ShaderSource(s, 1, &src, nullptr); g.CompileShader(s); GLint_ ok = 0; g.GetShaderiv(s, GL_COMPILE_STATUS_, &ok);
+    if (!ok) { char log[512] = ""; g.GetShaderInfoLog(s, 511, nullptr, log); std::fprintf(stderr, "[gru] anti-aliasing shader failed: %s\n", log); return 0; }
+    return s;
+}
+
+bool setup(GlHost& host, EGLDisplay dpy, EGLContext unity_ctx, EGLSurface surf) {
+    Fxaa& f = g_fxaa; f.tried = true;
+    using QC = EGLBoolean (*)(EGLDisplay, EGLContext, EGLint, EGLint*); using CC = EGLBoolean (*)(EGLDisplay, const EGLint*, EGLConfig*, EGLint, EGLint*);
+    using MK = EGLContext (*)(EGLDisplay, EGLConfig, EGLContext, const EGLint*); using MC = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface, EGLContext);
+    auto qc = reinterpret_cast<QC>(host.proc("eglQueryContext")); auto cc = reinterpret_cast<CC>(host.proc("eglChooseConfig")); auto mk = reinterpret_cast<MK>(host.proc("eglCreateContext")); auto mc = reinterpret_cast<MC>(host.proc("eglMakeCurrent"));
+    if (!qc || !cc || !mk || !mc) { std::fprintf(stderr, "[gru] aa: host EGL lacks a needed call\n"); return false; }
+    if (!f.gl.load(host)) { std::fprintf(stderr, "[gru] aa: host GLES lacks a needed call\n"); return false; }
+    (void)qc; EGLConfig cfg = reinterpret_cast<EGLConfig>(g_config);
+    if (!cfg) {   // the engine made its context without naming a config: use the one the surface has
+        using QS = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLint, EGLint*); auto qs = reinterpret_cast<QS>(host.proc("eglQuerySurface")); EGLint id = 0, n = 0;
+        if (!qs || !qs(dpy, surf, EGL_CONFIG_ID, &id)) { std::fprintf(stderr, "[gru] aa: cannot tell which config the surface uses\n"); return false; }
+        EGLint at[] = {EGL_CONFIG_ID, id, EGL_NONE}; if (!cc(dpy, at, &cfg, 1, &n) || n < 1) { std::fprintf(stderr, "[gru] aa: cannot find config %d\n", id); return false; }
+    }
+    EGLint ca[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE}; f.ctx = mk(dpy, cfg, unity_ctx, ca); if (!f.ctx) { std::fprintf(stderr, "[gru] aa: cannot create the second context\n"); return false; }
+    EGLSurface rd = reinterpret_cast<EGLSurface(*)(EGLint)>(host.proc("eglGetCurrentSurface"))(EGL_READ), dr = reinterpret_cast<EGLSurface(*)(EGLint)>(host.proc("eglGetCurrentSurface"))(EGL_DRAW);
+    if (!mc(dpy, surf, surf, f.ctx)) { std::fprintf(stderr, "[gru] aa: cannot use the second context\n"); return false; }
+    Gl& g = f.gl; GLuint_ vs = compile(g, GL_VERTEX_SHADER_, kVertex), fs = compile(g, GL_FRAGMENT_SHADER_, kFragment); bool good = vs && fs;
+    if (good) { f.prog = g.CreateProgram(); g.AttachShader(f.prog, vs); g.AttachShader(f.prog, fs); g.LinkProgram(f.prog); GLint_ ok = 0; g.GetProgramiv(f.prog, GL_LINK_STATUS_, &ok); good = ok != 0;
+        f.u_tex = g.GetUniformLocation(f.prog, "uTex"); f.u_inv = g.GetUniformLocation(f.prog, "uInv"); g.GenVertexArrays(1, &f.vao); g.GenTextures(1, &f.tex); }
+    mc(dpy, dr, rd, unity_ctx); return good;
+}
+}  // namespace
+
+void aa_note_config(void* config) { g_config = config; }
+void set_antialiasing(const std::string& mode) { g_aa = mode; }
+const std::string& antialiasing() { return g_aa; }
+void set_gl_debug(bool on) { g_debug = on; }
+bool gl_debug() { return g_debug; }
+
+// Called just before the engine's frame is shown. Does nothing unless FXAA is selected.
+void aa_before_swap(GlHost& host, EGLDisplay dpy, EGLSurface surf) {
+    if (g_aa != "fxaa") return; Fxaa& f = g_fxaa;
+    using CU = EGLContext (*)(); using SU = EGLSurface (*)(EGLint); using MC = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface, EGLContext); using QS = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLint, EGLint*);
+    auto cur = reinterpret_cast<CU>(host.proc("eglGetCurrentContext")); auto cs = reinterpret_cast<SU>(host.proc("eglGetCurrentSurface")); auto mc = reinterpret_cast<MC>(host.proc("eglMakeCurrent")); auto qs = reinterpret_cast<QS>(host.proc("eglQuerySurface"));
+    if (!cur || !cs || !mc || !qs) return; EGLContext uctx = cur(); if (!uctx || surf == EGL_NO_SURFACE) return;
+    if (!f.tried) { f.ok = setup(host, dpy, uctx, surf); if (!f.ok) std::fprintf(stderr, "[gru] anti-aliasing (FXAA) could not be set up; continuing without it\n"); else std::fprintf(stderr, "[gru] anti-aliasing: FXAA\n"); }
+    if (!f.ok) return;
+    EGLint w = 0, h = 0; qs(dpy, surf, EGL_WIDTH, &w); qs(dpy, surf, EGL_HEIGHT, &h); if (w <= 0 || h <= 0) return;
+    EGLSurface rd = cs(EGL_READ), dr = cs(EGL_DRAW); Gl& g = f.gl;
+    if (w != f.tw || h != f.th) {   // (re)allocate the copy of the frame in the private context
+        if (!mc(dpy, surf, surf, f.ctx)) { f.ok = false; return; }
+        g.ActiveTexture(GL_TEXTURE0_); g.BindTexture(GL_TEXTURE_2D_, f.tex); g.TexImage2D(GL_TEXTURE_2D_, 0, GL_RGBA_, w, h, 0, GL_RGBA_, GL_UNSIGNED_BYTE_, nullptr);
+        g.TexParameteri(GL_TEXTURE_2D_, GL_TEXTURE_MIN_FILTER_, GL_LINEAR_); g.TexParameteri(GL_TEXTURE_2D_, GL_TEXTURE_MAG_FILTER_, GL_LINEAR_);
+        g.TexParameteri(GL_TEXTURE_2D_, GL_TEXTURE_WRAP_S_, GL_CLAMP_TO_EDGE_); g.TexParameteri(GL_TEXTURE_2D_, GL_TEXTURE_WRAP_T_, GL_CLAMP_TO_EDGE_); g.Flush();
+        f.tw = w; f.th = h; mc(dpy, dr, rd, uctx);
+    }
+    // 1. in the engine's context: copy the finished frame (the engine's own bindings are put back afterwards)
+    GLint_ old_tex = 0, old_active = 0, old_read = 0; g.GetIntegerv(GL_ACTIVE_TEXTURE_, &old_active); g.ActiveTexture(GL_TEXTURE0_); g.GetIntegerv(GL_TEXTURE_BINDING_2D_, &old_tex);
+    g.GetIntegerv(GL_READ_FRAMEBUFFER_BINDING_, &old_read); g.BindFramebuffer(GL_READ_FRAMEBUFFER_, 0);
+    g.BindTexture(GL_TEXTURE_2D_, f.tex); g.CopyTexSubImage2D(GL_TEXTURE_2D_, 0, 0, 0, 0, 0, w, h);
+    g.BindTexture(GL_TEXTURE_2D_, GLuint_(old_tex)); g.BindFramebuffer(GL_READ_FRAMEBUFFER_, GLuint_(old_read)); g.ActiveTexture(GLenum_(old_active)); g.Flush();
+    // 2. in the private context: draw it back over the frame, smoothed
+    if (!mc(dpy, surf, surf, f.ctx)) { mc(dpy, dr, rd, uctx); return; }
+    g.BindFramebuffer(GL_FRAMEBUFFER_, 0); g.Viewport(0, 0, w, h);
+    for (unsigned cap : {GL_DEPTH_TEST_, GL_STENCIL_TEST_, GL_BLEND_, GL_CULL_FACE_, GL_SCISSOR_TEST_}) g.Disable(cap);
+    g.ColorMask(1, 1, 1, 1); g.UseProgram(f.prog); g.ActiveTexture(GL_TEXTURE0_); g.BindTexture(GL_TEXTURE_2D_, f.tex); g.Uniform1i(f.u_tex, 0); g.Uniform2f(f.u_inv, 1.0f / float(w), 1.0f / float(h));
+    g.BindVertexArray(f.vao); g.DrawArrays(GL_TRIANGLES_, 0, 3);
+    // the engine's swap then shows this; hand the surface back to the engine's context first
+    g.Flush(); mc(dpy, dr, rd, uctx);
+}
+
+// ---- debug messages from the host's GL driver
+namespace {
+#ifdef _WIN32
+#define GRU_GLAPI __stdcall
+#else
+#define GRU_GLAPI
+#endif
+void GRU_GLAPI on_gl_message(unsigned source, unsigned type, unsigned id, unsigned severity, int length, const char* msg, const void*) {
+    static std::set<unsigned> seen; static int total = 0; if (severity == 0x826B /*notification*/ || !seen.insert(id).second || ++total > 300) return;
+    std::fprintf(stderr, "[gl] %s (type 0x%x, id %u): %.*s\n", severity == 0x9146 ? "error" : severity == 0x9147 ? "warning" : "note", type, id, length > 0 ? length : int(std::strlen(msg)), msg); (void)source;
+}
+}  // namespace
+
+void gl_debug_attach(GlHost& host) {
+    if (!g_debug) return; static EGLContext done = nullptr; using CU = EGLContext (*)(); auto cur = reinterpret_cast<CU>(host.proc("eglGetCurrentContext")); EGLContext c = cur ? cur() : nullptr; if (!c || c == done) return; done = c;
+    using En = void (*)(unsigned); using Cb = void (*)(void (GRU_GLAPI*)(unsigned, unsigned, unsigned, unsigned, int, const char*, const void*), const void*);
+    auto en = reinterpret_cast<En>(host.proc("glEnable")); auto cb = reinterpret_cast<Cb>(host.proc("glDebugMessageCallback")); if (!cb) cb = reinterpret_cast<Cb>(host.proc("glDebugMessageCallbackKHR"));
+    if (!en || !cb) { std::fprintf(stderr, "[gl] the graphics driver has no debug output\n"); return; }
+    en(GL_DEBUG_OUTPUT_); en(GL_DEBUG_OUTPUT_SYNCHRONOUS_); cb(on_gl_message, nullptr);
+    using GS = const unsigned char* (*)(unsigned); if (auto gs = reinterpret_cast<GS>(host.proc("glGetString"))) std::fprintf(stderr, "[gl] %s | %s | %s\n", gs(0x1F00), gs(0x1F01), gs(0x1F02));
+}
+}  // namespace gru

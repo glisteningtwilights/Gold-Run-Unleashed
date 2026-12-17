@@ -24,7 +24,7 @@ using namespace gru_launcher;
 
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabMods, kTabCreator,
-          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kVsync, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
+          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kAA, kVsync, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
           kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2;
 
@@ -54,6 +54,8 @@ std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = fal
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[4];
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
 const int kRow = 68, kModsH = 274, kPlainH = 290, kModsTabH = 400; DWORD g_style = 0;
+// Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
+constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
 
 int S(int v) { return MulDiv(v, g_dpi, 96); }
@@ -92,7 +94,7 @@ void apply_theme() {
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     SetClassLongPtrW(g_win, GCLP_HBRBACKGROUND, LONG_PTR(g_bg_brush));
     const wchar_t* combo_theme = g_p.dark ? L"DarkMode_CFD" : L"Explorer"; const wchar_t* list_theme = g_p.dark ? L"DarkMode_Explorer" : L"Explorer";
-    for (int id : {kApi, kRatio, kMode, kScale, kAds, kTheme, kAccent}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
+    for (int id : {kApi, kRatio, kMode, kScale, kAA, kAds, kTheme, kAccent}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kName, kModId, kAuthor, kDescription}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     if (g_mods) SetWindowTheme(g_mods, list_theme, nullptr);
     if (g_progress) { SendMessageW(g_progress, PBM_SETBARCOLOR, 0, g_p.accent); SendMessageW(g_progress, PBM_SETBKCOLOR, 0, g_p.surface); }
@@ -126,6 +128,7 @@ HBITMAP make_icon(const std::vector<unsigned char>& png, int sz) {   // the mod'
 void update_mods_widgets() { if (g_mods_empty) ShowWindow(g_mods_empty, g_tab == 2 && g_mod_list.empty() ? SW_SHOW : SW_HIDE); }
 
 void refresh_mods() {
+    if (!g_mods) return;
     int keep = int(SendMessageW(g_mods, LB_GETCURSEL, 0, 0));
     for (HBITMAP b : g_mod_icons) if (b) DeleteObject(b);
     g_mod_icons.clear(); g_mod_list = scan_mods(g_layout); SendMessageW(g_mods, LB_RESETCONTENT, 0, 0);
@@ -256,13 +259,22 @@ void save_all() {   // every launcher and graphics setting goes to settings\*.js
     if (!(a && b) && !warned) { warned = true; MessageBoxW(g_win, widen("Your settings could not be saved:\n" + (a ? e2 : e1) + "\n\nCheck that the launcher folder is writable.").c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
 }
 
-void read_controls() {
+void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
     static const char* apis[] = {"d3d11", "vulkan", "opengl"}; static const char* modes[] = {"windowed", "borderless", "fullscreen"}; static const char* themes[] = {"dark", "light", "system"};
-    static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0};
-    g_gfx.api = apis[std::max(0, sel(kApi))]; g_gfx.aspect = Aspect(std::max(0, sel(kRatio))); g_gfx.window_mode = modes[std::max(0, sel(kMode))];
-    g_gfx.scale = scales[std::max(0, sel(kScale))]; g_gfx.vsync = checked(kVsync);
-    g_set.discord_presence = checked(kDiscord); g_set.purchases_enabled = checked(kPurchases); g_set.debug_console = checked(kDebug); g_set.ads_mode = sel(kAds) == 1 ? "offline" : "instant_reward";
-    g_set.theme = themes[std::max(0, sel(kTheme))]; g_set.accent = accents[std::max(0, sel(kAccent))];
+    static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const char* aas[] = {"off", "fxaa"};
+    auto has = [](int id) { return GetDlgItem(g_win, id) != nullptr; };
+    if (has(kApi)) g_gfx.api = apis[std::max(0, sel(kApi))];
+    if (has(kRatio)) g_gfx.aspect = Aspect(std::max(0, sel(kRatio)));
+    if (has(kMode)) g_gfx.window_mode = modes[std::max(0, sel(kMode))];
+    if (has(kScale)) g_gfx.scale = scales[std::max(0, sel(kScale))];
+    if (has(kAA)) g_gfx.anti_aliasing = aas[std::clamp(sel(kAA), 0, 1)];
+    if (has(kVsync)) g_gfx.vsync = checked(kVsync);
+    if (has(kDiscord)) g_set.discord_presence = checked(kDiscord);
+    if (has(kPurchases)) g_set.purchases_enabled = checked(kPurchases);
+    if (has(kDebug)) g_set.debug_console = checked(kDebug);
+    if (has(kAds)) g_set.ads_mode = sel(kAds) == 1 ? "offline" : "instant_reward";
+    if (has(kTheme)) g_set.theme = themes[std::max(0, sel(kTheme))];
+    if (has(kAccent)) g_set.accent = accents[std::max(0, sel(kAccent))];
     save_all();
 }
 
@@ -270,7 +282,7 @@ void play() {
     read_controls(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
-        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + (g_set.debug_console ? L" --debug" : L"");
+        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + (g_set.debug_console ? L" --debug" : L"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\gru_player.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
@@ -391,7 +403,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     g_win = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
 
     const wchar_t* names[] = {L"Home", L"Options", L"Mods", L"Creator"};   // tabs
-    for (int i = 0; i < 4; i++) button(-1, names[i], M + i * 96, kHeader, 92, kTabs, kTabHome + i);
+    for (int i = 0; i < (kShowUnfinished ? 4 : 2); i++) button(-1, names[i], M + i * 96, kHeader, 92, kTabs, kTabHome + i);
     const int y = kTop, cw = W - 2 * M;
 
     // Home
@@ -407,19 +419,24 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     const int lx = M, rx = M + 318, cb = 108, cwid = 166;
     heading(1, L"GRAPHICS", lx, y, 270); int gy = y + 26;
     label(1, L"Graphics API", lx, gy, 104); combo(1, kApi, lx + cb, gy, cwid, {L"Direct3D 11", L"Vulkan", L"OpenGL"}, find(g_gfx.api, {"d3d11", "vulkan", "opengl"})); gy += 34;
-    label(1, L"Window ratio", lx, gy, 104); combo(1, kRatio, lx + cb, gy, cwid, {L"Phone  9:16", L"Tablet  3:4", L"Desktop  16:9", L"Unlocked"}, int(g_gfx.aspect)); gy += 34;
-    label(1, L"Window mode", lx, gy, 104); combo(1, kMode, lx + cb, gy, cwid, {L"Windowed", L"Borderless", L"Fullscreen"}, find(g_gfx.window_mode, {"windowed", "borderless", "fullscreen"})); gy += 34;
+    label(1, L"Window ratio", lx, gy, 104); combo(1, kRatio, lx + cb, gy, cwid, {L"Phone  9:16", L"Tablet  3:4", L"Desktop  16:9"}, std::min(int(g_gfx.aspect), 2)); gy += 34;
     label(1, L"Window size", lx, gy, 104); int si = g_gfx.scale < 0.9 ? 0 : g_gfx.scale < 1.1 ? 1 : g_gfx.scale < 1.4 ? 2 : g_gfx.scale < 1.8 ? 3 : 4;
-    combo(1, kScale, lx + cb, gy, cwid, {L"75%", L"100%", L"125%", L"150%", L"200%"}, si); gy += 40;
-    check(1, L"Vertical sync", lx, gy, 270, kVsync, g_gfx.vsync); gy += 30;
+    combo(1, kScale, lx + cb, gy, cwid, {L"75%", L"100%", L"125%", L"150%", L"200%"}, si); gy += 34;
+    label(1, L"Anti-aliasing", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"Off", L"FXAA (smooth edges)"}, g_gfx.anti_aliasing == "fxaa" ? 1 : 0); gy += 40;
     check(1, L"Debug console while playing", lx, gy, 270, kDebug, g_set.debug_console);
-    heading(1, L"GAME", rx, y, 270); int oy = y + 26;
-    check(1, L"Show what I'm playing on Discord", rx, oy, 280, kDiscord, g_set.discord_presence); oy += 30;
-    check(1, L"Real purchases (off: claim items free)", rx, oy, 280, kPurchases, g_set.purchases_enabled); oy += 34;
-    label(1, L"Ads", rx, oy, 44); combo(1, kAds, rx + 52, oy, 218, {L"Instant reward", L"Offline"}, g_set.ads_mode == "offline"); oy += 48;
+    int oy = y;
+    if (kShowUnfinished) {
+        label(1, L"Window mode", lx, y + 128, 104); combo(1, kMode, lx + cb, y + 128, cwid, {L"Windowed", L"Borderless", L"Fullscreen"}, find(g_gfx.window_mode, {"windowed", "borderless", "fullscreen"}));
+        check(1, L"Vertical sync", lx, y + 230, 270, kVsync, g_gfx.vsync);
+        heading(1, L"GAME", rx, oy, 270); oy += 26;
+        check(1, L"Show what I'm playing on Discord", rx, oy, 280, kDiscord, g_set.discord_presence); oy += 30;
+        check(1, L"Real purchases (off: claim items free)", rx, oy, 280, kPurchases, g_set.purchases_enabled); oy += 34;
+        label(1, L"Ads", rx, oy, 44); combo(1, kAds, rx + 52, oy, 218, {L"Instant reward", L"Offline"}, g_set.ads_mode == "offline"); oy += 48;
+    }
     heading(1, L"APPEARANCE", rx, oy, 270); oy += 26;
     label(1, L"Theme", rx, oy, 60); combo(1, kTheme, rx + 68, oy, 202, {L"Dark", L"Light", L"Match Windows"}, find(g_set.theme, {"dark", "light", "system"})); oy += 34;
     label(1, L"Accent", rx, oy, 60); combo(1, kAccent, rx + 68, oy, 202, {L"Blue", L"Teal", L"Green", L"Violet", L"Coral", L"Gold"}, find(g_set.accent, {"blue", "teal", "green", "violet", "coral", "gold"}));
+    if (kShowUnfinished) {
     // Mods
     heading(2, L"MODS", M, y, 300);
     g_mods = make(2, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS | LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, M, y + 26, cw, kModsH, kModList);
@@ -437,7 +454,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(3, L"Description", M, cy, 90); edit(3, kDescription, M + 100, cy, 456); cy += 42;
     button(3, L"Create mod", M, cy, 140, 34, kCreate); button(3, L"Open dev folder", M + 152, cy, 150, 34, kOpenDev);
     g_create_result = label(3, L"", M, cy + 44, cw, kCreateResult);
-    apply_theme(); refresh_mods(); show_tab(std::clamp(g_set.last_tab, 0, 3));
+    }
+    apply_theme(); refresh_mods(); show_tab(std::clamp(g_set.last_tab, 0, kShowUnfinished ? 3 : 1));
     if (g_set.window_x != -32768) { POINT pt{g_set.window_x + 40, g_set.window_y + 20}; if (MonitorFromPoint(pt, MONITOR_DEFAULTTONULL)) SetWindowPos(g_win, nullptr, g_set.window_x, g_set.window_y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); }
      refresh_status(); ShowWindow(g_win, show); UpdateWindow(g_win); SetTimer(g_win, 1, 60, nullptr);
     for (MSG m; GetMessageW(&m, nullptr, 0, 0) > 0;) { if (!IsDialogMessageW(g_win, &m)) { TranslateMessage(&m); DispatchMessageW(&m); } }

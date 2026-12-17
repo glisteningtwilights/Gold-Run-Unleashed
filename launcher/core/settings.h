@@ -14,6 +14,7 @@ struct Graphics {
     Aspect aspect = Aspect::Phone;
     double scale = 1.0;                 // window size multiplier for the chosen ratio
     int unlocked_width = 540, unlocked_height = 960;   // used when aspect is Unlocked
+    std::string anti_aliasing = "off";  // "off" or "fxaa"
     bool vsync = true;
     int frame_limit = 60;               // 0 = unlimited
 };
