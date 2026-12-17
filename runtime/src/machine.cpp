@@ -1,3 +1,8 @@
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 #include <atomic>
 #include "gru/machine.h"
 #include "gru/audio.h"
@@ -84,7 +89,17 @@ int64_t Machine::tick_ns(int64_t d) { if (g_virtual) return g_vt.fetch_add(d) + 
 void Machine::advance_to(int64_t t) {
     if (g_virtual) { int64_t c = g_vt.load(); while (t > c && !g_vt.compare_exchange_weak(c, t)) {} return; }
     const int64_t d = t - now_ns();
-    if (d > 0) std::this_thread::sleep_for(std::chrono::nanoseconds(std::min<int64_t>(d, 2'000'000)));   // sleep in short slices; the scheduler looks again after each
+    if (d <= 0) return;
+#ifdef _WIN32
+    // An ordinary sleep on Windows lasts a whole timer tick (about 15 ms) however short it was asked to be, which stretched every frame that waited even briefly to ~30 ms.
+    // A high-resolution timer covers the wait except for its last millisecond, which is spent yielding so the wake-up lands on time.
+    thread_local HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, 0x2 /* CREATE_WAITABLE_TIMER_HIGH_RESOLUTION */, TIMER_ALL_ACCESS);
+    const int64_t slice = std::min<int64_t>(d, 2'000'000), end = now_ns() + slice;
+    if (timer && slice > 1'200'000) { LARGE_INTEGER due; due.QuadPart = -((slice - 1'000'000) / 100); if (SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) WaitForSingleObject(timer, 20); }
+    while (now_ns() < end) std::this_thread::yield();
+#else
+    std::this_thread::sleep_for(std::chrono::nanoseconds(std::min<int64_t>(d, 2'000'000)));   // sleep in short slices; the scheduler looks again after each
+#endif
 }
 int64_t Machine::wall_ns() { return g_virtual ? g_wall0 + (g_vt.load() - g_vt0) : real_wall(); }
 
