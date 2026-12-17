@@ -236,6 +236,20 @@ void install_gl_diagnostics(Machine& M, GlHost& host) {
                 return r; });
         }
     }
+    if (trace_tex) {   // check for an error after every other GL call as well, so an error is pinned on the call that raised it
+        static const char* const names[] = {
+#include "gl_names.inc"
+            nullptr };
+        static int call_errors = 0;
+        for (const char* const* np = names; *np; np++) {
+            const char* name = *np; Machine::Shim inner = M.shim(name); if (!inner) continue;
+            M.add_shim(name, [inner, name, &host](Machine& m, const uint64_t* a) -> uint64_t {
+                uint64_t r = inner(m, a);
+                if (call_errors < 80) { using Ge = unsigned (*)(); static auto ge = reinterpret_cast<Ge>(host.proc("glGetError"));
+                    if (ge) { unsigned e = ge(); if (e) { call_errors++; std::fprintf(stderr, "[gl] %s raised error 0x%x (args 0x%llx 0x%llx 0x%llx 0x%llx)\n", name, e, (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3]); } } }
+                return r; });
+        }
+    }
     if (!trace_tex) return;
     static int sub_lines = 0, copy_lines = 0;
     if (Machine::Shim sub = M.shim("glTexSubImage2D")) M.add_shim("glTexSubImage2D", [sub](Machine& m, const uint64_t* a) -> uint64_t { if (a[6] == 0x1903 && sub_lines++ < 60) std::fprintf(stderr, "[gltex] glTexSubImage2D R8 level=%llu at %llu,%llu size %llux%llu type=0x%llx\n", (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3], (unsigned long long)a[4], (unsigned long long)a[5], (unsigned long long)a[7]); return sub(m, a); });
