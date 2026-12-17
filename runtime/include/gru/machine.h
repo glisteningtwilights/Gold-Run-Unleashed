@@ -126,6 +126,9 @@ private:
     std::map<std::string, uint64_t> exports_;
     std::unordered_map<std::string, uint32_t> stub_index_;
     std::vector<std::string> stub_names_;
+public:
+    const std::string& stub_name(size_t i) const { static const std::string none; return i < stub_names_.size() ? stub_names_[i] : none; }
+private:
     std::unordered_map<std::string, uint64_t> data_syms_;
     std::unordered_map<std::string, Shim> shims_;
     uint64_t arena_top_ = kArenaBase;

@@ -5,6 +5,7 @@
 #endif
 #include <atomic>
 #include "gru/machine.h"
+#include "gru/prof.h"
 #include "gru/audio.h"
 #include <algorithm>
 #include <chrono>
@@ -112,7 +113,14 @@ void Machine::handle_svc(Cpu& c, uint32_t idx) {
     uint64_t a[8]; for (int i = 0; i < 8; i++) a[i] = c.reg(i);
     auto it = shims_.find(n);
     uint64_t r = 0;
-    if (it != shims_.end()) r = it->second(*this, a); else unimplemented[n]++;
+    if (g_prof.on) {
+        const auto t0 = std::chrono::steady_clock::now();
+        if (it != shims_.end()) r = it->second(*this, a); else unimplemented[n]++;
+        const int64_t d = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+        (n.compare(0, 2, "gl") == 0 || n.compare(0, 3, "egl") == 0 ? g_prof.gl_ns : g_prof.other_ns) += d;
+        if (g_prof.by_stub.size() <= idx) g_prof.by_stub.resize(stub_names_.size() + 64);
+        g_prof.by_stub[idx] += d;
+    } else if (it != shims_.end()) r = it->second(*this, a); else unimplemented[n]++;
     if (trace && ((trace_shims && it != shims_.end()) || (it == shims_.end() && unimplemented[n] == 1))) std::fprintf(stderr, "[shim t%d] %s(0x%llx, 0x%llx, 0x%llx)%s\n", cur_, n.c_str(), (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], it == shims_.end() ? " (unimplemented)" : "");
     c.set_reg(0, r);
 }

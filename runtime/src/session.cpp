@@ -1,4 +1,6 @@
 #include "gru/session.h"
+#include "gru/prof.h"
+#include <algorithm>
 #include "gru/audio.h"
 #include "gru/gles.h"
 #include "gru/il2cpp_bridge.h"
@@ -104,10 +106,24 @@ void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_
 void Session::frame() {
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
     audio_pump(*machine_, steady());   // real time: the speakers play at real speed
+    const bool prof = g_prof.on;
+    if (prof) { g_prof.code_reads = g_prof.gl_ns = g_prof.other_ns = 0; std::fill(g_prof.by_stub.begin(), g_prof.by_stub.end(), 0); }
     const auto t0 = steady();
     machine_->call(render_, {jvm_->env(), player_});
     static long n = 0, logged = 0; n++;
-    const int64_t took = steady() - t0; if (took > 80000000 && logged < 300) { logged++; std::fprintf(stderr, "[hitch] frame %ld took %lld ms\n", n, static_cast<long long>(took / 1000000)); }   // a stall on the first frame of a screen is what makes it look wrong for a moment
+    const int64_t took = steady() - t0;
+    if (prof) {   // debug mode: say where the time went. "game code" is everything that is not a call into the runtime, which is the translated game plus the translator building code the first time it runs
+        static int64_t sum_took = 0, sum_gl = 0, sum_other = 0, sum_reads = 0; sum_took += took; sum_gl += g_prof.gl_ns; sum_other += g_prof.other_ns; sum_reads += g_prof.code_reads;
+        const auto ms = [](int64_t ns) { return static_cast<double>(ns) / 1e6; };
+        if (took > 80000000 && logged < 300) {
+            logged++; size_t best[3] = {0, 0, 0}; int64_t bn[3] = {0, 0, 0};
+            for (size_t i = 0; i < g_prof.by_stub.size(); i++) { int64_t v = g_prof.by_stub[i]; for (int k = 0; k < 3; k++) if (v > bn[k]) { for (int m = 2; m > k; m--) { bn[m] = bn[m - 1]; best[m] = best[m - 1]; } bn[k] = v; best[k] = i; break; } }
+            std::fprintf(stderr, "[hitch] frame %ld took %.0f ms: graphics calls %.0f ms, other runtime calls %.0f ms, game code %.0f ms, new code translated: %lld instructions; slowest calls:", n, ms(took), ms(g_prof.gl_ns), ms(g_prof.other_ns), ms(took - g_prof.gl_ns - g_prof.other_ns), static_cast<long long>(g_prof.code_reads));
+            for (int k = 0; k < 3; k++) if (bn[k] > 1000000) std::fprintf(stderr, " %s %.0f ms", machine_->stub_name(best[k]).c_str(), ms(bn[k]));
+            std::fprintf(stderr, "\n");
+        }
+        if (n % 300 == 0) { std::fprintf(stderr, "[prof] last 300 frames, per frame: %.1f ms total = graphics calls %.1f + other runtime calls %.1f + game code %.1f; new instructions translated %lld\n", ms(sum_took) / 300, ms(sum_gl) / 300, ms(sum_other) / 300, ms(sum_took - sum_gl - sum_other) / 300, static_cast<long long>(sum_reads)); sum_took = sum_gl = sum_other = sum_reads = 0; }
+    } else if (took > 80000000 && logged < 300) { logged++; std::fprintf(stderr, "[hitch] frame %ld took %lld ms\n", n, static_cast<long long>(took / 1000000)); }   // a stall on the first frame of a screen is what makes it look wrong
 }
 
 void Session::print_java_calls(const char* filter) {

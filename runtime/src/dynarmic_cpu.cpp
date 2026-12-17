@@ -1,4 +1,5 @@
 #include "gru/cpu.h"
+#include "gru/prof.h"
 #include <cstdio>
 #include <dynarmic/interface/A64/a64.h>
 #include <dynarmic/interface/A64/config.h>
@@ -49,6 +50,7 @@ public:
     }
 
 private:
+    std::optional<std::uint32_t> MemoryReadCode(VAddr a) override { g_prof.code_reads++; return mem_.read<uint32_t>(a); }
     std::uint8_t MemoryRead8(VAddr a) override { return mem_.read<uint8_t>(a); }
     std::uint16_t MemoryRead16(VAddr a) override { return mem_.read<uint16_t>(a); }
     std::uint32_t MemoryRead32(VAddr a) override { return mem_.read<uint32_t>(a); }
