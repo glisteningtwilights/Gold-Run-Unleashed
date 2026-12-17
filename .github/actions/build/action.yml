@@ -33,7 +33,7 @@ runs:
         CCACHE_MAXSIZE: 600M
       run: |
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_EXE_LINKER_FLAGS="-static" \
-          -DGRU_VERSION=${{ inputs.version }} -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DGRU_VERSION=${{ inputs.version }} -DGRU_COMMIT=$(echo ${{ github.sha }} | cut -c1-7) -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
         cmake --build build --target GoldRunUnleashed gru_player
         ccache --show-stats
     - name: Pack

@@ -31,8 +31,8 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kAutoUpdate, kChannel, kHeading = 1 };
-constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6;
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kAutoUpdate, kChannel, kHeading = 1 };
+constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
 struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
 Palette g_p;
@@ -54,6 +54,11 @@ Palette make_palette(const std::string& theme, const std::string& accent) {
 
 Layout g_layout; Graphics g_gfx; LauncherSettings g_set;
 const std::string g_version = GRU_VERSION;   // the release this launcher belongs to ("dev" for a local build, which never updates)
+enum class Latest { Unknown, Checking, Yes, No, Failed, Dev };   // is this build the newest one on its channel?
+Latest g_latest = Latest::Unknown; HWND g_version_text;
+#ifndef GRU_COMMIT
+#define GRU_COMMIT ""
+#endif
 ReleaseInfo g_update; bool g_update_found = false; std::atomic<bool> g_updating{false}; HWND g_update_text, g_update_btn; std::filesystem::path g_setup; std::string g_update_error;
 HWND g_win, g_status, g_detail, g_progress, g_play, g_install, g_mods, g_hover, g_create_result;
 HFONT g_font, g_bold, g_big, g_small;
@@ -61,7 +66,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[4];
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 290, kModsTabH = 400; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 322, kModsTabH = 400; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -271,6 +276,11 @@ void save_all() {   // every launcher and graphics setting goes to settings\*.js
 
 // ---- updates. The check runs on a background thread at start; nothing happens when offline or when the project's releases cannot be read.
 std::string update_channel() { if (!g_set.update_channel.empty()) return g_set.update_channel; std::string c = channel_of(g_version); return c == "dev" ? "stable" : c; }
+void refresh_version() {
+    std::string t = g_version == "dev" ? "Local build (updates are off)" : "Build " + g_version; std::string c = GRU_COMMIT; if (!c.empty()) t += "  -  commit " + c;
+    switch (g_latest) { case Latest::Checking: t += "  -  checking..."; break; case Latest::Yes: t += "  -  up to date"; break; case Latest::No: t += "  -  update available"; break; case Latest::Failed: t += "  -  could not check"; break; default: break; }
+    if (g_version_text) { SetWindowTextW(g_version_text, widen(t).c_str()); InvalidateRect(g_version_text, nullptr, TRUE); }
+}
 void refresh_update_ui() {
     bool show = g_update_found && g_tab == 0; if (g_update_text) ShowWindow(g_update_text, show || g_updating ? SW_SHOW : SW_HIDE); if (g_update_btn) ShowWindow(g_update_btn, show && !g_updating ? SW_SHOW : SW_HIDE);
 }
@@ -292,9 +302,11 @@ void begin_update_download() {
     }).detach();
 }
 void check_for_update(std::string channel) {
+    if (channel_of(g_version) == "dev") { PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Dev), 0); return; }
     std::string body, err;
-    if (!http_get(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=30", body, err)) return;
+    if (!http_get(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=30", body, err)) { PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
     if (auto up = pick_update(parse_releases(body), g_version, channel)) PostMessageW(g_win, WM_UPDATE_FOUND, 0, LPARAM(new ReleaseInfo(*up)));
+    else PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Yes), 0);
 }
 
 void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
@@ -418,7 +430,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             HPEN p = CreatePen(PS_SOLID, 1, g_p.line); HGDIOBJ o = SelectObject(dc, p); MoveToEx(dc, 0, S(kHeader + kTabs), nullptr); LineTo(dc, r.right, S(kHeader + kTabs)); SelectObject(dc, o); DeleteObject(p);
             EndPaint(h, &ps); return 0; }
         case WM_CTLCOLORSTATIC: { HDC dc = HDC(wp); HWND c = HWND(lp); int id = GetDlgCtrlID(c); SetBkColor(dc, id == kModsEmpty ? g_p.surface : g_p.bg);
-            SetTextColor(dc, id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
+            SetTextColor(dc, id == kVersion ? (g_latest == Latest::Yes ? g_p.good : (g_latest == Latest::No || g_latest == Latest::Failed) ? g_p.bad : g_p.muted) : id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
         case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
         case WM_MEASUREITEM: { auto* mi = reinterpret_cast<MEASUREITEMSTRUCT*>(lp); if (mi->CtlID == kModList) { mi->itemHeight = UINT(S(kRow)); return TRUE; } break; }
         case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else draw_button(di); return TRUE; }
@@ -429,6 +441,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kInstall && code == BN_CLICKED) start_install();
             else if (id == kPlay && code == BN_CLICKED) play();
             else if (id == kUpdate && code == BN_CLICKED) { if (g_layout.installed) { if (game_running()) MessageBoxW(h, L"Close the game first, then update.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else begin_update_download(); } else ShellExecuteW(h, L"open", widen(g_update.page_url).c_str(), nullptr, nullptr, SW_SHOW); }
+            else if (id == kCheckUpdate && code == BN_CLICKED) { if (!g_updating && g_latest != Latest::Checking) { g_latest = Latest::Checking; refresh_version(); std::thread(check_for_update, update_channel()).detach(); } }
             else if (id == kOpenFolder) ShellExecuteW(h, L"open", g_layout.root.c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kOpenLogs) ShellExecuteW(h, L"open", g_layout.logs().c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kModUp && code == BN_CLICKED) shift_mod(selected_mod(), -1);
@@ -444,7 +457,9 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
             } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
+        case WM_UPDATE_CHECKED: g_latest = Latest(wp); refresh_version(); return 0;
         case WM_UPDATE_FOUND: {
+            g_latest = Latest::No; refresh_version();
             std::unique_ptr<ReleaseInfo> up(reinterpret_cast<ReleaseInfo*>(lp)); g_update = *up; g_update_found = true;
             SetWindowTextW(g_update_text, widen(g_layout.installed ? "Update available: " + g_update.tag : "Update available: " + g_update.tag + " (download it from the releases page)").c_str());
             if (g_layout.installed && g_set.auto_update && !game_running()) begin_update_download(); else refresh_update_ui();
@@ -500,6 +515,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(0, L"Your APK stays in the game folder on this computer. Nothing is uploaded.", M, y + 196, cw, kDetail);
     g_update_text = label(0, L"", M, y + 232, cw - 160, kUpdateText); g_update_btn = button(0, g_layout.installed ? L"Update now" : L"Open download page", M + cw - 150, y + 226, 150, 32, kUpdate);
     ShowWindow(g_update_text, SW_HIDE); ShowWindow(g_update_btn, SW_HIDE);
+    g_version_text = label(0, L"", M, y + 270, cw - 170, kVersion); button(0, L"Check for updates", M + cw - 160, y + 266, 160, 30, kCheckUpdate); refresh_version();
     // Options
     auto find = [](const std::string& v, std::initializer_list<const char*> l) { int i = 0; for (auto* s : l) { if (v == s) return i; i++; } return 0; };
     const int lx = M, rx = M + 318, cb = 108, cwid = 166;
