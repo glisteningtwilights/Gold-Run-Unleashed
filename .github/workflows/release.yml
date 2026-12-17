@@ -1,57 +1,46 @@
-# Builds only the launcher and its runtime (this project's own code) and publishes them as a release. The game itself is never built or distributed.
+# Stable release: started by hand from the Actions tab. You give the version and the update log; this builds the launcher and runtime and publishes a release.
 name: release
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number, for example 1.0.0 (the tag becomes v1.0.0)'
+        required: true
+        type: string
+      notes:
+        description: 'Update log shown on the release and in the launcher (Markdown)'
+        required: true
+        type: string
+      prerelease:
+        description: 'Mark as a pre-release (a beta or release candidate)'
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: write
 jobs:
-  windows:
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: msys2 {0}
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ inputs.version }}
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 15
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-angleproject mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-libwebp git zip
-      - name: Check that no game files are in the repository
-        run: bash scripts/check-no-game-files.sh
-      - name: Build
-        run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_EXE_LINKER_FLAGS="-static"
-          cmake --build build --target GoldRunUnleashed gru_player
-      - name: Package
-        run: |
-          version="${GITHUB_REF_NAME:-dev}"; [[ "$GITHUB_REF" == refs/tags/* ]] || version=dev
-          bash scripts/package-release.sh build "$version"
-      - name: Release notes
-        run: |
-          {
-            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "# Gold Run: Unleashed $GITHUB_REF_NAME"; echo; fi
-            cat dist/nightly-notes.md
-            echo
-            echo "---"
-            echo "Built from commit $(git log -1 --format='%h' ) on $(git log -1 --format='%cd' --date=format:'%d %B %Y'): $(git log -1 --format='%s')"
-          } > release-notes.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: GoldRunUnleashed-win-x64
-          path: GoldRunUnleashed-*-win-x64.zip
-      - name: Publish release
+      - name: Release notes
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: printf '%s\n' "$NOTES" > release-notes.md
+      - name: Publish
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'nightly' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Nightly Build' }}
+          tag_name: v${{ inputs.version }}
+          name: Gold Run: Unleashed ${{ inputs.version }}
           target_commitish: ${{ github.sha }}
           body_path: release-notes.md
           files: GoldRunUnleashed-*-win-x64.zip
-          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') || contains(github.ref_name, '-') }}
+          prerelease: ${{ inputs.prerelease }}

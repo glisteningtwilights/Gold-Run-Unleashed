@@ -61,7 +61,13 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
       std::filesystem::create_directories(m.cache_dir, ec);
       if (m.cache_dir != opt.user_dir + "/cache") for (const char* old : {"/cache/sysinfo", "/cache/gl_programs"}) std::filesystem::remove_all(opt.user_dir + old, ec);
       for (const char* old : {"/cache", "/files", "/obb"}) std::filesystem::remove(opt.user_dir + old, ec);   // empty folders earlier versions made (remove() leaves any that hold something)
-      for (const auto& e : std::filesystem::directory_iterator(opt.user_dir, ec)) for (const char* regen : {"/files/il2cpp", "/files/MeshCache"}) std::filesystem::remove_all(e.path().string() + regen, ec); }   // now kept in the cache folder   // older versions kept these inside saves
+      // saves from earlier versions lived in a package-named folder: move them up one level
+      for (const auto& e : std::filesystem::directory_iterator(opt.user_dir, ec)) { const std::string n = e.path().filename().string(); if (n.compare(0, 4, "com.") != 0 || !e.is_directory()) continue;
+          std::error_code ec2; std::filesystem::remove_all(e.path() / "files" / "il2cpp", ec2); std::filesystem::remove_all(e.path() / "files" / "MeshCache", ec2);
+          if (std::filesystem::exists(e.path() / "shared_prefs")) { std::filesystem::create_directories(opt.user_dir + "/preferences", ec2); for (const auto& f : std::filesystem::directory_iterator(e.path() / "shared_prefs", ec2)) std::filesystem::rename(f.path(), opt.user_dir + "/preferences/" + f.path().filename().string(), ec2); }
+          if (std::filesystem::exists(e.path() / "files")) { std::filesystem::create_directories(opt.user_dir + "/files", ec2); for (const auto& f : std::filesystem::directory_iterator(e.path() / "files", ec2)) std::filesystem::rename(f.path(), opt.user_dir + "/files/" + f.path().filename().string(), ec2); }
+          std::filesystem::remove_all(e.path(), ec2); break; }
+      for (const char* regen : {"/files/il2cpp", "/files/MeshCache"}) std::filesystem::remove_all(opt.user_dir + regen, ec); }
     step("Loading the game libraries", 0.10);
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};
     for (auto& [n, base] : libs) if (!m.load_library(opt.lib_dir + "/" + n, base, err)) { err = std::string("could not load ") + n + ": " + err; return false; }

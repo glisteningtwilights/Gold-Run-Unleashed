@@ -1,4 +1,5 @@
 #pragma once
+#include <cstring>
 #include <cstdio>
 #include <filesystem>
 #include <cstdint>
@@ -91,10 +92,11 @@ public:
         if (p.compare(0, pre.size(), pre) == 0) return data_dir + p.substr(pre.size());
         const std::string upre = "/data/user/0";
         if (!user_dir.empty() && p.compare(0, upre.size(), upre) == 0) {
-            std::string rest = p.substr(upre.size());   // "/<package>/cache/..." or "/cache/...": the game's cache folder lives with the other caches
-            if (!cache_dir.empty()) { size_t a = rest.find("/cache"); if (a != std::string::npos && (a == 0 || rest.find('/', 1) == a) && (rest.size() == a + 6 || rest[a + 6] == '/')) return cache_dir + rest.substr(a + 6); }
+            std::string rest = p.substr(upre.size());   // "/<package>/files/..." or "/cache/...": the package folder is dropped, saves live directly in the saves folder
+            if (rest.compare(0, 5, "/com.") == 0) { size_t q = rest.find('/', 1); rest = q == std::string::npos ? std::string() : rest.substr(q); }
+            if (!cache_dir.empty() && rest.compare(0, 6, "/cache") == 0 && (rest.size() == 6 || rest[6] == '/')) return cache_dir + rest.substr(6);
             if (!cache_dir.empty()) for (const char* regen : {"/files/il2cpp", "/files/MeshCache"}) {   // rebuilt by the engine on demand: a cache, not a save
-                size_t a = rest.find(regen); if (a != std::string::npos && rest.find('/', 1) == a) return cache_dir + rest.substr(a + 6); }
+                if (rest.compare(0, strlen(regen), regen) == 0) return cache_dir + rest.substr(6); }
             return user_dir + rest; }
         if (!sysinfo_dir.empty() && (p == "/proc/cpuinfo" || p == "/proc/meminfo" || p.compare(0, 24, "/sys/devices/system/cpu/") == 0)) {
             std::string r = sysinfo_dir + p; static std::set<std::string> seen;

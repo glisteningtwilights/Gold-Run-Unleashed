@@ -243,6 +243,7 @@ void show_tab(int t) {
     update_mods_widgets(); InvalidateRect(g_win, nullptr, FALSE);
 }
 
+bool game_running();
 void refresh_status() {
     InstallStatus st = check_install(g_layout); g_ready = st.installed;
     std::wstring t = g_busy ? L"Installing your game" : st.installed ? L"Ready to play" : (st.error.empty() ? L"Game not installed" : widen(st.error));
@@ -251,7 +252,7 @@ void refresh_status() {
     else if (st.installed) d = L"Talking Tom Gold Run " + widen(st.version) + L"   ·   " + widen(g_layout.game().string());
     else d = L"Choose your own Talking Tom Gold Run APK bundle to set the game up. It is copied into the game folder and never leaves your computer.";
     SetWindowTextW(g_status, t.c_str()); SetWindowTextW(g_detail, d.c_str());
-    EnableWindow(g_play, st.installed && !g_busy); EnableWindow(g_install, !g_busy);
+    EnableWindow(g_play, game_running() || (st.installed && !g_busy)); EnableWindow(g_install, !g_busy && !game_running());
     SetWindowTextW(g_install, st.installed ? L"Reinstall from APK" : L"Choose APK");
     InvalidateRect(g_win, nullptr, FALSE);
 }
@@ -296,14 +297,25 @@ std::filesystem::path ensure_icon() {
     mz_zip_reader_end(&z); return out;
 }
 
+HANDLE g_game = nullptr; DWORD g_game_pid = 0; ULONGLONG g_stop_asked = 0;
+bool game_running() { if (!g_game) return false; if (WaitForSingleObject(g_game, 0) == WAIT_TIMEOUT) return true; CloseHandle(g_game); g_game = nullptr; return false; }
+void update_play() {   // one game at a time: while it runs the big button stops it
+    static int last = -1; int now = game_running() ? 1 : 0; if (now == last) return; last = now;
+    SetWindowTextW(g_play, now ? L"Stop game" : L"Play"); EnableWindow(g_play, now || (g_ready && !g_busy)); EnableWindow(g_install, !now && !g_busy); InvalidateRect(g_play, nullptr, FALSE);
+}
+void stop_game() {   // ask the game window to close (it saves as it goes); end it if it has not closed a few seconds later
+    if (!game_running()) return; g_stop_asked = GetTickCount64();
+    EnumWindows([](HWND w, LPARAM) -> BOOL { DWORD pid = 0; GetWindowThreadProcessId(w, &pid); if (pid == g_game_pid) PostMessageW(w, WM_CLOSE, 0, 0); return TRUE; }, 0);
+}
 void play() {
+    if (game_running()) { stop_game(); return; }
     read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
         L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
-    CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
 }
 
 void start_install() {
@@ -373,7 +385,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
         case WM_MEASUREITEM: { auto* mi = reinterpret_cast<MEASUREITEMSTRUCT*>(lp); if (mi->CtlID == kModList) { mi->itemHeight = UINT(S(kRow)); return TRUE; } break; }
         case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else draw_button(di); return TRUE; }
-        case WM_TIMER: { POINT p; GetCursorPos(&p); HWND w = WindowFromPoint(p); if (w != g_hover) { HWND old = g_hover; g_hover = w; if (old) InvalidateRect(old, nullptr, FALSE); if (w) InvalidateRect(w, nullptr, FALSE); } return 0; }
+        case WM_TIMER: { if (g_stop_asked && game_running() && GetTickCount64() - g_stop_asked > 4000) { TerminateProcess(g_game, 0); g_stop_asked = 0; } update_play(); POINT p; GetCursorPos(&p); HWND w = WindowFromPoint(p); if (w != g_hover) { HWND old = g_hover; g_hover = w; if (old) InvalidateRect(old, nullptr, FALSE); if (w) InvalidateRect(w, nullptr, FALSE); } return 0; }
         case WM_COMMAND: {
             int id = LOWORD(wp), code = HIWORD(wp);
             if (id >= kTabHome && id <= kTabCreator && code == BN_CLICKED) { show_tab(id - kTabHome); for (int t = kTabHome; t <= kTabCreator; t++) InvalidateRect(GetDlgItem(h, t), nullptr, FALSE); }

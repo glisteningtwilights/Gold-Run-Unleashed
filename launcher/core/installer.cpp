@@ -47,18 +47,21 @@ bool unpack(const Layout& l, const fs::path& base, const fs::path& arm64, const 
     Zip lib_zip; if (!lib_zip.init(arm64)) { error = "cannot read the arm64 library package"; return false; }
     int i = 0;
     for (const char* n : kLibs) {
-        if (progress) progress(std::string("Unpacking ") + n, 0.05 + 0.05 * i++);
+        if (progress) progress(std::string("Unpacking ") + n, 0.20 + 0.03 * i++);
         int idx = lib_zip.find(std::string("lib/arm64-v8a/") + n);
         if (idx < 0 || extract(lib_zip, idx, l.libs() / "arm64-v8a" / n).empty()) { error = std::string("the APK has no usable ") + n; return false; }
     }
     Zip base_zip; if (!base_zip.init(base)) { error = "cannot read the base APK"; return false; }
-    const std::string prefix = "assets/bin/Data/"; mz_uint total = mz_zip_reader_get_num_files(&base_zip.z), done = 0;
-    for (mz_uint k = 0; k < total; k++) {
+    const std::string prefix = "assets/bin/Data/"; const mz_uint entries = mz_zip_reader_get_num_files(&base_zip.z); mz_uint total = 0, done = 0;
+    for (mz_uint k = 0; k < entries; k++) {   // count the game data first so the bar is true to the work left
+        mz_zip_archive_file_stat st; if (mz_zip_reader_file_stat(&base_zip.z, k, &st) && !st.m_is_directory && std::string(st.m_filename).compare(0, prefix.size(), prefix) == 0) total++; }
+    for (mz_uint k = 0; k < entries; k++) {
         mz_zip_archive_file_stat st; if (!mz_zip_reader_file_stat(&base_zip.z, k, &st) || st.m_is_directory) continue;
         std::string name = st.m_filename; if (name.compare(0, prefix.size(), prefix) != 0) continue;
         if (extract(base_zip, int(k), l.data() / name.substr(prefix.size())).empty()) { error = "could not unpack " + name; return false; }
-        if (progress && (++done % 50 == 0)) progress("Unpacking game data", 0.2 + 0.75 * double(k) / total);
+        if (progress && (++done % 25 == 0 || done == total)) progress("Unpacking game data", 0.30 + 0.60 * double(done) / double(total ? total : 1));
     }
+    if (progress) progress("Checking the files", 0.92);
     return true;
 }
 }  // namespace
@@ -68,7 +71,7 @@ bool install_game(const Layout& l, const fs::path& source, const Progress& progr
     Zip top; if (!top.init(source)) { error = "that file is not a valid APK bundle"; return false; }
     fs::path base_out = l.game() / "base.apk", split_out = l.game() / "split_arm64.apk";
     int base_idx = top.find("base.apk"), split_idx = top.find("split_config.arm64_v8a.apk");
-    if (progress) progress("Copying your APK", 0.0);
+    if (progress) progress("Copying your APK", 0.02);
     if (base_idx >= 0) {   // a bundle: base APK plus config splits
         if (split_idx < 0) { error = "this bundle has no arm64-v8a package; download the arm64 build"; return false; }
         if (extract(top, base_idx, base_out).empty() || extract(top, split_idx, split_out).empty()) { error = "could not copy the APK files into the game folder"; return false; }
@@ -77,6 +80,7 @@ bool install_game(const Layout& l, const fs::path& source, const Progress& progr
         top.close(); std::error_code ec; fs::copy_file(source, base_out, fs::copy_options::overwrite_existing, ec); if (ec) { error = "could not copy the APK: " + ec.message(); return false; }
         fs::copy_file(source, split_out, fs::copy_options::overwrite_existing, ec);
     }
+    if (progress) progress("Copied your APK", 0.18);
     if (!unpack(l, base_out, split_out, progress, error)) return false;
     std::string il2cpp = hash_file(l.libs() / "arm64-v8a" / "libil2cpp.so");
     const SupportedBuild& sb = supported_build();

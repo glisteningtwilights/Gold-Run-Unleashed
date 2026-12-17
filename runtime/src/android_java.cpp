@@ -192,7 +192,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     {
         struct Store { std::map<std::string, std::pair<char, std::string>> v; bool loaded = false; };
         auto stores = std::make_shared<std::map<std::string, Store>>();
-        std::string dir = jvm.machine().user_dir + "/com.example.game/shared_prefs";
+        std::string dir = jvm.machine().user_dir + "/preferences";
         auto esc = [](const std::string& x) { std::string o; for (char c : x) { if (c == '\\') o += "\\\\"; else if (c == '\n') o += "\\n"; else if (c == '\t') o += "\\t"; else if (c == '\r') o += "\\r"; else o += c; } return o; };
         auto unesc = [](const std::string& x) { std::string o; for (size_t i = 0; i < x.size(); i++) { if (x[i] == '\\' && i + 1 < x.size()) { char c = x[++i]; o += c == 'n' ? '\n' : c == 't' ? '\t' : c == 'r' ? '\r' : c; } else o += x[i]; } return o; };
         auto get = [stores, dir, unesc](const std::string& name) -> Store& {

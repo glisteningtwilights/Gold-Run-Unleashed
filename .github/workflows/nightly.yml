@@ -1,0 +1,44 @@
+# Nightly: every push to main builds the launcher and runtime and replaces the "Nightly Build" pre-release. The game itself is never built or distributed.
+name: nightly
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      version: nightly
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 15
+      - uses: actions/download-artifact@v4
+        with:
+          name: GoldRunUnleashed-win-x64
+      - name: Release notes
+        run: |
+          {
+            cat dist/nightly-notes.md
+            echo
+            echo "---"
+            echo "Built from commit $(git log -1 --format='%h') on $(git log -1 --format='%cd' --date=format:'%d %B %Y'): $(git log -1 --format='%s')"
+          } > release-notes.md
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          name: Nightly Build
+          target_commitish: ${{ github.sha }}
+          body_path: release-notes.md
+          files: GoldRunUnleashed-*-win-x64.zip
+          prerelease: true
