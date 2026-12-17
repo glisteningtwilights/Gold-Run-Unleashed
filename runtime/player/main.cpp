@@ -77,14 +77,14 @@ void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu)
 bool g_mouse_down = false; int g_w = 540, g_h = 960;
 std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
 gru_player::Splash g_splash;
+ULONGLONG g_started = 0;
 void paint_splash(HDC dc, int w, int hgt) {
-    static int cw = 0, ch = 0; static gru_player::Bitmap canvas;
-    if (cw != w || ch != hgt) { cw = w; ch = hgt; canvas = gru_player::compose_splash(g_splash, w, hgt); }
+    gru_player::Bitmap canvas = gru_player::compose_splash_animated(g_splash, w, hgt, double(GetTickCount64() - g_started) / 1000.0);
     BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = w; bi.bmiHeader.biHeight = -hgt; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
     SetDIBitsToDevice(dc, 0, 0, w, hgt, 0, 0, 0, hgt, canvas.bgra.data(), &bi, DIB_RGB_COLORS);
 }
-gru_player::LoadingScreen g_loading; ULONGLONG g_started = 0; double g_shown_progress = 0.0;
-constexpr ULONGLONG kSplashMs = 1875;   // the Outfit7 launch screen's own length (45 frames at 24 per second)
+gru_player::LoadingScreen g_loading; double g_shown_progress = 0.0;
+constexpr ULONGLONG kSplashMs = ULONGLONG(gru_player::kSplashSeconds * 1000.0);   // the Outfit7 launch screen's own length
 void paint_loading(HWND h, HDC dc) {
     if (g_splash.ok && (!g_loading.ok || GetTickCount64() - g_started < kSplashMs)) { RECT q; GetClientRect(h, &q); paint_splash(dc, q.right, q.bottom); return; }
     if (g_loading.ok) {   // then the game's own loading screen, its bar following the real start-up progress
@@ -152,7 +152,7 @@ int main(int argc, char** argv) {
     // The game draws at render_scale times the window size (the art is made for about 1080 pixels wide, so a 540-pixel window needs 2x to stay sharp) and the surface is shrunk to the window.
     const int win_w = a.opt.width, win_h = a.opt.height; { float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
       std::fprintf(stderr, "window %dx%d, rendering at %dx%d\n", win_w, win_h, a.opt.width, a.opt.height); }
-    g_splash = gru_player::load_splash(a.opt.apk_path); g_loading = gru_player::load_loading_screen(a.opt.apk_path); g_started = GetTickCount64(); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
+    g_splash = gru_player::load_splash(a.opt.apk_path); g_loading = gru_player::load_loading_screen(a.opt.apk_path); g_started = GetTickCount64(); if (!g_splash.sound.empty()) gru::play_clip(g_splash.sound); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
     RECT r{0, 0, win_w, win_h}; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
     HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;

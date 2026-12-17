@@ -1,6 +1,10 @@
 #include "audio_out.h"
 #define MINIAUDIO_IMPLEMENTATION
-#define MA_NO_DECODING
+#define MA_NO_RESOURCE_MANAGER
+#define MA_NO_NODE_GRAPH
+#define MA_NO_ENGINE
+#define MA_NO_FLAC
+#define MA_NO_WAV
 #define MA_NO_ENCODING
 #define MA_NO_GENERATION
 #include <miniaudio.h>
@@ -54,4 +58,24 @@ private:
 std::shared_ptr<AudioSink> make_device_sink() {
     return std::make_shared<DeviceSink>();   // opens when the game starts its audio stream
 }
+}  // namespace gru
+
+namespace gru {
+namespace {
+struct Clip { std::vector<int16_t> pcm; size_t pos = 0; ma_device dev{}; bool open = false; };
+Clip g_clip;
+void clip_cb(ma_device* d, void* out, const void*, ma_uint32 frames) {
+    auto* c = static_cast<Clip*>(d->pUserData); int16_t* o = static_cast<int16_t*>(out); size_t want = size_t(frames) * 2, have = c->pcm.size() - c->pos, n = std::min(want, have);
+    if (n) std::memcpy(o, &c->pcm[c->pos], n * 2); if (n < want) std::memset(o + n, 0, (want - n) * 2); c->pos += n;
+}
+}  // namespace
+void play_clip(const std::vector<uint8_t>& mp3) {
+    ma_decoder_config dc = ma_decoder_config_init(ma_format_s16, 2, 48000); ma_uint64 frames = 0; void* pcm = nullptr;
+    if (ma_decode_memory(mp3.data(), mp3.size(), &dc, &frames, &pcm) != MA_SUCCESS || !pcm) { std::fprintf(stderr, "[audio] could not decode the launch sound\n"); return; }
+    g_clip.pcm.assign(static_cast<int16_t*>(pcm), static_cast<int16_t*>(pcm) + frames * 2); ma_free(pcm, nullptr); g_clip.pos = 0;
+    ma_device_config cfg = ma_device_config_init(ma_device_type_playback); cfg.playback.format = ma_format_s16; cfg.playback.channels = 2; cfg.sampleRate = 48000; cfg.dataCallback = clip_cb; cfg.pUserData = &g_clip;
+    if (ma_device_init(nullptr, &cfg, &g_clip.dev) != MA_SUCCESS) return;
+    g_clip.open = true; ma_device_start(&g_clip.dev);
+}
+void stop_clip() { if (g_clip.open) { ma_device_uninit(&g_clip.dev); g_clip.open = false; } }
 }  // namespace gru

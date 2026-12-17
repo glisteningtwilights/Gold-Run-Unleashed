@@ -6,7 +6,7 @@
 
 namespace gru_player {
 struct Bitmap { int w = 0, h = 0; std::vector<uint8_t> bgra; };   // premultiplied, 8 bits per channel
-struct Splash { Bitmap center, bottom; bool ok = false; };
+struct Splash { Bitmap center, bottom; std::string lottie; std::vector<uint8_t> sound; bool ok = false; };
 
 // The Gold Run loading screen: a cropped background and a progress bar made of four images, as the game's Android layout builds it.
 struct LoadingScreen { Bitmap background, bar_back, bar_fill, bar_mask, bar_overlay; bool ok = false; };
@@ -21,4 +21,7 @@ Bitmap resized_cover(const Bitmap& in, int w, int h);   // scaled to cover w x h
 Bitmap resized(const Bitmap& in, int w, int h);
 // The finished launch screen for a window of this size: the theme colour with the centre logo and the bottom logo placed as the Android theme places them.
 Bitmap compose_splash(const Splash& s, int w, int h);
+// The same screen with the Outfit7 logo animation at `seconds` into it (falls back to the still logo when the animation cannot be played).
+Bitmap compose_splash_animated(const Splash& s, int w, int h, double seconds);
+constexpr double kSplashSeconds = 45.0 / 24.0;   // 45 frames at 24 per second
 }  // namespace gru_player

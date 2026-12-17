@@ -4,10 +4,15 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#define STBIDEF static   // rlottie carries its own copy of stb_image; keep this one private
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
 #define STBI_NO_STDIO
 #include <stb_image.h>
+#ifdef GRU_HAVE_RLOTTIE
+#include <rlottie.h>
+#include <memory>
+#endif
 #ifdef GRU_HAVE_WEBP
 #include <webp/decode.h>
 #endif
@@ -87,6 +92,8 @@ Splash load_splash(const std::string& apk_path) {
         for (auto d : dirs) { std::vector<uint8_t> raw; if (zip.entry(std::string("res/drawable-") + d + "-v4/felis_splash_screen_foreground_logo_" + leaf + ".webp", raw) && decode(raw, b)) return true; }
         return false; };
     s.ok = get("center", s.center) && get("bottom", s.bottom);
+    std::vector<uint8_t> raw; if (zip.entry("res/raw/felis_splash_screen_lottie_animation.json", raw)) s.lottie.assign(raw.begin(), raw.end());
+    zip.entry("res/raw/felis_splash_screen_audio.mp3", s.sound);
     return s;
 }
 
@@ -161,5 +168,38 @@ Bitmap compose_loading(const LoadingScreen& ls, int w, int h, double progress) {
         const uint8_t* o = &over.bgra[(size_t(y) * bw + x) * 4]; over_px(d, o, o[3]);
     }
     return out;
+}
+
+Bitmap compose_splash_animated(const Splash& sp, int w, int h, double seconds) {
+#ifdef GRU_HAVE_RLOTTIE
+    if (sp.ok && !sp.lottie.empty()) {
+        static std::unique_ptr<rlottie::Animation> anim; static bool tried = false;
+        if (!tried) { tried = true; anim = rlottie::Animation::loadFromData(sp.lottie, "launch"); }
+        if (anim) {
+            // The 1100-unit animation is shown 333 dp wide, which makes its finished logo the same size as the still logo it hands over to (288 dp image).
+            Bitmap c; c.w = w; c.h = h; c.bgra.resize(size_t(w) * h * 4);
+            for (size_t i = 0; i < c.bgra.size(); i += 4) { c.bgra[i] = 0x50; c.bgra[i + 1] = 0x00; c.bgra[i + 2] = 0xFF; c.bgra[i + 3] = 0xFF; }
+            const double dp = w / 360.0; const int L = std::max(1, int(333 * dp + 0.5)); const int x0 = (w - L) / 2, y0 = (h - L) / 2;
+            std::vector<uint32_t> px(size_t(L) * L, 0); rlottie::Surface surf(px.data(), size_t(L), size_t(L), size_t(L) * 4);
+            size_t frame = std::min<size_t>(anim->totalFrame() - 1, size_t(std::max(0.0, seconds) * anim->frameRate())); anim->renderSync(frame, surf);
+            for (int y = 0; y < L; y++) for (int x = 0; x < L; x++) {
+                int X = x0 + x, Y = y0 + y; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+                uint32_t p = px[size_t(y) * L + x], a = p >> 24, inv = 255 - a; uint8_t* d = &c.bgra[(size_t(Y) * w + X) * 4];
+                d[0] = uint8_t(std::min<uint32_t>(255, (p & 255) + d[0] * inv / 255)); d[1] = uint8_t(std::min<uint32_t>(255, ((p >> 8) & 255) + d[1] * inv / 255)); d[2] = uint8_t(std::min<uint32_t>(255, ((p >> 16) & 255) + d[2] * inv / 255));
+            }
+            const double dp2 = dp; Bitmap bl = resized(sp.bottom, std::max(1, int(200 * dp2 + 0.5)), std::max(1, int(80 * dp2 + 0.5)));
+            int bx = (w - bl.w) / 2, by = h - int(60 * dp2 + 0.5) - bl.h;
+            for (int y = 0; y < bl.h; y++) for (int x = 0; x < bl.w; x++) {
+                int X = bx + x, Y = by + y; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+                const uint8_t* s = &bl.bgra[(size_t(y) * bl.w + x) * 4]; uint8_t* d = &c.bgra[(size_t(Y) * w + X) * 4]; int inv = 255 - s[3];
+                for (int k = 0; k < 3; k++) d[k] = uint8_t(std::min(255, s[k] + d[k] * inv / 255));
+            }
+            return c;
+        }
+    }
+#else
+    (void)seconds;
+#endif
+    return compose_splash(sp, w, h);
 }
 }  // namespace gru_player
