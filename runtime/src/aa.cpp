@@ -148,6 +148,38 @@ void GRU_GLAPI on_gl_message(unsigned source, unsigned type, unsigned id, unsign
 }
 }  // namespace
 
+
+// Describes a program's uniform blocks, samplers and vertex inputs next to what is actually bound, to show why a driver refused a draw.
+static void dump_draw_state(GlHost& host, int prog) {
+    using Pi = void (*)(unsigned, unsigned, int*); using Gi = void (*)(unsigned, int*); using Ii = void (*)(unsigned, unsigned, int*);
+    using Ab = void (*)(unsigned, unsigned, unsigned, unsigned, int*, unsigned*, char*); using Ul = int (*)(unsigned, const char*); using Uv = void (*)(unsigned, int, int*);
+    using At = void (*)(unsigned); using Va = void (*)(unsigned, unsigned, int*); using Bi = void (*)(unsigned, unsigned, unsigned, int*);
+    using Gl = int (*)(unsigned, const char*);
+    auto gp = reinterpret_cast<Pi>(host.proc("glGetProgramiv")); auto gi = reinterpret_cast<Gi>(host.proc("glGetIntegerv")); auto gib = reinterpret_cast<Ii>(host.proc("glGetIntegeri_v"));
+    auto gau = reinterpret_cast<Ab>(host.proc("glGetActiveUniform")); auto gaa = reinterpret_cast<Ab>(host.proc("glGetActiveAttrib")); auto gul = reinterpret_cast<Ul>(host.proc("glGetUniformLocation"));
+    auto guv = reinterpret_cast<Uv>(host.proc("glGetUniformiv")); auto at = reinterpret_cast<At>(host.proc("glActiveTexture")); auto gva = reinterpret_cast<Va>(host.proc("glGetVertexAttribiv"));
+    auto gubi = reinterpret_cast<Bi>(host.proc("glGetActiveUniformBlockiv")); auto gal = reinterpret_cast<Gl>(host.proc("glGetAttribLocation"));
+    if (!gp || !gi || !gib || !gau || !gaa || !gul || !guv || !at || !gva || !gubi || !gal) return;
+    unsigned P = unsigned(prog); int n = 0;
+    gp(P, 0x8A36, &n);
+    for (int i = 0; i < n; i++) { int sz = 0, bind = 0, bsz = -1, buf = 0; gubi(P, unsigned(i), 0x8A40, &sz); gubi(P, unsigned(i), 0x8A3F, &bind); gib(0x8A2A, unsigned(bind), &bsz); gib(0x8A28, unsigned(bind), &buf);
+        std::fprintf(stderr, "[gl]   prog %d block %d needs %d bytes, binding %d has buffer %d of %d bytes%s\n", prog, i, sz, bind, buf, bsz, (buf == 0 || (bsz > 0 && bsz < sz)) ? "  <-- too small" : ""); }
+    int act = 0, nu = 0; gi(0x84E0, &act); gp(P, 0x8B86, &nu);
+    for (int i = 0; i < nu; i++) { char nm[96] = {}; int len = 0, sz = 0; unsigned ty = 0; gau(P, unsigned(i), 96, 0, &sz, &ty, nm); (void)len;
+        bool smp = ty == 0x8B5E || ty == 0x8B5F || ty == 0x8B60 || ty == 0x8B62 || ty == 0x8DC1 || ty == 0x8DC4 || ty == 0x8DC5 || ty == 0x8DCA || ty == 0x8DCB || ty == 0x8DD2 || ty == 0x8DD3 || ty == 0x8DD7 || ty == 0x8DD0; if (!smp) continue;
+        int unit = -1, b2 = 0, bc = 0, ba = 0, b3 = 0; int loc = gul(P, nm); if (loc >= 0) guv(P, loc, &unit); if (unit < 0) continue;
+        at(0x84C0u + unsigned(unit)); gi(0x8069, &b2); gi(0x8514, &bc); gi(0x8C1D, &ba); gi(0x806A, &b3);
+        std::fprintf(stderr, "[gl]   prog %d sampler %s type 0x%x unit %d: tex2D %d cube %d 2Darray %d 3D %d%s\n", prog, nm, ty, unit, b2, bc, ba, b3,
+            (ty == 0x8B5E && !b2) || (ty == 0x8B60 && !bc) ? "  <-- nothing bound of this kind" : ""); }
+    at(unsigned(act));
+    int na = 0; gp(P, 0x8B89, &na);
+    for (int i = 0; i < na; i++) { char nm[96] = {}; int sz = 0; unsigned ty = 0; gaa(P, unsigned(i), 96, 0, &sz, &ty, nm); int loc = gal(P, nm); if (loc < 0) continue;
+        int en = 0, st = 0, tp = 0, bf = 0, ig = 0; gva(unsigned(loc), 0x8622, &en); gva(unsigned(loc), 0x8624, &st); gva(unsigned(loc), 0x8625, &tp); gva(unsigned(loc), 0x889F, &bf); gva(unsigned(loc), 0x88FD, &ig);
+        bool shader_int = ty == 0x1404 || ty == 0x1405 || (ty >= 0x8B53 && ty <= 0x8B55) || ty == 0x8DC6 || ty == 0x8DC7 || ty == 0x8DC8;
+        std::fprintf(stderr, "[gl]   prog %d attrib %s loc %d shader type 0x%x enabled %d buffer %d stride %d attrib type 0x%x integer %d%s\n", prog, nm, loc, ty, en, bf, st, tp, ig,
+            (en && shader_int != (ig != 0)) ? "  <-- integer/float mismatch" : (en && !bf ? "  <-- client memory" : "")); }
+}
+
 void gl_debug_attach(GlHost& host) {
     if (!g_debug) return; static EGLContext done = nullptr; using CU = EGLContext (*)(); auto cur = reinterpret_cast<CU>(host.proc("eglGetCurrentContext")); EGLContext c = cur ? cur() : nullptr; if (!c || c == done) return; done = c;
     using En = void (*)(unsigned); using Cb = void (*)(void (GRU_GLAPI*)(unsigned, unsigned, unsigned, unsigned, int, const char*, const void*), const void*);
@@ -182,7 +214,7 @@ void install_gl_diagnostics(Machine& M, GlHost& host) {
             M.add_shim(name, [inner, name, &host](Machine& m, const uint64_t* a) -> uint64_t {
                 uint64_t r = inner(m, a);
                 if (draw_errors < 60) { using Ge = unsigned (*)(); using Iv = void (*)(unsigned, int*); static auto ge = reinterpret_cast<Ge>(host.proc("glGetError")); static auto iv = reinterpret_cast<Iv>(host.proc("glGetIntegerv"));
-                    if (ge) { unsigned e = ge(); if (e) { int prog = 0; if (iv) iv(0x8B8D, &prog); draw_errors++; std::fprintf(stderr, "[gl] %s raised error 0x%x (program %d, mode 0x%llx, count %lld)\n", name, e, prog, (unsigned long long)a[0], (long long)int(a[1])); } } }
+                    if (ge) { unsigned e = ge(); if (e) { int prog = 0; if (iv) iv(0x8B8D, &prog); draw_errors++; std::fprintf(stderr, "[gl] %s raised error 0x%x (program %d, mode 0x%llx, count %lld)\n", name, e, prog, (unsigned long long)a[0], (long long)int(a[1])); static std::set<int> shown; if (shown.size() < 6 && shown.insert(prog).second) dump_draw_state(host, prog); } } }
                 return r; });
         }
     }
