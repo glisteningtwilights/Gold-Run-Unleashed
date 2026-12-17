@@ -24,14 +24,14 @@
 namespace {
 std::atomic<bool> g_quit{false};
 struct Args {
-    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon;
+    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon; float render_scale = 1.0f;
 };
 
 bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; i++) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
-        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--icon") a.icon = val(); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
+        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--icon") a.icon = val(); else if (k == "--render-scale") a.render_scale = float(std::atof(val().c_str())); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
@@ -133,7 +133,10 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     HINSTANCE inst = GetModuleHandleW(nullptr);
     WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedWindow"; wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&wc);
-    RECT r{0, 0, a.opt.width, a.opt.height}; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
+    // The game draws at render_scale times the window size (the art is made for about 1080 pixels wide, so a 540-pixel window needs 2x to stay sharp) and the surface is shrunk to the window.
+    const int win_w = a.opt.width, win_h = a.opt.height; { float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
+      std::fprintf(stderr, "window %dx%d, rendering at %dx%d\n", win_w, win_h, a.opt.width, a.opt.height); }
+    RECT r{0, 0, win_w, win_h}; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
     HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
     if (!a.icon.empty()) {   // the game's own icon, read from the player's APK by the launcher; wrapped as a PNG-in-ICO so Windows can use it directly
@@ -170,6 +173,7 @@ int main(int argc, char** argv) {
                 session.touch(swipe_step == 0 ? gru::kActionDown : swipe_step == 5 ? gru::kActionUp : gru::kActionMove, 1, x, y);
                 swipe_step = swipe_step == 5 ? -1 : swipe_step + 1;
             }
+            if (frames == 400 || frames == 1500 || frames == 4000) session.quality(true);   // the engine picks texture quality when it starts; make sure every texture loads at full size
             session.frame(); pace(next);
         }
     });
@@ -203,6 +207,7 @@ int main(int argc, char** argv) {
             else if (st.what == "swipe") {   // code: 0 left, 1 right, 2 up, 3 down
                 static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; int k = i - st.frame; if (k >= 0 && k <= 5) { float t = k <= 4 ? k * 0.25f : 1.0f, d = a.opt.height * 0.18f;
                     session.touch(k == 0 ? gru::kActionDown : k == 5 ? gru::kActionUp : gru::kActionMove, 1, a.opt.width * 0.5f + dx[st.code & 3] * d * t, a.opt.height * 0.55f + dy[st.code & 3] * d * t); } }
+            else if (st.what == "quality") { if (i == st.frame) session.quality(st.code != 0); }
             else if (st.what == "move") { if (i == st.frame) std::fprintf(stderr, "[move %d] -> %d\n", st.code, session.move_character(st.code)); }
             else if (st.what == "pause") { if (i == st.frame) std::fprintf(stderr, "[pause] toggle -> %d\n", session.toggle_pause()); }
             else if (st.what == "pad") { if (i == st.frame) session.key(st.code, true, 0, 0, true); if (i == st.frame + 3) session.key(st.code, false, 0, 0, true); }

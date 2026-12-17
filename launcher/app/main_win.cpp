@@ -26,7 +26,7 @@ using namespace gru_launcher;
 
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabMods, kTabCreator,
-          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kAA, kVsync, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
+          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
           kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2;
 
@@ -96,7 +96,7 @@ void apply_theme() {
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     SetClassLongPtrW(g_win, GCLP_HBRBACKGROUND, LONG_PTR(g_bg_brush));
     const wchar_t* combo_theme = g_p.dark ? L"DarkMode_CFD" : L"Explorer"; const wchar_t* list_theme = g_p.dark ? L"DarkMode_Explorer" : L"Explorer";
-    for (int id : {kApi, kRatio, kMode, kScale, kAA, kAds, kTheme, kAccent}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
+    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kTheme, kAccent}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kName, kModId, kAuthor, kDescription}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     if (g_mods) SetWindowTheme(g_mods, list_theme, nullptr);
     if (g_progress) { SendMessageW(g_progress, PBM_SETBARCOLOR, 0, g_p.accent); SendMessageW(g_progress, PBM_SETBKCOLOR, 0, g_p.surface); }
@@ -263,12 +263,13 @@ void save_all() {   // every launcher and graphics setting goes to settings\*.js
 
 void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
     static const char* apis[] = {"d3d11", "vulkan", "opengl"}; static const char* modes[] = {"windowed", "borderless", "fullscreen"}; static const char* themes[] = {"dark", "light", "system"};
-    static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const char* aas[] = {"off", "fxaa"};
+    static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const double renders[] = {1.0, 1.5, 2.0, 3.0}; static const char* aas[] = {"off", "fxaa"};
     auto has = [](int id) { return GetDlgItem(g_win, id) != nullptr; };
     if (has(kApi)) g_gfx.api = apis[std::max(0, sel(kApi))];
     if (has(kRatio)) g_gfx.aspect = Aspect(std::max(0, sel(kRatio)));
     if (has(kMode)) g_gfx.window_mode = modes[std::max(0, sel(kMode))];
     if (has(kScale)) g_gfx.scale = scales[std::max(0, sel(kScale))];
+    if (has(kRender)) g_gfx.render_scale = renders[std::clamp(sel(kRender), 0, 3)];
     if (has(kAA)) g_gfx.anti_aliasing = aas[std::clamp(sel(kAA), 0, 1)];
     if (has(kVsync)) g_gfx.vsync = checked(kVsync);
     if (has(kDiscord)) g_set.discord_presence = checked(kDiscord);
@@ -299,7 +300,7 @@ void play() {
     read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
-        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
+        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);
@@ -439,6 +440,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(1, L"Window ratio", lx, gy, 104); combo(1, kRatio, lx + cb, gy, cwid, {L"Phone  9:16", L"Tablet  3:4", L"Desktop  16:9"}, std::min(int(g_gfx.aspect), 2)); gy += 34;
     label(1, L"Window size", lx, gy, 104); int si = g_gfx.scale < 0.9 ? 0 : g_gfx.scale < 1.1 ? 1 : g_gfx.scale < 1.4 ? 2 : g_gfx.scale < 1.8 ? 3 : 4;
     combo(1, kScale, lx + cb, gy, cwid, {L"75%", L"100%", L"125%", L"150%", L"200%"}, si); gy += 34;
+    label(1, L"Render quality", lx, gy, 104); combo(1, kRender, lx + cb, gy, cwid, {L"Standard  1x", L"Good  1.5x", L"Sharp  2x", L"Ultra  3x"}, g_gfx.render_scale < 1.25 ? 0 : g_gfx.render_scale < 1.75 ? 1 : g_gfx.render_scale < 2.5 ? 2 : 3); gy += 34;
     label(1, L"Anti-aliasing", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"Off", L"FXAA (smooth edges)"}, g_gfx.anti_aliasing == "fxaa" ? 1 : 0); gy += 40;
     check(1, L"Debug console while playing", lx, gy, 270, kDebug, g_set.debug_console);
     int oy = y;

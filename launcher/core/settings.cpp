@@ -44,13 +44,14 @@ Graphics load_graphics(const Layout& l) {
     g.api = j.value("api", g.api); g.compat_layer = j.value("compat_layer", g.compat_layer); g.window_mode = j.value("window_mode", g.window_mode);
     g.aspect = aspect_from_name(j.value("aspect", std::string(aspect_name(g.aspect)))); g.scale = j.value("scale", g.scale);
     g.unlocked_width = j.value("unlocked_width", g.unlocked_width); g.unlocked_height = j.value("unlocked_height", g.unlocked_height);
+    g.render_scale = std::clamp(j.value("render_scale", g.render_scale), 1.0, 4.0);
     g.anti_aliasing = j.value("anti_aliasing", g.anti_aliasing); if (g.anti_aliasing != "fxaa") g.anti_aliasing = "off";
     g.vsync = j.value("vsync", g.vsync); g.frame_limit = j.value("frame_limit", g.frame_limit);
     if (g.api != "d3d11" && g.api != "vulkan" && g.api != "opengl") g.api = "d3d11";
     return g;
 }
 bool save_graphics(const Layout& l, const Graphics& g, std::string& error) {
-    json j = {{"api", g.api}, {"compat_layer", g.compat_layer}, {"window_mode", g.window_mode}, {"aspect", aspect_name(g.aspect)}, {"scale", g.scale},
+    json j = {{"api", g.api}, {"compat_layer", g.compat_layer}, {"window_mode", g.window_mode}, {"aspect", aspect_name(g.aspect)}, {"scale", g.scale}, {"render_scale", g.render_scale},
               {"unlocked_width", g.unlocked_width}, {"unlocked_height", g.unlocked_height}, {"anti_aliasing", g.anti_aliasing}, {"vsync", g.vsync}, {"frame_limit", g.frame_limit}};
     return write(l.settings() / "graphics.json", j, error);
 }

@@ -39,7 +39,7 @@ void install_sys_shims(Machine& M) {
         for (char c : raw) if (c == 'r' || c == 'w' || c == 'a' || c == '+') mode += c;
         if (mode.empty()) mode = "r"; mode += 'b';   // the engine expects bytes untouched
         FILE* f = std::fopen(p.c_str(), mode.c_str());
-        if (!m.sysinfo_dir.empty() && p.compare(0, m.sysinfo_dir.size(), m.sysinfo_dir) == 0) std::fprintf(stderr, "[sysinfo] fopen %s -> %s\n", m.cstr(a[0]).c_str(), f ? "ok" : "FAILED");
+        static int traced = 0; if (!m.sysinfo_dir.empty() && p.compare(0, m.sysinfo_dir.size(), m.sysinfo_dir) == 0 && traced++ < 20) std::fprintf(stderr, "[sysinfo] fopen %s -> %s\n", m.cstr(a[0]).c_str(), f ? "ok" : "FAILED");
         if (!f) return uint64_t(0);
         uint64_t h = m.alloc(16); files[h] = f; return h; });
     M.add_shim("fclose", [](Machine&, const uint64_t* a) { auto it = files.find(a[0]); if (it == files.end()) return uint64_t(-1); std::fclose(it->second); files.erase(it); return uint64_t(0); });

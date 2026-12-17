@@ -34,6 +34,7 @@ static std::string write_sysinfo(const std::string& dir) {
     for (const char* n : {"present", "possible", "online"}) { std::ofstream f(dir + "/sys/devices/system/cpu/" + n, std::ios::binary); f << last << "\n"; }
     for (unsigned i = 0; i < cores; i++) {
         std::string c = dir + "/sys/devices/system/cpu/cpu" + std::to_string(i) + "/cpufreq"; fs::create_directories(c, ec);
+        { std::ofstream cap(dir + "/sys/devices/system/cpu/cpu" + std::to_string(i) + "/cpu_capacity", std::ios::binary); cap << "1024\n"; }
         for (const char* n : {"cpuinfo_max_freq", "scaling_max_freq"}) { std::ofstream f(c + "/" + n, std::ios::binary); f << "2800000\n"; }
     }
     return dir;
@@ -130,6 +131,13 @@ bool Session::move_character(int direction) {
     uint64_t cur = br.call_method(mgr, "get_CurrentState"); if (!cur || br.class_name(cur) != "RunnerState") return false;
     uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(direction));
     bool f = false; br.call_method(cur, "TryMoveCharacter", {v}, &f); return f;
+}
+void Session::quality(bool fix) {
+    Il2cppBridge br(*machine_); const char* ns = "UnityEngine";
+    auto setv = [&](const char* n, int v) { uint64_t m = machine_->alloc(8); machine_->mem().write<uint64_t>(m, uint64_t(v)); br.call_static(ns, "QualitySettings", n, {m}); };
+    uint64_t lvl = br.call_static(ns, "QualitySettings", "GetQualityLevel"); uint64_t lp = lvl ? br.unbox(lvl) : 0;
+    std::fprintf(stderr, "[quality] level %d; mip streaming and texture reduction %s\n", lp ? (int)machine_->mem().read<int32_t>(lp) : -1, fix ? "turned off" : "left as is");
+    if (fix) { setv("set_streamingMipmapsActive", 0); setv("set_globalTextureMipmapLimit", 0); }
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);

@@ -11,6 +11,8 @@ namespace gru {
 
 std::function<void(int, int)> g_on_present;
 std::atomic<bool> g_content_seen{false};
+bool g_fixed_surface = false;
+void set_fixed_surface(bool on) { g_fixed_surface = on; }
 
 namespace {
 void* open_lib(const char* name) {

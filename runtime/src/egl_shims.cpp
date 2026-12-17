@@ -82,7 +82,13 @@ void install_egl_shims(Machine& M, GlHost& host) {
         static uint64_t surface = 0; if (surface) return surface;
         using F = EGLSurface (*)(EGLDisplay, EGLConfig, EGLNativeWindowType, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreateWindowSurface"));
         if (!f) return uint64_t(0);
-        surface = reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), reinterpret_cast<EGLNativeWindowType>(g_window), nullptr));
+        extern bool g_fixed_surface;
+        if (g_fixed_surface) {   // EGL_ANGLE_window_fixed_size: the surface keeps the engine's size and ANGLE stretches it to the window
+            const EGLint fixed[] = {0x3201 /*EGL_FIXED_SIZE_ANGLE*/, 1, EGL_WIDTH, g_w, EGL_HEIGHT, g_h, EGL_NONE};
+            surface = reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), reinterpret_cast<EGLNativeWindowType>(g_window), fixed));
+            if (!surface) std::fprintf(stderr, "[gru] the host cannot render at a different size from the window; using the window size\n");
+        }
+        if (!surface) surface = reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), reinterpret_cast<EGLNativeWindowType>(g_window), nullptr));
         if (!surface) { using E = EGLint (*)(); auto err = reinterpret_cast<E>(fn("eglGetError")); std::fprintf(stderr, "[gru] could not create the window surface: EGL error 0x%x (window %p, %dx%d)\n", err ? unsigned(err()) : 0u, g_window, g_w, g_h); }
         return surface; });
     M.add_shim("eglCreatePbufferSurface", pbuffer);
