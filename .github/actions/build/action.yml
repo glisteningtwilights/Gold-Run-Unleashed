@@ -1,0 +1,41 @@
+name: Build
+description: Builds the launcher and the player for Windows and packs them into a zip
+inputs:
+  version:
+    description: Name used in the zip file
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: false
+        cache: true
+        install: >-
+          mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-ccache
+          mingw-w64-ucrt-x86_64-angleproject mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-libwebp git zip
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .ccache
+          build/_deps
+        key: build-${{ hashFiles('**/CMakeLists.txt') }}-${{ github.sha }}
+        restore-keys: build-${{ hashFiles('**/CMakeLists.txt') }}-
+    - name: Check the repository has no game files
+      shell: msys2 {0}
+      run: bash scripts/check-no-game-files.sh
+    - name: Compile
+      shell: msys2 {0}
+      env:
+        CCACHE_DIR: ${{ github.workspace }}/.ccache
+        CCACHE_COMPILERCHECK: content
+        CCACHE_MAXSIZE: 600M
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_EXE_LINKER_FLAGS="-static" \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+        cmake --build build --target GoldRunUnleashed gru_player
+        ccache --show-stats
+    - name: Pack
+      shell: msys2 {0}
+      run: bash scripts/package-release.sh build "${{ inputs.version }}"

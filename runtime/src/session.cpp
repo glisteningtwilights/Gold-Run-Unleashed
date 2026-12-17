@@ -22,6 +22,7 @@ static std::string write_sysinfo(const std::string& dir) {
     unsigned cores = std::thread::hardware_concurrency(); if (cores < 1) cores = 1; if (cores > 16) cores = 16;   // what this PC really has (the guest's per-core bookkeeping stops at 16)
     if (const char* fc = std::getenv("GRU_FAKE_CORES")) cores = unsigned(std::atoi(fc));
     unsigned long long kb = 4ull * 1024 * 1024;
+    if (const char* fm = std::getenv("GRU_FAKE_MEM_MB")) kb = std::strtoull(fm, nullptr, 10) * 1024;
 #ifdef _WIN32
     MEMORYSTATUSEX ms{}; ms.dwLength = sizeof ms; if (GlobalMemoryStatusEx(&ms)) kb = ms.ullTotalPhys / 1024;   // the real amount of memory
 #endif

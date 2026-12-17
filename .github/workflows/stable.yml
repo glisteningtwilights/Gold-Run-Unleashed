@@ -1,0 +1,31 @@
+name: stable
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version number, for example 1.0.0
+        required: true
+        type: string
+      notes:
+        description: Update log (Markdown)
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  stable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build
+        with:
+          version: ${{ inputs.version }}
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          printf '%s\n' "$NOTES" > notes.md
+          gh release create "v$VERSION" GoldRunUnleashed-*-win-x64.zip --target "$GITHUB_SHA" --latest --title "$VERSION" --notes-file notes.md
