@@ -1,3 +1,4 @@
+#include <string>
 // Anti-aliasing and rendering diagnostics that live between the engine and the host's GLES.
 //  - FXAA: before each frame is shown, the finished image is copied into a texture and redrawn through an edge-smoothing shader.
 //    This runs in a private GLES context that shares the engine's context, so none of the engine's GL state is touched.
@@ -154,6 +155,8 @@ void gl_debug_attach(GlHost& host) {
     if (!en || !cb) { std::fprintf(stderr, "[gl] the graphics driver has no debug output\n"); return; }
     en(GL_DEBUG_OUTPUT_); en(GL_DEBUG_OUTPUT_SYNCHRONOUS_); cb(on_gl_message, nullptr);
     using GS = const unsigned char* (*)(unsigned); if (auto gs = reinterpret_cast<GS>(host.proc("glGetString"))) std::fprintf(stderr, "[gl] %s | %s | %s\n", gs(0x1F00), gs(0x1F01), gs(0x1F02));
+    using GI = const unsigned char* (*)(unsigned, unsigned); using Iv = void (*)(unsigned, int*); auto gi = reinterpret_cast<GI>(host.proc("glGetStringi")); auto iv = reinterpret_cast<Iv>(host.proc("glGetIntegerv"));
+    if (gi && iv) { int n = 0; iv(0x821D, &n); std::string all; for (int i = 0; i < n; i++) { if (auto e = gi(0x1F03, unsigned(i))) { all += reinterpret_cast<const char*>(e); all += ' '; } } std::fprintf(stderr, "[gl] extensions: %s\n", all.c_str()); }
 }
 
 // ---- shader and texture diagnostics: failed shader builds are always logged so a missing piece of the picture can be traced;
@@ -171,7 +174,14 @@ void install_gl_diagnostics(Machine& M, GlHost& host) {
             return r; }); };
     wrap_build("glCompileShader", "shader compile", "glGetShaderiv", "glGetShaderInfoLog", 0x8B81);
     wrap_build("glLinkProgram", "program link", "glGetProgramiv", "glGetProgramInfoLog", 0x8B82);
+    if (std::getenv("GRU_NOSWIZZLE")) if (Machine::Shim par = M.shim("glTexParameteri")) M.add_shim("glTexParameteri", [par](Machine& m, const uint64_t* a) -> uint64_t { if (a[1] >= 0x8E42 && a[1] <= 0x8E46) return 0; return par(m, a); });
     if (!trace_tex) return;
+    static int sub_lines = 0, copy_lines = 0;
+    if (Machine::Shim sub = M.shim("glTexSubImage2D")) M.add_shim("glTexSubImage2D", [sub](Machine& m, const uint64_t* a) -> uint64_t { if (a[6] == 0x1903 && sub_lines++ < 60) std::fprintf(stderr, "[gltex] glTexSubImage2D R8 level=%llu at %llu,%llu size %llux%llu type=0x%llx\n", (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3], (unsigned long long)a[4], (unsigned long long)a[5], (unsigned long long)a[7]); return sub(m, a); });
+    for (const char* name : {"glCopyImageSubData", "glCopyImageSubDataEXT", "glCopyImageSubDataOES", "glCopyTexSubImage2D", "glBlitFramebuffer", "glGenerateMipmap"}) {
+        Machine::Shim inner = M.shim(name); if (!inner) continue;
+        M.add_shim(name, [inner, name](Machine& m, const uint64_t* a) -> uint64_t { if (copy_lines++ < 80) std::fprintf(stderr, "[gltex] %s\n", name); return inner(m, a); });
+    }
     for (const char* name : {"glTexStorage2D", "glTexImage2D", "glCompressedTexImage2D"}) {
         Machine::Shim inner = M.shim(name); if (!inner) continue;
         M.add_shim(name, [inner, name](Machine& m, const uint64_t* a) -> uint64_t { if (tex_lines++ < 600) std::fprintf(stderr, "[gltex] %s target=0x%llx a1=0x%llx format=0x%llx a3=%llu a4=%llu\n", name, (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3], (unsigned long long)a[4]); return inner(m, a); });
