@@ -153,6 +153,13 @@ void Session::quality(bool fix) {
     std::fprintf(stderr, "[quality] level %d; mip streaming and texture reduction %s\n", lp ? (int)machine_->mem().read<int32_t>(lp) : -1, fix ? "turned off" : "left as is");
     if (fix) { setv("set_streamingMipmapsActive", 0); setv("set_globalTextureMipmapLimit", 0); }
 }
+void Session::time_probe() {
+    // The game's own view of time and screen size, once a second, so a UI that moves too slowly can be traced to the clock it is driven by.
+    Il2cppBridge br(*machine_); const char* ns = "UnityEngine";
+    auto f = [&](const char* cls, const char* n) { uint64_t o = br.call_static(ns, cls, n); uint64_t p = o ? br.unbox(o) : 0; return p ? machine_->mem().read<float>(p) : -1.0f; };
+    auto i = [&](const char* cls, const char* n) { uint64_t o = br.call_static(ns, cls, n); uint64_t p = o ? br.unbox(o) : 0; return p ? int(machine_->mem().read<int32_t>(p)) : -1; };
+    std::fprintf(stderr, "[time] scale=%.3f dt=%.4f unscaled_dt=%.4f unscaled_time=%.2f real=%.2f screen=%dx%d\n", f("Time", "get_timeScale"), f("Time", "get_deltaTime"), f("Time", "get_unscaledDeltaTime"), f("Time", "get_unscaledTime"), f("Time", "get_realtimeSinceStartup"), i("Screen", "get_width"), i("Screen", "get_height"));
+}
 bool Session::in_run() {
     Il2cppBridge br(*machine_);
     uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance");

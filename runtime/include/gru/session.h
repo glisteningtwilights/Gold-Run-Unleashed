@@ -30,6 +30,7 @@ public:
     bool in_run();                                // true while the game is in a run (not a menu)
     // Prints the engine's texture-quality settings (and, with fix, turns off mip streaming and texture reduction so every texture loads at full size).
     void quality(bool fix);
+    void time_probe();   // logs the game's time scale, frame times and screen size
     bool toggle_pause();                          // Esc: the game's own pause / resume (returns false if nothing to do)
     void print_java_calls(const char* filter);   // development aid: which Java methods the engine has called
     void key(int android_keycode, bool down, int repeat = 0, int unicode = 0, bool gamepad = false);   // a physical keyboard key (Android keycodes)
