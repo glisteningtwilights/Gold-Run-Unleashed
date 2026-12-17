@@ -32,6 +32,7 @@ public:
     void quality(bool fix);
     void time_probe();   // logs the game's time scale, frame times and screen size
     bool toggle_pause();                          // Esc: the game's own pause / resume (returns false if nothing to do)
+    void canvas_probe();
     void print_java_calls(const char* filter);   // development aid: which Java methods the engine has called
     void key(int android_keycode, bool down, int repeat = 0, int unicode = 0, bool gamepad = false);   // a physical keyboard key (Android keycodes)
     void mouse(int action, float x, float y, int buttons, int action_button = 0, float vscroll = 0, float hscroll = 0);   // a real mouse: hover, buttons, wheel

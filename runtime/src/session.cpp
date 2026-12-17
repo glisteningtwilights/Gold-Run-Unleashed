@@ -148,11 +148,14 @@ bool Session::move_character(int direction) {
     bool f = false; br.call_method(cur, "TryMoveCharacter", {v}, &f); return f;
 }
 void Session::quality(bool fix) {
-    Il2cppBridge br(*machine_); const char* ns = "UnityEngine";
-    auto setv = [&](const char* n, int v) { uint64_t m = machine_->alloc(8); machine_->mem().write<uint64_t>(m, uint64_t(v)); br.call_static(ns, "QualitySettings", n, {m}); };
-    uint64_t lvl = br.call_static(ns, "QualitySettings", "GetQualityLevel"); uint64_t lp = lvl ? br.unbox(lvl) : 0;
-    std::fprintf(stderr, "[quality] level %d; mip streaming and texture reduction %s\n", lp ? (int)machine_->mem().read<int32_t>(lp) : -1, fix ? "turned off" : "left as is");
-    if (fix) { setv("set_streamingMipmapsActive", 0); setv("set_globalTextureMipmapLimit", 0); }
+    // The game turns texture reduction on for devices it thinks are weak, and sizes some of its UI from the (reduced) texture size, so the UI comes out small and
+    // jumps to full size when the textures are later reloaded. This PC has no such limit, so reduction is switched off, and kept off whenever the game switches it on.
+    Il2cppBridge br(*machine_); const char* ns = "UnityEngine"; auto& mem = machine_->mem();
+    auto geti = [&](const char* n) { uint64_t o = br.call_static(ns, "QualitySettings", n); uint64_t p = o ? br.unbox(o) : 0; return p ? int(mem.read<int32_t>(p)) : -1; };
+    auto setv = [&](const char* n, int v) { uint64_t m = machine_->alloc(8); mem.write<uint64_t>(m, uint64_t(v)); br.call_static(ns, "QualitySettings", n, {m}); };
+    if (!fix) return;
+    static bool said = false; if (!said) { said = true; std::fprintf(stderr, "[quality] texture reduction and mip streaming are kept off from now on (quality level %d)\n", geti("GetQualityLevel")); }
+    setv("set_streamingMipmapsActive", 0); setv("set_globalTextureMipmapLimit", 0);
 }
 void Session::time_probe() {
     // The game's own view of time and screen size, once a second, so a UI that moves too slowly can be traced to the clock it is driven by.
@@ -161,6 +164,22 @@ void Session::time_probe() {
     auto i = [&](const char* cls, const char* n) { uint64_t o = br.call_static(ns, cls, n); uint64_t p = o ? br.unbox(o) : 0; return p ? int(machine_->mem().read<int32_t>(p)) : -1; };
     std::fprintf(stderr, "[time] scale=%.3f dt=%.4f unscaled_dt=%.4f unscaled_time=%.2f real=%.2f screen=%dx%d\n", f("Time", "get_timeScale"), f("Time", "get_deltaTime"), f("Time", "get_unscaledDeltaTime"), f("Time", "get_unscaledTime"), f("Time", "get_realtimeSinceStartup"), i("Screen", "get_width"), i("Screen", "get_height"));
     std::fprintf(stderr, "[screen] dpi=%.2f dpi_factor=%.3f\n", f("Screen", "get_dpi"), f("QualitySettings", "get_resolutionScalingFixedDPIFactor"));
+}
+
+// Every canvas and canvas scaler the game has, with the numbers that decide how big its UI is. Debug aid: a UI that is the wrong size shows up here as a scale factor
+// or reference resolution that differs from what the screen size would give.
+void Session::canvas_probe() {
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t obj = br.klass("UnityEngine", "Object"), canvas = br.klass("UnityEngine", "Canvas"), scaler = br.klass("UnityEngine.UI", "CanvasScaler");
+    if (!obj || !canvas) { std::fprintf(stderr, "[canvas] classes not found (Object %llx, Canvas %llx)\n", (unsigned long long)obj, (unsigned long long)canvas); return; }
+    uint64_t find = br.method(obj, "FindObjectsOfType", 2); if (!find) { for (auto& mm : br.find("FindObjects", "Object")) std::fprintf(stderr, "[canvas] have %s.%s/%d\n", mm.cls.c_str(), mm.name.c_str(), mm.params); for (auto& mm : br.find("get_scaleFactor", "Canvas")) std::fprintf(stderr, "[canvas] have %s.%s/%d\n", mm.cls.c_str(), mm.name.c_str(), mm.params); return; }
+    auto str = [&](uint64_t o) { std::string r; if (!o) return r; int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 48; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
+    auto fl = [&](uint64_t o, const char* n) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; return p ? mem.read<float>(p) : -1.0f; };
+    auto in = [&](uint64_t o, const char* n) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; return p ? int(mem.read<int32_t>(p)) : -1; };
+    auto each = [&](uint64_t k, auto fn) { uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); if (!arr) return; int n = mem.read<int32_t>(arr + 0x18); for (int j = 0; j < n && j < 60; j++) fn(mem.read<uint64_t>(arr + 0x20 + 8 * j)); };
+    each(canvas, [&](uint64_t c) { if (!in(c, "get_isRootCanvas") && false) return;
+        std::fprintf(stderr, "[canvas] %-28s mode=%d scale=%.3f order=%d\n", str(br.call_method(c, "get_name")).c_str(), in(c, "get_renderMode"), fl(c, "get_scaleFactor"), in(c, "get_sortingOrder")); });
+    if (scaler) each(scaler, [&](uint64_t c) { std::fprintf(stderr, "[scaler] %-28s uiScaleMode=%d scaleFactor=%.3f match=%.2f refPPU=%.1f dynPPU=%.2f\n", str(br.call_method(c, "get_name")).c_str(), in(c, "get_uiScaleMode"), fl(c, "get_scaleFactor"), fl(c, "get_matchWidthOrHeight"), fl(c, "get_referencePixelsPerUnit"), fl(c, "get_dynamicPixelsPerUnit")); });
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);

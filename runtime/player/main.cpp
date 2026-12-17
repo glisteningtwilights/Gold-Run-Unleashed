@@ -209,8 +209,8 @@ int main(int argc, char** argv) {
                 session.touch(swipe_step == 0 ? gru::kActionDown : swipe_step == 5 ? gru::kActionUp : gru::kActionMove, 1, x, y);
                 swipe_step = swipe_step == 5 ? -1 : swipe_step + 1;
             }
-            if (frames == 400 || frames == 1500 || frames == 4000) session.quality(true);   // the engine picks texture quality when it starts; make sure every texture loads at full size
-            if (frames % 60 == 0 && gru::g_content_seen) session.time_probe();
+            if (frames >= 1 && (frames < 600 ? frames % 4 == 0 || frames < 4 : frames % 20 == 0)) session.quality(true);   // the engine picks texture quality when it starts; make sure every texture loads at full size
+            if (frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
             session.frame(); pace(next);
         }
     });
@@ -259,7 +259,8 @@ int main(int argc, char** argv) {
         }
         if (i == a.tap_at) session.touch(gru::kActionDown, 0, a.tap_x, a.tap_y);
         if (i == a.tap_at + 4) session.touch(gru::kActionUp, 0, a.tap_x, a.tap_y);
-        if (std::getenv("GRU_PROBE") && i % 60 == 0 && gru::g_content_seen) session.time_probe();
+        if (std::getenv("GRU_PROBE") && i % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (i % 180 == 0) session.canvas_probe(); }
+        if (std::getenv("GRU_QUALITY_GUARD") && i >= 1 && (i < 600 ? i % 4 == 0 || i < 4 : i % 20 == 0)) session.quality(true);
         session.frame(); pace(next);
         if (std::getenv("GRU_JAVALOG") && i + 1 == (a.headless_frames ? a.headless_frames : 600)) session.print_java_calls(std::getenv("GRU_JAVALOG"));
         if (!a.il2cpp_eval.empty() && (i == 400 || i == 401)) {   // development aid: "Namespace.Class:static|method|method..." walks a chain of calls and prints the class of each result
