@@ -1,3 +1,4 @@
+#include <string>
 #include "gru/gles.h"
 #include <cstdio>
 #ifdef _WIN32
@@ -36,8 +37,30 @@ GlHost::GlHost() {
     if (!ok()) error = "could not load the host's EGL/GLES libraries (ANGLE on Windows)";
 }
 
+int context_minor();
+static const char* es32_suffix(const std::string& n) {
+    static const char* const ext[] = {"glDrawElementsBaseVertex", "glDrawRangeElementsBaseVertex", "glDrawElementsInstancedBaseVertex", "glMultiDrawElementsBaseVertex",
+        "glEnablei", "glDisablei", "glIsEnabledi", "glBlendEquationi", "glBlendEquationSeparatei", "glBlendFunci", "glBlendFuncSeparatei", "glColorMaski",
+        "glCopyImageSubData", "glTexBuffer", "glTexBufferRange", "glFramebufferTexture", "glPrimitiveBoundingBox", "glPatchParameteri",
+        "glTexParameterIiv", "glTexParameterIuiv", "glGetTexParameterIiv", "glGetTexParameterIuiv", "glSamplerParameterIiv", "glSamplerParameterIuiv",
+        "glGetSamplerParameterIiv", "glGetSamplerParameterIuiv", "glGetTexLevelParameteriv"};
+    static const char* const khr[] = {"glDebugMessageControl", "glDebugMessageInsert", "glDebugMessageCallback", "glGetDebugMessageLog", "glPushDebugGroup",
+        "glPopDebugGroup", "glObjectLabel", "glGetObjectLabel", "glObjectPtrLabel", "glGetObjectPtrLabel", "glGetPointerv", "glGetnUniformfv", "glGetnUniformiv", "glGetnUniformuiv", "glReadnPixels"};
+    for (const char* e : ext) if (n == e) return "EXT";
+    for (const char* e : khr) if (n == e) return "KHR";
+    if (n == "glMinSampleShading") return "OES";
+    return nullptr;
+}
+
 void* GlHost::proc(const char* name) {
     if (!ok()) return nullptr;
+    if (context_minor() < 2) if (const char* suf = es32_suffix(name)) {
+        // The context is OpenGL ES 3.1 (ANGLE on D3D11): the core 3.2 entry points are rejected there, but the extension forms work.
+        std::string alt = std::string(name) + suf;
+        void* p = sym(gles_, alt.c_str());
+        if (!p) { using F = void* (*)(const char*); if (auto g = reinterpret_cast<F>(sym(egl_, "eglGetProcAddress"))) p = g(alt.c_str()); }
+        if (p) return p;
+    }
     void* p = sym(name[0] == 'e' ? egl_ : gles_, name);
     if (!p) { using F = void* (*)(const char*); if (auto g = reinterpret_cast<F>(sym(egl_, "eglGetProcAddress"))) p = g(name); }
     return p;
