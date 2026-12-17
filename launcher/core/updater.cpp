@@ -34,6 +34,8 @@ std::vector<ReleaseInfo> parse_releases(const std::string& text) {
     for (const auto& r : j) {
         if (!r.is_object() || r.value("draft", false)) continue;
         ReleaseInfo i; i.tag = r.value("tag_name", ""); i.page_url = r.value("html_url", ""); i.prerelease = r.value("prerelease", false);
+        if (r.contains("body") && r["body"].is_string()) i.body = r["body"].get<std::string>();
+        if (r.contains("published_at") && r["published_at"].is_string()) i.published_at = r["published_at"].get<std::string>();
         if (r.contains("assets") && r["assets"].is_array()) for (const auto& a : r["assets"]) {
             std::string n = a.value("name", "");
             if (n == "GoldRunUnleashed-win64-setup.exe" || (n.rfind("GoldRunUnleashed-Setup-", 0) == 0 && n.size() > 4 && n.compare(n.size() - 4, 4, ".exe") == 0)) {   // the older name is still recognised

@@ -17,6 +17,7 @@
 #include <windowsx.h>
 #include <algorithm>
 #include <atomic>
+#include <cstdio>
 #include <cstdlib>
 #include <cwctype>
 #include <memory>
@@ -31,7 +32,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kAutoUpdate, kChannel, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
 struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
@@ -411,13 +412,69 @@ void draw_button(const DRAWITEMSTRUCT* d) {
         if (d->itemState & ODS_FOCUS) { RECT fr{box.left - 2, box.top - 2, box.right + 2, box.bottom + 2}; DrawFocusRect(dc, &fr); }
         return;
     }
-    bool primary = id == kPlay || id == kCreate || id == kUpdate;
+    bool primary = id == kPlay || id == kCreate || id == kUpdate || id == kPopInstall;
     COLORREF fill = off ? (primary ? mix(g_p.accent, g_p.bg, 65) : g_p.surface) : primary ? (down ? g_p.accent_down : hot ? g_p.accent_hot : g_p.accent) : (down ? g_p.line : hot ? g_p.hot : g_p.surface);
     HBRUSH b = CreateSolidBrush(fill); FillRect(dc, &r, b); DeleteObject(b);
     if (!primary) { HBRUSH fb = CreateSolidBrush(g_p.line); FrameRect(dc, &r, fb); DeleteObject(fb); }
     SetBkMode(dc, TRANSPARENT); SetTextColor(dc, off ? mix(g_p.muted, g_p.bg, 30) : primary ? g_p.on_accent : g_p.text); SelectObject(dc, id == kPlay ? g_big : g_font);
     DrawTextW(dc, text, -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     if (d->itemState & ODS_FOCUS && !primary) { RECT fr = r; InflateRect(&fr, -3, -3); DrawFocusRect(dc, &fr); }
+}
+
+// ---- the "update available" window: what the new version is, when it came out, its notes, and three ways to answer
+HWND g_popup = nullptr; bool g_popup_shown = false, g_manual_check = false;
+void begin_update_download();
+void close_popup() { EnableWindow(g_win, TRUE); if (g_popup) { HWND p = g_popup; g_popup = nullptr; DestroyWindow(p); } SetForegroundWindow(g_win); }
+std::wstring popup_date(const std::string& iso) {   // "2026-12-17T21:13:41Z" (UTC) shown as local time
+    SYSTEMTIME u{}; int y, mo, d, hh, mi, ss; if (std::sscanf(iso.c_str(), "%d-%d-%dT%d:%d:%d", &y, &mo, &d, &hh, &mi, &ss) != 6) return L"";
+    u.wYear = WORD(y); u.wMonth = WORD(mo); u.wDay = WORD(d); u.wHour = WORD(hh); u.wMinute = WORD(mi); u.wSecond = WORD(ss);
+    SYSTEMTIME l{}; if (!SystemTimeToTzSpecificLocalTime(nullptr, &u, &l)) l = u;
+    static const wchar_t* months[] = {L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun", L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec"};
+    wchar_t b[64]; swprintf(b, 64, L"%d %ls %d, %02d:%02d", int(l.wDay), months[std::clamp(int(l.wMonth), 1, 12) - 1], int(l.wYear), int(l.wHour), int(l.wMinute)); return b;
+}
+std::wstring popup_notes(const std::string& body) {   // the release notes without the download list, in plain text
+    std::string t = body; size_t cut = t.find("### Downloads"); if (cut != std::string::npos) t.resize(cut);
+    std::string out, line; t += "\n";
+    for (char c : t) { if (c == '\r') continue; if (c != '\n') { line += c; continue; }
+        size_t p; while ((p = line.find("**")) != std::string::npos) line.erase(p, 2);
+        size_t h = 0; while (h < line.size() && line[h] == '#') h++; if (h) line.erase(0, h + (h < line.size() && line[h] == ' ' ? 1 : 0));
+        out += line + "\r\n"; line.clear(); }
+    while (out.size() >= 4 && out.compare(out.size() - 4, 4, "\r\n\r\n") == 0) out.resize(out.size() - 2);
+    return widen(out);
+}
+LRESULT CALLBACK popup_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_ERASEBKGND: { RECT r; GetClientRect(h, &r); FillRect(HDC(wp), &r, g_bg_brush); return 1; }
+        case WM_CTLCOLORSTATIC: { HDC dc = HDC(wp); SetBkColor(dc, g_p.bg); SetTextColor(dc, GetDlgCtrlID(HWND(lp)) == kPopInfo ? g_p.muted : g_p.text); return LRESULT(g_bg_brush); }
+        case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
+        case WM_DRAWITEM: draw_button(reinterpret_cast<DRAWITEMSTRUCT*>(lp)); return TRUE;
+        case WM_COMMAND: {
+            int id = LOWORD(wp);
+            if (id == kPopInstall) { close_popup(); if (g_layout.installed) { if (game_running()) MessageBoxW(g_win, L"Close the game first, then press Update now.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else begin_update_download(); } else ShellExecuteW(g_win, L"open", widen(g_update.page_url).c_str(), nullptr, nullptr, SW_SHOW); }
+            else if (id == kPopLater) close_popup();
+            else if (id == kPopIgnore) { close_popup(); g_set.auto_update = false; if (HWND c = GetDlgItem(g_win, kAutoUpdate)) { SetWindowLongPtrW(c, GWLP_USERDATA, 0); InvalidateRect(c, nullptr, FALSE); } save_all(); }
+            return 0; }
+        case WM_CLOSE: close_popup(); return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+void show_update_popup() {
+    if (g_popup) return; g_popup_shown = true;
+    static bool registered = false; if (!registered) { registered = true; WNDCLASSW wc{}; wc.lpfnWndProc = popup_proc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"GoldRunUnleashedUpdate"; wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); RegisterClassW(&wc); }
+    DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN; const int pw = 540, ph = 430; RECT r{0, 0, S(pw), S(ph)}; AdjustWindowRect(&r, style, FALSE);
+    RECT wr; GetWindowRect(g_win, &wr); int x = wr.left + ((wr.right - wr.left) - (r.right - r.left)) / 2, y = wr.top + ((wr.bottom - wr.top) - (r.bottom - r.top)) / 2;
+    g_popup = CreateWindowW(L"GoldRunUnleashedUpdate", L"Update available", style, x, std::max(y, 0), r.right - r.left, r.bottom - r.top, g_win, nullptr, GetModuleHandleW(nullptr), nullptr);
+    auto ctl = [&](const wchar_t* cls, const wchar_t* text, DWORD st, int cx, int cy, int cw, int ch, int id, HFONT f) {
+        HWND c = CreateWindowExW(0, cls, text, WS_CHILD | WS_VISIBLE | st, S(cx), S(cy), S(cw), S(ch), g_popup, reinterpret_cast<HMENU>(INT_PTR(id)), GetModuleHandleW(nullptr), nullptr); SendMessageW(c, WM_SETFONT, WPARAM(f), TRUE); return c; };
+    ctl(L"STATIC", L"A new version is available", SS_NOPREFIX, 20, 18, 500, 26, kPopTitle, g_big);
+    ctl(L"STATIC", widen("Version  " + g_update.tag).c_str(), SS_NOPREFIX | SS_ENDELLIPSIS, 20, 54, 500, 20, kPopTitle + 100, g_bold);
+    std::wstring when = popup_date(g_update.published_at); ctl(L"STATIC", (L"Released  " + when + L"        You have  " + widen(g_version)).c_str(), SS_NOPREFIX | SS_ENDELLIPSIS, 20, 76, 500, 20, kPopInfo, g_font);
+    HWND notes = ctl(L"EDIT", L"", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 20, 108, 500, 250, kPopNotes, g_font);
+    SetWindowTextW(notes, popup_notes(g_update.body).c_str()); SetWindowTheme(notes, g_p.dark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
+    HWND b1 = ctl(L"BUTTON", g_layout.installed ? L"Install update" : L"Open download page", BS_OWNERDRAW | WS_TABSTOP, 20, 374, 160, 38, kPopInstall, g_bold);
+    ctl(L"BUTTON", L"Close for now", BS_OWNERDRAW | WS_TABSTOP, 190, 374, 150, 38, kPopLater, g_font); ctl(L"BUTTON", L"Ignore (turn updates off)", BS_OWNERDRAW | WS_TABSTOP, 350, 374, 170, 38, kPopIgnore, g_font);
+    using F = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD); static F dwm = reinterpret_cast<F>(GetProcAddress(LoadLibraryW(L"dwmapi.dll"), "DwmSetWindowAttribute")); BOOL d = g_p.dark; if (dwm) dwm(g_popup, 20, &d, sizeof d);
+    EnableWindow(g_win, FALSE); ShowWindow(g_popup, SW_SHOW); SetFocus(b1);
 }
 
 LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
@@ -441,7 +498,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kInstall && code == BN_CLICKED) start_install();
             else if (id == kPlay && code == BN_CLICKED) play();
             else if (id == kUpdate && code == BN_CLICKED) { if (g_layout.installed) { if (game_running()) MessageBoxW(h, L"Close the game first, then update.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else begin_update_download(); } else ShellExecuteW(h, L"open", widen(g_update.page_url).c_str(), nullptr, nullptr, SW_SHOW); }
-            else if (id == kCheckUpdate && code == BN_CLICKED) { if (!g_updating && g_latest != Latest::Checking) { g_latest = Latest::Checking; refresh_version(); std::thread(check_for_update, update_channel()).detach(); } }
+            else if (id == kCheckUpdate && code == BN_CLICKED) { if (!g_updating && g_latest != Latest::Checking) { g_manual_check = true; g_latest = Latest::Checking; refresh_version(); std::thread(check_for_update, update_channel()).detach(); } }
             else if (id == kOpenFolder) ShellExecuteW(h, L"open", g_layout.root.c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kOpenLogs) ShellExecuteW(h, L"open", g_layout.logs().c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kModUp && code == BN_CLICKED) shift_mod(selected_mod(), -1);
@@ -457,12 +514,12 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
             } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
-        case WM_UPDATE_CHECKED: g_latest = Latest(wp); refresh_version(); return 0;
+        case WM_UPDATE_CHECKED: g_manual_check = false; g_latest = Latest(wp); refresh_version(); return 0;
         case WM_UPDATE_FOUND: {
             g_latest = Latest::No; refresh_version();
             std::unique_ptr<ReleaseInfo> up(reinterpret_cast<ReleaseInfo*>(lp)); g_update = *up; g_update_found = true;
             SetWindowTextW(g_update_text, widen(g_layout.installed ? "Update available: " + g_update.tag : "Update available: " + g_update.tag + " (download it from the releases page)").c_str());
-            if (g_layout.installed && g_set.auto_update && !game_running()) begin_update_download(); else refresh_update_ui();
+            bool popup = g_manual_check || !g_popup_shown; g_manual_check = false; refresh_update_ui(); if (popup && !game_running()) show_update_popup();
             return 0; }
         case WM_UPDATE_PROGRESS: SetWindowTextW(g_update_text, (L"Downloading update " + widen(g_update.tag) + L"... " + std::to_wstring(int(wp)) + L"%").c_str()); return 0;
         case WM_UPDATE_FAILED: g_updating = false; SetWindowTextW(g_update_text, widen("Update failed: " + g_update_error).c_str()); refresh_update_ui(); return 0;
@@ -540,7 +597,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(1, L"Theme", rx, oy, 60); combo(1, kTheme, rx + 68, oy, 202, {L"Dark", L"Light", L"Match Windows"}, find(g_set.theme, {"dark", "light", "system"})); oy += 34;
     label(1, L"Accent", rx, oy, 60); combo(1, kAccent, rx + 68, oy, 202, {L"Blue", L"Teal", L"Green", L"Violet", L"Coral", L"Gold"}, find(g_set.accent, {"blue", "teal", "green", "violet", "coral", "gold"}));
     oy += 44; heading(1, L"UPDATES", rx, oy, 270); oy += 26;
-    check(1, g_layout.installed ? L"Install updates automatically" : L"Tell me when an update is out", rx, oy, 280, kAutoUpdate, g_set.auto_update); oy += 34;
+    check(1, L"Tell me when an update is out", rx, oy, 280, kAutoUpdate, g_set.auto_update); oy += 34;
     { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Stable releases", L"Nightly builds"}, cur == "nightly" ? 1 : 0); }
     if (kShowUnfinished) {
     // Mods

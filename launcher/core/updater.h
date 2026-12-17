@@ -8,7 +8,8 @@
 namespace gru_launcher {
 
 struct ReleaseInfo {
-    std::string tag, page_url, setup_url, setup_name, setup_sha256;   // the installer asset, if the release has one
+    std::string tag, page_url, setup_url, setup_name, setup_sha256, body, published_at;   // body: the release notes (Markdown); published_at: ISO time in UTC
+      // the installer asset, if the release has one
     long long setup_size = 0;
     bool prerelease = false;
 };
