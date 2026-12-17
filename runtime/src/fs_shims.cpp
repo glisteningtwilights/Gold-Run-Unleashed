@@ -31,7 +31,7 @@ void install_fs_shims(Machine& M) {
 #ifdef O_CLOEXEC
         if (g & 02000000) h |= O_CLOEXEC;
 #endif
-        return h; };
+        return h | O_BINARY; };
     auto open_impl = [path, host_flags](Machine& m, const uint64_t* a) {
         int fl = host_flags(int(a[1])), mode = mode_t(a[2] ? a[2] : 0644);
         if (fl & (O_WRONLY | O_RDWR | O_CREAT)) { std::error_code ec; fs::create_directories(fs::path(path(m, a[0])).parent_path(), ec); }

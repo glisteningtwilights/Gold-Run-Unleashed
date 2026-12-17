@@ -3,8 +3,38 @@
 #include "gru/gles.h"
 #include <cstdio>
 #include <filesystem>
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <thread>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace gru {
+
+// The engine asks the system how many cores and how much memory there are by reading Linux's /proc and /sys.
+// Windows has neither, so the player writes the answers to a folder and points those paths at it.
+static std::string write_sysinfo(const std::string& dir) {
+    namespace fs = std::filesystem; std::error_code ec;
+    unsigned cores = std::thread::hardware_concurrency(); if (cores < 2) cores = 2; if (cores > 8) cores = 8;
+    unsigned long long kb = 8ull * 1024 * 1024;
+#ifdef _WIN32
+    MEMORYSTATUSEX ms{}; ms.dwLength = sizeof ms; if (GlobalMemoryStatusEx(&ms)) kb = std::min<unsigned long long>(kb, ms.ullTotalPhys / 1024);
+#endif
+    fs::create_directories(dir + "/proc", ec); fs::create_directories(dir + "/sys/devices/system/cpu", ec);
+    { std::ofstream f(dir + "/proc/cpuinfo", std::ios::binary);
+      for (unsigned i = 0; i < cores; i++) f << "processor\t: " << i << "\nBogoMIPS\t: 38.40\nFeatures\t: fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp\nCPU implementer\t: 0x41\nCPU architecture: 8\nCPU variant\t: 0x1\nCPU part\t: 0xd0c\nCPU revision\t: 1\n\n";
+      f << "Hardware\t: Generic PC\n"; }
+    { std::ofstream f(dir + "/proc/meminfo", std::ios::binary); f << "MemTotal:       " << kb << " kB\nMemFree:        " << kb / 2 << " kB\nMemAvailable:   " << kb / 2 << " kB\n"; }
+    std::string last = "0-" + std::to_string(cores - 1);
+    for (const char* n : {"present", "possible", "online"}) { std::ofstream f(dir + "/sys/devices/system/cpu/" + n, std::ios::binary); f << last << "\n"; }
+    for (unsigned i = 0; i < cores; i++) {
+        std::string c = dir + "/sys/devices/system/cpu/cpu" + std::to_string(i) + "/cpufreq"; fs::create_directories(c, ec);
+        for (const char* n : {"cpuinfo_max_freq", "scaling_max_freq"}) { std::ofstream f(c + "/" + n, std::ios::binary); f << "2800000\n"; }
+    }
+    return dir;
+}
 
 Session::Session() = default;
 Session::~Session() = default;
@@ -19,6 +49,10 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
     machine_ = std::make_unique<Machine>();
     Machine& m = *machine_;
     m.data_dir = opt.data_dir; m.user_dir = opt.user_dir; m.apk_path = opt.apk_path;
+#ifndef _WIN32
+    if (std::getenv("GRU_FAKE_SYSINFO"))
+#endif
+        m.sysinfo_dir = write_sysinfo(opt.user_dir + "/cache/sysinfo");
     { std::error_code ec; for (const char* d : {"/files", "/cache", "/obb"}) std::filesystem::create_directories(opt.user_dir + d, ec); }
     step("Loading the game libraries", 0.10);
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};

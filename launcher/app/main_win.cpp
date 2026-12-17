@@ -2,14 +2,17 @@
 // Flat design drawn with plain Win32. Buttons, checkboxes and tabs are owner-drawn so they follow the chosen theme and accent colour.
 #include "installer.h"
 #include "mods_create.h"
-#include "mods_list.h"
+#include "mods.h"
 #include "settings.h"
 #include <windows.h>
 #include <commctrl.h>
 #include <commdlg.h>
 #include <shellapi.h>
 #include <uxtheme.h>
+#include <windowsx.h>
 #include <atomic>
+#include <cstdlib>
+#include <cwctype>
 #include <mutex>
 #include <thread>
 #define STB_IMAGE_IMPLEMENTATION
@@ -20,11 +23,11 @@ using namespace gru_launcher;
 
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabMods, kTabCreator,
-          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kVsync, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kHeading = 1 };
+          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kVsync, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2;
 
-struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good; bool dark; };
+struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
 Palette g_p;
 HBRUSH g_bg_brush, g_surface_brush;
 
@@ -33,8 +36,8 @@ bool system_is_light() { DWORD v = 0, n = sizeof v; return RegGetValueW(HKEY_CUR
 Palette make_palette(const std::string& theme, const std::string& accent) {
     bool dark = theme == "dark" || (theme == "system" && !system_is_light()); Palette p{};
     p.dark = dark;
-    if (dark) { p.bg = RGB(0x1b, 0x1b, 0x1f); p.surface = RGB(0x25, 0x25, 0x2b); p.hot = RGB(0x30, 0x30, 0x38); p.line = RGB(0x38, 0x38, 0x41); p.text = RGB(0xec, 0xec, 0xf0); p.muted = RGB(0x9a, 0x9a, 0xa7); p.good = RGB(0x74, 0xd0, 0x94); }
-    else { p.bg = RGB(0xf4, 0xf4, 0xf6); p.surface = RGB(0xff, 0xff, 0xff); p.hot = RGB(0xe9, 0xe9, 0xee); p.line = RGB(0xd6, 0xd6, 0xde); p.text = RGB(0x1c, 0x1c, 0x21); p.muted = RGB(0x68, 0x68, 0x75); p.good = RGB(0x1f, 0x8a, 0x4c); }
+    if (dark) { p.bg = RGB(0x1b, 0x1b, 0x1f); p.surface = RGB(0x25, 0x25, 0x2b); p.hot = RGB(0x30, 0x30, 0x38); p.line = RGB(0x38, 0x38, 0x41); p.text = RGB(0xec, 0xec, 0xf0); p.muted = RGB(0x9a, 0x9a, 0xa7); p.good = RGB(0x74, 0xd0, 0x94); p.warn = RGB(0xe6, 0xaa, 0x32); p.bad = RGB(0xff, 0x7d, 0x72); }
+    else { p.bg = RGB(0xf4, 0xf4, 0xf6); p.surface = RGB(0xff, 0xff, 0xff); p.hot = RGB(0xe9, 0xe9, 0xee); p.line = RGB(0xd6, 0xd6, 0xde); p.text = RGB(0x1c, 0x1c, 0x21); p.muted = RGB(0x68, 0x68, 0x75); p.good = RGB(0x1f, 0x8a, 0x4c); p.warn = RGB(0xa8, 0x68, 0x00); p.bad = RGB(0xc0, 0x39, 0x2b); }
     struct A { const char* n; COLORREF c; }; static const A as[] = {{"blue", RGB(0x4c, 0x8d, 0xff)}, {"teal", RGB(0x2f, 0xb7, 0xa4)}, {"green", RGB(0x4c, 0xb8, 0x6a)}, {"violet", RGB(0x8c, 0x6b, 0xff)}, {"coral", RGB(0xff, 0x6b, 0x5e)}, {"gold", RGB(0xf2, 0xb6, 0x30)}};
     p.accent = as[0].c; for (auto& a : as) if (accent == a.n) p.accent = a.c;
     p.accent_hot = mix(p.accent, RGB(255, 255, 255), 14); p.accent_down = mix(p.accent, RGB(0, 0, 0), 16);
@@ -48,6 +51,8 @@ HFONT g_font, g_bold, g_big, g_small;
 std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g_dpi = 96;
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[4];
+std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
+const int kRow = 68, kModsH = 274, kPlainH = 290, kModsTabH = 400; DWORD g_style = 0;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
 
 int S(int v) { return MulDiv(v, g_dpi, 96); }
@@ -92,20 +97,144 @@ void apply_theme() {
     if (g_progress) { SendMessageW(g_progress, PBM_SETBARCOLOR, 0, g_p.accent); SendMessageW(g_progress, PBM_SETBKCOLOR, 0, g_p.surface); }
     using F = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD); static F dwm = reinterpret_cast<F>(GetProcAddress(LoadLibraryW(L"dwmapi.dll"), "DwmSetWindowAttribute"));
     BOOL d = g_p.dark; if (dwm) dwm(g_win, 20, &d, sizeof d);   // dark title bar
-    rebuild_banner(); InvalidateRect(g_win, nullptr, TRUE); for (auto& pg : g_pages) for (HWND c : pg) InvalidateRect(c, nullptr, TRUE);
+    rebuild_banner(); RedrawWindow(g_win, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);   // tabs included
+}
+
+void fit_window(int t) {   // the Mods tab needs more room than the others
+    RECT r{0, 0, S(W), S(kTop + (t == 2 ? kModsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
+    SetWindowPos(g_win, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
+// ---- mod manager
+HBITMAP make_icon(const std::vector<unsigned char>& png, int sz) {   // the mod's own icon, scaled to sz x sz with premultiplied alpha
+    if (png.empty()) return nullptr; int w, h, c; unsigned char* px = stbi_load_from_memory(png.data(), int(png.size()), &w, &h, &c, 4); if (!px) return nullptr;
+    BITMAPINFO bi{}; bi.bmiHeader = {sizeof bi.bmiHeader, sz, -sz, 1, 32, BI_RGB}; void* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(nullptr, &bi, DIB_RGB_COLORS, &bits, nullptr, 0);
+    if (bmp) {
+        auto* o = static_cast<unsigned char*>(bits);
+        for (int y = 0; y < sz; y++) for (int x = 0; x < sz; x++) {
+            int x0 = x * w / sz, x1 = std::max(x0 + 1, (x + 1) * w / sz), y0 = y * h / sz, y1 = std::max(y0 + 1, (y + 1) * h / sz); long sr = 0, sg = 0, sb = 0, sa = 0, n = 0;
+            for (int yy = y0; yy < y1 && yy < h; yy++) for (int xx = x0; xx < x1 && xx < w; xx++) { const unsigned char* q = px + 4 * (size_t(yy) * w + xx); sr += q[0] * q[3]; sg += q[1] * q[3]; sb += q[2] * q[3]; sa += q[3]; n++; }
+            unsigned char* d = o + 4 * (size_t(y) * sz + x); if (!n) n = 1;
+            d[0] = static_cast<unsigned char>(sb / 255 / n); d[1] = static_cast<unsigned char>(sg / 255 / n); d[2] = static_cast<unsigned char>(sr / 255 / n); d[3] = static_cast<unsigned char>(sa / n);
+        }
+    }
+    stbi_image_free(px); return bmp;
+}
+
+void update_mods_widgets() { if (g_mods_empty) ShowWindow(g_mods_empty, g_tab == 2 && g_mod_list.empty() ? SW_SHOW : SW_HIDE); }
+
+void refresh_mods() {
+    int keep = int(SendMessageW(g_mods, LB_GETCURSEL, 0, 0));
+    for (HBITMAP b : g_mod_icons) if (b) DeleteObject(b);
+    g_mod_icons.clear(); g_mod_list = scan_mods(g_layout); SendMessageW(g_mods, LB_RESETCONTENT, 0, 0);
+    for (auto& m : g_mod_list) { SendMessageW(g_mods, LB_ADDSTRING, 0, LPARAM(L"")); g_mod_icons.push_back(make_icon(m.icon_png, S(48))); }
+    if (keep >= 0 && keep < int(g_mod_list.size())) SendMessageW(g_mods, LB_SETCURSEL, keep, 0);
+    update_mods_widgets(); InvalidateRect(g_mods, nullptr, FALSE);
+}
+void persist_mods() { std::string e; save_load_order(g_layout, g_mod_list, e); }
+int selected_mod() { int i = int(SendMessageW(g_mods, LB_GETCURSEL, 0, 0)); return i >= 0 && i < int(g_mod_list.size()) ? i : -1; }
+void toggle_mod(int i) { if (i < 0 || i >= int(g_mod_list.size())) return; if (set_enabled(g_mod_list, size_t(i), !g_mod_list[i].enabled)) persist_mods(); InvalidateRect(g_mods, nullptr, FALSE); }
+bool shift_mod(int i, int d, bool save = true) {
+    if (i < 0 || !move_mod(g_mod_list, size_t(i), d)) return false;
+    std::swap(g_mod_icons[i], g_mod_icons[i + d]); if (save) persist_mods(); SendMessageW(g_mods, LB_SETCURSEL, i + d, 0); InvalidateRect(g_mods, nullptr, FALSE); return true;
+}
+void remove_mod() {
+    int i = selected_mod(); if (i < 0) return; const ModInfo& m = g_mod_list[size_t(i)];
+    if (m.in_development) { MessageBoxW(g_win, L"This mod is a folder in mods\\dev, so it is yours to manage. Delete the folder when you no longer need it.", L"Gold Run: Unleashed", MB_ICONINFORMATION); return; }
+    if (MessageBoxW(g_win, (L"Remove \"" + widen(m.name) + L"\"?\n\nIt goes to the Recycle Bin.").c_str(), L"Remove mod", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    std::wstring from = m.path.wstring(); from.push_back(L'\0'); SHFILEOPSTRUCTW op{}; op.wFunc = FO_DELETE; op.pFrom = from.c_str(); op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT;
+    SHFileOperationW(&op); refresh_mods(); persist_mods();
+}
+
+RECT checkbox_rect(const RECT& row) { int bs = S(18); int top = row.top + (row.bottom - row.top - bs) / 2; return RECT{row.left + S(12), top, row.left + S(12) + bs, top + bs}; }
+
+LRESULT CALLBACK list_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR) {
+    static int drag = -1; static POINT start; static bool moving = false, moved = false;
+    switch (msg) {
+        case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: {
+            POINT p{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)}; LRESULT hit = SendMessageW(h, LB_ITEMFROMPOINT, 0, lp); int i = LOWORD(hit);
+            if (!HIWORD(hit) && i < int(g_mod_list.size())) {
+                SendMessageW(h, LB_SETCURSEL, i, 0); SetFocus(h); RECT row; SendMessageW(h, LB_GETITEMRECT, i, LPARAM(&row)); RECT cb = checkbox_rect(row); InflateRect(&cb, S(8), S(14));
+                if (PtInRect(&cb, p) || msg == WM_LBUTTONDBLCLK) { toggle_mod(i); return 0; }
+                drag = i; start = p; moving = moved = false; SetCapture(h); InvalidateRect(h, nullptr, FALSE); return 0;
+            }
+            break; }
+        case WM_MOUSEMOVE:
+            if (drag >= 0) {   // drag a mod up or down to change its place in the order
+                POINT p{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)}; if (!moving && std::abs(p.y - start.y) > S(6)) moving = true;
+                if (moving) {
+                    int n = int(g_mod_list.size()), t; RECT rc; GetClientRect(h, &rc);
+                    if (p.y < 0) t = 0; else if (p.y >= rc.bottom) t = n - 1; else { t = LOWORD(SendMessageW(h, LB_ITEMFROMPOINT, 0, lp)); if (t >= n) t = n - 1; }
+                    while (drag < t && shift_mod(drag, 1, false)) { drag++; moved = true; }
+                    while (drag > t && shift_mod(drag, -1, false)) { drag--; moved = true; }
+                }
+                return 0;
+            }
+            break;
+        case WM_LBUTTONUP: if (drag >= 0) { ReleaseCapture(); drag = -1; if (moved) persist_mods(); moving = moved = false; return 0; } break;
+        case WM_CAPTURECHANGED: drag = -1; break;
+        case WM_KEYDOWN:
+            if (wp == VK_SPACE) { toggle_mod(selected_mod()); return 0; }
+            if ((GetKeyState(VK_CONTROL) & 0x8000) && (wp == VK_UP || wp == VK_DOWN)) { shift_mod(selected_mod(), wp == VK_UP ? -1 : 1); return 0; }
+            break;
+    }
+    return DefSubclassProc(h, msg, wp, lp);
+}
+
+void draw_mod_row(const DRAWITEMSTRUCT* d) {
+    HDC dc = d->hDC; RECT r = d->rcItem; int i = int(d->itemID);
+    if (i < 0 || i >= int(g_mod_list.size())) { FillRect(dc, &r, g_surface_brush); return; }
+    const ModInfo& m = g_mod_list[size_t(i)]; bool sel = d->itemState & ODS_SELECTED, bad = !m.problem.empty();
+    auto fill = [&](RECT rc, COLORREF c) { HBRUSH b = CreateSolidBrush(c); FillRect(dc, &rc, b); DeleteObject(b); };
+    fill(r, sel ? g_p.hot : g_p.surface); fill(RECT{r.left, r.bottom - 1, r.right, r.bottom}, g_p.line); if (sel) fill(RECT{r.left, r.top, r.left + S(3), r.bottom - 1}, g_p.accent);
+    SetBkMode(dc, TRANSPARENT);
+    // switch
+    RECT cb = checkbox_rect(r);
+    if (bad) { HBRUSH fb = CreateSolidBrush(mix(g_p.line, g_p.surface, 40)); FrameRect(dc, &cb, fb); DeleteObject(fb); }
+    else if (m.enabled) { fill(cb, g_p.accent); HPEN p = CreatePen(PS_SOLID, std::max(2, S(2)), g_p.on_accent); HGDIOBJ o = SelectObject(dc, p);
+        MoveToEx(dc, cb.left + S(4), cb.top + S(9), nullptr); LineTo(dc, cb.left + S(8), cb.top + S(13)); LineTo(dc, cb.right - S(4), cb.top + S(5)); SelectObject(dc, o); DeleteObject(p); }
+    else { HBRUSH fb = CreateSolidBrush(g_p.muted); FrameRect(dc, &cb, fb); DeleteObject(fb); }
+    // icon
+    int is = S(48), ix = r.left + S(46), iy = r.top + (r.bottom - r.top - is) / 2;
+    if (HBITMAP b = g_mod_icons[size_t(i)]) {
+        HDC mem = CreateCompatibleDC(dc); HGDIOBJ old = SelectObject(mem, b); BLENDFUNCTION bf{AC_SRC_OVER, 0, 255, AC_SRC_ALPHA}; AlphaBlend(dc, ix, iy, is, is, mem, 0, 0, is, is, bf); SelectObject(mem, old); DeleteDC(mem);
+    } else {   // no icon of its own: the first letter of the name
+        RECT ir{ix, iy, ix + is, iy + is}; fill(ir, mix(g_p.surface, g_p.accent, sel ? 18 : 24)); wchar_t ch[2] = {m.name.empty() ? L'?' : wchar_t(std::towupper(unsigned(widen(m.name)[0]))), 0};
+        SelectObject(dc, g_big); SetTextColor(dc, g_p.accent); DrawTextW(dc, ch, 1, &ir, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    }
+    COLORREF dim = bad ? mix(g_p.muted, g_p.surface, 25) : g_p.muted, mainc = bad ? dim : g_p.text;
+    int tx = ix + is + S(14), right = r.right - S(14); SIZE sz{};
+    // name, version, author
+    std::wstring name = widen(m.name); SelectObject(dc, g_bold); SetTextColor(dc, mainc); GetTextExtentPoint32W(dc, name.c_str(), int(name.size()), &sz);
+    RECT nr{tx, r.top + S(9), right - S(40), r.top + S(29)}; DrawTextW(dc, name.c_str(), -1, &nr, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    std::wstring meta = (m.version.empty() ? L"" : L"v" + widen(m.version)) + (m.author.empty() ? L"" : (m.version.empty() ? L"by " : L"   by ") + widen(m.author));
+    if (!meta.empty() && tx + sz.cx + S(10) < right - S(60)) { SelectObject(dc, g_font); SetTextColor(dc, dim); RECT mr{tx + sz.cx + S(10), r.top + S(9), right - S(40), r.top + S(29)}; DrawTextW(dc, meta.c_str(), -1, &mr, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX); }
+    // position in the order
+    SelectObject(dc, g_small); SetTextColor(dc, dim); std::wstring num = L"#" + std::to_wstring(i + 1); RECT pr{right - S(40), r.top + S(11), right, r.top + S(27)}; if (!bad) DrawTextW(dc, num.c_str(), -1, &pr, DT_RIGHT | DT_SINGLELINE | DT_NOPREFIX);
+    // description
+    SelectObject(dc, g_font); SetTextColor(dc, dim); std::wstring desc = widen(m.description.empty() ? "No description." : m.description); RECT dr{tx, r.top + S(30), right, r.top + S(48)};
+    if (!bad) DrawTextW(dc, desc.c_str(), -1, &dr, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    // notices: what this mod does to the base game, and anything wrong
+    int x = tx, by = r.top + S(bad ? 31 : 49); SelectObject(dc, g_small);
+    auto badge = [&](const std::wstring& t, COLORREF c) {
+        SIZE e{}; GetTextExtentPoint32W(dc, t.c_str(), int(t.size()), &e); int w = e.cx + S(14), h = S(17); if (x + w > right) return;
+        HPEN pen = CreatePen(PS_SOLID, 1, c); HGDIOBJ op = SelectObject(dc, pen), ob = SelectObject(dc, GetStockObject(NULL_BRUSH)); RoundRect(dc, x, by, x + w, by + h, S(8), S(8)); SelectObject(dc, op); SelectObject(dc, ob); DeleteObject(pen);
+        SetTextColor(dc, c); RECT tr{x, by, x + w, by + h}; DrawTextW(dc, t.c_str(), -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); x += w + S(8); };
+    auto note = [&](const std::wstring& t, COLORREF c) { SelectObject(dc, g_font); SetTextColor(dc, c); RECT nr2{x, by - S(1), right, by + S(18)}; DrawTextW(dc, t.c_str(), -1, &nr2, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX); };
+    if (bad) note(L"Can't load: " + widen(m.problem), g_p.bad);
+    else {
+        if (m.replaces_base) badge(L"Replaces base game", g_p.warn);
+        if (m.in_development) badge(L"In development", g_p.muted);
+        if (!m.warning.empty()) note(widen(m.warning), g_p.warn); else if (!m.icon_note.empty()) note(widen(m.icon_note), g_p.muted);
+    }
 }
 
 void show_tab(int t) {
-    g_tab = t; for (int i = 0; i < 4; i++) for (HWND c : g_pages[i]) ShowWindow(c, i == t ? SW_SHOW : SW_HIDE);
+    g_tab = t; fit_window(t); for (int i = 0; i < 4; i++) for (HWND c : g_pages[i]) ShowWindow(c, i == t ? SW_SHOW : SW_HIDE);
     if (g_progress) ShowWindow(g_progress, t == 0 && g_busy ? SW_SHOW : SW_HIDE);
-    InvalidateRect(g_win, nullptr, FALSE);
-}
-
-void refresh_mods() {
-    SendMessageW(g_mods, LB_RESETCONTENT, 0, 0); auto mods = list_mod_files(g_layout); std::error_code ec;
-    for (auto& e : std::filesystem::directory_iterator(g_layout.mods() / "dev", ec)) if (e.is_directory()) mods.push_back(e.path().filename().string() + "   (in development)");
-    if (mods.empty()) SendMessageW(g_mods, LB_ADDSTRING, 0, LPARAM(L"No mods installed yet"));
-    for (auto& m : mods) SendMessageW(g_mods, LB_ADDSTRING, 0, LPARAM(widen(m).c_str()));
+    if (t == 2) refresh_mods();
+    update_mods_widgets(); InvalidateRect(g_win, nullptr, FALSE);
 }
 
 void refresh_status() {
@@ -118,7 +247,7 @@ void refresh_status() {
     SetWindowTextW(g_status, t.c_str()); SetWindowTextW(g_detail, d.c_str());
     EnableWindow(g_play, st.installed && !g_busy); EnableWindow(g_install, !g_busy);
     SetWindowTextW(g_install, st.installed ? L"Reinstall from APK" : L"Choose APK");
-    refresh_mods(); InvalidateRect(g_win, nullptr, FALSE);
+    InvalidateRect(g_win, nullptr, FALSE);
 }
 
 void read_controls() {
@@ -203,10 +332,11 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 SetStretchBltMode(dc, HALFTONE); SetBrushOrgEx(dc, 0, 0, nullptr); StretchDIBits(dc, S(M - 8), S(8), bw, bh, 0, 0, g_bw, g_bh, g_banner.data(), &bi, DIB_RGB_COLORS, SRCCOPY); }
             HPEN p = CreatePen(PS_SOLID, 1, g_p.line); HGDIOBJ o = SelectObject(dc, p); MoveToEx(dc, 0, S(kHeader + kTabs), nullptr); LineTo(dc, r.right, S(kHeader + kTabs)); SelectObject(dc, o); DeleteObject(p);
             EndPaint(h, &ps); return 0; }
-        case WM_CTLCOLORSTATIC: { HDC dc = HDC(wp); HWND c = HWND(lp); int id = GetDlgCtrlID(c); SetBkColor(dc, g_p.bg);
-            SetTextColor(dc, id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || id == kDetail || id == kCreateResult) ? g_p.muted : g_p.text); return LRESULT(g_bg_brush); }
+        case WM_CTLCOLORSTATIC: { HDC dc = HDC(wp); HWND c = HWND(lp); int id = GetDlgCtrlID(c); SetBkColor(dc, id == kModsEmpty ? g_p.surface : g_p.bg);
+            SetTextColor(dc, id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
         case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
-        case WM_DRAWITEM: draw_button(reinterpret_cast<DRAWITEMSTRUCT*>(lp)); return TRUE;
+        case WM_MEASUREITEM: { auto* mi = reinterpret_cast<MEASUREITEMSTRUCT*>(lp); if (mi->CtlID == kModList) { mi->itemHeight = UINT(S(kRow)); return TRUE; } break; }
+        case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else draw_button(di); return TRUE; }
         case WM_TIMER: { POINT p; GetCursorPos(&p); HWND w = WindowFromPoint(p); if (w != g_hover) { HWND old = g_hover; g_hover = w; if (old) InvalidateRect(old, nullptr, FALSE); if (w) InvalidateRect(w, nullptr, FALSE); } return 0; }
         case WM_COMMAND: {
             int id = LOWORD(wp), code = HIWORD(wp);
@@ -215,6 +345,9 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kPlay && code == BN_CLICKED) play();
             else if (id == kOpenFolder) ShellExecuteW(h, L"open", g_layout.root.c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kOpenLogs) ShellExecuteW(h, L"open", g_layout.logs().c_str(), nullptr, nullptr, SW_SHOW);
+            else if (id == kModUp && code == BN_CLICKED) shift_mod(selected_mod(), -1);
+            else if (id == kModDown && code == BN_CLICKED) shift_mod(selected_mod(), 1);
+            else if (id == kRemoveMod && code == BN_CLICKED) remove_mod();
             else if (id == kOpenMods) ShellExecuteW(h, L"open", g_layout.mods().c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kOpenDev) { std::error_code ec; std::filesystem::create_directories(g_layout.mods() / "dev", ec); ShellExecuteW(h, L"open", (g_layout.mods() / "dev").c_str(), nullptr, nullptr, SW_SHOW); }
             else if (id == kCreate && code == BN_CLICKED) make_mod();
@@ -246,8 +379,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     g_gfx = load_graphics(g_layout); g_set = load_launcher(g_layout); load_banner(); g_p = make_palette(g_set.theme, g_set.accent);
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedLauncher"; wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); wc.hbrBackground = g_bg_brush; RegisterClassW(&wc);
-    const int H = kTop + 290;
-    DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN; RECT r{0, 0, S(W), S(H)}; AdjustWindowRect(&r, style, FALSE);
+    const int H = kTop + kPlainH;
+    DWORD style = g_style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN; RECT r{0, 0, S(W), S(H)}; AdjustWindowRect(&r, style, FALSE);
     g_win = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
 
     const wchar_t* names[] = {L"Home", L"Options", L"Mods", L"Creator"};   // tabs
@@ -281,10 +414,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(1, L"Theme", rx, oy, 60); combo(1, kTheme, rx + 68, oy, 202, {L"Dark", L"Light", L"Match Windows"}, find(g_set.theme, {"dark", "light", "system"})); oy += 34;
     label(1, L"Accent", rx, oy, 60); combo(1, kAccent, rx + 68, oy, 202, {L"Blue", L"Teal", L"Green", L"Violet", L"Coral", L"Gold"}, find(g_set.accent, {"blue", "teal", "green", "violet", "coral", "gold"}));
     // Mods
-    heading(2, L"INSTALLED MODS", M, y, 300);
-    g_mods = make(2, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | LBS_NOSEL | LBS_NOINTEGRALHEIGHT, M, y + 26, cw, 150, kModList);
-    button(2, L"Import mod...", M, y + 190, 130, 32, kImportMod); button(2, L"Open mods folder", M + 142, y + 190, 150, 32, kOpenMods);
-    label(2, L"Mods are .tompack files. Mods you are building show up here too.", M, y + 236, cw, 0);
+    heading(2, L"MODS", M, y, 300);
+    g_mods = make(2, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS | LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, M, y + 26, cw, kModsH, kModList);
+    SendMessageW(g_mods, LB_SETITEMHEIGHT, 0, S(kRow)); SetWindowSubclass(g_mods, list_proc, 1, 0);
+    g_mods_empty = make(2, L"STATIC", L"No mods yet.\nUse Import mod to add a .tompack file, or build your own on the Creator tab.", SS_CENTER | SS_NOPREFIX | WS_CLIPSIBLINGS, M + 40, y + 26 + 96, cw - 80, 54, kModsEmpty);
+    const int by = y + 26 + kModsH + 12;
+    button(2, L"Move up", M, by, 80, 32, kModUp); button(2, L"Move down", M + 90, by, 96, 32, kModDown);
+    button(2, L"Import mod...", M + 214, by, 116, 32, kImportMod); button(2, L"Remove", M + 340, by, 80, 32, kRemoveMod); button(2, L"Open folder", M + 430, by, 110, 32, kOpenMods);
+    make(2, L"STATIC", L"Tick a mod to switch it on. Mods lower in the list load later and win when two change the same thing. Drag a mod to reorder it, or press Ctrl + Up or Down.", SS_NOPREFIX, M, by + 42, cw, 36, kModsHint, g_small);
     // Creator
     heading(3, L"NEW MOD", M, y, 300); int cy = y + 26;
     label(3, L"Name", M, cy, 90); edit(3, kName, M + 100, cy, 300); cy += 34;
@@ -293,7 +430,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(3, L"Description", M, cy, 90); edit(3, kDescription, M + 100, cy, 456); cy += 42;
     button(3, L"Create mod", M, cy, 140, 34, kCreate); button(3, L"Open dev folder", M + 152, cy, 150, 34, kOpenDev);
     g_create_result = label(3, L"", M, cy + 44, cw, kCreateResult);
-    apply_theme(); show_tab(0); refresh_status(); ShowWindow(g_win, show); UpdateWindow(g_win); SetTimer(g_win, 1, 60, nullptr);
+    apply_theme(); refresh_mods(); show_tab(0); refresh_status(); ShowWindow(g_win, show); UpdateWindow(g_win); SetTimer(g_win, 1, 60, nullptr);
     for (MSG m; GetMessageW(&m, nullptr, 0, 0) > 0;) { if (!IsDialogMessageW(g_win, &m)) { TranslateMessage(&m); DispatchMessageW(&m); } }
     return 0;
 }

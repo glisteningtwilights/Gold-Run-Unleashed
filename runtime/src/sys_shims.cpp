@@ -35,7 +35,8 @@ void install_sys_shims(Machine& M) {
     static std::map<uint64_t, FILE*> files;
     M.add_shim("fopen", [](Machine& m, const uint64_t* a) {
         std::string p = m.host_path(m.cstr(a[0]));
-        FILE* f = std::fopen(p.c_str(), m.cstr(a[1]).c_str()); if (!f) return uint64_t(0);
+        std::string mode = m.cstr(a[1]); if (mode.find('b') == std::string::npos) mode += 'b';   // the engine expects bytes untouched
+        FILE* f = std::fopen(p.c_str(), mode.c_str()); if (!f) return uint64_t(0);
         uint64_t h = m.alloc(16); files[h] = f; return h; });
     M.add_shim("fclose", [](Machine&, const uint64_t* a) { auto it = files.find(a[0]); if (it == files.end()) return uint64_t(-1); std::fclose(it->second); files.erase(it); return uint64_t(0); });
     M.add_shim("fread", [](Machine& m, const uint64_t* a) { auto it = files.find(a[3]); auto* p = m.mem().ptr(a[0], a[1] * a[2]); return (it == files.end() || !p) ? uint64_t(0) : uint64_t(std::fread(p, a[1], a[2], it->second)); });

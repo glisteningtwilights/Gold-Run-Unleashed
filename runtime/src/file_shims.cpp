@@ -13,8 +13,8 @@ namespace gru {
 void install_file_shims(Machine& M) {
     static auto host_path = [](Machine& m, uint64_t g) { return m.host_path(m.cstr(g)); };
     static std::map<int, int> fds;   // guest fd -> host fd (identity for now)
-    M.add_shim("open", [](Machine& m, const uint64_t* a) { int fd = ::open(host_path(m, a[0]).c_str(), O_RDONLY); return uint64_t(int64_t(fd)); });
-    M.add_shim("open64", [](Machine& m, const uint64_t* a) { int fd = ::open(host_path(m, a[0]).c_str(), O_RDONLY); return uint64_t(int64_t(fd)); });
+    M.add_shim("open", [](Machine& m, const uint64_t* a) { int fd = ::open(host_path(m, a[0]).c_str(), O_RDONLY | O_BINARY); return uint64_t(int64_t(fd)); });
+    M.add_shim("open64", [](Machine& m, const uint64_t* a) { int fd = ::open(host_path(m, a[0]).c_str(), O_RDONLY | O_BINARY); return uint64_t(int64_t(fd)); });
     M.add_shim("write", [](Machine& m, const uint64_t* a) {
         auto* p = m.mem().ptr(a[1], a[2]); if (!p) return uint64_t(-1);
         if (a[0] == 1 || a[0] == 2) { std::fwrite(p, 1, a[2], stderr); std::fflush(stderr); }

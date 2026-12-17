@@ -158,7 +158,10 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
         if (halt_ == Halt::Switch) threads_[cur_].st = c.save();
         if (halt_ == Halt::SigReturn) signal_return();
         if (halt_ == Halt::ThreadExit) { if (trace) std::fprintf(stderr, "[gru] thread %d exited\n", cur_); threads_[cur_].state = GThread::Done; wake(0x7000000000000000ull + cur_, 1 << 30); }
-        if (!schedule_next()) { std::fprintf(stderr, "[gru] deadlock: all guest threads blocked\n"); return 0; }
+        if (!schedule_next()) {
+            std::fprintf(stderr, "[gru] deadlock: all guest threads blocked\n");
+            for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx pc=0x%llx lr=0x%llx\n", t.id, int(t.state), (unsigned long long)t.key, (unsigned long long)t.st.pc, (unsigned long long)t.st.x[30]);
+            return 0; }
     }
 }
 

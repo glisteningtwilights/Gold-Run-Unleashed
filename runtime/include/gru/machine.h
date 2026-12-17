@@ -87,8 +87,10 @@ public:
         if (p.compare(0, pre.size(), pre) == 0) return data_dir + p.substr(pre.size());
         const std::string upre = "/data/user/0";
         if (!user_dir.empty() && p.compare(0, upre.size(), upre) == 0) return user_dir + p.substr(upre.size());
+        if (!sysinfo_dir.empty() && (p == "/proc/cpuinfo" || p == "/proc/meminfo" || p.compare(0, 24, "/sys/devices/system/cpu/") == 0)) return sysinfo_dir + p;
         return p;
     }
+    std::string sysinfo_dir;   // when set, /proc/cpuinfo, /proc/meminfo and the cpu entries in /sys are read from here (Windows has none)
     std::string data_dir;   // host directory that /data/Data maps to (the engine's own data, extracted from the APK)
     std::string user_dir;   // host directory that /data/user/0 maps to (saves, caches, preferences: everything the player creates)
     void set_errno(int e);  // sets the guest's errno

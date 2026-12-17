@@ -1,5 +1,9 @@
 // The few POSIX calls the runtime uses that Windows' C library does not have.
 #pragma once
+#include <fcntl.h>
+#ifndef O_BINARY
+#define O_BINARY 0   // only Windows distinguishes text and binary files
+#endif
 #ifdef _WIN32
 #include <io.h>
 #include <cstdio>
