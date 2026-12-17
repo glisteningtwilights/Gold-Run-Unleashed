@@ -138,6 +138,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (lp & (1 << 30)) return 0;   // ignore key repeat
             if (wp == VK_ESCAPE) { push(110); return 0; }
             if (wp == VK_F12) { push(111); return 0; }
+            if (wp == VK_F11) { push(112); return 0; }
             switch (wp) { case 'A': case VK_LEFT: push(100); break; case 'D': case VK_RIGHT: push(101); break; case 'W': case VK_UP: case VK_SPACE: push(102); break; case 'S': case VK_DOWN: push(103); break; }
             return 0; }
         case WM_SETFOCUS: push(-2); return 0;
@@ -201,7 +202,7 @@ int main(int argc, char** argv) {
             if (frames % 300 == 0) std::fprintf(stderr, "frame %ld after %lld s\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()));
             frames++;
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { if (session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { if (e.kind < 104 && session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
             if (swipe_step < 0 && !swipes.empty()) { swipe_dir = swipes.front(); swipes.erase(swipes.begin()); swipe_step = 0; }
             if (swipe_step >= 0) {
                 static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; float t = swipe_step <= 4 ? swipe_step * 0.25f : 1.0f;

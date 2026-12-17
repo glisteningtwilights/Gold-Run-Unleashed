@@ -185,6 +185,25 @@ void Session::safer_area_kick() {
     Il2cppBridge br(*machine_);
     br.call_static("Outfit7.Package.SaferArea", "SaferAreaSystem", "ForceCallbacksImmediately");
 }
+void Session::ui_probe() {   // debug aid (F11): what the character upgrade buttons are showing, as the game sees it
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t obj = br.klass("UnityEngine", "Object"), ctl = br.klass("Outfit7.TalkingTomGoldRun.Controller.UI", "PowerUpgradeOpenUiController");
+    uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !ctl) { std::fprintf(stderr, "[ui] upgrade button class not found\n"); return; }
+    auto str = [&](uint64_t o) { std::string r; if (!o) return std::string("-"); int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 60; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
+    auto nm = [&](uint64_t o) { return o ? str(br.call_method(o, "get_name")) : std::string("-"); };
+    auto flt = [&](uint64_t o, const char* n, int i) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; return p ? mem.read<float>(p + 4 * i) : -1.0f; };
+    auto flag = [&](uint64_t o, const char* n) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; return p ? int(mem.read<uint8_t>(p)) : -1; };
+    auto image = [&](const char* label, uint64_t img) {
+        if (!img) { std::fprintf(stderr, "[ui]   %s: none\n", label); return; }
+        uint64_t sp = br.call_method(img, "get_sprite"), mat = br.call_method(img, "get_material"), tex = sp ? br.call_method(sp, "get_texture") : 0, sh = mat ? br.call_method(mat, "get_shader") : 0;
+        std::fprintf(stderr, "[ui]   %s %s: enabled %d sprite %s texture %s material %s shader %s colour %.2f %.2f %.2f %.2f\n", label, nm(img).c_str(), flag(img, "get_enabled"), nm(sp).c_str(), nm(tex).c_str(), nm(mat).c_str(), nm(sh).c_str(),
+            flt(img, "get_color", 0), flt(img, "get_color", 1), flt(img, "get_color", 2), flt(img, "get_color", 3)); };
+    uint64_t arr = br.invoke(find, 0, {br.type_object(ctl), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0; std::fprintf(stderr, "[ui] %d upgrade buttons\n", n);
+    for (int j = 0; j < n && j < 12; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j);
+        std::fprintf(stderr, "[ui] button %d (%s) active %d\n", j, nm(c).c_str(), flag(c, "get_isActiveAndEnabled"));
+        image("image 0x80", mem.read<uint64_t>(c + 0x80)); image("image 0x88", mem.read<uint64_t>(c + 0x88));
+        for (int off : {0xb8, 0xc0, 0xc8, 0xd0}) std::fprintf(stderr, "[ui]   sprite field 0x%x: %s\n", off, nm(mem.read<uint64_t>(c + off)).c_str()); }
+}
 bool Session::in_run() {
     Il2cppBridge br(*machine_);
     uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance");
