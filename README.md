@@ -1,10 +1,21 @@
 <p align="center">
     <img src="https://raw.githubusercontent.com/glisteningtwilights/Gold-Run-Unleashed/refs/heads/main/GoldRunUnleashed.png" width="512"/>
 </p>
+<p align="center">
+  <a href="https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases">
+    <img src="https://img.shields.io/github/downloads/glisteningtwilights/Gold-Run-Unleashed/total" alt="Downloads">
+  </a>
+  <a href="https://discord.gg/qMBw89yzd2">
+    <img src="https://img.shields.io/discord/1583210691106578475" alt="Discord">
+  </a>
+</p>
+
 
 Gold Run Unleashed is a static recompilation of Talking Tom Gold Run. This build supports Native GPU, higher quality graphics, widescreen mode, modding integration & more.
 
 **This project is not affiliated with or endorsed by Outfit7, supply your own game & assets.**
+
+**_Feel free to join our small [Discord](https://discord.gg/qMBw89yzd2) server for the project!_**
 
 ## How to Install
 
@@ -21,7 +32,8 @@ _If you have any issues, please open an issue and attach the latest log which ca
 - A GPU with up-to-date drivers
 - Your own copy of the supported game APK, the required version will always be listed in the latest release notes.
 
-Your APK is stored once, in `game/`, and is never uploaded or copied anywhere else.
+Your APK is stored once, in `game/`, and is never uploaded or copied anywhere else.  
+Other operating systems may be considered in the future, for now windows is the only supported OS.
 
 ## AI Disclosure
 Claude has been heavily used for the development & some of the documentation of this project, it read through files and built the code around the launcher and the port. 
