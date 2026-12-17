@@ -171,6 +171,7 @@ void Session::time_probe() {
 void Session::canvas_probe() {
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t obj = br.klass("UnityEngine", "Object"), canvas = br.klass("UnityEngine", "Canvas"), scaler = br.klass("UnityEngine.UI", "CanvasScaler");
+    if (std::getenv("GRU_FINDSCALER")) { for (const char* n : {"", "get", "Start", "Update", "Awake", "OnEnable", "Refresh", "Resolution", "Screen"}) for (auto& mm : br.find(n, "AspectRatioScaler")) std::fprintf(stderr, "[findscaler] %s.%s.%s/%d\n", mm.ns.c_str(), mm.cls.c_str(), mm.name.c_str(), mm.params); }
     if (!obj || !canvas) { std::fprintf(stderr, "[canvas] classes not found (Object %llx, Canvas %llx)\n", (unsigned long long)obj, (unsigned long long)canvas); return; }
     uint64_t find = br.method(obj, "FindObjectsOfType", 2); if (!find) { for (auto& mm : br.find("FindObjects", "Object")) std::fprintf(stderr, "[canvas] have %s.%s/%d\n", mm.cls.c_str(), mm.name.c_str(), mm.params); for (auto& mm : br.find("get_scaleFactor", "Canvas")) std::fprintf(stderr, "[canvas] have %s.%s/%d\n", mm.cls.c_str(), mm.name.c_str(), mm.params); return; }
     auto str = [&](uint64_t o) { std::string r; if (!o) return r; int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 48; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
@@ -178,7 +179,12 @@ void Session::canvas_probe() {
     auto in = [&](uint64_t o, const char* n) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; return p ? int(mem.read<int32_t>(p)) : -1; };
     auto each = [&](uint64_t k, auto fn) { uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); if (!arr) return; int n = mem.read<int32_t>(arr + 0x18); for (int j = 0; j < n && j < 60; j++) fn(mem.read<uint64_t>(arr + 0x20 + 8 * j)); };
     each(canvas, [&](uint64_t c) { if (!in(c, "get_isRootCanvas") && false) return;
-        std::fprintf(stderr, "[canvas] %-28s mode=%d scale=%.3f order=%d\n", str(br.call_method(c, "get_name")).c_str(), in(c, "get_renderMode"), fl(c, "get_scaleFactor"), in(c, "get_sortingOrder")); });
+        uint64_t rd = br.call_method(c, "get_renderingDisplaySize"); uint64_t rp = rd ? br.unbox(rd) : 0;
+        std::fprintf(stderr, "[canvas] %-28s mode=%d scale=%.3f order=%d display=%.0fx%.0f\n", str(br.call_method(c, "get_name")).c_str(), in(c, "get_renderMode"), fl(c, "get_scaleFactor"), in(c, "get_sortingOrder"), rp ? mem.read<float>(rp) : -1.f, rp ? mem.read<float>(rp + 4) : -1.f); });
+    { uint64_t ar = br.klass("Outfit7.TalkingTomGoldRun.UI", "AspectRatioScaler"); int cnt = 0;
+      if (ar) each(ar, [&](uint64_t c) { cnt++; std::fprintf(stderr, "[arscaler] %-24s en=%d f20=%.3f f24=%.3f f28=%.3f f2c=%.3f f30=%.3f\n", str(br.call_method(c, "get_name")).c_str(), in(c, "get_enabled"), mem.read<float>(c + 0x20), mem.read<float>(c + 0x24), mem.read<float>(c + 0x28), mem.read<float>(c + 0x2c), mem.read<float>(c + 0x30)); });
+      std::fprintf(stderr, "[arscaler] class=%llx count=%d\n", (unsigned long long)ar, cnt); }
+    std::fprintf(stderr, "[scaler] class %llx\n", (unsigned long long)scaler);
     if (scaler) each(scaler, [&](uint64_t c) { std::fprintf(stderr, "[scaler] %-28s uiScaleMode=%d scaleFactor=%.3f match=%.2f refPPU=%.1f dynPPU=%.2f\n", str(br.call_method(c, "get_name")).c_str(), in(c, "get_uiScaleMode"), fl(c, "get_scaleFactor"), fl(c, "get_matchWidthOrHeight"), fl(c, "get_referencePixelsPerUnit"), fl(c, "get_dynamicPixelsPerUnit")); });
 }
 bool Session::in_run() {

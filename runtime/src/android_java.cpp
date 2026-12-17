@@ -58,6 +58,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/app/Activity", "getAppLanguage", "()Ljava/lang/String;", string("en"));
     reg("android/app/Activity", "getAppLocale", "()Ljava/lang/String;", string("en_US"));
     reg("android/app/Activity", "getCountryCode", "()Ljava/lang/String;", string("US"));
+    reg("android/app/Activity", "getDisplayObstructionsInfo", "()Ljava/lang/String;", string("{\"safeArea\":{\"top\":0,\"bottom\":0,\"left\":0,\"right\":0},\"obstructions\":[]}"));
     reg("android/app/Activity", "getPlatform", "()Ljava/lang/String;", string("android"));
     reg("android/app/Activity", "getAndroidApiVersion", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 34; return v; });
     reg("android/app/Activity", "getInternetConnectionType", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });
