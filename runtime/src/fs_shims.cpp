@@ -36,6 +36,7 @@ void install_fs_shims(Machine& M) {
         int fl = host_flags(int(a[1])), mode = mode_t(a[2] ? a[2] : 0644);
         if (fl & (O_WRONLY | O_RDWR | O_CREAT)) { std::error_code ec; fs::create_directories(fs::path(path(m, a[0])).parent_path(), ec); }
         int fd = ::open(path(m, a[0]).c_str(), fl, mode);
+        if (!m.sysinfo_dir.empty() && path(m, a[0]).compare(0, m.sysinfo_dir.size(), m.sysinfo_dir) == 0) { std::fprintf(stderr, "[sysinfo] open %s -> fd %d (errno %d)\n", m.cstr(a[0]).c_str(), fd, fd < 0 ? errno : 0); if (fd >= 0) sysinfo_fds().insert(fd); }
         if (fd < 0) { int e = errno; m.set_errno(e); if (m.trace && e != ENOENT) std::fprintf(stderr, "[gru] open failed: %s (flags 0x%x) errno %d\n", path(m, a[0]).c_str(), unsigned(a[1]), e); }
         return uint64_t(int64_t(fd)); };
     M.add_shim("open", open_impl); M.add_shim("open64", open_impl); M.add_shim("openat", [path, host_flags](Machine& m, const uint64_t* a) {

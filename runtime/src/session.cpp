@@ -19,10 +19,11 @@ namespace gru {
 // Windows has neither, so the player writes the answers to a folder and points those paths at it.
 static std::string write_sysinfo(const std::string& dir) {
     namespace fs = std::filesystem; std::error_code ec;
-    unsigned cores = std::thread::hardware_concurrency(); if (cores < 2) cores = 2; if (cores > 8) cores = 8;
-    unsigned long long kb = 8ull * 1024 * 1024;
+    unsigned cores = std::thread::hardware_concurrency(); if (cores < 1) cores = 1; if (cores > 16) cores = 16;   // what this PC really has (the guest's per-core bookkeeping stops at 16)
+    if (const char* fc = std::getenv("GRU_FAKE_CORES")) cores = unsigned(std::atoi(fc));
+    unsigned long long kb = 4ull * 1024 * 1024;
 #ifdef _WIN32
-    MEMORYSTATUSEX ms{}; ms.dwLength = sizeof ms; if (GlobalMemoryStatusEx(&ms)) kb = std::min<unsigned long long>(kb, ms.ullTotalPhys / 1024);
+    MEMORYSTATUSEX ms{}; ms.dwLength = sizeof ms; if (GlobalMemoryStatusEx(&ms)) kb = ms.ullTotalPhys / 1024;   // the real amount of memory
 #endif
     fs::create_directories(dir + "/proc", ec); fs::create_directories(dir + "/sys/devices/system/cpu", ec);
     { std::ofstream f(dir + "/proc/cpuinfo", std::ios::binary);

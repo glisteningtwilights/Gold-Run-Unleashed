@@ -15,6 +15,8 @@
 #include "gru/guest_memory.h"
 
 namespace gru {
+inline std::set<int>& sysinfo_fds() { static std::set<int> s; return s; }   // host fds open on the fake /proc and /sys files (traced in the log)
+
 
 // Guest address map (mirrors the prototype).
 constexpr uint64_t kStubBase = 0x08000000, kDataBase = 0x09000000, kSentinel = 0x0A000000, kTlsBase = 0x0B000000;

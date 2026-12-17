@@ -19,11 +19,13 @@ void install_file_shims(Machine& M) {
         auto* p = m.mem().ptr(a[1], a[2]); if (!p) return uint64_t(-1);
         if (a[0] == 1 || a[0] == 2) { std::fwrite(p, 1, a[2], stderr); std::fflush(stderr); }
         return a[2]; });
-    M.add_shim("close", [](Machine&, const uint64_t* a) { return uint64_t(int64_t(a[0] > 2 ? ::close(int(a[0])) : 0)); });
+    M.add_shim("close", [](Machine&, const uint64_t* a) { sysinfo_fds().erase(int(a[0])); return uint64_t(int64_t(a[0] > 2 ? ::close(int(a[0])) : 0)); });
     M.add_shim("dup", [](Machine&, const uint64_t* a) { return uint64_t(int64_t(::dup(int(a[0])))); });
     M.add_shim("lseek", [](Machine&, const uint64_t* a) { return uint64_t(::lseek(int(a[0]), int64_t(a[1]), int(a[2]))); });
     M.add_shim("lseek64", [](Machine&, const uint64_t* a) { return uint64_t(::lseek(int(a[0]), int64_t(a[1]), int(a[2]))); });
-    M.add_shim("read", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::read(int(a[0]), p, a[2])) : uint64_t(-1); });
+    M.add_shim("read", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); if (!p) return uint64_t(-1); int r = ::read(int(a[0]), p, a[2]);
+        if (sysinfo_fds().count(int(a[0]))) { std::fprintf(stderr, "[sysinfo] read fd %d wants %llu -> %d: \"", int(a[0]), (unsigned long long)a[2], r); for (int i = 0; i < r && i < 24; i++) std::fputc(reinterpret_cast<char*>(p)[i] == '\n' ? ' ' : reinterpret_cast<char*>(p)[i], stderr); std::fprintf(stderr, "\"\n"); }
+        return uint64_t(int64_t(r)); });
     M.add_shim("pread", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::pread(int(a[0]), p, a[2], int64_t(a[3]))) : uint64_t(-1); });
     M.add_shim("pread64", [](Machine& m, const uint64_t* a) { auto* p = m.mem().ptr(a[1], a[2]); return p ? uint64_t(::pread(int(a[0]), p, a[2], int64_t(a[3]))) : uint64_t(-1); });
     auto stat_impl = [](Machine& m, const uint64_t* a) {   // stat(path, buf) / lstat
