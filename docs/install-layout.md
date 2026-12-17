@@ -4,7 +4,14 @@ A player who opens the folder should see a small, obvious structure.
 
 ## What a player downloads
 
-One portable zip from Releases, named `GoldRunUnleashed-<version>-win-x64.zip`. Unzip it anywhere. There is no installer and no registry entry.
+Two downloads from Releases:
+
+- **Setup** (`GoldRunUnleashed-Setup-<release>.exe`): installs for the current Windows account (no administrator needed) into `%LOCALAPPDATA%\Programs\Gold Run Unleashed`, adds a Start menu entry and an uninstaller. The launcher updates itself from Releases. Your game, mods, saves and settings live in `%LOCALAPPDATA%\Gold Run Unleashed` (same layout as below), so updating and uninstalling never touch them.
+- **Portable zip** (`GoldRunUnleashed-<release>-win-x64.zip`): unzip anywhere. No registry entry. It tells you when an update is out but does not install one.
+
+The installed copy is recognised by a `GoldRunUnleashed.install` file next to the launcher. Delete it to run that folder as a portable copy.
+
+Release tags are `v<version>` for stable releases and `nightly-<year>.<month>.<day>-<hhmmss>` for nightlies (Brisbane time, so GitHub lists them newest first). The launcher offers updates from the channel chosen in Options, which follows the kind of build you installed by default.
 
 ## Layout
 
@@ -26,7 +33,7 @@ One portable zip from Releases, named `GoldRunUnleashed-<version>-win-x64.zip`. 
 - Anything the launcher can rebuild lives in `cache/`, is size-capped, and is recreated on demand.
 - Logs are bounded: old files are removed automatically.
 - The player's APK is stored once, in `game/`, and is never copied elsewhere, uploaded or redistributed.
-- Uninstalling means deleting the folder.
+- Uninstalling the portable copy means deleting the folder. The installed copy uses Windows' Apps list and leaves your data folder alone.
 - If the folder sits somewhere that cannot be written to, saves and settings fall back to the player's local app data folder, and the launcher says so.
 - Release zips contain no debug symbols or build leftovers. Those are separate, optional downloads.
 - Settings files are human-readable and hand-editable.

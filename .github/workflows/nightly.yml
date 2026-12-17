@@ -16,16 +16,19 @@ jobs:
       - uses: actions/checkout@v4
       - id: v
         shell: bash
-        run: echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tag=nightly-$(TZ=AEST-10 date +%Y.%m.%d-%H%M%S)" >> "$GITHUB_OUTPUT"   # GitHub lists releases by tag name, so the name has to sort by time
       - uses: ./.github/actions/build
         with:
-          version: nightly-${{ steps.v.outputs.short }}
+          version: ${{ steps.v.outputs.tag }}
       - name: Publish
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           SHORT: ${{ steps.v.outputs.short }}
+          TAG: ${{ steps.v.outputs.tag }}
         run: |
-          git log -1 --format=%s > notes.md
-          TAG="nightly-$(TZ=Australia/Brisbane date +%Y.%m.%d-%H%M%S)"   # GitHub lists releases by tag name, so the name has to sort by time
-          gh release create "$TAG" GoldRunUnleashed-*-win-x64.zip --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md
+          git log -1 --format=%s > body.md
+          bash scripts/release-notes.sh "$TAG" body.md > notes.md
+          gh release create "$TAG" GoldRunUnleashed-*-win-x64.zip GoldRunUnleashed-Setup-*.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md

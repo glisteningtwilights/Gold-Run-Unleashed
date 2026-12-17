@@ -30,14 +30,6 @@ add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp src/machin
 target_include_directories(gru_loader PUBLIC include ${GRU_GL_HEADERS})
 target_link_libraries(gru_loader PUBLIC dynarmic ZLIB::ZLIB ${CMAKE_DL_LIBS})
 
-add_executable(gru_elf_check tests/elf_check.cpp)
-target_link_libraries(gru_elf_check PRIVATE gru_loader)
-add_executable(gru_cpu_smoke tests/cpu_smoke.cpp)
-target_link_libraries(gru_cpu_smoke PRIVATE gru_loader)
-add_executable(gru_init_check tests/init_check.cpp)
-target_link_libraries(gru_init_check PRIVATE gru_loader)
-add_executable(gru_engine_check tests/engine_check.cpp)
-target_link_libraries(gru_engine_check PRIVATE gru_loader)
 
 # The game window. Windows build uses ANGLE for EGL/GLES and miniaudio (public domain / MIT-0) for sound; both are fetched at configure time.
 FetchContent_Declare(miniaudio GIT_REPOSITORY https://github.com/mackron/miniaudio.git GIT_TAG 0.11.22)

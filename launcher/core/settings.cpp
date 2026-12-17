@@ -57,12 +57,12 @@ bool save_graphics(const Layout& l, const Graphics& g, std::string& error) {
 }
 LauncherSettings load_launcher(const Layout& l) {
     LauncherSettings s; json j = read(l.settings() / "launcher.json");
-    s.theme = j.value("theme", s.theme); s.accent = j.value("accent", s.accent); s.discord_presence = j.value("discord_presence", s.discord_presence); s.debug_console = j.value("debug_console", s.debug_console); s.purchases_enabled = j.value("purchases_enabled", s.purchases_enabled); s.ads_mode = j.value("ads_mode", s.ads_mode);
+    s.theme = j.value("theme", s.theme); s.accent = j.value("accent", s.accent); s.discord_presence = j.value("discord_presence", s.discord_presence); s.debug_console = j.value("debug_console", s.debug_console); s.purchases_enabled = j.value("purchases_enabled", s.purchases_enabled); s.ads_mode = j.value("ads_mode", s.ads_mode); s.auto_update = j.value("auto_update", s.auto_update); s.update_channel = j.value("update_channel", s.update_channel);
     s.last_tab = j.value("last_tab", s.last_tab); s.window_x = j.value("window_x", s.window_x); s.window_y = j.value("window_y", s.window_y);
     return s;
 }
 bool save_launcher(const Layout& l, const LauncherSettings& s, std::string& error) {
-    json j = {{"theme", s.theme}, {"accent", s.accent}, {"discord_presence", s.discord_presence}, {"debug_console", s.debug_console}, {"purchases_enabled", s.purchases_enabled}, {"ads_mode", s.ads_mode},
+    json j = {{"theme", s.theme}, {"accent", s.accent}, {"discord_presence", s.discord_presence}, {"debug_console", s.debug_console}, {"purchases_enabled", s.purchases_enabled}, {"ads_mode", s.ads_mode}, {"auto_update", s.auto_update}, {"update_channel", s.update_channel},
               {"last_tab", s.last_tab}, {"window_x", s.window_x}, {"window_y", s.window_y}};
     return write(l.settings() / "launcher.json", j, error);
 }

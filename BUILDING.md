@@ -17,7 +17,7 @@ This file is for people working on the project. If you just want to play, see [R
 
 The runtime loads the game's original ARM64 libraries (`libil2cpp.so`, `libunity.so`) from the player's APK and runs them on Windows through a CPU translator (Dynarmic). The project supplies its own stand-ins for the Android and engine surface the libraries expect: libc and threads, Java/JNI, graphics (EGL/GLES through ANGLE), audio and input. Services hooks (ads, purchases, server config), the settings overlay, the mod system and Discord presence sit on top.
 
-More in [docs/apk-feasibility.md](docs/apk-feasibility.md) (findings and measurements) and [docs/install-layout.md](docs/install-layout.md) (the player-side folder layout and file hygiene rules).
+More in [docs/install-layout.md](docs/install-layout.md) (the player-side folder layout and file hygiene rules).
 
 ## Repository layout
 
@@ -27,7 +27,9 @@ More in [docs/apk-feasibility.md](docs/apk-feasibility.md) (findings and measure
 | `launcher/` | The launcher and installer (not started) |
 | `modding/` | Mod format, `.tompack` spec, sample mods (not started) |
 | `tools/` | Local tools: `dump-check` (C#, inspects your libraries) |
-| `docs/` | Findings and design notes |
+| `docs/` | Design notes |
+| `packaging/` | Installer script, release notes template, the README that goes in the portable zip |
+| `resources/` | Icon and banner |
 | `scripts/` | Repo maintenance scripts |
 | `work/` | Local only, git-ignored: your APK and everything generated from it |
 
@@ -37,13 +39,6 @@ Needs CMake 3.20+, a C++20 compiler, Ninja or Visual Studio, and Boost headers (
 
     cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
     cmake --build build
-
-Dev checks (built with the runtime):
-
-- `gru_cpu_smoke`: translator speed test
-- `gru_elf_check <lib.so>`: summarises a library
-- `gru_init_check <dir with arm64 libs> <Data dir>`: runs libil2cpp init and `il2cpp_init`
-- `gru_engine_check <dir with arm64 libs> <Data dir>`: loads libil2cpp, libmain and libunity, runs their init, both `JNI_OnLoad`s and `UnityPlayer.initJni`
 
 Extract the libraries and data from your own APK into `work/` yourself. Do not commit them.
 
@@ -63,3 +58,9 @@ Extract the libraries and data from your own APK into `work/` yourself. Do not c
 ## Housekeeping
 
 Remove files that are no longer needed as soon as a stage supersedes them (history keeps them). Keep built and player-facing folders clean, as described in `docs/install-layout.md`.
+
+## Releases and the installer
+
+The `nightly` workflow runs on every push to `main`; `stable` is started by hand with a version number and notes. Both build the launcher and player, then produce a portable zip and `GoldRunUnleashed-Setup-<tag>.exe` (Inno Setup, script in `packaging/installer.iss`), and write the release notes with `scripts/release-notes.sh`. The notes always open with the game version the launcher accepts, read from `launcher/core/installer.cpp`, so change it there when supporting a new game build.
+
+Local builds pass `-DGRU_VERSION=dev` implicitly and never offer updates. To try the updater, build with `-DGRU_VERSION=nightly-2000.01.01-000000`.

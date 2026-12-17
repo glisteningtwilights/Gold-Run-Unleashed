@@ -11,7 +11,6 @@ The C++ loader that runs the player's own game libraries on Windows.
 | Machine: memory map, import stubs, svc dispatch, cooperative guest threads | `src/machine.cpp` |
 | libc, file and thread/sync stand-ins | `src/libc_shims.cpp`, `src/file_shims.cpp`, `src/thread_shims.cpp` |
 | Java VM stand-in (JNIEnv/JavaVM tables, handles, method registry) | `src/jni.cpp` |
-| Dev checks | `tests/elf_check.cpp` (summarise a library), `tests/cpu_smoke.cpp` (translator speed test), `tests/init_check.cpp` (runs libil2cpp init + `il2cpp_init` from your own extracted libs) |
 
 Build (CMake, Ninja or Visual Studio, C++20; Boost headers needed by Dynarmic): `cmake -S . -B build && cmake --build build`
 

@@ -2,7 +2,7 @@ name: Build
 description: Builds the launcher and the player for Windows and packs them into a zip
 inputs:
   version:
-    description: Name used in the zip file
+    description: The release tag. Used in file names and built into the launcher so it knows which release it is
     required: true
 runs:
   using: composite
@@ -33,9 +33,16 @@ runs:
         CCACHE_MAXSIZE: 600M
       run: |
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_EXE_LINKER_FLAGS="-static" \
-          -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DGRU_VERSION=${{ inputs.version }} -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
         cmake --build build --target GoldRunUnleashed gru_player
         ccache --show-stats
     - name: Pack
       shell: msys2 {0}
       run: bash scripts/package-release.sh build "${{ inputs.version }}"
+    - name: Installer
+      shell: pwsh
+      run: |
+        $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+        if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+        & $iscc "/DAppVersion=${{ inputs.version }}" "/DSourceDir=$PWD\GoldRunUnleashed" "/O$PWD" packaging\installer.iss
+        if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }

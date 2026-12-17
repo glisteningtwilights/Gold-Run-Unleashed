@@ -6,8 +6,11 @@
 namespace gru_launcher {
 
 struct Layout {
-    std::filesystem::path root;                                                        // the folder holding GoldRunUnleashed.exe
-    std::filesystem::path runtime() const { return root / "runtime"; }                 // the game window program and its libraries
+    std::filesystem::path root;                                                        // the player's data: game, mods, saves, settings. The portable zip keeps it next to the launcher; the installed version keeps it in local app data
+    std::filesystem::path program;                                                     // the folder holding GoldRunUnleashed.exe and runtime/ (empty: same as root)
+    bool installed = false;                                                            // set up by the installer: updates are installed by the launcher itself
+    std::filesystem::path program_dir() const { return program.empty() ? root : program; }
+    std::filesystem::path runtime() const { return program_dir() / "runtime"; }                 // the game window program and its libraries
     std::filesystem::path game() const { return root / "game"; }                       // the player's APK and manifest
     std::filesystem::path apk() const { return game() / "base.apk"; }
     std::filesystem::path manifest() const { return game() / "manifest.json"; }

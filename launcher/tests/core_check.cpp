@@ -3,6 +3,7 @@
 #include "settings.h"
 #include "mods.h"
 #include "mods_create.h"
+#include "updater.h"
 #include <cstdio>
 #include <fstream>
 using namespace gru_launcher;
@@ -28,5 +29,12 @@ int main(int argc, char** argv) {
     set_enabled(mods, addon, true); std::printf("addon warning with tweak off: '%s'\n", mods[addon].warning.c_str());
     move_mod(mods, addon, 1); save_load_order(l, mods, me);
     auto again = scan_mods(l); std::printf("after save: first=%s second=%s addon_enabled=%d\n", again[0].id.c_str(), again[1].id.c_str(), again[0].enabled || again[1].enabled);
+    { bool ok = is_newer("nightly-2026.12.18-050000", "nightly-2026.12.18-044832") && !is_newer("nightly-2026.12.18-044832", "nightly-2026.12.18-050000") && is_newer("v1.10.0", "v1.9.0") && !is_newer("v1.0.0", "v1.0.0")
+                && is_newer("v1.0.0", "nightly-2026.12.18-044832");
+      std::string body = R"([{"tag_name":"nightly-2026.12.18-050000","prerelease":true,"html_url":"u","assets":[{"name":"GoldRunUnleashed-Setup-x.exe","browser_download_url":"https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/download/t/s.exe","size":5,"digest":"sha256:ab"}]},
+        {"tag_name":"v1.0.0","draft":true},{"tag_name":"nightly-2026.12.17-010101","prerelease":true,"assets":[{"name":"GoldRunUnleashed-Setup-y.exe","browser_download_url":"z"}]}])";
+      auto rs = parse_releases(body); auto up = pick_update(rs, "nightly-2026.12.17-010101", "nightly");
+      ok = ok && rs.size() == 2 && up && up->tag == "nightly-2026.12.18-050000" && up->setup_sha256 == "ab" && is_trusted_download(up->setup_url) && !pick_update(rs, "dev", "nightly") && !pick_update(rs, "nightly-2026.12.18-050000", "nightly");
+      std::printf("update logic: %s\n", ok ? "ok" : "FAILED"); if (!ok) return 1; }
     return st.installed ? 0 : 1;
 }

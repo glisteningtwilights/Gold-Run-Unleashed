@@ -1,0 +1,1 @@
+This file marks a copy installed by the setup program. The launcher keeps your game, mods, saves and settings in %LOCALAPPDATA%\Gold Run Unleashed and installs updates itself. Delete this file to run the folder as a portable copy.

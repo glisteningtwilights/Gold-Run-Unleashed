@@ -1,5 +1,5 @@
 <p align="center">
-    <img src="https://raw.githubusercontent.com/glisteningtwilights/Gold-Run-Unleashed/refs/heads/main/GoldRunUnleashed.png" width="512"/>
+    <img src="https://raw.githubusercontent.com/glisteningtwilights/Gold-Run-Unleashed/refs/heads/main/resources/banner.png" width="512"/>
 </p>
 <p align="center">
   <a href="https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases">

@@ -27,6 +27,8 @@ struct LauncherSettings {
     bool debug_console = false;         // open a console window with live log output while the game runs
     bool purchases_enabled = false;     // off by default: purchases are claimed for free instead
     std::string ads_mode = "instant_reward";   // "instant_reward" or "offline"
+    bool auto_update = true;            // look for a newer release at start; the installed version also installs it
+    std::string update_channel;         // "stable" or "nightly"; empty follows the kind of build that is running
     int last_tab = 0;                   // the tab that was open when the launcher closed
     int window_x = -32768, window_y = -32768;   // where the launcher window was (-32768: not remembered yet)
 };

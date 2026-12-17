@@ -4,8 +4,8 @@ set -euo pipefail
 build="$1"; version="$2"; out="GoldRunUnleashed"; rm -rf "$out"; mkdir -p "$out/runtime"
 cp "$build/launcher/GoldRunUnleashed.exe" "$out/"
 cp "$build/runtime/GoldRun.exe" "$out/runtime/"
-cp dist/README.txt "$out/"
-cp GoldRunUnleashed.png "$out/runtime/banner.png"
+cp packaging/README.txt "$out/"
+cp resources/banner.png "$out/runtime/banner.png"
 # the graphics layer (ANGLE) and whatever non-system DLLs the programs need
 for dll in libEGL.dll libGLESv2.dll; do cp "$(dirname "$(command -v gcc)")/$dll" "$out/runtime/"; done
 for exe in "$out/GoldRunUnleashed.exe" "$out/runtime/GoldRun.exe" "$out/runtime/libEGL.dll" "$out/runtime/libGLESv2.dll"; do

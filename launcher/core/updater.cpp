@@ -1,0 +1,63 @@
+#include "updater.h"
+#include <nlohmann/json.hpp>
+#include <algorithm>
+#include <cstdlib>
+
+namespace gru_launcher {
+using nlohmann::json;
+
+bool is_nightly_tag(const std::string& t) { return t.rfind("nightly-", 0) == 0; }
+std::string channel_of(const std::string& t) {
+    if (is_nightly_tag(t)) return "nightly";
+    if (t.size() > 1 && t[0] == 'v' && std::isdigit(static_cast<unsigned char>(t[1]))) return "stable";
+    return "dev";
+}
+namespace {
+std::vector<long> numbers(const std::string& t) {
+    std::vector<long> v; size_t i = 0;
+    while (i < t.size()) { if (std::isdigit(static_cast<unsigned char>(t[i]))) { char* end = nullptr; v.push_back(std::strtol(t.c_str() + i, &end, 10)); i = size_t(end - t.c_str()); } else i++; }
+    return v;
+}
+}  // namespace
+
+bool is_newer(const std::string& c, const std::string& cur) {
+    const std::string a = channel_of(c), b = channel_of(cur);
+    if (a == "dev") return false;
+    if (a != b) return true;
+    if (a == "nightly") return c > cur;
+    return numbers(c) > numbers(cur);   // lexicographic over the version numbers: 1.10.0 beats 1.9.0
+}
+
+std::vector<ReleaseInfo> parse_releases(const std::string& text) {
+    std::vector<ReleaseInfo> out; json j = json::parse(text, nullptr, false);
+    if (!j.is_array()) return out;
+    for (const auto& r : j) {
+        if (!r.is_object() || r.value("draft", false)) continue;
+        ReleaseInfo i; i.tag = r.value("tag_name", ""); i.page_url = r.value("html_url", ""); i.prerelease = r.value("prerelease", false);
+        if (r.contains("assets") && r["assets"].is_array()) for (const auto& a : r["assets"]) {
+            std::string n = a.value("name", "");
+            if (n.rfind("GoldRunUnleashed-Setup-", 0) == 0 && n.size() > 4 && n.compare(n.size() - 4, 4, ".exe") == 0) {
+                i.setup_name = n; i.setup_url = a.value("browser_download_url", ""); i.setup_size = a.value("size", 0LL);
+                std::string d = a.value("digest", ""); if (d.rfind("sha256:", 0) == 0) i.setup_sha256 = d.substr(7);
+            }
+        }
+        if (!i.tag.empty()) out.push_back(std::move(i));
+    }
+    return out;
+}
+
+std::optional<ReleaseInfo> pick_update(const std::vector<ReleaseInfo>& rs, const std::string& current, const std::string& channel) {
+    if (channel_of(current) == "dev") return std::nullopt;
+    const ReleaseInfo* best = nullptr;
+    for (const auto& r : rs) {
+        if (r.setup_url.empty() || channel_of(r.tag) != channel || !is_newer(r.tag, current)) continue;
+        if (!best || is_newer(r.tag, best->tag)) best = &r;
+    }
+    if (!best) return std::nullopt;
+    return *best;
+}
+
+bool is_trusted_download(const std::string& url) {
+    return url.rfind("https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/download/", 0) == 0;
+}
+}  // namespace gru_launcher
