@@ -1,0 +1,55 @@
+name: Make a Suggestion
+description: Suggest a new feature, enhancement or option
+title: "[Idea] "
+type: Feature
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: Share your thoughts, concepts & process for a new feature or enhancement
+  - type: textarea
+    id: your-suggestion
+    attributes:
+      label: Your Suggestion
+      description: Cover the basics of your proposed suggestion
+    validations:
+      required: true
+  - type: textarea
+    id: describe-your-vision
+    attributes:
+      label: Describe your vision
+      description: Share the behaviour and ideas behind this suggestion
+    validations:
+      required: true
+  - type: upload
+    id: concepts
+    attributes:
+      label: Concepts
+      description: Share the concepts for your idea
+    validations:
+      accept: .png,.jpg,.gif,.log,.txt,.zip
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any workarounds or alternative designs you evaluated
+  - type: dropdown
+    id: issue-relation
+    attributes:
+      label: Issue Relation
+      description: Does your suggestion relate to an issue?
+      multiple: true
+      options:
+        - Yes
+        - No
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      description: Are you able to contribute to your suggestion?
+      options:
+        - label: I am capable of developing this suggestion and opening a pull request
+        - label: I am unable to develop this suggestion and another person will have to handle it
