@@ -248,7 +248,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         reg(ED, "commit", "()Z", [=](Jvm& j, uint64_t t, Args&) { const std::string n = j.get(t)->s; save(n, get(n)); V v; v.i = 1; return v; });
     }
     // the loading screen's progress comes from the game itself
-    reg("com/outfit7/engine/loadingscreen/LoadingScreenBinding", "setProgress", "(F)V", [](Jvm&, uint64_t, Args& a) { g_game_progress = float(a[0].d); std::fprintf(stderr, "[loading] game progress %.3f\n", double(g_game_progress.load())); return V{}; });
+    reg("com/outfit7/engine/loadingscreen/LoadingScreenBinding", "setProgress", "(F)V", [](Jvm&, uint64_t, Args& a) { g_game_progress = float(a[0].d); static int last = -1; const int step = int(g_game_progress.load() * 10); if (step != last) { last = step; std::fprintf(stderr, "[loading] game progress %.0f%%\n", double(g_game_progress.load()) * 100); } return V{}; });
     reg("com/outfit7/engine/loadingscreen/LoadingScreenBinding", "hide", "()V", [](Jvm&, uint64_t, Args&) { g_game_progress = 1.0f; g_loading_hidden = true; std::fprintf(stderr, "[loading] the game hid its loading screen\n"); return V{}; });
     reg("com/outfit7/engine/loadingscreen/LoadingScreenBinding", "showPostLoadingDialog", "()V", [post, send_message](Jvm&, uint64_t, Args&) { post(0, [send_message] { send_message("NativeInterface", "_OnPostLoadingDialogClosed", ""); }); return V{}; });
     reg("bitter/jnibridge/JNIBridge", "newInterfaceProxy", "(J[Ljava/lang/Class;)Ljava/lang/Object;", [](Jvm& j, uint64_t, Args& a) {

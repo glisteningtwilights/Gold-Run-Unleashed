@@ -22,11 +22,14 @@
 
 namespace gru {
 bool gl_debug();
+bool present_offscreen(GlHost& host, EGLDisplay dpy, EGLSurface game, void* cfg, void* window, int test_w, int test_h, int interval);
 void aa_note_config(void*); void aa_before_swap(GlHost& host, EGLDisplay dpy, EGLSurface surf); void gl_debug_attach(GlHost& host);
 namespace {
 std::map<std::string, uint64_t> g_egl_strings;
 int g_w = 540, g_h = 960;
 void* g_window = nullptr;
+bool g_offscreen = false;   // the game draws into an off-screen surface that is shrunk into the window (see present_offscreen)
+void* g_game_cfg = nullptr; uint64_t g_game_surface = 0; int g_interval = 1;
 std::string g_backend = "d3d11";
 }  // namespace
 
@@ -134,12 +137,17 @@ void install_egl_shims(Machine& M, GlHost& host) {
     M.add_shim("eglBindAPI", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLenum); auto f = reinterpret_cast<F>(fn("eglBindAPI")); return f ? uint64_t(f(EGLenum(a[0]))) : uint64_t(0); });
     M.add_shim("eglGetError", [fn](Machine&, const uint64_t*) { using F = EGLint (*)(); auto f = reinterpret_cast<F>(fn("eglGetError")); return f ? uint64_t(f()) : uint64_t(0x3000); });
     M.add_shim("eglChooseConfig", [fn](Machine& m, const uint64_t* a) {   // keep only attributes the host understands; draw to pbuffers
-        std::vector<EGLint> at = {EGL_SURFACE_TYPE, g_window ? EGL_WINDOW_BIT : EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT};
+        const bool both = g_window && !std::getenv("GRU_OLD_PRESENT");
+        std::vector<EGLint> at = {EGL_SURFACE_TYPE, both ? (EGL_WINDOW_BIT | EGL_PBUFFER_BIT) : g_window ? EGL_WINDOW_BIT : EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT};
         for (uint64_t p = a[1]; p;) { int32_t k = m.mem().read<int32_t>(p), v = m.mem().read<int32_t>(p + 4); p += 8; if (k == EGL_NONE) break;
             if (k == EGL_RED_SIZE || k == EGL_GREEN_SIZE || k == EGL_BLUE_SIZE || k == EGL_ALPHA_SIZE || k == EGL_DEPTH_SIZE || k == EGL_STENCIL_SIZE) { at.push_back(k); at.push_back(v); } }
         using F = EGLBoolean (*)(EGLDisplay, const EGLint*, EGLConfig*, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglChooseConfig"));
         at.push_back(EGL_NONE);
-        return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), at.data(), static_cast<EGLConfig*>(host_ptr(m, a[2])), EGLint(a[3]), static_cast<EGLint*>(host_ptr(m, a[4])))) : uint64_t(0); });
+        if (!f) return uint64_t(0);
+        uint64_t ok = f(reinterpret_cast<EGLDisplay>(a[0]), at.data(), static_cast<EGLConfig*>(host_ptr(m, a[2])), EGLint(a[3]), static_cast<EGLint*>(host_ptr(m, a[4])));
+        if (both && (!ok || m.mem().read<int32_t>(a[4]) < 1)) {   // no config can do both: show the game directly in the window instead
+            at[1] = EGL_WINDOW_BIT; ok = f(reinterpret_cast<EGLDisplay>(a[0]), at.data(), static_cast<EGLConfig*>(host_ptr(m, a[2])), EGLint(a[3]), static_cast<EGLint*>(host_ptr(m, a[4]))); }
+        return uint64_t(ok); });
     M.add_shim("eglGetConfigs", [fn](Machine& m, const uint64_t* a) {
         using F = EGLBoolean (*)(EGLDisplay, EGLConfig*, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglGetConfigs"));
         return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), static_cast<EGLConfig*>(host_ptr(m, a[1])), EGLint(a[2]), static_cast<EGLint*>(host_ptr(m, a[3])))) : uint64_t(0); });
@@ -163,11 +171,16 @@ void install_egl_shims(Machine& M, GlHost& host) {
         std::fprintf(stderr, "[gru] OpenGL ES context: 3.0\n"); set_context_minor(0);
         return reinterpret_cast<uint64_t>(f(dpy, cfg, share, at.data())); });
     auto pbuffer = [fn](Machine&, const uint64_t* a) {
-        EGLint at[] = {EGL_WIDTH, g_w, EGL_HEIGHT, g_h, EGL_NONE};
+        EGLint at[] = {EGL_WIDTH, g_w, EGL_HEIGHT, g_h, EGL_NONE}; g_game_cfg = reinterpret_cast<void*>(a[1]);
         using F = EGLSurface (*)(EGLDisplay, EGLConfig, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreatePbufferSurface"));
         return f ? reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), at)) : uint64_t(0); };
     M.add_shim("eglCreateWindowSurface", [fn, pbuffer](Machine& m, const uint64_t* a) {
         if (!g_window) return pbuffer(m, a);
+        if (!std::getenv("GRU_OLD_PRESENT")) {   // the game gets an off-screen surface of its own size; the window itself is only drawn to at the end of each frame
+            if (g_game_surface) return g_game_surface;
+            if (uint64_t s = pbuffer(m, a)) { g_game_surface = s; g_offscreen = true; return s; }
+            std::fprintf(stderr, "[gru] could not make an off-screen surface; drawing straight into the window\n");
+        }
         // A window can only have one swap chain. The engine drops and recreates its surface when the app pauses or resumes,
         // and eglDestroySurface keeps the surface alive, so the same one is handed out again.
         static uint64_t surface = 0; if (surface) return surface;
@@ -191,7 +204,8 @@ void install_egl_shims(Machine& M, GlHost& host) {
         if (r) gl_debug_attach(host);
         return r; });
     M.add_shim("eglSwapBuffers", [fn, &host](Machine&, const uint64_t* a) {
-        aa_before_swap(host, reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]));
+        const bool test_present = !g_window && std::getenv("GRU_TEST_PRESENT");
+        if (!g_offscreen && !test_present) aa_before_swap(host, reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]));
         g_swaps++; if (g_content_seen) capture_after_draw(host);
         static int black_frames = 0; if (!g_content_seen && ++black_frames > 4000) g_content_seen = true;
         static int hidden_wait = 0; if (g_content_seen && !g_loading_hidden && ++hidden_wait > 3000) g_loading_hidden = true;   // safety net: if the game never says its loading screen is done, show it anyway   // safety net: never hide the game forever
@@ -207,11 +221,18 @@ void install_egl_shims(Machine& M, GlHost& host) {
                 bf(0x8CA8, unsigned(old));
             }
         }
+        if (g_offscreen || test_present) {
+            if (g_window && !(g_content_seen && g_loading_hidden && g_ui_settled)) return uint64_t(1);   // the launcher's loading screen stays up
+            int tw = 0, th = 0; if (test_present) std::sscanf(std::getenv("GRU_TEST_PRESENT"), "%dx%d", &tw, &th);
+            bool shown = present_offscreen(host, reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]), g_game_cfg, g_window, tw, th, g_interval);
+            if (!shown && g_offscreen && !test_present) return uint64_t(1);
+            if (g_on_present) g_on_present(g_w, g_h); return uint64_t(1);
+        }
         using F = EGLBoolean (*)(EGLDisplay, EGLSurface); auto f = reinterpret_cast<F>(fn("eglSwapBuffers"));
         if (!(g_content_seen && g_loading_hidden && g_ui_settled) && g_window) return uint64_t(1);   // plain black frames are not shown: the launcher's loading screen stays up (no flicker between the two)
         uint64_t r = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]))) : 0;
         if (g_on_present) g_on_present(g_w, g_h); return r; });
-    M.add_shim("eglSwapInterval", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLDisplay, EGLint); auto f = reinterpret_cast<F>(fn("eglSwapInterval")); return f && g_window ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), EGLint(a[1]))) : uint64_t(1); });
+    M.add_shim("eglSwapInterval", [fn](Machine&, const uint64_t* a) { g_interval = int(a[1]); if (g_offscreen) return uint64_t(1); using F = EGLBoolean (*)(EGLDisplay, EGLint); auto f = reinterpret_cast<F>(fn("eglSwapInterval")); return f && g_window ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), EGLint(a[1]))) : uint64_t(1); });
     M.add_shim("eglQuerySurface", [fn](Machine& m, const uint64_t* a) {
         if (g_window && (int32_t(a[2]) == EGL_WIDTH || int32_t(a[2]) == EGL_HEIGHT)) {   // the window's real size
             using F = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglQuerySurface")); EGLint v = 0;

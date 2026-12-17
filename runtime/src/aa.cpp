@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <set>
+#include <vector>
 
 namespace gru {
 static int g_context_minor = 0;
@@ -135,6 +136,103 @@ void aa_before_swap(GlHost& host, EGLDisplay dpy, EGLSurface surf) {
     g.Flush(); mc(dpy, dr, rd, uctx);
 }
 
+// ---- showing the frame
+// The game draws into an off-screen surface at its own (often much larger) size. Each finished frame is copied into a texture, smoothed if FXAA is selected, and then
+// shrunk with a box filter into a surface that is exactly the size of the window. Programs that draw on top of the window (frame-rate counters and the like) therefore
+// see an ordinary window-sized picture instead of one three times too large.
+namespace {
+const char* kBoxFragment = R"(#version 300 es
+precision highp float;
+uniform sampler2D uTex; uniform vec2 uOut; uniform int uN; out vec4 o;
+void main() {
+    vec2 uv = gl_FragCoord.xy / uOut; vec2 foot = 1.0 / uOut; vec4 sum = vec4(0.0);
+    for (int y = 0; y < uN; y++) for (int x = 0; x < uN; x++) sum += texture(uTex, uv + ((vec2(float(x), float(y)) + 0.5) / float(uN) - 0.5) * foot);
+    o = sum / float(uN * uN);
+}
+)";
+struct Present {
+    bool tried = false, ok = false; Gl gl{}; EGLContext ctx = nullptr; EGLSurface win = nullptr; GLuint_ tex = 0, tex2 = 0, fbo = 0, fx = 0, box = 0, vao = 0; int tw = 0, th = 0, interval = -1; long count = 0;
+    GLint_ fx_tex = -1, fx_inv = -1, bx_tex = -1, bx_out = -1, bx_n = -1;
+    void (*GenFramebuffers)(GLsizei_, GLuint_*) = nullptr; void (*FramebufferTexture2D)(GLenum_, GLenum_, GLenum_, GLuint_, GLint_) = nullptr; void (*ReadPixels)(GLint_, GLint_, GLsizei_, GLsizei_, GLenum_, GLenum_, void*) = nullptr;
+    void (*Uniform1i_)(GLint_, GLint_) = nullptr;
+};
+Present g_present;
+GLuint_ link(Gl& g, const char* fs_src, const char* name) {
+    GLuint_ vs = compile(g, GL_VERTEX_SHADER_, kVertex), fs = compile(g, GL_FRAGMENT_SHADER_, fs_src); if (!vs || !fs) return 0;
+    GLuint_ pr = g.CreateProgram(); g.AttachShader(pr, vs); g.AttachShader(pr, fs); g.LinkProgram(pr); GLint_ ok = 0; g.GetProgramiv(pr, GL_LINK_STATUS_, &ok);
+    if (!ok) { std::fprintf(stderr, "[gru] the %s shader did not link\n", name); return 0; }
+    return pr;
+}
+}  // namespace
+
+// window == nullptr is a test: the "window" is then a second off-screen surface of test_w x test_h.
+bool present_offscreen(GlHost& host, EGLDisplay dpy, EGLSurface game, void* cfg, void* window, int test_w, int test_h, int interval) {
+    Present& P = g_present; if (P.tried && !P.ok) return false;
+    using CU = EGLContext (*)(); using SU = EGLSurface (*)(EGLint); using MC = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface, EGLContext); using QS = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLint, EGLint*);
+    using MK = EGLContext (*)(EGLDisplay, EGLConfig, EGLContext, const EGLint*); using WS = EGLSurface (*)(EGLDisplay, EGLConfig, EGLNativeWindowType, const EGLint*); using PS = EGLSurface (*)(EGLDisplay, EGLConfig, const EGLint*);
+    using SB = EGLBoolean (*)(EGLDisplay, EGLSurface); using SI = EGLBoolean (*)(EGLDisplay, EGLint);
+    auto cur = reinterpret_cast<CU>(host.proc("eglGetCurrentContext")); auto cs = reinterpret_cast<SU>(host.proc("eglGetCurrentSurface")); auto mc = reinterpret_cast<MC>(host.proc("eglMakeCurrent")); auto qs = reinterpret_cast<QS>(host.proc("eglQuerySurface"));
+    auto mk = reinterpret_cast<MK>(host.proc("eglCreateContext")); auto cw = reinterpret_cast<WS>(host.proc("eglCreateWindowSurface")); auto cp = reinterpret_cast<PS>(host.proc("eglCreatePbufferSurface"));
+    auto sb = reinterpret_cast<SB>(host.proc("eglSwapBuffers")); auto si = reinterpret_cast<SI>(host.proc("eglSwapInterval"));
+    if (!cur || !cs || !mc || !qs || !mk || !sb) return false; EGLContext uctx = cur(); if (!uctx || game == EGL_NO_SURFACE) return false;
+    EGLSurface rd = cs(EGL_READ), dr = cs(EGL_DRAW); Gl& g = P.gl;
+    auto fail = [&](const char* why) { std::fprintf(stderr, "[gru] could not set up the window-sized picture: %s\n", why); P.tried = true; P.ok = false; mc(dpy, dr, rd, uctx); return false; };
+    if (!P.tried) {
+        P.tried = true;
+        if (!g.load(host)) return fail("host GLES lacks a needed call");
+        P.GenFramebuffers = reinterpret_cast<decltype(P.GenFramebuffers)>(host.proc("glGenFramebuffers")); P.FramebufferTexture2D = reinterpret_cast<decltype(P.FramebufferTexture2D)>(host.proc("glFramebufferTexture2D")); P.ReadPixels = reinterpret_cast<decltype(P.ReadPixels)>(host.proc("glReadPixels"));
+        if (!P.GenFramebuffers || !P.FramebufferTexture2D) return fail("host GLES lacks framebuffers");
+        EGLConfig c = reinterpret_cast<EGLConfig>(cfg);
+        if (window) { if (!cw) return fail("no window-surface call"); P.win = cw(dpy, c, reinterpret_cast<EGLNativeWindowType>(window), nullptr); }
+        else { EGLint at[] = {EGL_WIDTH, test_w, EGL_HEIGHT, test_h, EGL_NONE}; if (cp) P.win = cp(dpy, c, at); }
+        if (!P.win) return fail("the window surface could not be created");
+        EGLint ca[] = {0x3098, 3, 0x30FB, context_minor(), EGL_NONE}; P.ctx = mk(dpy, c, uctx, ca); if (!P.ctx) return fail("no second context");
+        if (!mc(dpy, P.win, P.win, P.ctx)) return fail("the second context cannot draw to the window");
+        P.fx = link(g, kFragment, "smoothing"); P.box = link(g, kBoxFragment, "shrinking"); if (!P.fx || !P.box) return fail("shaders");
+        P.fx_tex = g.GetUniformLocation(P.fx, "uTex"); P.fx_inv = g.GetUniformLocation(P.fx, "uInv"); P.bx_tex = g.GetUniformLocation(P.box, "uTex"); P.bx_out = g.GetUniformLocation(P.box, "uOut");
+        P.bx_n = g.GetUniformLocation(P.box, "uN"); g.GenVertexArrays(1, &P.vao); g.GenTextures(1, &P.tex); g.GenTextures(1, &P.tex2); P.GenFramebuffers(1, &P.fbo);
+        mc(dpy, dr, rd, uctx); P.ok = true; std::fprintf(stderr, "[gru] the game is drawn off-screen and shrunk into the window\n");
+    }
+    EGLint w = 0, h = 0; qs(dpy, game, EGL_WIDTH, &w); qs(dpy, game, EGL_HEIGHT, &h); if (w <= 0 || h <= 0) return false;
+    auto tex_setup = [&](GLuint_ t) { g.BindTexture(GL_TEXTURE_2D_, t); g.TexImage2D(GL_TEXTURE_2D_, 0, GL_RGBA_, w, h, 0, GL_RGBA_, GL_UNSIGNED_BYTE_, nullptr);
+        g.TexParameteri(GL_TEXTURE_2D_, GL_TEXTURE_MIN_FILTER_, GL_LINEAR_); g.TexParameteri(GL_TEXTURE_2D_, GL_TEXTURE_MAG_FILTER_, GL_LINEAR_);
+        g.TexParameteri(GL_TEXTURE_2D_, GL_TEXTURE_WRAP_S_, GL_CLAMP_TO_EDGE_); g.TexParameteri(GL_TEXTURE_2D_, GL_TEXTURE_WRAP_T_, GL_CLAMP_TO_EDGE_); };
+    if (w != P.tw || h != P.th) {
+        if (!mc(dpy, P.win, P.win, P.ctx)) { mc(dpy, dr, rd, uctx); return false; }
+        g.ActiveTexture(GL_TEXTURE0_); tex_setup(P.tex); tex_setup(P.tex2); g.Flush(); P.tw = w; P.th = h; mc(dpy, dr, rd, uctx);
+    }
+    // 1. in the game's context: copy the finished frame (the game's own bindings are put back afterwards)
+    GLint_ old_tex = 0, old_active = 0, old_read = 0; g.GetIntegerv(GL_ACTIVE_TEXTURE_, &old_active); g.ActiveTexture(GL_TEXTURE0_); g.GetIntegerv(GL_TEXTURE_BINDING_2D_, &old_tex);
+    g.GetIntegerv(GL_READ_FRAMEBUFFER_BINDING_, &old_read); g.BindFramebuffer(GL_READ_FRAMEBUFFER_, 0);
+    g.BindTexture(GL_TEXTURE_2D_, P.tex); g.CopyTexSubImage2D(GL_TEXTURE_2D_, 0, 0, 0, 0, 0, w, h);
+    g.BindTexture(GL_TEXTURE_2D_, GLuint_(old_tex)); g.BindFramebuffer(GL_READ_FRAMEBUFFER_, GLuint_(old_read)); g.ActiveTexture(GLenum_(old_active)); g.Flush();
+    // 2. in the private context: smooth, shrink into the window, show
+    if (!mc(dpy, P.win, P.win, P.ctx)) { mc(dpy, dr, rd, uctx); return false; }
+    if (si && interval != P.interval) { si(dpy, EGLint(interval)); P.interval = interval; }
+    EGLint ww = 0, wh = 0; qs(dpy, P.win, EGL_WIDTH, &ww); qs(dpy, P.win, EGL_HEIGHT, &wh);
+    bool shown = false;
+    if (ww > 0 && wh > 0) {
+        for (unsigned cap : {GL_DEPTH_TEST_, GL_STENCIL_TEST_, GL_BLEND_, GL_CULL_FACE_, GL_SCISSOR_TEST_}) g.Disable(cap);
+        g.ColorMask(1, 1, 1, 1); g.ActiveTexture(GL_TEXTURE0_); g.BindVertexArray(P.vao);
+        GLuint_ src = P.tex;
+        if (g_aa == "fxaa") {
+            g.BindFramebuffer(GL_FRAMEBUFFER_, P.fbo); P.FramebufferTexture2D(GL_FRAMEBUFFER_, 0x8CE0, GL_TEXTURE_2D_, P.tex2, 0); g.Viewport(0, 0, w, h);
+            g.UseProgram(P.fx); g.BindTexture(GL_TEXTURE_2D_, P.tex); g.Uniform1i(P.fx_tex, 0); g.Uniform2f(P.fx_inv, 1.0f / float(w), 1.0f / float(h)); g.DrawArrays(GL_TRIANGLES_, 0, 3); src = P.tex2;
+        }
+        g.BindFramebuffer(GL_FRAMEBUFFER_, 0); g.Viewport(0, 0, ww, wh);
+        float ratio = float(w) / float(ww) > float(h) / float(wh) ? float(w) / float(ww) : float(h) / float(wh); int n = int(ratio + 0.999f); if (n < 1) n = 1; if (n > 4) n = 4;
+        g.UseProgram(P.box); g.BindTexture(GL_TEXTURE_2D_, src); g.Uniform1i(P.bx_tex, 0); g.Uniform2f(P.bx_out, float(ww), float(wh)); g.Uniform1i(P.bx_n, n); g.DrawArrays(GL_TRIANGLES_, 0, 3);
+        P.count++;
+        if (const char* dump = std::getenv("GRU_PRESENT_DUMP")) if (P.count == (std::getenv("GRU_PRESENT_DUMP_AT") ? std::atol(std::getenv("GRU_PRESENT_DUMP_AT")) : 20) && P.ReadPixels) {
+            std::vector<unsigned char> px(size_t(ww) * wh * 4); P.ReadPixels(0, 0, ww, wh, GL_RGBA_, GL_UNSIGNED_BYTE_, px.data());
+            if (FILE* f = std::fopen(dump, "wb")) { std::fprintf(f, "P6\n%d %d\n255\n", ww, wh); for (int y = wh - 1; y >= 0; y--) for (int x = 0; x < ww; x++) std::fwrite(&px[(size_t(y) * ww + x) * 4], 1, 3, f); std::fclose(f); }
+        }
+        sb(dpy, P.win); shown = true;
+    }
+    mc(dpy, dr, rd, uctx);
+    return shown;
+}
+
 // ---- debug messages from the host's GL driver
 namespace {
 #ifdef _WIN32
@@ -223,7 +321,7 @@ void gl_debug_attach(GlHost& host) {
 // ---- shader and texture diagnostics: failed shader builds are always logged so a missing piece of the picture can be traced;
 // GRU_GLLOG=1 also lists texture formats as the engine creates them.
 void install_gl_diagnostics(Machine& M, GlHost& host) {
-    static int failures = 0, tex_lines = 0; static bool trace_tex = std::getenv("GRU_GLLOG") != nullptr || g_debug;
+    static int failures = 0, tex_lines = 0; static bool trace_tex = std::getenv("GRU_GLLOG") != nullptr;
     auto wrap_build = [&M, &host](const char* name, const char* what, const char* status_fn, const char* log_fn, unsigned status_enum) {
         Machine::Shim inner = M.shim(name); if (!inner) return;
         M.add_shim(name, [inner, &host, what, status_fn, log_fn, status_enum, name](Machine& m, const uint64_t* a) -> uint64_t {

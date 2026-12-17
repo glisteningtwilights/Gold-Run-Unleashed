@@ -214,8 +214,8 @@ int main(int argc, char** argv) {
             if (gru::g_loading_hidden && hidden_at < 0) hidden_at = frames;
             if (hidden_at >= 0) { if (frames - hidden_at < 600 ? frames % 2 == 0 : frames % 20 == 0) session.quality(true); if (frames - hidden_at >= 45) gru::g_ui_settled = true; }
             if (hidden_at >= 0) session.safer_area_kick();   // the game checks its screen layout on a slow timer here, so new screens would start small for a couple of seconds
-            if (frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
-            else if (hidden_at >= 0 && frames - hidden_at < 500 && frames % 20 == 0) session.canvas_probe();
+            static const bool probe = std::getenv("GRU_PROBE") != nullptr;
+            if (probe && frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
             session.frame(); pace(next);
         }
     });
