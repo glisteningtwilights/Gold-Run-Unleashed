@@ -27,4 +27,5 @@ jobs:
           SHORT: ${{ steps.v.outputs.short }}
         run: |
           git log -1 --format=%s > notes.md
-          gh release create "nightly-$SHORT" GoldRunUnleashed-*-win-x64.zip --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md
+          TAG="nightly-$(TZ=Australia/Brisbane date +%Y.%m.%d-%H%M%S)"   # GitHub lists releases by tag name, so the name has to sort by time
+          gh release create "$TAG" GoldRunUnleashed-*-win-x64.zip --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md
