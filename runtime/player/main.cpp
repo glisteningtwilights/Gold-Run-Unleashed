@@ -213,7 +213,7 @@ int main(int argc, char** argv) {
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
             if (gru::g_loading_hidden && hidden_at < 0) hidden_at = frames;
             if (hidden_at >= 0) { if (frames - hidden_at < 600 ? frames % 2 == 0 : frames % 20 == 0) session.quality(true); if (frames - hidden_at >= 45) gru::g_ui_settled = true; }
-            if (hidden_at >= 0 && frames - hidden_at < 400 && frames % 5 == 0) session.safer_area_kick();
+            if (hidden_at >= 0) session.safer_area_kick();   // the game checks its screen layout on a slow timer here, so new screens would start small for a couple of seconds
             if (frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
             else if (hidden_at >= 0 && frames - hidden_at < 500 && frames % 20 == 0) session.canvas_probe();
             session.frame(); pace(next);
@@ -265,7 +265,7 @@ int main(int argc, char** argv) {
         if (i == a.tap_at) session.touch(gru::kActionDown, 0, a.tap_x, a.tap_y);
         if (i == a.tap_at + 4) session.touch(gru::kActionUp, 0, a.tap_x, a.tap_y);
         if (std::getenv("GRU_PROBE") && i % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (i % 180 == 0) session.canvas_probe(); }
-        { static long hid = -1; if (gru::g_loading_hidden && hid < 0) hid = i; if (hid >= 0 && i - hid < 60 && (i - hid) % 5 == 0) session.safer_area_kick();
+        { static long hid = -1; if (gru::g_loading_hidden && hid < 0) hid = i; if (hid >= 0) session.safer_area_kick();
         if (std::getenv("GRU_PROBE") && hid >= 0 && i - hid < 45 && (i - hid) % 3 == 0) session.canvas_probe(); }
         gru::g_ui_settled = true; if (std::getenv("GRU_QUALITY_GUARD") && gru::g_loading_hidden && (i < 600 ? i % 2 == 0 : i % 20 == 0)) session.quality(true);
         session.frame(); pace(next);
