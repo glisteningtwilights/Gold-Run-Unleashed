@@ -1,3 +1,4 @@
+#include <cstdlib>
 // EGL stand-ins. The engine's EGL calls are forwarded to the host's EGL (ANGLE on Windows). Window surfaces become
 // host pbuffers for now; the launcher's window presents the frame from the swap callback.
 #include <cstdio>
@@ -62,7 +63,8 @@ void install_egl_shims(Machine& M, GlHost& host) {
         if (!f) return uint64_t(0);
         auto dpy = reinterpret_cast<EGLDisplay>(a[0]); auto cfg = reinterpret_cast<EGLConfig>(a[1]); auto share = reinterpret_cast<EGLContext>(a[2]);
         // ANGLE hands out exactly the version asked for (3.0), while phones report 3.2 and the game picks its code paths from that. Ask for the newest first.
-        if (want == 3) for (int minor = 2; minor >= 1; minor--) {
+        int top = std::getenv("GRU_ES_MAX") ? std::atoi(std::getenv("GRU_ES_MAX")) : 2;
+        if (want == 3) for (int minor = top; minor >= 1; minor--) {
             std::vector<EGLint> nv = {0x3098 /*EGL_CONTEXT_MAJOR_VERSION*/, 3, 0x30FB /*EGL_CONTEXT_MINOR_VERSION*/, minor};
             if (gl_debug()) { nv.push_back(0x31B0); nv.push_back(1); } nv.push_back(EGL_NONE);
             if (EGLContext c = f(dpy, cfg, share, nv.data())) { std::fprintf(stderr, "[gru] OpenGL ES context: 3.%d\n", minor); set_context_minor(minor); return reinterpret_cast<uint64_t>(c); }

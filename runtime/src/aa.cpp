@@ -175,6 +175,17 @@ void install_gl_diagnostics(Machine& M, GlHost& host) {
     wrap_build("glCompileShader", "shader compile", "glGetShaderiv", "glGetShaderInfoLog", 0x8B81);
     wrap_build("glLinkProgram", "program link", "glGetProgramiv", "glGetProgramInfoLog", 0x8B82);
     if (std::getenv("GRU_NOSWIZZLE")) if (Machine::Shim par = M.shim("glTexParameteri")) M.add_shim("glTexParameteri", [par](Machine& m, const uint64_t* a) -> uint64_t { if (a[1] >= 0x8E42 && a[1] <= 0x8E46) return 0; return par(m, a); });
+    {   // ANGLE skips a draw it considers invalid and sets an error; the same call can be silently accepted by other drivers.
+        static int draw_errors = 0;
+        for (const char* name : {"glDrawElements", "glDrawArrays", "glDrawElementsInstanced", "glDrawArraysInstanced", "glDrawRangeElements"}) {
+            Machine::Shim inner = M.shim(name); if (!inner) continue;
+            M.add_shim(name, [inner, name, &host](Machine& m, const uint64_t* a) -> uint64_t {
+                uint64_t r = inner(m, a);
+                if (draw_errors < 60) { using Ge = unsigned (*)(); using Iv = void (*)(unsigned, int*); static auto ge = reinterpret_cast<Ge>(host.proc("glGetError")); static auto iv = reinterpret_cast<Iv>(host.proc("glGetIntegerv"));
+                    if (ge) { unsigned e = ge(); if (e) { int prog = 0; if (iv) iv(0x8B8D, &prog); draw_errors++; std::fprintf(stderr, "[gl] %s raised error 0x%x (program %d, mode 0x%llx, count %lld)\n", name, e, prog, (unsigned long long)a[0], (long long)int(a[1])); } } }
+                return r; });
+        }
+    }
     if (!trace_tex) return;
     static int sub_lines = 0, copy_lines = 0;
     if (Machine::Shim sub = M.shim("glTexSubImage2D")) M.add_shim("glTexSubImage2D", [sub](Machine& m, const uint64_t* a) -> uint64_t { if (a[6] == 0x1903 && sub_lines++ < 60) std::fprintf(stderr, "[gltex] glTexSubImage2D R8 level=%llu at %llu,%llu size %llux%llu type=0x%llx\n", (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3], (unsigned long long)a[4], (unsigned long long)a[5], (unsigned long long)a[7]); return sub(m, a); });
