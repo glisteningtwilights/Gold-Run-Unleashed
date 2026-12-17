@@ -217,7 +217,7 @@ int main(int argc, char** argv) {
             if (hidden_at >= 0) session.safer_area_kick();   // the game checks its screen layout on a slow timer here, so new screens would start small for a couple of seconds
             static const bool probe = std::getenv("GRU_PROBE") != nullptr;
             if (probe && frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
-            session.frame(); pace(next);
+            { const auto f0 = Clock::now(); session.frame(); if (Clock::now() - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); } pace(next);
         }
     });
     for (MSG msg; !g_quit;) {
@@ -269,7 +269,7 @@ int main(int argc, char** argv) {
         { static long hid = -1; if (gru::g_loading_hidden && hid < 0) hid = i; if (hid >= 0) session.safer_area_kick();
         if (std::getenv("GRU_PROBE") && hid >= 0 && i - hid < 45 && (i - hid) % 3 == 0) session.canvas_probe(); }
         gru::g_ui_settled = true; if (std::getenv("GRU_QUALITY_GUARD") && gru::g_loading_hidden && (i < 600 ? i % 2 == 0 : i % 20 == 0)) session.quality(true);
-        session.frame(); pace(next);
+        { const auto f0 = Clock::now(); session.frame(); if (Clock::now() - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); } pace(next);
         if (std::getenv("GRU_JAVALOG") && i + 1 == (a.headless_frames ? a.headless_frames : 600)) session.print_java_calls(std::getenv("GRU_JAVALOG"));
         if (!a.il2cpp_eval.empty() && (i == 400 || i == 401)) {   // development aid: "Namespace.Class:static|method|method..." walks a chain of calls and prints the class of each result
             gru::Il2cppBridge br(session.machine()); std::string e = a.il2cpp_eval; size_t c = e.find(':'), bar = e.find('|', c); std::string full = e.substr(0, c); size_t dot = full.rfind('.');

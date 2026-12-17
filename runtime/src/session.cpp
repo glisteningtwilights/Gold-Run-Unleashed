@@ -185,6 +185,9 @@ void Session::safer_area_kick() {
     Il2cppBridge br(*machine_);
     br.call_static("Outfit7.Package.SaferArea", "SaferAreaSystem", "ForceCallbacksImmediately");
 }
+// Guest threads only run while the main thread waits. A frame that finishes without waiting at all (the engine polling for its loader) would starve them, so a very short
+// frame is followed by a real 1 ms wait in the guest, which lets the loader threads run.
+void Session::yield_to_background() { machine_->call(machine_->stub_for("usleep"), {1000}); }
 void Session::ui_probe() {   // debug aid (F11): what the character upgrade buttons are showing, as the game sees it
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t obj = br.klass("UnityEngine", "Object"), ctl = br.klass("Outfit7.TalkingTomGoldRun.Controller.UI", "PowerUpgradeOpenUiController");

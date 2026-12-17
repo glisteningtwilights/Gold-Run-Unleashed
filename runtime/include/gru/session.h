@@ -35,6 +35,7 @@ public:
     void canvas_probe();
     void safer_area_kick();
     void ui_probe();
+    void yield_to_background();
     void print_java_calls(const char* filter);   // development aid: which Java methods the engine has called
     void key(int android_keycode, bool down, int repeat = 0, int unicode = 0, bool gamepad = false);   // a physical keyboard key (Android keycodes)
     void mouse(int action, float x, float y, int buttons, int action_button = 0, float vscroll = 0, float hscroll = 0);   // a real mouse: hover, buttons, wheel
