@@ -208,6 +208,8 @@ bool present_offscreen(GlHost& host, EGLDisplay dpy, EGLSurface game, void* cfg,
     g.BindTexture(GL_TEXTURE_2D_, GLuint_(old_tex)); g.BindFramebuffer(GL_READ_FRAMEBUFFER_, GLuint_(old_read)); g.ActiveTexture(GLenum_(old_active)); g.Flush();
     // 2. in the private context: smooth, shrink into the window, show
     if (!mc(dpy, P.win, P.win, P.ctx)) { mc(dpy, dr, rd, uctx); return false; }
+    static const bool vsync = std::getenv("GRU_VSYNC") != nullptr;   // the player paces frames itself; waiting for the display as well can drop a frame that is a hair late to half speed
+    if (!vsync) interval = 0;
     if (si && interval != P.interval) { si(dpy, EGLint(interval)); P.interval = interval; }
     EGLint ww = 0, wh = 0; qs(dpy, P.win, EGL_WIDTH, &ww); qs(dpy, P.win, EGL_HEIGHT, &wh);
     bool shown = false;

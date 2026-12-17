@@ -27,4 +27,7 @@ jobs:
           SHORT: ${{ steps.v.outputs.short }}
         run: |
           git log -1 --format=%s > notes.md
-          gh release create "nightly-$SHORT" GoldRunUnleashed-*-win-x64.zip --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git tag -a "nightly-$SHORT" -m "nightly: $SHORT" "$GITHUB_SHA"
+          git push -q origin "nightly-$SHORT"
+          gh release create "nightly-$SHORT" GoldRunUnleashed-*-win-x64.zip --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md

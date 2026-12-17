@@ -85,10 +85,7 @@ target_include_directories(gru_player PRIVATE ${rlottie_SOURCE_DIR}/inc ${miniau
 target_link_libraries(gru_player PRIVATE gru_loader)
 if(WIN32)
   set_target_properties(gru_player PROPERTIES OUTPUT_NAME "GoldRun")
-  include(CheckLanguage)
-  check_language(RC)
-  if(CMAKE_RC_COMPILER)   # the program's name and icon in Task Manager and the taskbar
-    enable_language(RC)
+  if(TRUE)   # the program's name and icon in Task Manager and the taskbar
     target_sources(gru_player PRIVATE player/player.rc)
     set_source_files_properties(player/player.rc PROPERTIES INCLUDE_DIRECTORIES ${PROJECT_SOURCE_DIR}/resources)
   endif()
