@@ -1,0 +1,73 @@
+#include "gru/il2cpp_bridge.h"
+#include <cstdio>
+
+namespace gru {
+
+Il2cppBridge::Il2cppBridge(Machine& m) : m_(m) {
+    scratch_ = m.alloc(256);
+    if (fn("il2cpp_domain_get")) domain_ = call("il2cpp_domain_get", {});
+}
+
+uint64_t Il2cppBridge::fn(const char* name) const {
+    auto* img = m_.image("libil2cpp.so"); if (!img) return 0; auto e = img->exports.find(name); return e == img->exports.end() ? 0 : e->second;
+}
+
+std::vector<uint64_t> Il2cppBridge::images() {
+    std::vector<uint64_t> out; if (!domain_) return out;
+    uint64_t arr = call("il2cpp_domain_get_assemblies", {domain_, scratch_}); size_t n = m_.mem().read<uint64_t>(scratch_);
+    for (size_t i = 0; i < n && i < 512; i++) out.push_back(call("il2cpp_assembly_get_image", {m_.mem().read<uint64_t>(arr + i * 8)}));
+    return out;
+}
+
+std::string Il2cppBridge::name_of(uint64_t k) { return m_.cstr(call("il2cpp_class_get_name", {k})); }
+
+std::vector<Il2cppBridge::Method> Il2cppBridge::find(const std::string& needle, const std::string& cls_needle) {
+    std::vector<Method> out;
+    for (uint64_t img : images()) {
+        uint64_t count = call("il2cpp_image_get_class_count", {img});
+        for (uint64_t i = 0; i < count; i++) {
+            uint64_t k = call("il2cpp_image_get_class", {img, i}); if (!k) continue;
+            std::string cls = m_.cstr(call("il2cpp_class_get_name", {k})); if (!cls_needle.empty() && cls.find(cls_needle) == std::string::npos) continue;
+            m_.mem().write<uint64_t>(scratch_ + 64, 0);
+            for (;;) {
+                uint64_t me = call("il2cpp_class_get_methods", {k, scratch_ + 64}); if (!me) break;
+                std::string name = m_.cstr(call("il2cpp_method_get_name", {me})); if (name.find(needle) == std::string::npos) continue;
+                Method r; r.klass = k; r.method = me; r.cls = cls; r.ns = m_.cstr(call("il2cpp_class_get_namespace", {k})); r.name = name;
+                r.params = int(int32_t(call("il2cpp_method_get_param_count", {me}))); r.is_static = (call("il2cpp_method_get_flags", {me, 0}) & 0x10) != 0; out.push_back(r);
+            }
+        }
+    }
+    return out;
+}
+
+uint64_t Il2cppBridge::klass(const std::string& ns, const std::string& name) {
+    uint64_t n = m_.alloc_cstr(ns), c = m_.alloc_cstr(name);
+    for (uint64_t img : images()) if (uint64_t k = call("il2cpp_class_from_name", {img, n, c})) return k;
+    return 0;
+}
+
+uint64_t Il2cppBridge::method(uint64_t k, const std::string& name, int params) { return call("il2cpp_class_get_method_from_name", {k, m_.alloc_cstr(name), uint64_t(int64_t(params))}); }
+
+uint64_t Il2cppBridge::invoke(uint64_t me, uint64_t instance, const std::vector<uint64_t>& args, uint64_t* exception) {
+    uint64_t arr = m_.alloc(8 * (args.size() + 1)); for (size_t i = 0; i < args.size(); i++) m_.mem().write<uint64_t>(arr + 8 * i, args[i]);
+    m_.mem().write<uint64_t>(scratch_ + 128, 0);
+    uint64_t r = call("il2cpp_runtime_invoke", {me, instance, args.empty() ? 0 : arr, scratch_ + 128});
+    if (exception) *exception = m_.mem().read<uint64_t>(scratch_ + 128);
+    return r;
+}
+
+std::string Il2cppBridge::class_name(uint64_t o) { return o ? name_of(call("il2cpp_object_get_class", {o})) : ""; }
+uint64_t Il2cppBridge::unbox(uint64_t b) { return b ? call("il2cpp_object_unbox", {b}) : 0; }
+
+uint64_t Il2cppBridge::call_method(uint64_t o, const std::string& name, const std::vector<uint64_t>& args, bool* found) {
+    uint64_t k = o ? call("il2cpp_object_get_class", {o}) : 0; uint64_t me = k ? method(k, name, int(args.size())) : 0; if (found) *found = me != 0; if (!me) return 0;
+    uint64_t exc = 0; uint64_t r = invoke(me, o, args, &exc); if (exc) std::fprintf(stderr, "[il2cpp] %s threw a managed exception\n", name.c_str()); return r;
+}
+uint64_t Il2cppBridge::call_static(const std::string& ns, const std::string& cls, const std::string& name, const std::vector<uint64_t>& args) {
+    uint64_t k = klass(ns, cls); uint64_t me = k ? method(k, name, int(args.size())) : 0; if (!me) return 0; uint64_t exc = 0; uint64_t r = invoke(me, 0, args, &exc);
+    if (exc) std::fprintf(stderr, "[il2cpp] %s threw a managed exception\n", name.c_str()); return r;
+}
+
+uint64_t Il2cppBridge::type_object(uint64_t k) { return call("il2cpp_type_get_object", {call("il2cpp_class_get_type", {k})}); }
+
+}  // namespace gru

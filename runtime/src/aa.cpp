@@ -6,6 +6,7 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <set>
 
@@ -150,5 +151,28 @@ void gl_debug_attach(GlHost& host) {
     if (!en || !cb) { std::fprintf(stderr, "[gl] the graphics driver has no debug output\n"); return; }
     en(GL_DEBUG_OUTPUT_); en(GL_DEBUG_OUTPUT_SYNCHRONOUS_); cb(on_gl_message, nullptr);
     using GS = const unsigned char* (*)(unsigned); if (auto gs = reinterpret_cast<GS>(host.proc("glGetString"))) std::fprintf(stderr, "[gl] %s | %s | %s\n", gs(0x1F00), gs(0x1F01), gs(0x1F02));
+}
+
+// ---- shader and texture diagnostics: failed shader builds are always logged so a missing piece of the picture can be traced;
+// GRU_GLLOG=1 also lists texture formats as the engine creates them.
+void install_gl_diagnostics(Machine& M, GlHost& host) {
+    static int failures = 0, tex_lines = 0; static bool trace_tex = std::getenv("GRU_GLLOG") != nullptr;
+    auto wrap_build = [&M, &host](const char* name, const char* what, const char* status_fn, const char* log_fn, unsigned status_enum) {
+        Machine::Shim inner = M.shim(name); if (!inner) return;
+        M.add_shim(name, [inner, &host, what, status_fn, log_fn, status_enum, name](Machine& m, const uint64_t* a) -> uint64_t {
+            uint64_t r = inner(m, a);
+            using Iv = void (*)(unsigned, unsigned, int*); using Lg = void (*)(unsigned, int, int*, char*);
+            auto iv = reinterpret_cast<Iv>(host.proc(status_fn)); auto lg = reinterpret_cast<Lg>(host.proc(log_fn));
+            if (iv && lg && failures < 40) { int ok = 1; iv(unsigned(a[0]), status_enum, &ok);
+                if (!ok) { char log[1024] = ""; lg(unsigned(a[0]), 1023, nullptr, log); failures++; std::fprintf(stderr, "[gl] %s failed (%s id %u): %s\n", what, name, unsigned(a[0]), log); } }
+            return r; }); };
+    wrap_build("glCompileShader", "shader compile", "glGetShaderiv", "glGetShaderInfoLog", 0x8B81);
+    wrap_build("glLinkProgram", "program link", "glGetProgramiv", "glGetProgramInfoLog", 0x8B82);
+    if (!trace_tex) return;
+    for (const char* name : {"glTexStorage2D", "glTexImage2D", "glCompressedTexImage2D"}) {
+        Machine::Shim inner = M.shim(name); if (!inner) continue;
+        M.add_shim(name, [inner, name](Machine& m, const uint64_t* a) -> uint64_t { if (tex_lines++ < 600) std::fprintf(stderr, "[gltex] %s target=0x%llx a1=0x%llx format=0x%llx a3=%llu a4=%llu\n", name, (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3], (unsigned long long)a[4]); return inner(m, a); });
+    }
+    if (Machine::Shim par = M.shim("glTexParameteri")) M.add_shim("glTexParameteri", [par](Machine& m, const uint64_t* a) -> uint64_t { if (a[1] >= 0x8E42 && a[1] <= 0x8E46 && tex_lines++ < 600) std::fprintf(stderr, "[gltex] swizzle 0x%llx = 0x%llx\n", (unsigned long long)a[1], (unsigned long long)a[2]); return par(m, a); });
 }
 }  // namespace gru

@@ -12,6 +12,11 @@ void install_android_java(Jvm& jvm, const std::string& data_dir);
 // Touch input: builds a Java MotionEvent stand-in the engine can read through JNI (pass it to UnityPlayer.nativeInjectEvent).
 struct TouchPointer { int id; float x, y; };
 constexpr int kActionDown = 0, kActionUp = 1, kActionMove = 2, kActionCancel = 3, kActionPointerDown = 5, kActionPointerUp = 6;
+// Keyboard and mouse events, built the way Android builds them for a physical keyboard and mouse. Keycodes are Android's (A = 29, DPAD_LEFT = 21, ESCAPE = 111 ...).
+constexpr int kKeyDown = 0, kKeyUp = 1;
+constexpr int kActionHoverMove = 7, kActionScroll = 8, kActionButtonPress = 11, kActionButtonRelease = 12;
+uint64_t new_key_event(Jvm& jvm, int action, int keycode, int scancode, int meta, int repeat, int unicode, int64_t down_time_ns, int64_t event_time_ns, bool gamepad = false);
+uint64_t new_mouse_event(Jvm& jvm, int action, float x, float y, int buttons, int action_button, float vscroll, float hscroll, int64_t down_time_ns, int64_t event_time_ns);
 uint64_t new_motion_event(Jvm& jvm, int action, const std::vector<TouchPointer>& pointers, int64_t down_time_ns, int64_t event_time_ns);
 
 }  // namespace gru

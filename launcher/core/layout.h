@@ -19,7 +19,7 @@ struct Layout {
     std::filesystem::path settings() const { return root / "settings"; }
     std::filesystem::path logs() const { return root / "logs"; }
     std::filesystem::path cache() const { return root / "cache"; }
-    std::filesystem::path player_exe() const { return runtime() / "gru_player.exe"; }
+    std::filesystem::path player_exe() const { return runtime() / "GoldRun.exe"; }
 
     // Creates the folders (not game/unpacked). Returns false and sets `error` if the folder is not writable.
     bool create(std::string& error) const;

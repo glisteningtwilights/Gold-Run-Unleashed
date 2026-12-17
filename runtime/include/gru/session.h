@@ -25,6 +25,12 @@ public:
     ~Session();
     bool start(const SessionOptions& opt, std::string& error);
     void frame();                                                           // audio, then one engine frame
+    bool move_character(int direction);           // arrow keys / WASD: the game's own lane-change and jump/slide handling
+    bool in_run();                                // true while the game is in a run (not a menu)
+    bool toggle_pause();                          // Esc: the game's own pause / resume (returns false if nothing to do)
+    void print_java_calls(const char* filter);   // development aid: which Java methods the engine has called
+    void key(int android_keycode, bool down, int repeat = 0, int unicode = 0, bool gamepad = false);   // a physical keyboard key (Android keycodes)
+    void mouse(int action, float x, float y, int buttons, int action_button = 0, float vscroll = 0, float hscroll = 0);   // a real mouse: hover, buttons, wheel
     void touch(int action, int pointer_id, float x, float y);               // kActionDown / kActionMove / kActionUp
     void set_focus(bool focused);
     Machine& machine() { return *machine_; }
@@ -34,7 +40,7 @@ private:
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;
     uint64_t player_ = 0, render_ = 0, inject_ = 0, focus_ = 0;
-    std::vector<TouchPointer> down_; int64_t down_ns_ = 0;
+    std::vector<TouchPointer> down_; int64_t down_ns_ = 0, key_down_ns_ = 0, mouse_down_ns_ = 0;
 };
 
 }  // namespace gru

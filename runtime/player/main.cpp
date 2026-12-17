@@ -2,6 +2,7 @@
 #include "audio_out.h"
 #include "gru/gles.h"
 #include "gru/session.h"
+#include "gru/il2cpp_bridge.h"
 #include <atomic>
 #include <chrono>
 #include <mutex>
@@ -21,14 +22,14 @@
 namespace {
 std::atomic<bool> g_quit{false};
 struct Args {
-    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true, debug = false; std::string aa = "off";
+    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval;
 };
 
 bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; i++) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
-        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--aa") a.aa = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
+        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
@@ -101,6 +102,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(gru::kActionUp, x, y); } return 0;
         case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys swipe: left, right, up (jump), down (slide)
             if (lp & (1 << 30)) return 0;   // ignore key repeat
+            if (wp == VK_ESCAPE) { push(110); return 0; }
             switch (wp) { case 'A': case VK_LEFT: push(100); break; case 'D': case VK_RIGHT: push(101); break; case 'W': case VK_UP: case VK_SPACE: push(102); break; case 'S': case VK_DOWN: push(103); break; }
             return 0; }
         case WM_SETFOCUS: push(-2); return 0;
@@ -151,7 +153,7 @@ int main(int argc, char** argv) {
             if (frames % 300 == 0) std::fprintf(stderr, "frame %ld after %lld s\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()));
             frames++;
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind >= 100) swipes.push_back(e.kind - 100); else session.touch(e.kind, 0, e.x, e.y); }
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind >= 100) { if (session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
             if (swipe_step < 0 && !swipes.empty()) { swipe_dir = swipes.front(); swipes.erase(swipes.begin()); swipe_step = 0; }
             if (swipe_step >= 0) {
                 static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; float t = swipe_step <= 4 ? swipe_step * 0.25f : 1.0f;
@@ -182,10 +184,42 @@ int main(int argc, char** argv) {
         std::fprintf(f, "P6\n%d %d\n255\n", w, h);
         for (int y = h - 1; y >= 0; y--) for (int x = 0; x < w; x++) std::fwrite(&px[(size_t(y) * w + x) * 4], 1, 3, f);
         std::fclose(f); };
+    // --script "frame:tap:x:y,frame:key:androidKeycode,frame:click:x:y,frame:hover:x:y": scripted input for tests (keys are held 3 frames, taps and clicks 4)
+    struct Step { int frame; std::string what; float x, y; int code; }; std::vector<Step> steps;
+    for (size_t p = 0; p < a.script.size();) { size_t e = a.script.find(',', p); if (e == std::string::npos) e = a.script.size(); std::string t = a.script.substr(p, e - p); p = e + 1;
+        Step s{}; char w[16] = ""; if (std::sscanf(t.c_str(), "%d:%15[a-z]:%f:%f", &s.frame, w, &s.x, &s.y) >= 3) { s.what = w; s.code = int(s.x); steps.push_back(s); } }
     for (int i = 0; i < (a.headless_frames ? a.headless_frames : 600); i++) {
+        for (auto& st : steps) {
+            if (st.what == "tap") { if (i == st.frame) session.touch(gru::kActionDown, 0, st.x, st.y); if (i == st.frame + 4) session.touch(gru::kActionUp, 0, st.x, st.y); }
+            else if (st.what == "swipe") {   // code: 0 left, 1 right, 2 up, 3 down
+                static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; int k = i - st.frame; if (k >= 0 && k <= 5) { float t = k <= 4 ? k * 0.25f : 1.0f, d = a.opt.height * 0.18f;
+                    session.touch(k == 0 ? gru::kActionDown : k == 5 ? gru::kActionUp : gru::kActionMove, 1, a.opt.width * 0.5f + dx[st.code & 3] * d * t, a.opt.height * 0.55f + dy[st.code & 3] * d * t); } }
+            else if (st.what == "move") { if (i == st.frame) std::fprintf(stderr, "[move %d] -> %d\n", st.code, session.move_character(st.code)); }
+            else if (st.what == "pause") { if (i == st.frame) std::fprintf(stderr, "[pause] toggle -> %d\n", session.toggle_pause()); }
+            else if (st.what == "pad") { if (i == st.frame) session.key(st.code, true, 0, 0, true); if (i == st.frame + 3) session.key(st.code, false, 0, 0, true); }
+            else if (st.what == "key") { if (i == st.frame) session.key(st.code, true); if (i == st.frame + 3) session.key(st.code, false); }
+            else if (st.what == "hover") { if (i == st.frame) session.mouse(gru::kActionHoverMove, st.x, st.y, 0); }
+            else if (st.what == "click") {
+                if (i == st.frame) session.mouse(gru::kActionHoverMove, st.x, st.y, 0);
+                if (i == st.frame + 1) { session.mouse(gru::kActionDown, st.x, st.y, 1); session.mouse(gru::kActionButtonPress, st.x, st.y, 1, 1); }
+                if (i == st.frame + 5) { session.mouse(gru::kActionButtonRelease, st.x, st.y, 0, 1); session.mouse(gru::kActionUp, st.x, st.y, 0); }
+            }
+        }
         if (i == a.tap_at) session.touch(gru::kActionDown, 0, a.tap_x, a.tap_y);
         if (i == a.tap_at + 4) session.touch(gru::kActionUp, 0, a.tap_x, a.tap_y);
         session.frame(); pace(next);
+        if (std::getenv("GRU_JAVALOG") && i + 1 == (a.headless_frames ? a.headless_frames : 600)) session.print_java_calls(std::getenv("GRU_JAVALOG"));
+        if (!a.il2cpp_eval.empty() && (i == 400 || i == 401)) {   // development aid: "Namespace.Class:static|method|method..." walks a chain of calls and prints the class of each result
+            gru::Il2cppBridge br(session.machine()); std::string e = a.il2cpp_eval; size_t c = e.find(':'), bar = e.find('|', c); std::string full = e.substr(0, c); size_t dot = full.rfind('.');
+            uint64_t o = br.call_static(full.substr(0, dot), full.substr(dot + 1), e.substr(c + 1, bar == std::string::npos ? std::string::npos : bar - c - 1));
+            std::fprintf(stderr, "[eval] static -> %s (0x%llx)\n", br.class_name(o).c_str(), (unsigned long long)o);
+            while (bar != std::string::npos && o) { size_t nb = e.find('|', bar + 1); std::string m = e.substr(bar + 1, nb == std::string::npos ? std::string::npos : nb - bar - 1); bar = nb; bool f = false; o = br.call_method(o, m, {}, &f); std::fprintf(stderr, "[eval] %s%s -> %s (0x%llx)\n", m.c_str(), f ? "" : " (not found)", br.class_name(o).c_str(), (unsigned long long)o); }
+        }
+        if (!a.il2cpp_find.empty() && i == 120) {   // development aid: list managed methods by name (NAME or NAME@CLASS)
+            gru::Il2cppBridge br(session.machine()); std::string n = a.il2cpp_find, c; if (auto at = n.find('@'); at != std::string::npos) { c = n.substr(at + 1); n = n.substr(0, at); }
+            std::fprintf(stderr, "il2cpp bridge %s\n", br.ok() ? "ready" : "unavailable");
+            for (auto& r : br.find(n, c)) std::fprintf(stderr, "[il2cpp] %s.%s::%s(%d)%s\n", r.ns.c_str(), r.cls.c_str(), r.name.c_str(), r.params, r.is_static ? " static" : "");
+        }
     }
 #endif
     return 0;

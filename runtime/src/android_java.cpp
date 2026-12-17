@@ -217,22 +217,60 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/view/MotionEvent", "getRawY", "()F", [](Jvm& j, uint64_t t, Args&) { V v; uint32_t b = uint32_t(j.get(t)->fields["y0"]); float f; std::memcpy(&f, &b, 4); v.d = f; return v; });
     reg("android/view/MotionEvent", "getPressure", "(I)F", [](Jvm&, uint64_t, Args&) { V v; v.d = 1.0; return v; });
     reg("android/view/MotionEvent", "getSize", "(I)F", [](Jvm&, uint64_t, Args&) { V v; v.d = 0.1; return v; });
-    reg("android/view/MotionEvent", "getToolType", "(I)I", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });   // TOOL_TYPE_FINGER
-    // one touchscreen, so the engine's input layer creates its pointer device
-    reg("android/hardware/input/InputManager", "getInputDeviceIds", "()[I", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_int_array({1}); return v; });
-    reg("android/hardware/input/InputManager", "getInputDevice", "(I)Landroid/view/InputDevice;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/view/InputDevice"); return v; });
-    reg("android/view/InputDevice", "getDevice", "(I)Landroid/view/InputDevice;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/view/InputDevice"); return v; });
-    reg("android/view/InputDevice", "getDeviceIds", "()[I", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_int_array({1}); return v; });
-    reg("android/view/InputEvent", "getDevice", "()Landroid/view/InputDevice;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/view/InputDevice"); return v; });
-    reg("android/view/InputDevice", "getId", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });
-    reg("android/view/InputDevice", "getSources", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 0x1002; return v; });
-    reg("android/view/InputDevice", "getName", "()Ljava/lang/String;", string("touchscreen"));
-    reg("android/view/InputDevice", "getDescriptor", "()Ljava/lang/String;", string("touchscreen-0"));
+    reg("android/view/MotionEvent", "getToolType", "(I)I", [](Jvm& j, uint64_t t, Args&) { V v; auto it = j.get(t)->fields.find("tool"); v.i = it == j.get(t)->fields.end() ? 1 : it->second; return v; });   // finger unless the event says mouse (3)
+    reg("android/view/MotionEvent", "getButtonState", "()I", field_i("buttons"));
+    reg("android/view/MotionEvent", "getActionButton", "()I", field_i("action_button"));
+    reg("android/view/MotionEvent", "getFlags", "()I", none);
+    reg("android/view/MotionEvent", "getMetaState", "()I", field_i("meta"));
+    reg("android/view/MotionEvent", "getAxisValue", "(I)F", [](Jvm& j, uint64_t t, Args& a) { V v; auto* o = j.get(t); auto it = o->fields.find("axis" + std::to_string(a[0].i)); uint32_t b = it == o->fields.end() ? 0 : uint32_t(it->second); float f; std::memcpy(&f, &b, 4); v.d = f; return v; });
+    reg("android/view/MotionEvent", "getAxisValue", "(II)F", [](Jvm& j, uint64_t t, Args& a) { V v; auto* o = j.get(t); auto it = o->fields.find("axis" + std::to_string(a[0].i)); uint32_t b = it == o->fields.end() ? 0 : uint32_t(it->second); float f; std::memcpy(&f, &b, 4); v.d = f; return v; });
+    // KeyEvent: what a physical keyboard sends (values live in the instance's fields)
+    for (const char* cls : {"android/view/KeyEvent"}) {
+        reg(cls, "getAction", "()I", field_i("action")); reg(cls, "getKeyCode", "()I", field_i("key")); reg(cls, "getScanCode", "()I", field_i("scan"));
+        reg(cls, "getRepeatCount", "()I", field_i("repeat")); reg(cls, "getMetaState", "()I", field_i("meta")); reg(cls, "getModifiers", "()I", field_i("meta"));
+        reg(cls, "getDeviceId", "()I", field_i("device")); reg(cls, "getSource", "()I", field_i("source")); reg(cls, "getEventTime", "()J", field_i("time")); reg(cls, "getDownTime", "()J", field_i("down"));
+        reg(cls, "getFlags", "()I", none); reg(cls, "getUnicodeChar", "()I", field_i("unicode")); reg(cls, "getUnicodeChar", "(I)I", field_i("unicode"));
+        reg(cls, "isShiftPressed", "()Z", [](Jvm& j, uint64_t t, Args&) { V v; v.i = (j.get(t)->fields["meta"] & 1) != 0; return v; });
+        reg(cls, "isCtrlPressed", "()Z", [](Jvm& j, uint64_t t, Args&) { V v; v.i = (j.get(t)->fields["meta"] & 0x1000) != 0; return v; });
+        reg(cls, "isAltPressed", "()Z", [](Jvm& j, uint64_t t, Args&) { V v; v.i = (j.get(t)->fields["meta"] & 2) != 0; return v; });
+        reg(cls, "isCapsLockOn", "()Z", none); reg(cls, "isNumLockOn", "()Z", none); reg(cls, "isCanceled", "()Z", none); reg(cls, "isLongPress", "()Z", none);
+        reg(cls, "getCharacters", "()Ljava/lang/String;", none);
+    }
+    // three input devices, as on a PC: a touchscreen (id 1), a keyboard (id 2) and a mouse (id 3)
+    auto device_of = [](Jvm& j, int id) { uint64_t h = j.new_instance("android/view/InputDevice"); j.get(h)->fields["id"] = uint64_t(id); return h; };
+    auto dev_id = [](Jvm& j, uint64_t t) { auto it = j.get(t)->fields.find("id"); return it == j.get(t)->fields.end() ? 1 : int(it->second); };
+    reg("android/hardware/input/InputManager", "getInputDeviceIds", "()[I", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_int_array({1, 2, 3, 4}); return v; });
+    reg("android/hardware/input/InputManager", "getInputDevice", "(I)Landroid/view/InputDevice;", [device_of](Jvm& j, uint64_t, Args& a) { V v; v.i = device_of(j, int(a[0].i)); return v; });
+    reg("android/view/InputDevice", "getDevice", "(I)Landroid/view/InputDevice;", [device_of](Jvm& j, uint64_t, Args& a) { V v; v.i = device_of(j, int(a[0].i)); return v; });
+    reg("android/view/InputDevice", "getDeviceIds", "()[I", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_int_array({1, 2, 3, 4}); return v; });
+    for (const char* cls : {"android/view/InputEvent", "android/view/MotionEvent", "android/view/KeyEvent"})
+        reg(cls, "getDevice", "()Landroid/view/InputDevice;", [device_of](Jvm& j, uint64_t t, Args&) { V v; auto it = j.get(t)->fields.find("device"); v.i = device_of(j, it == j.get(t)->fields.end() ? 1 : int(it->second)); return v; });
+    reg("android/view/InputDevice", "getId", "()I", [dev_id](Jvm& j, uint64_t t, Args&) { V v; v.i = uint64_t(dev_id(j, t)); return v; });
+    reg("android/view/InputDevice", "getSources", "()I", [dev_id](Jvm& j, uint64_t t, Args&) { V v; int id = dev_id(j, t); v.i = id == 2 ? 0x101 : id == 3 ? 0x2002 : id == 4 ? 0x1000611 : 0x1002; return v; });   // keyboard / mouse / game controller / touchscreen
+    reg("android/view/InputDevice", "getName", "()Ljava/lang/String;", [dev_id](Jvm& j, uint64_t t, Args&) { int id = dev_id(j, t); V v; v.i = j.new_string(id == 2 ? "keyboard" : id == 3 ? "mouse" : id == 4 ? "Xbox 360 Controller" : "touchscreen"); return v; });
+    reg("android/view/InputDevice", "getDescriptor", "()Ljava/lang/String;", [dev_id](Jvm& j, uint64_t t, Args&) { int id = dev_id(j, t); V v; v.i = j.new_string(id == 2 ? "keyboard-0" : id == 3 ? "mouse-0" : id == 4 ? "gamepad-0" : "touchscreen-0"); return v; });
+    reg("android/view/InputDevice", "getKeyboardType", "()I", [dev_id](Jvm& j, uint64_t t, Args&) { V v; v.i = dev_id(j, t) == 2 ? 2 : 0; return v; });   // alphabetic
+    reg("android/view/InputDevice", "isVirtual", "()Z", none);
+    reg("android/view/InputDevice", "getVendorId", "()I", [dev_id](Jvm& j, uint64_t t, Args&) { V v; v.i = dev_id(j, t) == 4 ? 0x45e : 0; return v; });
+    reg("android/view/InputDevice", "getProductId", "()I", [dev_id](Jvm& j, uint64_t t, Args&) { V v; v.i = dev_id(j, t) == 4 ? 0x28e : 0; return v; });
     reg("android/view/InputDevice", "getMotionRanges", "()Ljava/util/List;", obj("java/util/ArrayList"));
     reg("android/view/MotionEvent", "obtain", "(Landroid/view/MotionEvent;)Landroid/view/MotionEvent;", [](Jvm& j, uint64_t, Args& a) { V v; auto* src = j.get(a[0].i); v.i = j.new_instance("android/view/MotionEvent"); if (src) j.get(v.i)->fields = src->fields; return v; });
     reg("android/view/MotionEvent", "recycle", "()V", none);
     (void)mfloat;
     (void)data_dir; (void)yes; (void)string;
+}
+
+uint64_t new_key_event(Jvm& jvm, int action, int keycode, int scancode, int meta, int repeat, int unicode, int64_t down_time_ns, int64_t event_time_ns, bool gamepad) {
+    uint64_t h = jvm.new_instance("android/view/KeyEvent"); auto* o = jvm.get(h);
+    o->fields["action"] = uint64_t(action); o->fields["key"] = uint64_t(keycode); o->fields["scan"] = uint64_t(scancode); o->fields["meta"] = uint64_t(meta); o->fields["repeat"] = uint64_t(repeat);
+    o->fields["unicode"] = uint64_t(unicode); o->fields["source"] = gamepad ? 0x1000611 : 0x101; /* game controller or keyboard */ o->fields["device"] = gamepad ? 4 : 2;
+    o->fields["time"] = uint64_t(event_time_ns / 1000000); o->fields["down"] = uint64_t(down_time_ns / 1000000); return h;
+}
+
+uint64_t new_mouse_event(Jvm& jvm, int action, float x, float y, int buttons, int action_button, float vscroll, float hscroll, int64_t down_time_ns, int64_t event_time_ns) {
+    uint64_t h = new_motion_event(jvm, action, {TouchPointer{0, x, y}}, down_time_ns, event_time_ns); auto* o = jvm.get(h);
+    o->fields["source"] = 0x2002; /* SOURCE_MOUSE */ o->fields["device"] = 3; o->fields["tool"] = 3; /* TOOL_TYPE_MOUSE */ o->fields["buttons"] = uint64_t(buttons); o->fields["action_button"] = uint64_t(action_button);
+    auto bits = [](float f) { uint32_t b; std::memcpy(&b, &f, 4); return uint64_t(b); }; o->fields["axis9"] = bits(vscroll); o->fields["axis10"] = bits(hscroll); return h;
 }
 
 uint64_t new_motion_event(Jvm& jvm, int action, const std::vector<TouchPointer>& pointers, int64_t down_time_ns, int64_t event_time_ns) {

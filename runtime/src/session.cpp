@@ -1,6 +1,7 @@
 #include "gru/session.h"
 #include "gru/audio.h"
 #include "gru/gles.h"
+#include "gru/il2cpp_bridge.h"
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -92,6 +93,22 @@ void Session::frame() {
     machine_->call(render_, {jvm_->env(), player_});
 }
 
+void Session::print_java_calls(const char* filter) {
+    for (auto& [k, c] : jvm_->java_calls) if (!filter || k.find(filter) != std::string::npos) std::fprintf(stderr, "[javacalls] %s x%d%s\n", k.c_str(), c, jvm_->unimplemented_java.count(k) ? "  (no implementation)" : "");
+}
+
+void Session::key(int keycode, bool down, int repeat, int unicode, bool gamepad) {
+    if (!inject_) return; int64_t now = Machine::now_ns(); if (down && !repeat) key_down_ns_ = now;
+    auto ev = new_key_event(*jvm_, down ? kKeyDown : kKeyUp, keycode, 0, 0, repeat, unicode, key_down_ns_, now, gamepad);
+    machine_->call(inject_, {jvm_->env(), player_, ev});
+}
+
+void Session::mouse(int action, float x, float y, int buttons, int action_button, float vscroll, float hscroll) {
+    if (!inject_) return; int64_t now = Machine::now_ns(); if (action == kActionDown) mouse_down_ns_ = now;
+    auto ev = new_mouse_event(*jvm_, action, x, y, buttons, action_button, vscroll, hscroll, mouse_down_ns_, now);
+    machine_->call(inject_, {jvm_->env(), player_, ev});
+}
+
 void Session::touch(int action, int id, float x, float y) {
     if (!inject_) return;
     int64_t now = Machine::now_ns();
@@ -104,3 +121,34 @@ void Session::touch(int action, int id, float x, float y) {
 }
 
 }  // namespace gru
+
+namespace gru {
+bool Session::move_character(int direction) {
+    Il2cppBridge br(*machine_);
+    uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance"); if (!mgr) return false;
+    uint64_t cur = br.call_method(mgr, "get_CurrentState"); if (!cur || br.class_name(cur) != "RunnerState") return false;
+    uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(direction));
+    bool f = false; br.call_method(cur, "TryMoveCharacter", {v}, &f); return f;
+}
+bool Session::in_run() {
+    Il2cppBridge br(*machine_);
+    uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance");
+    return mgr && br.class_name(br.call_method(mgr, "get_CurrentState")) == "RunnerState";
+}
+bool Session::toggle_pause() {
+    Il2cppBridge br(*machine_);
+    const char* ns = "Outfit7.TalkingTomGoldRun.GameState";
+    uint64_t mgr = br.call_static(ns, "TtgrGameStateManager", "get_Instance"); if (!mgr) return false;
+    uint64_t cur = br.call_method(mgr, "get_CurrentState"); if (!cur) return false;
+    std::string cls = br.class_name(cur);
+    uint64_t dlg = br.call_method(cur, "get_GamePauseDialogState");
+    if (cls != "RunnerState") return false;
+    uint64_t gc = br.call_static("Outfit7.TalkingTomGoldRun.Runner", "GameController", "get_Instance");
+    uint64_t pb = gc ? br.unbox(br.call_method(gc, "get_Paused")) : 0;
+    bool paused = pb && machine_->mem().read<uint8_t>(pb) != 0;
+    bool f = false;
+    if (paused && dlg) { br.call_method(dlg, "CloseGamePausedDialog", {}, &f); return f; }
+    if (!paused) { br.call_method(cur, "OpenGamePauseDialog", {}, &f); return f; }
+    return false;
+}
+}

@@ -36,6 +36,7 @@ void set_graphics_backend(const std::string& name);
 void set_antialiasing(const std::string& mode);
 void set_gl_debug(bool on);
 
+void install_gl_diagnostics(Machine& M, GlHost& host);   // logs failed shader builds; GRU_GLLOG=1 also lists texture formats
 void install_gles_generated(Machine& M, GlHost& host);
 void install_gles_manual(Machine& M, GlHost& host);
 void install_egl_shims(Machine& M, GlHost& host);
