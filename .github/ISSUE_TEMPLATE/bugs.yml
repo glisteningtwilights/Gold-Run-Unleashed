@@ -1,0 +1,49 @@
+name: Bug Report
+description: Report issues for us to review and patch
+title: "[Bug] "
+type: Bug
+labels:
+  - bug
+  - triage
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What version is the client on? (Check the Launcher)
+      placeholder: e.g., commit 38ede9f
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: Clear, numbered steps to reproduce the behavior
+      placeholder: |-
+        1. Finish run...
+        2. Click build...
+        3. Game crash...
+    validations:
+      required: true
+  - type: upload
+    id: proof
+    attributes:
+      label: Proof of Issue
+      description: Uploads screenshots/videos of the issue, additionally upload your last game log.
+    validations:
+      required: true
+      accept: .png,.jpg,.gif,.log,.txt,.zip
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Before you submit
+      description: Please confirm the following
+      options:
+        - label: I have searched for duplicate reports and found none
+          required: true
+        - label: I have confirmed this issue isn't a problem with my own hardware/software
+          required: true
+        - label: I have checked the latest version and the issue persists
+          required: true
+        - label: I have uploaded sufficient proof and the correct log from when the issue happened.
+          required: true
