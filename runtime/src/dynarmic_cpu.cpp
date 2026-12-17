@@ -70,6 +70,10 @@ private:
     void InterpreterFallback(VAddr, size_t) override { jit_->HaltExecution(); }
     void CallSVC(std::uint32_t imm) override { if (on_svc) on_svc(*this, imm); else jit_->HaltExecution(); }
     void ExceptionRaised(VAddr pc, Exception e) override {
+        // Hint instructions: SEV/SEVL set the "event" flag (nothing to do here, execution carries on at the next instruction); WFE/WFI wait for another
+        // thread, which on this single host thread means letting the other guest threads run. Stopping here would abandon the guest function half way.
+        if (e == Exception::SendEvent || e == Exception::SendEventLocal) { jit_->SetPC(pc + 4); return; }
+        if (e == Exception::WaitForEvent || e == Exception::WaitForInterrupt) { jit_->SetPC(pc + 4); if (on_yield) on_yield(*this); return; }
         if (e == Exception::Yield) { jit_->SetPC(pc + 4); if (on_yield) on_yield(*this); else jit_->HaltExecution(); return; }
         std::fprintf(stderr, "[gru] CPU exception %d at pc=0x%llx insn=0x%08x\n", int(e), (unsigned long long)pc, mem_.read<uint32_t>(pc));
         jit_->HaltExecution(); }

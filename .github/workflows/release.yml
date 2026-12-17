@@ -22,7 +22,7 @@ jobs:
           update: true
           install: >-
             mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja
-            mingw-w64-ucrt-x86_64-angleproject mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-zlib git zip
+            mingw-w64-ucrt-x86_64-angleproject mingw-w64-ucrt-x86_64-boost mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-libwebp git zip
       - name: Check that no game files are in the repository
         run: bash scripts/check-no-game-files.sh
       - name: Build

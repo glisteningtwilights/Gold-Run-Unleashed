@@ -1,0 +1,116 @@
+#include "splash.h"
+#include <algorithm>
+#include <zlib.h>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#ifdef GRU_HAVE_WEBP
+#include <webp/decode.h>
+#endif
+
+namespace gru_player {
+namespace {
+uint32_t rd32(const uint8_t* p) { return p[0] | (p[1] << 8) | (p[2] << 16) | (uint32_t(p[3]) << 24); }
+uint32_t rd16(const uint8_t* p) { return p[0] | (p[1] << 8); }
+
+// Minimal zip reader over a file: only the end record, the central directory and the wanted entry are read.
+struct Zip {
+    std::ifstream f; uint64_t size = 0; std::vector<uint8_t> cd; uint32_t count = 0;
+    bool read(uint64_t off, size_t n, uint8_t* dst) { f.clear(); f.seekg(std::streamoff(off)); f.read(reinterpret_cast<char*>(dst), std::streamsize(n)); return bool(f); }
+    bool open(const std::string& path) {
+        f.open(path, std::ios::binary); if (!f) return false;
+        f.seekg(0, std::ios::end); size = uint64_t(f.tellg()); if (size < 22) return false;
+        size_t tail = size_t(std::min<uint64_t>(size, 65557)); std::vector<uint8_t> t(tail); if (!read(size - tail, tail, t.data())) return false;
+        for (size_t n = 22; n <= tail; n++) if (rd32(&t[tail - n]) == 0x06054b50) {
+            const uint8_t* e = &t[tail - n]; count = rd16(e + 10); uint32_t cds = rd32(e + 12), cdo = rd32(e + 16);
+            cd.resize(cds); return read(cdo, cds, cd.data());
+        }
+        return false;
+    }
+    bool entry(const std::string& name, std::vector<uint8_t>& out) {
+        size_t p = 0;
+        for (uint32_t i = 0; i < count && p + 46 <= cd.size(); i++) {
+            if (rd32(&cd[p]) != 0x02014b50) return false;
+            uint32_t method = rd16(&cd[p + 10]), csize = rd32(&cd[p + 20]), usize = rd32(&cd[p + 24]), nlen = rd16(&cd[p + 28]), xlen = rd16(&cd[p + 30]), clen = rd16(&cd[p + 32]), lho = rd32(&cd[p + 42]);
+            std::string n(reinterpret_cast<const char*>(&cd[p + 46]), nlen);
+            if (n == name) {
+                uint8_t lh[30]; if (!read(lho, 30, lh)) return false;
+                std::vector<uint8_t> raw(csize); if (!read(uint64_t(lho) + 30 + rd16(lh + 26) + rd16(lh + 28), csize, raw.data())) return false;
+                out.resize(usize);
+                if (method == 0) { out = raw; return true; }
+                z_stream s{}; if (inflateInit2(&s, -15) != Z_OK) return false;
+                s.next_in = raw.data(); s.avail_in = csize; s.next_out = out.data(); s.avail_out = usize;
+                int r = inflate(&s, Z_FINISH); inflateEnd(&s); return r == Z_STREAM_END;
+            }
+            p += 46 + nlen + xlen + clen;
+        }
+        return false;
+    }
+};
+
+bool decode(const std::vector<uint8_t>& webp, Bitmap& b) {
+#ifdef GRU_HAVE_WEBP
+    int w = 0, h = 0; if (!WebPGetInfo(webp.data(), webp.size(), &w, &h)) return false;
+    uint8_t* px = WebPDecodeBGRA(webp.data(), webp.size(), &w, &h); if (!px) return false;
+    b.w = w; b.h = h; b.bgra.assign(px, px + size_t(w) * h * 4); WebPFree(px);
+    for (size_t i = 0; i < b.bgra.size(); i += 4) { uint32_t a = b.bgra[i + 3]; b.bgra[i] = uint8_t(b.bgra[i] * a / 255); b.bgra[i + 1] = uint8_t(b.bgra[i + 1] * a / 255); b.bgra[i + 2] = uint8_t(b.bgra[i + 2] * a / 255); }
+    return true;
+#else
+    (void)webp; (void)b; return false;
+#endif
+}
+}  // namespace
+
+Splash load_splash(const std::string& apk_path) {
+    Splash s; Zip zip; if (!zip.open(apk_path)) return s;
+    const char* dirs[] = {"xxxhdpi", "xxhdpi", "xhdpi"};
+    auto get = [&](const char* leaf, Bitmap& b) {
+        for (auto d : dirs) { std::vector<uint8_t> raw; if (zip.entry(std::string("res/drawable-") + d + "-v4/felis_splash_screen_foreground_logo_" + leaf + ".webp", raw) && decode(raw, b)) return true; }
+        return false; };
+    s.ok = get("center", s.center) && get("bottom", s.bottom);
+    return s;
+}
+
+Bitmap resized(const Bitmap& in, int w, int h) {
+    Bitmap out; out.w = w; out.h = h; out.bgra.assign(size_t(w) * h * 4, 0);
+    if (in.w <= 0 || w <= 0 || h <= 0) return out;
+    for (int y = 0; y < h; y++) {
+        double y0 = double(y) * in.h / h, y1 = double(y + 1) * in.h / h;
+        for (int x = 0; x < w; x++) {
+            double x0 = double(x) * in.w / w, x1 = double(x + 1) * in.w / w, acc[4] = {0, 0, 0, 0}, wt = 0;
+            for (int sy = int(y0); sy < std::min<int>(in.h, int(y1) + 1); sy++) {
+                double wy = std::min<double>(sy + 1, y1) - std::max<double>(sy, y0); if (wy <= 0) continue;
+                for (int sx = int(x0); sx < std::min<int>(in.w, int(x1) + 1); sx++) {
+                    double wx = std::min<double>(sx + 1, x1) - std::max<double>(sx, x0); if (wx <= 0) continue;
+                    const uint8_t* p = &in.bgra[(size_t(sy) * in.w + sx) * 4]; double k = wx * wy;
+                    for (int c = 0; c < 4; c++) acc[c] += p[c] * k; wt += k;
+                }
+            }
+            uint8_t* o = &out.bgra[(size_t(y) * w + x) * 4]; if (wt > 0) for (int c = 0; c < 4; c++) o[c] = uint8_t(acc[c] / wt + 0.5);
+        }
+    }
+    return out;
+}
+
+Bitmap compose_splash(const Splash& sp, int w, int h) {
+    // Layout values come from the APK's resources: background #FF0050, centre logo 288 dp, bottom logo 200x80 dp sitting 60 dp above the bottom edge.
+    // A phone is taken as 360 dp wide so the proportions match it at any window size.
+    Bitmap c; c.w = w; c.h = h; c.bgra.resize(size_t(w) * h * 4);
+    for (size_t i = 0; i < c.bgra.size(); i += 4) { c.bgra[i] = 0x50; c.bgra[i + 1] = 0x00; c.bgra[i + 2] = 0xFF; c.bgra[i + 3] = 0xFF; }
+    if (!sp.ok) return c;
+    const double dp = w / 360.0;
+    auto put = [&](const Bitmap& src, double wdp, double hdp, bool from_bottom, double gap_dp) {
+        int lw = std::max(1, int(wdp * dp + 0.5)), lh = std::max(1, int(hdp * dp + 0.5));
+        Bitmap b = resized(src, lw, lh);
+        int x0 = (w - lw) / 2, y0 = from_bottom ? h - int(gap_dp * dp + 0.5) - lh : (h - lh) / 2;
+        for (int y = 0; y < lh; y++) for (int x = 0; x < lw; x++) {
+            int X = x0 + x, Y = y0 + y; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+            const uint8_t* s = &b.bgra[(size_t(y) * lw + x) * 4]; uint8_t* d = &c.bgra[(size_t(Y) * w + X) * 4]; int inv = 255 - s[3];
+            for (int k = 0; k < 3; k++) d[k] = uint8_t(std::min(255, s[k] + d[k] * inv / 255));
+        }
+    };
+    put(sp.center, 288, 288, false, 0);
+    put(sp.bottom, 200, 80, true, 60);
+    return c;
+}
+}  // namespace gru_player
