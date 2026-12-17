@@ -299,7 +299,7 @@ std::filesystem::path ensure_icon() {
 void play() {
     read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
-        L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
+        L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
         L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }

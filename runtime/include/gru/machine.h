@@ -90,7 +90,10 @@ public:
         if (p == "/data/app/base.apk" && !apk_path.empty()) return apk_path;
         if (p.compare(0, pre.size(), pre) == 0) return data_dir + p.substr(pre.size());
         const std::string upre = "/data/user/0";
-        if (!user_dir.empty() && p.compare(0, upre.size(), upre) == 0) return user_dir + p.substr(upre.size());
+        if (!user_dir.empty() && p.compare(0, upre.size(), upre) == 0) {
+            std::string rest = p.substr(upre.size());   // "/<package>/cache/..." or "/cache/...": the game's cache folder lives with the other caches
+            if (!cache_dir.empty()) { size_t a = rest.find("/cache"); if (a != std::string::npos && (a == 0 || rest.find('/', 1) == a) && (rest.size() == a + 6 || rest[a + 6] == '/')) return cache_dir + rest.substr(a + 6); }
+            return user_dir + rest; }
         if (!sysinfo_dir.empty() && (p == "/proc/cpuinfo" || p == "/proc/meminfo" || p.compare(0, 24, "/sys/devices/system/cpu/") == 0)) {
             std::string r = sysinfo_dir + p; static std::set<std::string> seen;
             if (seen.insert(p).second && seen.size() < 40) std::fprintf(stderr, "[sysinfo] %s -> %s (%s)\n", p.c_str(), r.c_str(), std::filesystem::exists(r) ? "found" : "MISSING");
@@ -99,6 +102,7 @@ public:
     }
     std::string sysinfo_dir;   // when set, /proc/cpuinfo, /proc/meminfo and the cpu entries in /sys are read from here (Windows has none)
     std::string data_dir;   // host directory that /data/Data maps to (the engine's own data, extracted from the APK)
+    std::string cache_dir;   // host directory for caches the player makes itself and for the game's own cache folder
     std::string user_dir;   // host directory that /data/user/0 maps to (saves, caches, preferences: everything the player creates)
     void set_errno(int e);  // sets the guest's errno
 

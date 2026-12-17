@@ -25,14 +25,14 @@
 namespace {
 std::atomic<bool> g_quit{false};
 struct Args {
-    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon; float render_scale = 1.0f;
+    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log, cache; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon; float render_scale = 1.0f;
 };
 
 bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; i++) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
-        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--icon") a.icon = val(); else if (k == "--render-scale") a.render_scale = float(std::atof(val().c_str())); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
+        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--icon") a.icon = val(); else if (k == "--cache") a.opt.cache_dir = val(); else if (k == "--render-scale") a.render_scale = float(std::atof(val().c_str())); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
@@ -65,7 +65,8 @@ void start_logging(const Args& a) {
 }
 
 using Clock = std::chrono::steady_clock;
-void pace(Clock::time_point& next) {   // 60 frames per second
+void pace(Clock::time_point& next) {   // 60 frames per second (not while the game is still loading: those frames are not shown, and the engine loads a little each frame)
+    if (!gru::g_content_seen) { next = Clock::now(); return; }
     next += std::chrono::microseconds(16667);
     auto now = Clock::now(); if (next > now) std::this_thread::sleep_for(next - now); else if (now - next > std::chrono::milliseconds(100)) next = now;
 }
@@ -76,6 +77,7 @@ std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_failed{false};
 void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu); g_inputs.push_back({k, x, y}); }
 bool g_mouse_down = false; int g_w = 540, g_h = 960;
 std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
+std::string g_capture_dir;
 gru_player::Splash g_splash;
 ULONGLONG g_started = 0;
 void paint_splash(HDC dc, int w, int hgt) {
@@ -121,6 +123,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys swipe: left, right, up (jump), down (slide)
             if (lp & (1 << 30)) return 0;   // ignore key repeat
             if (wp == VK_ESCAPE) { push(110); return 0; }
+            if (wp == VK_F12) { push(111); return 0; }
             switch (wp) { case 'A': case VK_LEFT: push(100); break; case 'D': case VK_RIGHT: push(101); break; case 'W': case VK_UP: case VK_SPACE: push(102); break; case 'S': case VK_DOWN: push(103); break; }
             return 0; }
         case WM_SETFOCUS: push(-2); return 0;
@@ -152,6 +155,7 @@ int main(int argc, char** argv) {
     // The game draws at render_scale times the window size (the art is made for about 1080 pixels wide, so a 540-pixel window needs 2x to stay sharp) and the surface is shrunk to the window.
     const int win_w = a.opt.width, win_h = a.opt.height; { float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
       std::fprintf(stderr, "window %dx%d, rendering at %dx%d\n", win_w, win_h, a.opt.width, a.opt.height); }
+    { std::string l = a.log; size_t sl = l.find_last_of("/\\"); g_capture_dir = (sl == std::string::npos ? std::string(".") : l.substr(0, sl)) + "/capture"; }
     g_splash = gru_player::load_splash(a.opt.apk_path); g_loading = gru_player::load_loading_screen(a.opt.apk_path); g_started = GetTickCount64(); if (!g_splash.sound.empty()) gru::play_clip(g_splash.sound); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
     RECT r{0, 0, win_w, win_h}; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
     HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
@@ -182,7 +186,7 @@ int main(int argc, char** argv) {
             if (frames % 300 == 0) std::fprintf(stderr, "frame %ld after %lld s\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()));
             frames++;
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind >= 100) { if (session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind == 111) gru::request_capture(300, g_capture_dir); else if (e.kind >= 100) { if (session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
             if (swipe_step < 0 && !swipes.empty()) { swipe_dir = swipes.front(); swipes.erase(swipes.begin()); swipe_step = 0; }
             if (swipe_step >= 0) {
                 static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; float t = swipe_step <= 4 ? swipe_step * 0.25f : 1.0f;
@@ -225,6 +229,7 @@ int main(int argc, char** argv) {
                 static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; int k = i - st.frame; if (k >= 0 && k <= 5) { float t = k <= 4 ? k * 0.25f : 1.0f, d = a.opt.height * 0.18f;
                     session.touch(k == 0 ? gru::kActionDown : k == 5 ? gru::kActionUp : gru::kActionMove, 1, a.opt.width * 0.5f + dx[st.code & 3] * d * t, a.opt.height * 0.55f + dy[st.code & 3] * d * t); } }
             else if (st.what == "quality") { if (i == st.frame) session.quality(st.code != 0); }
+            else if (st.what == "capture") { if (i == st.frame) gru::request_capture(st.code ? st.code : 30, "/tmp/capture_test"); }
             else if (st.what == "move") { if (i == st.frame) std::fprintf(stderr, "[move %d] -> %d\n", st.code, session.move_character(st.code)); }
             else if (st.what == "pause") { if (i == st.frame) std::fprintf(stderr, "[pause] toggle -> %d\n", session.toggle_pause()); }
             else if (st.what == "pad") { if (i == st.frame) session.key(st.code, true, 0, 0, true); if (i == st.frame + 3) session.key(st.code, false, 0, 0, true); }

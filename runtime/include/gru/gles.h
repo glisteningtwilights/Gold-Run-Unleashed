@@ -25,6 +25,7 @@ void* host_ptr(Machine& m, uint64_t guest);
 
 // Called after each eglSwapBuffers with the surface size; the launcher shows the frame, tests read pixels.
 extern std::function<void(int width, int height)> g_on_present;
+void request_capture(int frames, const std::string& dir);   // F12: save the next frames, shrunk, as numbered PNGs with their real times (to see what is on screen)
 void set_fixed_surface(bool on);   // render at the engine's size and let the host stretch the result to the window (supersampling)
 extern std::atomic<bool> g_content_seen;   // set once a presented frame holds something other than black
 

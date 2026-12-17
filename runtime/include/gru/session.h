@@ -13,6 +13,7 @@ namespace gru {
 struct SessionOptions {
     std::string lib_dir;    // folder with libil2cpp.so, libmain.so, libunity.so (extracted from the player's APK)
     std::string data_dir;   // the game's bin/Data folder (extracted from the player's APK)
+    std::string cache_dir;   // shader and system-info caches (the launcher's cache folder); falls back to <user_dir>/cache
     std::string user_dir;   // where saves and caches live; created if missing
     std::string apk_path;   // the player's APK, for resources the engine reads from it
     int width = 540, height = 960;

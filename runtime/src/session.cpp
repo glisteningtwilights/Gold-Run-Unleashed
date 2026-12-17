@@ -52,12 +52,14 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
     auto step = [&](const char* text, double f) { std::fprintf(stderr, "step: %s\n", text); if (opt.on_step) opt.on_step(text, f); };
     machine_ = std::make_unique<Machine>();
     Machine& m = *machine_;
-    m.data_dir = opt.data_dir; m.user_dir = opt.user_dir; m.apk_path = opt.apk_path;
+    m.data_dir = opt.data_dir; m.user_dir = opt.user_dir; m.cache_dir = opt.cache_dir.empty() ? opt.user_dir + "/cache" : opt.cache_dir; m.apk_path = opt.apk_path;
 #ifndef _WIN32
     if (std::getenv("GRU_FAKE_SYSINFO"))
 #endif
-        m.sysinfo_dir = write_sysinfo(opt.user_dir + "/cache/sysinfo");
-    { std::error_code ec; for (const char* d : {"/files", "/cache", "/obb"}) std::filesystem::create_directories(opt.user_dir + d, ec); }
+        m.sysinfo_dir = write_sysinfo(m.cache_dir + "/sysinfo");
+    { std::error_code ec; for (const char* d : {"/files", "/obb"}) std::filesystem::create_directories(opt.user_dir + d, ec);
+      std::filesystem::create_directories(m.cache_dir, ec);
+      if (m.cache_dir != opt.user_dir + "/cache") for (const char* old : {"/cache/sysinfo", "/cache/gl_programs"}) std::filesystem::remove_all(opt.user_dir + old, ec); }   // older versions kept these inside saves
     step("Loading the game libraries", 0.10);
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};
     for (auto& [n, base] : libs) if (!m.load_library(opt.lib_dir + "/" + n, base, err)) { err = std::string("could not load ") + n + ": " + err; return false; }

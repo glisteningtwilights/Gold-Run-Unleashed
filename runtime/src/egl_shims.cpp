@@ -1,3 +1,9 @@
+#include <zlib.h>
+#include <thread>
+#include <mutex>
+#include <deque>
+#include <condition_variable>
+#include <chrono>
 #include <string>
 #include <functional>
 #include <filesystem>
@@ -58,6 +64,52 @@ void enable_shader_cache(EGLDisplay d, const std::string& dir, const std::functi
 }
 }  // namespace
 
+
+// F12 capture: after each swap the finished frame is shrunk on the GPU, read back and written out by a helper thread.
+namespace {
+std::atomic<int> g_cap_left{0}; std::string g_cap_dir; std::chrono::steady_clock::time_point g_cap_t0; long g_cap_n = 0, g_swaps = 0;
+struct CapJob { std::vector<uint8_t> px; int w, h; long n, swap; long ms; };
+std::mutex g_cap_mu; std::condition_variable g_cap_cv; std::deque<CapJob> g_cap_q; bool g_cap_thread = false;
+void put_be32(std::vector<uint8_t>& v, uint32_t x) { for (int i = 3; i >= 0; i--) v.push_back(uint8_t(x >> (i * 8))); }
+void write_png(const std::string& path, const uint8_t* rgba, int w, int h) {
+    std::vector<uint8_t> raw; raw.reserve(size_t(h) * (w * 3 + 1)); for (int y = 0; y < h; y++) { raw.push_back(0); for (int x = 0; x < w; x++) { const uint8_t* p = rgba + (size_t(y) * w + x) * 4; raw.push_back(p[0]); raw.push_back(p[1]); raw.push_back(p[2]); } }
+    uLongf cl = compressBound(uLong(raw.size())); std::vector<uint8_t> z(cl); if (compress2(z.data(), &cl, raw.data(), uLong(raw.size()), 1) != Z_OK) return; z.resize(cl);
+    std::vector<uint8_t> out = {0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+    auto chunk = [&](const char* t, const std::vector<uint8_t>& d) { put_be32(out, uint32_t(d.size())); std::vector<uint8_t> td(t, t + 4); td.insert(td.end(), d.begin(), d.end()); out.insert(out.end(), td.begin(), td.end()); put_be32(out, uint32_t(crc32(0, td.data(), uInt(td.size())))); };
+    std::vector<uint8_t> ihdr; put_be32(ihdr, uint32_t(w)); put_be32(ihdr, uint32_t(h)); ihdr.insert(ihdr.end(), {8, 2, 0, 0, 0}); chunk("IHDR", ihdr); chunk("IDAT", z); chunk("IEND", {});
+    if (FILE* f = std::fopen(path.c_str(), "wb")) { std::fwrite(out.data(), 1, out.size(), f); std::fclose(f); }
+}
+void cap_writer() {
+    for (;;) { CapJob j; { std::unique_lock<std::mutex> l(g_cap_mu); g_cap_cv.wait(l, [] { return !g_cap_q.empty(); }); j = std::move(g_cap_q.front()); g_cap_q.pop_front(); }
+        char name[96]; std::snprintf(name, sizeof name, "/cap_%04ld_swap%ld_%ldms.png", j.n, j.swap, j.ms); write_png(g_cap_dir + name, j.px.data(), j.w, j.h); }
+}
+void capture_after_draw(GlHost& host) {
+    if (g_cap_left <= 0 || g_w <= 0) return;
+    using I = void (*)(unsigned, int*); using Gen = void (*)(int, unsigned*); using Bind = void (*)(unsigned, unsigned); using Rb = void (*)(unsigned, unsigned, int, int); using Fr = void (*)(unsigned, unsigned, unsigned, unsigned);
+    using Blit = void (*)(int, int, int, int, int, int, int, int, unsigned, unsigned); using Rp = void (*)(int, int, int, int, unsigned, unsigned, void*);
+    auto gi = reinterpret_cast<I>(host.proc("glGetIntegerv")); auto gf = reinterpret_cast<Gen>(host.proc("glGenFramebuffers")); auto gr = reinterpret_cast<Gen>(host.proc("glGenRenderbuffers"));
+    auto bf = reinterpret_cast<Bind>(host.proc("glBindFramebuffer")); auto br = reinterpret_cast<Bind>(host.proc("glBindRenderbuffer")); auto rs = reinterpret_cast<Rb>(host.proc("glRenderbufferStorage"));
+    auto fr = reinterpret_cast<Fr>(host.proc("glFramebufferRenderbuffer")); auto bl = reinterpret_cast<Blit>(host.proc("glBlitFramebuffer")); auto rp = reinterpret_cast<Rp>(host.proc("glReadPixels"));
+    if (!gi || !gf || !gr || !bf || !br || !rs || !fr || !bl || !rp) { g_cap_left = 0; return; }
+    const int cw = 360, ch = 640; static unsigned fbo = 0, rb = 0;
+    int oldr = 0, oldd = 0, oldrb = 0; gi(0x8CAA, &oldr); gi(0x8CA6, &oldd); gi(0x8CA7, &oldrb);
+    if (!fbo) { gf(1, &fbo); gr(1, &rb); br(0x8D41, rb); rs(0x8D41, 0x8058 /*GL_RGBA8*/, cw, ch); bf(0x8D40, fbo); fr(0x8D40, 0x8CE0, 0x8D41, rb); }
+    bf(0x8CA8, 0); bf(0x8CA9, fbo); bl(0, 0, g_w, g_h, 0, 0, cw, ch, 0x4000, 0x2601);
+    bf(0x8CA8, fbo); CapJob j; j.px.resize(size_t(cw) * ch * 4); j.w = cw; j.h = ch; rp(0, 0, cw, ch, 0x1908, 0x1401, j.px.data());
+    bf(0x8CA8, unsigned(oldr)); bf(0x8CA9, unsigned(oldd)); br(0x8D41, unsigned(oldrb));
+    for (int y = 0; y < ch / 2; y++) for (int x = 0; x < cw * 4; x++) std::swap(j.px[size_t(y) * cw * 4 + x], j.px[size_t(ch - 1 - y) * cw * 4 + x]);   // GL rows run bottom to top
+    j.n = g_cap_n++; j.swap = g_swaps; j.ms = long(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - g_cap_t0).count());
+    { std::lock_guard<std::mutex> l(g_cap_mu); g_cap_q.push_back(std::move(j)); } g_cap_cv.notify_one();
+    if (--g_cap_left == 0) std::fprintf(stderr, "[gru] capture finished (%ld frames in %s)\n", g_cap_n, g_cap_dir.c_str());
+}
+}  // namespace
+void request_capture(int frames, const std::string& dir) {
+    if (g_cap_left > 0) return;
+    std::error_code ec; std::filesystem::create_directories(dir, ec); g_cap_dir = dir; g_cap_n = 0; g_cap_t0 = std::chrono::steady_clock::now();
+    if (!g_cap_thread) { g_cap_thread = true; std::thread(cap_writer).detach(); }
+    std::fprintf(stderr, "[gru] capture started\n"); g_cap_left = frames;
+}
+
 void install_egl_shims(Machine& M, GlHost& host) {
     auto fn = [&host](const char* n) { return host.proc(n); };
     M.add_shim("eglGetDisplay", [fn](Machine&, const uint64_t*) {
@@ -75,7 +127,7 @@ void install_egl_shims(Machine& M, GlHost& host) {
     M.add_shim("eglInitialize", [fn](Machine& m, const uint64_t* a) {
         using F = EGLBoolean (*)(EGLDisplay, EGLint*, EGLint*); auto f = reinterpret_cast<F>(fn("eglInitialize"));
         uint64_t ok = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), static_cast<EGLint*>(host_ptr(m, a[1])), static_cast<EGLint*>(host_ptr(m, a[2])))) : uint64_t(0);
-        if (ok) enable_shader_cache(reinterpret_cast<EGLDisplay>(a[0]), m.user_dir + "/cache/gl_programs", fn);
+        if (ok) enable_shader_cache(reinterpret_cast<EGLDisplay>(a[0]), m.cache_dir + "/shaders", fn);
         return ok; });
     M.add_shim("eglTerminate", [](Machine&, const uint64_t*) { return uint64_t(1); });
     M.add_shim("eglBindAPI", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLenum); auto f = reinterpret_cast<F>(fn("eglBindAPI")); return f ? uint64_t(f(EGLenum(a[0]))) : uint64_t(0); });
@@ -139,6 +191,7 @@ void install_egl_shims(Machine& M, GlHost& host) {
         return r; });
     M.add_shim("eglSwapBuffers", [fn, &host](Machine&, const uint64_t* a) {
         aa_before_swap(host, reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]));
+        g_swaps++; if (g_content_seen) capture_after_draw(host);
         static int black_frames = 0; if (!g_content_seen && ++black_frames > 4000) g_content_seen = true;   // safety net: never hide the game forever
         if (!g_content_seen) {   // sample a grid of pixels of the finished frame: the engine presents plain black for a while at start-up
             using Rp = void (*)(int, int, int, int, unsigned, unsigned, void*); using Gi = void (*)(unsigned, int*); using Bf = void (*)(unsigned, unsigned);
