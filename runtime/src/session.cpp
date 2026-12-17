@@ -91,14 +91,17 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
 
 void Session::frame() {
-    // The game's clock only moves when the engine sleeps or asks for the time, so a slow frame (a shader compiling, new code being translated for the first
-    // time) used to count as one 16 ms step and every animation after it ran in slow motion. Count the time the frame really took, as the real game does.
+    // The game's clock used to move only when the engine slept or asked the time, so a slow frame (a shader compiling, new code being translated for the first
+    // time) counted as one 16 ms step and every animation after it ran in slow motion. The clock now follows the real one, as it does on a real device:
+    // each frame it catches up to real time, by at most a third of a second (the engine's own limit for one step); a longer stall is simply not replayed.
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
-    const int64_t v_start = Machine::now_ns(), r_start = steady();
-    audio_pump(*machine_, std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());   // real time: the speakers play at real speed
+    static int64_t offset = steady() - Machine::now_ns();   // real time minus game time
+    if (!std::getenv("GRU_FIXED_CLOCK")) {
+        const int64_t lag = (steady() - offset) - Machine::now_ns();
+        if (lag > 0) { const int64_t step = std::min<int64_t>(lag, 333000000); Machine::tick_ns(step); offset += lag - step; }
+    }
+    audio_pump(*machine_, steady());   // real time: the speakers play at real speed
     machine_->call(render_, {jvm_->env(), player_});
-    const int64_t spent = steady() - r_start, counted = Machine::now_ns() - v_start;
-    if (spent > counted) Machine::tick_ns(std::min<int64_t>(spent - counted, 500000000));   // at most half a second per frame
 }
 
 void Session::print_java_calls(const char* filter) {

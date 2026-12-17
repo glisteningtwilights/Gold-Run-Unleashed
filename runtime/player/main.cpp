@@ -83,8 +83,15 @@ void paint_splash(HDC dc, int w, int hgt) {
     BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = w; bi.bmiHeader.biHeight = -hgt; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
     SetDIBitsToDevice(dc, 0, 0, w, hgt, 0, 0, 0, hgt, canvas.bgra.data(), &bi, DIB_RGB_COLORS);
 }
+gru_player::LoadingScreen g_loading; ULONGLONG g_started = 0; double g_shown_progress = 0.0;
+constexpr ULONGLONG kSplashMs = 1875;   // the Outfit7 launch screen's own length (45 frames at 24 per second)
 void paint_loading(HWND h, HDC dc) {
-    if (g_splash.ok) { RECT q; GetClientRect(h, &q); paint_splash(dc, q.right, q.bottom); return; }   // a plain dark screen with the game name, a status line and a progress bar
+    if (g_splash.ok && (!g_loading.ok || GetTickCount64() - g_started < kSplashMs)) { RECT q; GetClientRect(h, &q); paint_splash(dc, q.right, q.bottom); return; }
+    if (g_loading.ok) {   // then the game's own loading screen, its bar following the real start-up progress
+        RECT q; GetClientRect(h, &q); g_shown_progress += (std::min(0.97, double(g_fraction)) - g_shown_progress) * 0.2;
+        gru_player::Bitmap b = gru_player::compose_loading(g_loading, q.right, q.bottom, g_shown_progress);
+        BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = b.w; bi.bmiHeader.biHeight = -b.h; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
+        SetDIBitsToDevice(dc, 0, 0, b.w, b.h, 0, 0, 0, b.h, b.bgra.data(), &bi, DIB_RGB_COLORS); return; }   // a plain dark screen with the game name, a status line and a progress bar
     RECT r; GetClientRect(h, &r); HBRUSH bg = CreateSolidBrush(RGB(0x1b, 0x1b, 0x1f)); FillRect(dc, &r, bg); DeleteObject(bg);
     int w = r.right, hgt = r.bottom; HFONT title = CreateFontW(-MulDiv(18, 96, 72), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
     HFONT small = CreateFontW(-MulDiv(10, 96, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); SetBkMode(dc, TRANSPARENT);
@@ -145,7 +152,7 @@ int main(int argc, char** argv) {
     // The game draws at render_scale times the window size (the art is made for about 1080 pixels wide, so a 540-pixel window needs 2x to stay sharp) and the surface is shrunk to the window.
     const int win_w = a.opt.width, win_h = a.opt.height; { float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
       std::fprintf(stderr, "window %dx%d, rendering at %dx%d\n", win_w, win_h, a.opt.width, a.opt.height); }
-    g_splash = gru_player::load_splash(a.opt.apk_path); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
+    g_splash = gru_player::load_splash(a.opt.apk_path); g_loading = gru_player::load_loading_screen(a.opt.apk_path); g_started = GetTickCount64(); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
     RECT r{0, 0, win_w, win_h}; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
     HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
@@ -157,7 +164,7 @@ int main(int argc, char** argv) {
         }
     }
     g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW);
-    gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd); SetTimer(hwnd, 1, 50, nullptr);
+    gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd); SetTimer(hwnd, 1, 33, nullptr);
     gru::g_on_present = [](int, int) { if (gru::g_content_seen) g_shown = true; };   // keep the loading screen until the game draws something other than black
     a.opt.on_step = [](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_status_mu); g_status = s; } g_fraction = f; };
 #endif

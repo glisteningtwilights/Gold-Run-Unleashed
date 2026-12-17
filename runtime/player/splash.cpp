@@ -4,6 +4,10 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#define STBI_NO_STDIO
+#include <stb_image.h>
 #ifdef GRU_HAVE_WEBP
 #include <webp/decode.h>
 #endif
@@ -59,7 +63,22 @@ bool decode(const std::vector<uint8_t>& webp, Bitmap& b) {
     (void)webp; (void)b; return false;
 #endif
 }
+bool decode_png(const std::vector<uint8_t>& png, Bitmap& b) {
+    int w, h, n; uint8_t* px = stbi_load_from_memory(png.data(), int(png.size()), &w, &h, &n, 4); if (!px) return false;
+    b.w = w; b.h = h; b.bgra.resize(size_t(w) * h * 4);
+    for (size_t i = 0; i < b.bgra.size(); i += 4) { uint32_t a = px[i + 3]; b.bgra[i] = uint8_t(px[i + 2] * a / 255); b.bgra[i + 1] = uint8_t(px[i + 1] * a / 255); b.bgra[i + 2] = uint8_t(px[i] * a / 255); b.bgra[i + 3] = uint8_t(a); }
+    stbi_image_free(px); return true;
+}
 }  // namespace
+
+LoadingScreen load_loading_screen(const std::string& apk_path) {
+    LoadingScreen s; Zip zip; if (!zip.open(apk_path)) return s;
+    std::vector<uint8_t> raw;
+    if (!zip.entry("res/drawable-hdpi-v4/loading_screen_background.webp", raw) || !decode(raw, s.background)) return s;
+    auto bar = [&](const char* leaf, Bitmap& b) { return zip.entry(std::string("res/drawable-xxxhdpi-v4/loading_screen_progress_") + leaf + ".png", raw) && decode_png(raw, b); };
+    s.ok = bar("background", s.bar_back) && bar("fill", s.bar_fill) && bar("alpha", s.bar_mask) && bar("overlay", s.bar_overlay);
+    return s;
+}
 
 Splash load_splash(const std::string& apk_path) {
     Splash s; Zip zip; if (!zip.open(apk_path)) return s;
@@ -69,6 +88,14 @@ Splash load_splash(const std::string& apk_path) {
         return false; };
     s.ok = get("center", s.center) && get("bottom", s.bottom);
     return s;
+}
+
+Bitmap resized_cover(const Bitmap& in, int w, int h) {
+    double s = std::max(double(w) / in.w, double(h) / in.h); int sw = std::max(w, int(in.w * s + 0.5)), sh = std::max(h, int(in.h * s + 0.5));
+    Bitmap big = resized(in, sw, sh), out; out.w = w; out.h = h; out.bgra.resize(size_t(w) * h * 4);
+    int x0 = (sw - w) / 2, y0 = (sh - h) / 2;
+    for (int y = 0; y < h; y++) std::memcpy(&out.bgra[size_t(y) * w * 4], &big.bgra[(size_t(y + y0) * sw + x0) * 4], size_t(w) * 4);
+    return out;
 }
 
 Bitmap resized(const Bitmap& in, int w, int h) {
@@ -112,5 +139,27 @@ Bitmap compose_splash(const Splash& sp, int w, int h) {
     put(sp.center, 288, 288, false, 0);
     put(sp.bottom, 200, 80, true, 60);
     return c;
+}
+
+Bitmap compose_loading(const LoadingScreen& ls, int w, int h, double progress) {
+    // The bar is 202 x 32 dp (808 x 128 pixels at four times density), 24 dp above the bottom edge and centred; a phone is taken as 360 dp wide.
+    static int cw = 0, ch = 0; static Bitmap bg, back, fill, mask, over;
+    if (cw != w || ch != h) {
+        cw = w; ch = h; const double dp = w / 360.0; int bw = std::max(1, int(202 * dp + 0.5)), bh = std::max(1, int(32 * dp + 0.5));
+        bg = resized_cover(ls.background, w, h); back = resized(ls.bar_back, bw, bh); fill = resized(ls.bar_fill, bw, bh); mask = resized(ls.bar_mask, bw, bh); over = resized(ls.bar_overlay, bw, bh);
+    }
+    Bitmap out = bg; const double dp = w / 360.0; const int bw = back.w, bh = back.h, x0 = (w - bw) / 2, y0 = h - int(24 * dp + 0.5) - bh;
+    progress = std::min(1.0, std::max(0.0, progress));
+    const int shift = -int(bw * (1.0 - progress) + 0.5);   // the fill image slides in from the left
+    auto over_px = [&](uint8_t* d, const uint8_t* s, int a) { int inv = 255 - a; for (int k = 0; k < 3; k++) d[k] = uint8_t(std::min(255, s[k] + d[k] * inv / 255)); };
+    for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) {
+        int X = x0 + x, Y = y0 + y; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; uint8_t* d = &out.bgra[(size_t(Y) * w + X) * 4];
+        const uint8_t* b = &back.bgra[(size_t(y) * bw + x) * 4]; over_px(d, b, b[3]);
+        int fx = x - shift; if (fx >= 0 && fx < bw) {   // the shifted fill, kept only where the mask image has pixels
+            const uint8_t* f = &fill.bgra[(size_t(y) * bw + fx) * 4]; int m = mask.bgra[(size_t(y) * bw + x) * 4 + 3]; uint8_t fp[4]; for (int k = 0; k < 4; k++) fp[k] = uint8_t(f[k] * m / 255); over_px(d, fp, fp[3]);
+        }
+        const uint8_t* o = &over.bgra[(size_t(y) * bw + x) * 4]; over_px(d, o, o[3]);
+    }
+    return out;
 }
 }  // namespace gru_player
