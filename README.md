@@ -11,7 +11,7 @@
 </p>
 
 
-Gold Run Unleashed is a Comparability Layer for Talking Tom Gold Run for PC. This build supports Native GPU, higher quality graphics, widescreen mode, modding integration & more. Please feel free to join our small [Discord](https://discord.gg/qMBw89yzd2) server for the project!
+Gold Run Unleashed is a Comparability Layer for Talking Tom Gold Run that brings PC support. This build supports Native GPU, higher quality graphics, widescreen mode, modding integration & more. Please feel free to join our small [Discord](https://discord.gg/qMBw89yzd2) server for the project!
 
 **This project is not affiliated with or endorsed by Outfit7, supply your own game & assets.**  
 
