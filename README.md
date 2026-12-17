@@ -13,7 +13,9 @@
 
 Gold Run Unleashed is a static recompilation of Talking Tom Gold Run. This build supports Native GPU, higher quality graphics, widescreen mode, modding integration & more. Please feel free to join our small [Discord](https://discord.gg/qMBw89yzd2) server for the project!
 
-**This project is not affiliated with or endorsed by Outfit7, supply your own game & assets.**
+**This project is not affiliated with or endorsed by Outfit7, supply your own game & assets.**  
+
+**WIP: This project is new & not all mentioned features have been fully and properly implemented yet. Features that drop in nightly will be experimental and will have bugs.**
 
 ## How to Install
 
