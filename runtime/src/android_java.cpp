@@ -12,7 +12,7 @@
 #include <cstdlib>
 
 namespace gru {
-std::atomic<float> g_game_progress{0.0f}; std::atomic<bool> g_loading_hidden{false};
+std::atomic<float> g_game_progress{0.0f}; std::atomic<bool> g_loading_hidden{false}; std::atomic<bool> g_ui_settled{false};
 static int g_display_w = 540, g_display_h = 960;
 void set_display_size(int w, int h) { g_display_w = w; g_display_h = h; }
 

@@ -184,7 +184,7 @@ int main(int argc, char** argv) {
     }
     g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW);
     gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd); SetTimer(hwnd, 1, 33, nullptr);
-    gru::g_on_present = [](int, int) { if (gru::g_content_seen && gru::g_loading_hidden) g_shown = true; };   // keep the loading screen until the game draws something other than black
+    gru::g_on_present = [](int, int) { if (gru::g_content_seen && gru::g_loading_hidden && gru::g_ui_settled) g_shown = true; };   // keep the loading screen until the game draws something other than black
     a.opt.on_step = [](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_status_mu); g_status = s; } g_fraction = f; };
 #endif
     if (a.audio) if (auto sink = gru::make_device_sink()) gru::set_audio_sink(sink); else std::fprintf(stderr, "no audio output device; running silent\n");
@@ -194,7 +194,7 @@ int main(int argc, char** argv) {
         gru::Session session; std::string err;
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
         std::fprintf(stderr, "game started\n");
-        auto next = Clock::now(); auto t0 = next; long frames = 0;
+        auto next = Clock::now(); auto t0 = next; long frames = 0, hidden_at = -1;
         std::vector<int> swipes; int swipe_step = -1, swipe_dir = 0;   // a key press becomes a short touch swipe over six frames
         const float cx = a.opt.width * 0.5f, cy = a.opt.height * 0.55f, dist = a.opt.height * 0.18f;
         while (!g_quit) {
@@ -209,7 +209,10 @@ int main(int argc, char** argv) {
                 session.touch(swipe_step == 0 ? gru::kActionDown : swipe_step == 5 ? gru::kActionUp : gru::kActionMove, 1, x, y);
                 swipe_step = swipe_step == 5 ? -1 : swipe_step + 1;
             }
-            if (frames >= 1 && (frames < 600 ? frames % 4 == 0 || frames < 4 : frames % 20 == 0)) session.quality(true);   // the engine picks texture quality when it starts; make sure every texture loads at full size
+            // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
+            // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
+            if (gru::g_loading_hidden && hidden_at < 0) hidden_at = frames;
+            if (hidden_at >= 0) { if (frames - hidden_at < 600 ? frames % 2 == 0 : frames % 20 == 0) session.quality(true); if (frames - hidden_at >= 45) gru::g_ui_settled = true; }
             if (frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
             session.frame(); pace(next);
         }
@@ -260,7 +263,7 @@ int main(int argc, char** argv) {
         if (i == a.tap_at) session.touch(gru::kActionDown, 0, a.tap_x, a.tap_y);
         if (i == a.tap_at + 4) session.touch(gru::kActionUp, 0, a.tap_x, a.tap_y);
         if (std::getenv("GRU_PROBE") && i % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (i % 180 == 0) session.canvas_probe(); }
-        if (std::getenv("GRU_QUALITY_GUARD") && i >= 1 && (i < 600 ? i % 4 == 0 || i < 4 : i % 20 == 0)) session.quality(true);
+        gru::g_ui_settled = true; if (std::getenv("GRU_QUALITY_GUARD") && gru::g_loading_hidden && (i < 600 ? i % 2 == 0 : i % 20 == 0)) session.quality(true);
         session.frame(); pace(next);
         if (std::getenv("GRU_JAVALOG") && i + 1 == (a.headless_frames ? a.headless_frames : 600)) session.print_java_calls(std::getenv("GRU_JAVALOG"));
         if (!a.il2cpp_eval.empty() && (i == 400 || i == 401)) {   // development aid: "Namespace.Class:static|method|method..." walks a chain of calls and prints the class of each result

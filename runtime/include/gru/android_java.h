@@ -9,6 +9,7 @@ void set_display_size(int width, int height);
 
 // Registers the stand-ins for the Android/Unity Java classes the engine calls into.
 extern std::atomic<float> g_game_progress;   // the game's own loading progress, 0..1
+extern std::atomic<bool> g_ui_settled;    // the game has had time to lay its UI out at full texture size; only then is the game shown
 extern std::atomic<bool> g_loading_hidden;   // the game asked for its loading screen to go away
 void install_android_java(Jvm& jvm, const std::string& data_dir);
 
