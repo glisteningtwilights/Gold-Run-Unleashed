@@ -70,11 +70,23 @@ int64_t real_steady() { return std::chrono::duration_cast<std::chrono::nanosecon
 int64_t real_wall() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 std::atomic<int64_t> g_vt{real_steady()};
 const int64_t g_vt0 = g_vt.load(), g_wall0 = real_wall();
+// The game's clock is the real clock, so what the player sees and what the game believes always agree: an idle wait really waits. The older
+// virtual clock (waits skipped by jumping forward) ran ahead of real time and froze or jumped the game's animations; GRU_VIRTUAL_CLOCK=1 brings it back for tests.
+const bool g_virtual = std::getenv("GRU_VIRTUAL_CLOCK") != nullptr;
 }  // namespace
-int64_t Machine::now_ns() { return g_vt.load(); }
-int64_t Machine::tick_ns(int64_t d) { return g_vt.fetch_add(d) + d; }
-void Machine::advance_to(int64_t t) { int64_t c = g_vt.load(); while (t > c && !g_vt.compare_exchange_weak(c, t)) {} }
-int64_t Machine::wall_ns() { return g_wall0 + (g_vt.load() - g_vt0); }
+int64_t Machine::now_ns() {
+    if (g_virtual) return g_vt.load();
+    const int64_t r = real_steady(); int64_t c = g_vt.load();
+    while (r > c && !g_vt.compare_exchange_weak(c, r)) {}
+    return std::max(r, c);
+}
+int64_t Machine::tick_ns(int64_t d) { if (g_virtual) return g_vt.fetch_add(d) + d; return now_ns(); }
+void Machine::advance_to(int64_t t) {
+    if (g_virtual) { int64_t c = g_vt.load(); while (t > c && !g_vt.compare_exchange_weak(c, t)) {} return; }
+    const int64_t d = t - now_ns();
+    if (d > 0) std::this_thread::sleep_for(std::chrono::nanoseconds(std::min<int64_t>(d, 2'000'000)));   // sleep in short slices; the scheduler looks again after each
+}
+int64_t Machine::wall_ns() { return g_virtual ? g_wall0 + (g_vt.load() - g_vt0) : real_wall(); }
 
 void Machine::handle_svc(Cpu& c, uint32_t idx) {
     if (idx == 0xFFFF) { halt_ = Halt::Sentinel; c.halt(); return; }

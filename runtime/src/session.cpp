@@ -101,17 +101,7 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
 
 void Session::frame() {
-    // The game's clock moves only when the engine sleeps or asks for the time, and an idle wait is skipped by jumping the clock forward. So the clock can run
-    // ahead of real time, and when it does it used to stand still while real time caught up: every animation driven by unscaled time froze (a pause dialog
-    // that appeared ten seconds late). Each frame the game clock now advances by at least the real time that passed since the previous frame (at most a
-    // third of a second), however far ahead of real time it already is, and never twice for the same time.
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
-    static int64_t v_prev = Machine::now_ns(), r_prev = steady();
-    if (!std::getenv("GRU_FIXED_CLOCK")) {
-        const int64_t dv = Machine::now_ns() - v_prev, dr = steady() - r_prev;
-        if (dv < dr) Machine::tick_ns(std::min<int64_t>(dr - dv, 333000000));
-    }
-    v_prev = Machine::now_ns(); r_prev = steady();
     audio_pump(*machine_, steady());   // real time: the speakers play at real speed
     const auto t0 = steady();
     machine_->call(render_, {jvm_->env(), player_});
