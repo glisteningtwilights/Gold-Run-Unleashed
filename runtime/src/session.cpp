@@ -101,7 +101,10 @@ void Session::frame() {
         if (lag > 0) { const int64_t step = std::min<int64_t>(lag, 333000000); Machine::tick_ns(step); offset += lag - step; }
     }
     audio_pump(*machine_, steady());   // real time: the speakers play at real speed
+    const auto t0 = steady();
     machine_->call(render_, {jvm_->env(), player_});
+    static long n = 0, logged = 0; n++;
+    const int64_t took = steady() - t0; if (took > 80000000 && logged < 300) { logged++; std::fprintf(stderr, "[hitch] frame %ld took %lld ms\n", n, static_cast<long long>(took / 1000000)); }   // a stall on the first frame of a screen is what makes it look wrong for a moment
 }
 
 void Session::print_java_calls(const char* filter) {

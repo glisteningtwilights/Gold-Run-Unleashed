@@ -1,3 +1,8 @@
+#include <string>
+#include <functional>
+#include <filesystem>
+#include <cstring>
+#include <atomic>
 #include <cstdlib>
 // EGL stand-ins. The engine's EGL calls are forwarded to the host's EGL (ANGLE on Windows). Window surfaces become
 // host pbuffers for now; the launcher's window presents the frame from the swap callback.
@@ -22,6 +27,37 @@ void set_native_size(int width, int height) { g_w = width; g_h = height; }
 void set_native_window(void* handle, int width, int height) { g_window = handle; g_w = width; g_h = height; }
 void set_graphics_backend(const std::string& name) { g_backend = name; }
 
+
+// Compiled shader programs are kept on disk between runs (ANGLE hands them over through the standard blob-cache hooks), so the pauses the first time a screen
+// needs a shader only happen once instead of on every launch.
+namespace {
+std::string g_blob_dir; std::atomic<int> g_blob_hits{0}, g_blob_stores{0};
+std::string blob_path(const void* key, long ksize) {
+    uint64_t h = 1469598103934665603ull; for (long i = 0; i < ksize; i++) { h ^= static_cast<const uint8_t*>(key)[i]; h *= 1099511628211ull; }
+    char n[40]; std::snprintf(n, sizeof n, "/%016llx.bin", static_cast<unsigned long long>(h)); return g_blob_dir + n;
+}
+void blob_set(const void* key, long ksize, const void* value, long vsize) {
+    FILE* f = std::fopen(blob_path(key, ksize).c_str(), "wb"); if (!f) return;
+    std::fwrite(&ksize, sizeof ksize, 1, f); std::fwrite(key, 1, size_t(ksize), f); std::fwrite(value, 1, size_t(vsize), f); std::fclose(f); g_blob_stores++;
+}
+long blob_get(const void* key, long ksize, void* value, long vsize) {
+    FILE* f = std::fopen(blob_path(key, ksize).c_str(), "rb"); if (!f) return 0;
+    long ks = 0; std::vector<uint8_t> k; long result = 0;
+    if (std::fread(&ks, sizeof ks, 1, f) == 1 && ks == ksize) {
+        k.resize(size_t(ks)); if (std::fread(k.data(), 1, size_t(ks), f) == size_t(ks) && std::memcmp(k.data(), key, size_t(ks)) == 0) {
+            long pos = std::ftell(f); std::fseek(f, 0, SEEK_END); long total = std::ftell(f) - pos; std::fseek(f, pos, SEEK_SET);
+            if (value && vsize >= total) { if (std::fread(value, 1, size_t(total), f) == size_t(total)) { result = total; g_blob_hits++; } } else result = total;
+        }
+    }
+    std::fclose(f); return result;
+}
+void enable_shader_cache(EGLDisplay d, const std::string& dir, const std::function<void*(const char*)>& fn) {
+    using F = void (*)(EGLDisplay, void (*)(const void*, long, const void*, long), long (*)(const void*, long, void*, long));
+    auto f = reinterpret_cast<F>(fn("eglSetBlobCacheFuncsANDROID")); if (!f) { std::fprintf(stderr, "[gru] the host has no shader cache hook\n"); return; }
+    std::error_code ec; std::filesystem::create_directories(dir, ec); g_blob_dir = dir; f(d, blob_set, blob_get); std::fprintf(stderr, "[gru] shader cache folder ready\n");
+}
+}  // namespace
+
 void install_egl_shims(Machine& M, GlHost& host) {
     auto fn = [&host](const char* n) { return host.proc(n); };
     M.add_shim("eglGetDisplay", [fn](Machine&, const uint64_t*) {
@@ -38,7 +74,9 @@ void install_egl_shims(Machine& M, GlHost& host) {
         auto d = reinterpret_cast<D>(fn("eglGetDisplay")); return d ? reinterpret_cast<uint64_t>(d(EGL_DEFAULT_DISPLAY)) : uint64_t(0); });
     M.add_shim("eglInitialize", [fn](Machine& m, const uint64_t* a) {
         using F = EGLBoolean (*)(EGLDisplay, EGLint*, EGLint*); auto f = reinterpret_cast<F>(fn("eglInitialize"));
-        return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), static_cast<EGLint*>(host_ptr(m, a[1])), static_cast<EGLint*>(host_ptr(m, a[2])))) : uint64_t(0); });
+        uint64_t ok = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), static_cast<EGLint*>(host_ptr(m, a[1])), static_cast<EGLint*>(host_ptr(m, a[2])))) : uint64_t(0);
+        if (ok) enable_shader_cache(reinterpret_cast<EGLDisplay>(a[0]), m.user_dir + "/cache/gl_programs", fn);
+        return ok; });
     M.add_shim("eglTerminate", [](Machine&, const uint64_t*) { return uint64_t(1); });
     M.add_shim("eglBindAPI", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLenum); auto f = reinterpret_cast<F>(fn("eglBindAPI")); return f ? uint64_t(f(EGLenum(a[0]))) : uint64_t(0); });
     M.add_shim("eglGetError", [fn](Machine&, const uint64_t*) { using F = EGLint (*)(); auto f = reinterpret_cast<F>(fn("eglGetError")); return f ? uint64_t(f()) : uint64_t(0x3000); });
