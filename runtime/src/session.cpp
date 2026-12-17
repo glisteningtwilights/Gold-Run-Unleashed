@@ -187,6 +187,10 @@ void Session::canvas_probe() {
     std::fprintf(stderr, "[scaler] class %llx\n", (unsigned long long)scaler);
     if (scaler) each(scaler, [&](uint64_t c) { std::fprintf(stderr, "[scaler] %-28s uiScaleMode=%d scaleFactor=%.3f match=%.2f refPPU=%.1f dynPPU=%.2f\n", str(br.call_method(c, "get_name")).c_str(), in(c, "get_uiScaleMode"), fl(c, "get_scaleFactor"), fl(c, "get_matchWidthOrHeight"), fl(c, "get_referencePixelsPerUnit"), fl(c, "get_dynamicPixelsPerUnit")); });
 }
+void Session::safer_area_kick() {
+    Il2cppBridge br(*machine_);
+    br.call_static("Outfit7.Package.SaferArea", "SaferAreaSystem", "ForceCallbacksImmediately");
+}
 bool Session::in_run() {
     Il2cppBridge br(*machine_);
     uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance");
