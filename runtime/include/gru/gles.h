@@ -25,6 +25,7 @@ void* host_ptr(Machine& m, uint64_t guest);
 
 // Called after each eglSwapBuffers with the surface size; the launcher shows the frame, tests read pixels.
 extern std::function<void(int width, int height)> g_on_present;
+extern std::atomic<bool> g_content_seen;   // set once a presented frame holds something other than black
 
 // Windows: the launcher's window. When set, the game's window surface is a real EGL window surface on it instead of an off-screen buffer.
 void set_native_size(int width, int height);   // size of the surface the game draws to

@@ -10,6 +10,7 @@
 namespace gru {
 
 std::function<void(int, int)> g_on_present;
+std::atomic<bool> g_content_seen{false};
 
 namespace {
 void* open_lib(const char* name) {

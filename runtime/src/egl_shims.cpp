@@ -95,6 +95,18 @@ void install_egl_shims(Machine& M, GlHost& host) {
         return r; });
     M.add_shim("eglSwapBuffers", [fn, &host](Machine&, const uint64_t* a) {
         aa_before_swap(host, reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]));
+        if (!g_content_seen) {   // sample a grid of pixels of the finished frame: the engine presents plain black for a while at start-up
+            using Rp = void (*)(int, int, int, int, unsigned, unsigned, void*); using Gi = void (*)(unsigned, int*); using Bf = void (*)(unsigned, unsigned);
+            auto rp = reinterpret_cast<Rp>(host.proc("glReadPixels")); auto gi = reinterpret_cast<Gi>(host.proc("glGetIntegerv")); auto bf = reinterpret_cast<Bf>(host.proc("glBindFramebuffer"));
+            if (rp && gi && bf) {
+                int old = 0; gi(0x8CAA, &old); bf(0x8CA8, 0);
+                for (int iy = 1; iy < 8 && !g_content_seen; iy++) for (int ix = 1; ix < 8; ix++) {
+                    unsigned char px[4] = {0, 0, 0, 0}; rp(g_w * ix / 8, g_h * iy / 8, 1, 1, 0x1908, 0x1401, px);
+                    if (px[0] + px[1] + px[2] > 24) { g_content_seen = true; std::fprintf(stderr, "[gru] the game is drawing\n"); break; }
+                }
+                bf(0x8CA8, unsigned(old));
+            }
+        }
         using F = EGLBoolean (*)(EGLDisplay, EGLSurface); auto f = reinterpret_cast<F>(fn("eglSwapBuffers"));
         uint64_t r = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]))) : 0;
         if (g_on_present) g_on_present(g_w, g_h); return r; });

@@ -1,5 +1,7 @@
 // The launcher window: Home (install and play), Options, Mods and a mod Creator.
 // Flat design drawn with plain Win32. Buttons, checkboxes and tabs are owner-drawn so they follow the chosen theme and accent colour.
+#include <miniz.h>
+#include <fstream>
 #include "installer.h"
 #include "mods_create.h"
 #include "mods.h"
@@ -278,11 +280,26 @@ void read_controls() {   // only controls that are on screen are read; everythin
     save_all();
 }
 
+// The window icon comes from the player's own APK (never shipped in this repo): copy it out once into the game folder.
+std::filesystem::path ensure_icon() {
+    std::filesystem::path icon = g_layout.game() / "app_icon.png"; std::error_code ec;
+    if (std::filesystem::exists(icon, ec)) return icon;
+    mz_zip_archive z{}; if (!mz_zip_reader_init_file(&z, g_layout.apk().string().c_str(), 0)) return {};
+    std::filesystem::path out;
+    for (const char* n : {"res/mipmap-xxxhdpi-v4/app_icon.png", "res/mipmap-xxhdpi-v4/app_icon.png", "res/mipmap-xhdpi-v4/app_icon.png"}) {
+        int idx = mz_zip_reader_locate_file(&z, n, nullptr, 0); if (idx < 0) continue;
+        size_t sz = 0; void* buf = mz_zip_reader_extract_to_heap(&z, mz_uint(idx), &sz, 0); if (!buf) continue;
+        std::ofstream f(icon, std::ios::binary | std::ios::trunc); f.write(static_cast<const char*>(buf), std::streamsize(sz)); mz_free(buf);
+        if (f) out = icon; break;
+    }
+    mz_zip_reader_end(&z); return out;
+}
+
 void play() {
-    read_controls(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
+    read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
-        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + (g_set.debug_console ? L" --debug" : L"");
+        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); CloseHandle(pi.hProcess);

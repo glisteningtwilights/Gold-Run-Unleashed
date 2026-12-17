@@ -1,4 +1,6 @@
 #pragma once
+#include <cstdio>
+#include <filesystem>
 #include <cstdint>
 #include <atomic>
 #include <functional>
@@ -87,7 +89,10 @@ public:
         if (p.compare(0, pre.size(), pre) == 0) return data_dir + p.substr(pre.size());
         const std::string upre = "/data/user/0";
         if (!user_dir.empty() && p.compare(0, upre.size(), upre) == 0) return user_dir + p.substr(upre.size());
-        if (!sysinfo_dir.empty() && (p == "/proc/cpuinfo" || p == "/proc/meminfo" || p.compare(0, 24, "/sys/devices/system/cpu/") == 0)) return sysinfo_dir + p;
+        if (!sysinfo_dir.empty() && (p == "/proc/cpuinfo" || p == "/proc/meminfo" || p.compare(0, 24, "/sys/devices/system/cpu/") == 0)) {
+            std::string r = sysinfo_dir + p; static std::set<std::string> seen;
+            if (seen.insert(p).second && seen.size() < 40) std::fprintf(stderr, "[sysinfo] %s -> %s (%s)\n", p.c_str(), r.c_str(), std::filesystem::exists(r) ? "found" : "MISSING");
+            return r; }
         return p;
     }
     std::string sysinfo_dir;   // when set, /proc/cpuinfo, /proc/meminfo and the cpu entries in /sys are read from here (Windows has none)
