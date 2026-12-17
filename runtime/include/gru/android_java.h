@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include "gru/jni.h"
 
 namespace gru {
@@ -7,6 +8,8 @@ namespace gru {
 void set_display_size(int width, int height);
 
 // Registers the stand-ins for the Android/Unity Java classes the engine calls into.
+extern std::atomic<float> g_game_progress;   // the game's own loading progress, 0..1
+extern std::atomic<bool> g_loading_hidden;   // the game asked for its loading screen to go away
 void install_android_java(Jvm& jvm, const std::string& data_dir);
 
 // Touch input: builds a Java MotionEvent stand-in the engine can read through JNI (pass it to UnityPlayer.nativeInjectEvent).

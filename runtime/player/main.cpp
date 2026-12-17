@@ -10,6 +10,7 @@
 #include <chrono>
 #include <mutex>
 #include <cmath>
+#include "gru/android_java.h"
 #include <ctime>
 #include <cstdio>
 #include <cstdlib>
@@ -87,22 +88,21 @@ void paint_splash(HDC dc, int w, int hgt) {
     BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = w; bi.bmiHeader.biHeight = -hgt; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
     SetDIBitsToDevice(dc, 0, 0, w, hgt, 0, 0, 0, hgt, canvas.bgra.data(), &bi, DIB_RGB_COLORS);
 }
-bool g_content_wait() { return g_fraction >= 0.85 && !gru::g_content_seen; }
 gru_player::LoadingScreen g_loading; double g_shown_progress = 0.0;
 constexpr ULONGLONG kSplashMs = ULONGLONG(gru_player::kSplashSeconds * 1000.0);   // the Outfit7 launch screen's own length
 void paint_loading(HWND h, HDC dc) {
     if (g_splash.ok && (!g_loading.ok || GetTickCount64() - g_started < kSplashMs)) { RECT q; GetClientRect(h, &q); paint_splash(dc, q.right, q.bottom); return; }
     if (g_loading.ok) {   // then the game's own loading screen, its bar following the real start-up progress
-        RECT q; GetClientRect(h, &q); g_shown_progress += (std::min(0.97, double(g_fraction)) - g_shown_progress) * 0.2;
+        RECT q; GetClientRect(h, &q); g_shown_progress += (double(gru::g_game_progress.load()) - g_shown_progress) * 0.25;   // the game says how far along it is, the same as on the phone
         gru_player::Bitmap b = gru_player::compose_loading(g_loading, q.right, q.bottom, g_shown_progress);
         BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = b.w; bi.bmiHeader.biHeight = -b.h; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
         SetDIBitsToDevice(dc, 0, 0, b.w, b.h, 0, 0, 0, b.h, b.bgra.data(), &bi, DIB_RGB_COLORS);
         if (g_debug) {   // the game's own loading text style (white, bold, outlined in #143B66 3 dp wide) above the bar, saying what is going on
             const double dp = b.w / 360.0; std::string s; { std::lock_guard<std::mutex> l(g_status_mu); s = g_status; }
-            char line[200]; std::snprintf(line, sizeof line, "%s  %d%%%s", s.c_str(), int(g_shown_progress * 100.0 / 0.97 + 0.5), g_content_wait() ? "\nwaiting for the first picture" : ""); std::wstring ws; for (const char* c = line; *c; c++) ws += wchar_t((unsigned char)*c);
+            char line[200]; std::snprintf(line, sizeof line, "%s  %d%%", s.c_str(), int(gru::g_game_progress.load() * 100.0f + 0.5f)); std::wstring ws; for (const char* c = line; *c; c++) ws += wchar_t((unsigned char)*c);
             HFONT f = CreateFontW(-int(18 * dp + 0.5), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Segoe UI"); HGDIOBJ old = SelectObject(dc, f); SetBkMode(dc, TRANSPARENT);
             const int bar_top = b.h - int(24 * dp + 0.5) - int(32 * dp + 0.5), gap = int(8 * dp + 0.5), ow = std::max(1, int(3 * dp + 0.5));
-            RECT base{int(b.w * 0.05), bar_top - gap - int(80 * dp), int(b.w * 0.95), bar_top - gap};
+            RECT base{int(b.w * 0.05), bar_top - gap - int(30 * dp), int(b.w * 0.95), bar_top - gap};
             SetTextColor(dc, RGB(0x14, 0x3B, 0x66));
             for (int k = 0; k < 16; k++) { double a = k * 3.14159265 / 8; RECT r = base; OffsetRect(&r, int(std::lround(ow * std::cos(a))), int(std::lround(ow * std::sin(a)))); DrawTextW(dc, ws.c_str(), -1, &r, DT_CENTER | DT_BOTTOM | DT_WORDBREAK); }
             SetTextColor(dc, RGB(255, 255, 255)); DrawTextW(dc, ws.c_str(), -1, &base, DT_CENTER | DT_BOTTOM | DT_WORDBREAK);
@@ -184,7 +184,7 @@ int main(int argc, char** argv) {
     }
     g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW);
     gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd); SetTimer(hwnd, 1, 33, nullptr);
-    gru::g_on_present = [](int, int) { if (gru::g_content_seen) g_shown = true; };   // keep the loading screen until the game draws something other than black
+    gru::g_on_present = [](int, int) { if (gru::g_content_seen && gru::g_loading_hidden) g_shown = true; };   // keep the loading screen until the game draws something other than black
     a.opt.on_step = [](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_status_mu); g_status = s; } g_fraction = f; };
 #endif
     if (a.audio) if (auto sink = gru::make_device_sink()) gru::set_audio_sink(sink); else std::fprintf(stderr, "no audio output device; running silent\n");

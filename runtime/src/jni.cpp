@@ -136,7 +136,7 @@ void Jvm::install() {
     S("AllocObject", [this](Machine&, const uint64_t* a) { auto* c = get(a[1]); return new_instance(c ? c->s : "?"); });
     S("RegisterNatives", [this](Machine& m, const uint64_t* a) {
         auto* c = get(a[1]); std::string cn = c ? c->s : "?";
-        for (uint64_t i = 0; i < a[3]; i++) { uint64_t e = a[2] + 24 * i; natives[cn + "." + m.cstr(m.mem().read<uint64_t>(e)) + m.cstr(m.mem().read<uint64_t>(e + 8))] = m.mem().read<uint64_t>(e + 16); }
+        for (uint64_t i = 0; i < a[3]; i++) { uint64_t e = a[2] + 24 * i; { std::string nn = cn + "." + m.cstr(m.mem().read<uint64_t>(e)) + m.cstr(m.mem().read<uint64_t>(e + 8)); if (std::getenv("GRU_NATIVES")) std::fprintf(stderr, "[native] %s\n", nn.c_str()); natives[nn] = m.mem().read<uint64_t>(e + 16); } }
         return uint64_t(0); });
     auto mid = [this](bool st) { return [this, st](Machine& m, const uint64_t* a) {
         auto* c = get(a[1]); std::string cls = c ? c->s : "?", name = m.cstr(a[2]), sig = m.cstr(a[3]);
@@ -158,7 +158,8 @@ void Jvm::install() {
     S("GetFieldID", fid(false)); S("GetStaticFieldID", fid(true));
     for (const char* t : kTypes) {
         std::string ty = t;
-        S((std::string("Get") + ty + "Field").c_str(), [this](Machine&, const uint64_t* a) { auto* o = get(a[1]); auto f = fids_.find(a[2]); return (o && f != fids_.end()) ? o->fields[f->second.name] : 0ull; });
+        { const bool fp = std::string(ty) == "Float" || std::string(ty) == "Double";   // floating-point results come back in a vector register, not x0
+            S((std::string("Get") + ty + "Field").c_str(), [this, fp](Machine& m, const uint64_t* a) { auto* o = get(a[1]); auto f = fids_.find(a[2]); uint64_t r = (o && f != fids_.end()) ? o->fields[f->second.name] : 0ull; if (fp) m.cpu().set_vec_lo(0, r); return r; }); }
         S((std::string("Set") + ty + "Field").c_str(), [this](Machine&, const uint64_t* a) { auto* o = get(a[1]); auto f = fids_.find(a[2]); if (o && f != fids_.end()) o->fields[f->second.name] = a[3]; return uint64_t(0); });
         S((std::string("GetStatic") + ty + "Field").c_str(), [this](Machine&, const uint64_t* a) { auto f = fids_.find(a[2]); return f != fids_.end() ? static_fields_[f->second.cls + "." + f->second.name] : 0ull; });
         S((std::string("SetStatic") + ty + "Field").c_str(), [this](Machine&, const uint64_t* a) { auto f = fids_.find(a[2]); if (f != fids_.end()) static_fields_[f->second.cls + "." + f->second.name] = a[3]; return uint64_t(0); });

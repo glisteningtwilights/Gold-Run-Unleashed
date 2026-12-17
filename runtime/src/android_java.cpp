@@ -6,8 +6,13 @@
 #include <deque>
 #include <iterator>
 #include <memory>
+#include <map>
+#include <filesystem>
+#include <functional>
+#include <cstdlib>
 
 namespace gru {
+std::atomic<float> g_game_progress{0.0f}; std::atomic<bool> g_loading_hidden{false};
 static int g_display_w = 540, g_display_h = 960;
 void set_display_size(int w, int h) { g_display_w = w; g_display_h = h; }
 
@@ -127,7 +132,8 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/view/Display", "getRotation", "()I", none);
     reg("android/view/Display", "getWidth", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = g_display_w; return v; });
     reg("android/view/Display", "getHeight", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = g_display_h; return v; });
-    reg("android/view/Display", "getRealMetrics", "(Landroid/util/DisplayMetrics;)V", [](Jvm& j, uint64_t, Args& a) { auto* o = j.get(a[0].i); if (o) { o->fields["widthPixels"] = g_display_w; o->fields["heightPixels"] = g_display_h; o->fields["densityDpi"] = 320; } return V{}; });
+    reg("android/view/Display", "getRealMetrics", "(Landroid/util/DisplayMetrics;)V", [](Jvm& j, uint64_t, Args& a) { auto* o = j.get(a[0].i); if (o) { o->fields["widthPixels"] = g_display_w; o->fields["heightPixels"] = g_display_h; const double dpi = 420.0 * g_display_h / 1920.0; auto fl = [](double d) { float f = float(d); uint32_t b; std::memcpy(&b, &f, 4); return uint64_t(b); };   // the same physical size at any render size: a 420 dpi phone is 1920 pixels tall
+        o->fields["densityDpi"] = uint64_t(dpi + 0.5); o->fields["density"] = fl(dpi / 160.0); o->fields["scaledDensity"] = fl(dpi / 160.0); o->fields["xdpi"] = fl(dpi); o->fields["ydpi"] = fl(dpi); } return V{}; });
     // window size (the engine maps touch coordinates through these): the full 540x960 surface
     reg("android/view/WindowManager", "getMaximumWindowMetrics", "()Landroid/view/WindowMetrics;", obj("android/view/WindowMetrics"));
     reg("android/view/WindowManager", "getCurrentWindowMetrics", "()Landroid/view/WindowMetrics;", obj("android/view/WindowMetrics"));
@@ -136,6 +142,15 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/graphics/Rect", "height", "()I", [](Jvm& j, uint64_t t, Args&) { V v; auto* o = j.get(t); v.i = o ? o->fields["bottom"] - o->fields["top"] : 0; return v; });
     reg("android/view/Display", "getRefreshRate", "()F", [](Jvm&, uint64_t, Args&) { V v; v.d = 60.0; return v; });
     reg("android/content/res/Resources", "getIdentifier", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I", none);
+    {   // screen density: the engine derives Screen.dpi (and the game its UI sizes) from these; a phone's 420 dpi is scaled to the render height so the UI is the same physical size at any render quality
+        auto fl = [](double d) { float f = float(d); uint32_t b; std::memcpy(&b, &f, 4); return uint64_t(b); };
+        auto fill = [fl](Jvm::Object* o) { const double dpi = 420.0 * g_display_h / 1920.0; o->fields["widthPixels"] = g_display_w; o->fields["heightPixels"] = g_display_h; o->fields["densityDpi"] = uint64_t(dpi + 0.5);
+            o->fields["density"] = fl(dpi / 160.0); o->fields["scaledDensity"] = fl(dpi / 160.0); o->fields["xdpi"] = fl(dpi); o->fields["ydpi"] = fl(dpi); };
+        reg("android/content/Context", "getResources", "()Landroid/content/res/Resources;", obj("android/content/res/Resources"));
+        reg("android/app/Activity", "getResources", "()Ljava/lang/Object;", obj("android/content/res/Resources"));
+        reg("android/content/res/Resources", "getDisplayMetrics", "()Landroid/util/DisplayMetrics;", [fill](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/util/DisplayMetrics"); fill(j.get(v.i)); return v; });
+        reg("android/content/res/Resources", "getConfiguration", "()Landroid/content/res/Configuration;", [fill, fl](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/content/res/Configuration"); auto* o = j.get(v.i); fill(o); o->fields["fontScale"] = fl(1.0); return v; });
+    }
     reg("android/view/ContextThemeWrapper", "getResources", "()Landroid/content/res/Resources;", obj("android/content/res/Resources"));
 
     // ---- Java message loop: callbacks the engine registered (Handler, Runnable, Choreographer) run when the guest is idle
@@ -172,6 +187,68 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         if (*java_thread < 0) *java_thread = m.create_parked_thread();
         uint64_t pa = jvm.new_byte_array(payload);
         m.call_on_thread(*java_thread, fn, {jvm.env(), jvm.new_class("com/unity3d/player/UnityPlayer"), jvm.new_string(obj), jvm.new_string(method), pa}); };
+    // The game's saves. Its C# layer keeps everything (progress, coins, settings) in Android SharedPreferences through its own Preferences class, and Unity keeps
+    // PlayerPrefs in another one. Each named preference file lives in the saves folder as <name>.prefs: one "type<TAB>key<TAB>value" line per entry.
+    {
+        struct Store { std::map<std::string, std::pair<char, std::string>> v; bool loaded = false; };
+        auto stores = std::make_shared<std::map<std::string, Store>>();
+        std::string dir = jvm.machine().user_dir + "/com.example.game/shared_prefs";
+        auto esc = [](const std::string& x) { std::string o; for (char c : x) { if (c == '\\') o += "\\\\"; else if (c == '\n') o += "\\n"; else if (c == '\t') o += "\\t"; else if (c == '\r') o += "\\r"; else o += c; } return o; };
+        auto unesc = [](const std::string& x) { std::string o; for (size_t i = 0; i < x.size(); i++) { if (x[i] == '\\' && i + 1 < x.size()) { char c = x[++i]; o += c == 'n' ? '\n' : c == 't' ? '\t' : c == 'r' ? '\r' : c; } else o += x[i]; } return o; };
+        auto get = [stores, dir, unesc](const std::string& name) -> Store& {
+            Store& st = (*stores)[name];
+            if (!st.loaded) { st.loaded = true; std::ifstream f(dir + "/" + name + ".prefs", std::ios::binary); std::string line;
+                while (std::getline(f, line)) { if (!line.empty() && line.back() == '\r') line.pop_back(); size_t a = line.find('\t'), b = a == std::string::npos ? a : line.find('\t', a + 1); if (b == std::string::npos || a != 1) continue; st.v[unesc(line.substr(a + 1, b - a - 1))] = {line[0], unesc(line.substr(b + 1))}; } }
+            return st; };
+        auto save = [dir, esc](const std::string& name, Store& st) {
+            std::error_code ec; std::filesystem::create_directories(dir, ec);
+            const std::string path = dir + "/" + name + ".prefs", tmp = path + ".tmp";
+            { std::ofstream f(tmp, std::ios::binary | std::ios::trunc); for (auto& [k, e] : st.v) f << e.first << '\t' << esc(k) << '\t' << esc(e.second) << '\n'; }
+            std::filesystem::rename(tmp, path, ec); };   // written whole and then renamed, so a crash never leaves half a save
+        using Fn = std::function<V(Jvm&, uint64_t, Args&)>;
+        // the game's Preferences class (string values only)
+        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "init", "(Landroid/content/Context;)V", none);
+        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "set", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v[str(j, a[1].i)] = {'s', str(j, a[2].i)}; save(n, st); return V{}; });
+        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "remove", "(Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); if (st.v.erase(str(j, a[1].i))) save(n, st); return V{}; });
+        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "clear", "(Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v.clear(); save(n, st); return V{}; });
+        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "loadPreferences", "(Ljava/lang/String;)Ljava/lang/String;", [=](Jvm& j, uint64_t, Args& a) {
+            Store& st = get(str(j, a[0].i)); std::string o = "{"; bool first = true;
+            for (auto& [k, e] : st.v) { auto q = [](const std::string& x) { std::string r = "\""; for (unsigned char c : x) { if (c == '"' || c == '\\') { r += '\\'; r += char(c); } else if (c == '\n') r += "\\n"; else if (c == '\r') r += "\\r"; else if (c == '\t') r += "\\t"; else if (c < 0x20) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", c); r += b; } else r += char(c); } return r + "\""; };
+                if (!first) o += ","; first = false; o += q(k) + ":" + q(e.second); }
+            V v; v.i = j.new_string(o + "}"); return v; });
+        // Android SharedPreferences itself (Unity's PlayerPrefs and a few engine settings)
+        reg("android/content/Context", "getSharedPreferences", "(Ljava/lang/String;I)Landroid/content/SharedPreferences;", [str](Jvm& j, uint64_t, Args& a) { V v; v.i = j.new_instance("android/content/SharedPreferences"); j.get(v.i)->s = str(j, a[0].i); return v; });
+        const char* SP = "android/content/SharedPreferences"; const char* ED = "android/content/SharedPreferences$Editor";
+        reg(SP, "contains", "(Ljava/lang/String;)Z", [=](Jvm& j, uint64_t t, Args& a) { V v; v.i = get(j.get(t)->s).v.count(str(j, a[0].i)) ? 1 : 0; return v; });
+        reg(SP, "edit", "()Landroid/content/SharedPreferences$Editor;", [](Jvm& j, uint64_t t, Args&) { V v; v.i = j.new_instance("android/content/SharedPreferences$Editor"); j.get(v.i)->s = j.get(t)->s; return v; });
+        auto getter = [=](char type) -> Fn { return [=](Jvm& j, uint64_t t, Args& a) { V v; Store& st = get(j.get(t)->s); auto it = st.v.find(str(j, a[0].i));
+            if (type == 's') { if (it == st.v.end()) v.i = a[1].i; else v.i = j.new_string(it->second.second); return v; }
+            if (it == st.v.end()) { if (type == 'f') v.d = a[1].d; else v.i = a[1].i; return v; }
+            const std::string& x = it->second.second;
+            if (type == 'f') v.d = std::atof(x.c_str()); else if (type == 'b') v.i = x == "true" ? 1 : 0; else v.i = uint64_t(std::strtoll(x.c_str(), nullptr, 10));
+            return v; }; };
+        reg(SP, "getString", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", getter('s'));
+        reg(SP, "getInt", "(Ljava/lang/String;I)I", getter('i'));
+        reg(SP, "getLong", "(Ljava/lang/String;J)J", getter('l'));
+        reg(SP, "getFloat", "(Ljava/lang/String;F)F", getter('f'));
+        reg(SP, "getBoolean", "(Ljava/lang/String;Z)Z", getter('b'));
+        auto putter = [=](char type) -> Fn { return [=](Jvm& j, uint64_t t, Args& a) { Store& st = get(j.get(t)->s); std::string x;
+            if (type == 's') x = a[1].i ? str(j, a[1].i) : std::string(); else if (type == 'f') { char b[40]; std::snprintf(b, sizeof b, "%.9g", a[1].d); x = b; }
+            else if (type == 'b') x = a[1].i & 0xff ? "true" : "false"; else if (type == 'i') x = std::to_string(int32_t(a[1].i)); else x = std::to_string(int64_t(a[1].i));
+            st.v[str(j, a[0].i)] = {type, x}; V v; v.i = t; return v; }; };
+        reg(ED, "putString", "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;", putter('s'));
+        reg(ED, "putInt", "(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;", putter('i'));
+        reg(ED, "putLong", "(Ljava/lang/String;J)Landroid/content/SharedPreferences$Editor;", putter('l'));
+        reg(ED, "putFloat", "(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;", putter('f'));
+        reg(ED, "putBoolean", "(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;", putter('b'));
+        reg(ED, "remove", "(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;", [=](Jvm& j, uint64_t t, Args& a) { get(j.get(t)->s).v.erase(str(j, a[0].i)); V v; v.i = t; return v; });
+        reg(ED, "clear", "()Landroid/content/SharedPreferences$Editor;", [=](Jvm& j, uint64_t t, Args&) { get(j.get(t)->s).v.clear(); V v; v.i = t; return v; });
+        reg(ED, "apply", "()V", [=](Jvm& j, uint64_t t, Args&) { const std::string n = j.get(t)->s; save(n, get(n)); return V{}; });
+        reg(ED, "commit", "()Z", [=](Jvm& j, uint64_t t, Args&) { const std::string n = j.get(t)->s; save(n, get(n)); V v; v.i = 1; return v; });
+    }
+    // the loading screen's progress comes from the game itself
+    reg("com/outfit7/engine/loadingscreen/LoadingScreenBinding", "setProgress", "(F)V", [](Jvm&, uint64_t, Args& a) { g_game_progress = float(a[0].d); std::fprintf(stderr, "[loading] game progress %.3f\n", double(g_game_progress.load())); return V{}; });
+    reg("com/outfit7/engine/loadingscreen/LoadingScreenBinding", "hide", "()V", [](Jvm&, uint64_t, Args&) { g_game_progress = 1.0f; g_loading_hidden = true; std::fprintf(stderr, "[loading] the game hid its loading screen\n"); return V{}; });
     reg("com/outfit7/engine/loadingscreen/LoadingScreenBinding", "showPostLoadingDialog", "()V", [post, send_message](Jvm&, uint64_t, Args&) { post(0, [send_message] { send_message("NativeInterface", "_OnPostLoadingDialogClosed", ""); }); return V{}; });
     reg("bitter/jnibridge/JNIBridge", "newInterfaceProxy", "(J[Ljava/lang/Class;)Ljava/lang/Object;", [](Jvm& j, uint64_t, Args& a) {
         V v; v.i = j.new_instance("java/lang/reflect/Proxy"); auto* o = j.get(v.i); o->fields["ptr"] = a[0].i;

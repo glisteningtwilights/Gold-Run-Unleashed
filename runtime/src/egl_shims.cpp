@@ -13,6 +13,7 @@
 // EGL stand-ins. The engine's EGL calls are forwarded to the host's EGL (ANGLE on Windows). Window surfaces become
 // host pbuffers for now; the launcher's window presents the frame from the swap callback.
 #include <cstdio>
+#include "gru/android_java.h"
 #include "gru/gles.h"
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -192,7 +193,8 @@ void install_egl_shims(Machine& M, GlHost& host) {
     M.add_shim("eglSwapBuffers", [fn, &host](Machine&, const uint64_t* a) {
         aa_before_swap(host, reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]));
         g_swaps++; if (g_content_seen) capture_after_draw(host);
-        static int black_frames = 0; if (!g_content_seen && ++black_frames > 4000) g_content_seen = true;   // safety net: never hide the game forever
+        static int black_frames = 0; if (!g_content_seen && ++black_frames > 4000) g_content_seen = true;
+        static int hidden_wait = 0; if (g_content_seen && !g_loading_hidden && ++hidden_wait > 3000) g_loading_hidden = true;   // safety net: if the game never says its loading screen is done, show it anyway   // safety net: never hide the game forever
         if (!g_content_seen) {   // sample a grid of pixels of the finished frame: the engine presents plain black for a while at start-up
             using Rp = void (*)(int, int, int, int, unsigned, unsigned, void*); using Gi = void (*)(unsigned, int*); using Bf = void (*)(unsigned, unsigned);
             auto rp = reinterpret_cast<Rp>(host.proc("glReadPixels")); auto gi = reinterpret_cast<Gi>(host.proc("glGetIntegerv")); auto bf = reinterpret_cast<Bf>(host.proc("glBindFramebuffer"));
@@ -206,7 +208,7 @@ void install_egl_shims(Machine& M, GlHost& host) {
             }
         }
         using F = EGLBoolean (*)(EGLDisplay, EGLSurface); auto f = reinterpret_cast<F>(fn("eglSwapBuffers"));
-        if (!g_content_seen && g_window) return uint64_t(1);   // plain black frames are not shown: the launcher's loading screen stays up (no flicker between the two)
+        if (!(g_content_seen && g_loading_hidden) && g_window) return uint64_t(1);   // plain black frames are not shown: the launcher's loading screen stays up (no flicker between the two)
         uint64_t r = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]))) : 0;
         if (g_on_present) g_on_present(g_w, g_h); return r; });
     M.add_shim("eglSwapInterval", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLDisplay, EGLint); auto f = reinterpret_cast<F>(fn("eglSwapInterval")); return f && g_window ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), EGLint(a[1]))) : uint64_t(1); });
