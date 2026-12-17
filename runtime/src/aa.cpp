@@ -246,7 +246,17 @@ void install_gl_diagnostics(Machine& M, GlHost& host) {
             M.add_shim(name, [inner, name, &host](Machine& m, const uint64_t* a) -> uint64_t {
                 uint64_t r = inner(m, a);
                 if (call_errors < 80) { using Ge = unsigned (*)(); static auto ge = reinterpret_cast<Ge>(host.proc("glGetError"));
-                    if (ge) { unsigned e = ge(); if (e) { call_errors++; std::fprintf(stderr, "[gl] %s raised error 0x%x (args 0x%llx 0x%llx 0x%llx 0x%llx)\n", name, e, (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3]); } } }
+                    if (ge) { unsigned e = ge(); if (e) { call_errors++; std::fprintf(stderr, "[gl] %s raised error 0x%x (args 0x%llx 0x%llx 0x%llx 0x%llx)\n", name, e, (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)a[3]);
+                        static int probes = 0;
+                        if (std::strcmp(name, "glBindTexture") == 0 && probes < 4) { probes++;   // find out which kind of texture this name really is
+                            using Bt = void (*)(unsigned, unsigned); using Gi = void (*)(unsigned, int*); using It = unsigned char (*)(unsigned);
+                            auto bt = reinterpret_cast<Bt>(host.proc("glBindTexture")); auto gi = reinterpret_cast<Gi>(host.proc("glGetIntegerv")); auto it = reinterpret_cast<It>(host.proc("glIsTexture"));
+                            unsigned tex = unsigned(a[1]); std::fprintf(stderr, "[gl]   texture %u: glIsTexture=%d\n", tex, it ? int(it(tex)) : -1);
+                            const unsigned targets[] = {0xDE1, 0x8513, 0x8C1A, 0x806F, 0x9009 /*cube array*/, 0x8D65, 0x9100};
+                            const unsigned bindings[] = {0x8069, 0x8514, 0x8C1D, 0x806A, 0x900A, 0x8D67, 0x9104};
+                            if (bt && gi) for (int i = 0; i < 7; i++) { int old = 0; gi(bindings[i], &old); ge(); bt(targets[i], tex); unsigned er = ge();
+                                if (!er) std::fprintf(stderr, "[gl]   texture %u can be bound as target 0x%x\n", tex, targets[i]); bt(targets[i], unsigned(old)); ge(); } }
+                    } } }
                 return r; });
         }
     }
