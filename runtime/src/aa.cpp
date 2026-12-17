@@ -150,7 +150,7 @@ void GRU_GLAPI on_gl_message(unsigned source, unsigned type, unsigned id, unsign
 
 
 // Describes a program's uniform blocks, samplers and vertex inputs next to what is actually bound, to show why a driver refused a draw.
-static void dump_draw_state(GlHost& host, int prog) {
+static void dump_draw_state(GlHost& host, int prog, uint64_t count, uint64_t type, uint64_t offset, bool indexed) {
     using Pi = void (*)(unsigned, unsigned, int*); using Gi = void (*)(unsigned, int*); using Ii = void (*)(unsigned, unsigned, int*);
     using Ab = void (*)(unsigned, unsigned, unsigned, unsigned, int*, unsigned*, char*); using Ul = int (*)(unsigned, const char*); using Uv = void (*)(unsigned, int, int*);
     using At = void (*)(unsigned); using Va = void (*)(unsigned, unsigned, int*); using Bi = void (*)(unsigned, unsigned, unsigned, int*);
@@ -178,6 +178,24 @@ static void dump_draw_state(GlHost& host, int prog) {
         bool shader_int = ty == 0x1404 || ty == 0x1405 || (ty >= 0x8B53 && ty <= 0x8B55) || ty == 0x8DC6 || ty == 0x8DC7 || ty == 0x8DC8;
         std::fprintf(stderr, "[gl]   prog %d attrib %s loc %d shader type 0x%x enabled %d buffer %d stride %d attrib type 0x%x integer %d%s\n", prog, nm, loc, ty, en, bf, st, tp, ig,
             (en && shader_int != (ig != 0)) ? "  <-- integer/float mismatch" : (en && !bf ? "  <-- client memory" : "")); }
+    {   // does the draw reach past the end of any buffer it reads from?
+        using Bp = void (*)(unsigned, unsigned, int*); using Bb = void (*)(unsigned, unsigned); using Pv = void (*)(unsigned, unsigned, void**);
+        using Mp = void* (*)(unsigned, long, long, unsigned); using Um = unsigned char (*)(unsigned);
+        auto gbp = reinterpret_cast<Bp>(host.proc("glGetBufferParameteriv")); auto bb = reinterpret_cast<Bb>(host.proc("glBindBuffer")); auto gvp = reinterpret_cast<Pv>(host.proc("glGetVertexAttribPointerv"));
+        auto mp = reinterpret_cast<Mp>(host.proc("glMapBufferRange")); auto um = reinterpret_cast<Um>(host.proc("glUnmapBuffer"));
+        if (gbp && bb && gvp) {
+            long max_index = -1; int isz = 0, ibuf = 0; gi(0x8895, &ibuf);
+            if (indexed) { gbp(0x8893, 0x8764, &isz); unsigned long esz = type == 0x1401 ? 1 : type == 0x1403 ? 2 : 4; long off = long(offset); long need = off + long(count * esz);
+                std::fprintf(stderr, "[gl]   prog %d index buffer %d: %d bytes, draw reads %ld..%ld (type 0x%llx)%s\n", prog, ibuf, isz, off, need, (unsigned long long)type, need > isz ? "  <-- reads past the end" : "");
+                if (mp && um && ibuf && need <= isz) { auto* ip = static_cast<unsigned char*>(mp(0x8893, off, long(count * esz), 1)); if (ip) { for (unsigned long i = 0; i < count; i++) { long v = esz == 1 ? ip[i] : esz == 2 ? long(reinterpret_cast<unsigned short*>(ip)[i]) : long(reinterpret_cast<unsigned*>(ip)[i]); if (v > max_index) max_index = v; } um(0x8893); } } }
+            int oldb = 0; gi(0x8894, &oldb);
+            for (int i = 0; i < na; i++) { char nm[96] = {}; int sz = 0; unsigned ty = 0; gaa(P, unsigned(i), 96, 0, &sz, &ty, nm); int loc = gal(P, nm); if (loc < 0) continue;
+                int en = 0, bf = 0, st = 0, comps = 0, tp = 0; gva(unsigned(loc), 0x8622, &en); if (!en) continue; gva(unsigned(loc), 0x889F, &bf); gva(unsigned(loc), 0x8624, &st); gva(unsigned(loc), 0x8623, &comps); gva(unsigned(loc), 0x8625, &tp);
+                void* po = nullptr; gvp(unsigned(loc), 0x8645, &po); int bs = 0; bb(0x8892, unsigned(bf)); gbp(0x8892, 0x8764, &bs);
+                long esz2 = tp == 0x1406 ? 4 : (tp == 0x1403 || tp == 0x1402 || tp == 0x140B) ? 2 : 1; long last = long(reinterpret_cast<intptr_t>(po)) + (max_index >= 0 ? max_index : 0) * (st ? st : comps * esz2) + comps * esz2;
+                std::fprintf(stderr, "[gl]   prog %d   %s: buffer %d is %d bytes, offset %lld, stride %d, max index %ld -> needs %ld%s\n", prog, nm, bf, bs, (long long)reinterpret_cast<intptr_t>(po), st, max_index, last, last > bs ? "  <-- reads past the end" : ""); }
+            bb(0x8892, unsigned(oldb)); } }
+
 }
 
 void gl_debug_attach(GlHost& host) {
@@ -214,7 +232,7 @@ void install_gl_diagnostics(Machine& M, GlHost& host) {
             M.add_shim(name, [inner, name, &host](Machine& m, const uint64_t* a) -> uint64_t {
                 uint64_t r = inner(m, a);
                 if (draw_errors < 60) { using Ge = unsigned (*)(); using Iv = void (*)(unsigned, int*); static auto ge = reinterpret_cast<Ge>(host.proc("glGetError")); static auto iv = reinterpret_cast<Iv>(host.proc("glGetIntegerv"));
-                    if (ge) { unsigned e = ge(); if (e) { int prog = 0; if (iv) iv(0x8B8D, &prog); draw_errors++; std::fprintf(stderr, "[gl] %s raised error 0x%x (program %d, mode 0x%llx, count %lld)\n", name, e, prog, (unsigned long long)a[0], (long long)int(a[1])); static std::set<int> shown; if (shown.size() < 6 && shown.insert(prog).second) dump_draw_state(host, prog); } } }
+                    if (ge) { unsigned e = ge(); if (e) { int prog = 0; if (iv) iv(0x8B8D, &prog); draw_errors++; std::fprintf(stderr, "[gl] %s raised error 0x%x (program %d, mode 0x%llx, count %lld)\n", name, e, prog, (unsigned long long)a[0], (long long)int(a[1])); static std::set<int> shown; if (shown.size() < 14 && shown.insert(prog).second) dump_draw_state(host, prog, uint64_t(uint32_t(a[1])), strcmp(name, "glDrawElements") == 0 ? a[2] : 0, strcmp(name, "glDrawElements") == 0 ? a[3] : 0, strcmp(name, "glDrawElements") == 0); } } }
                 return r; });
         }
     }
