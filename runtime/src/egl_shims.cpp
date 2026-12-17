@@ -55,11 +55,20 @@ void install_egl_shims(Machine& M, GlHost& host) {
         using F = EGLBoolean (*)(EGLDisplay, EGLConfig, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglGetConfigAttrib"));
         return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), EGLint(a[2]), static_cast<EGLint*>(host_ptr(m, a[3])))) : uint64_t(0); });
     M.add_shim("eglCreateContext", [fn](Machine& m, const uint64_t* a) {
-        std::vector<EGLint> at; for (uint64_t p = a[3]; p;) { int32_t k = m.mem().read<int32_t>(p), v = m.mem().read<int32_t>(p + 4); p += 8; if (k == EGL_NONE) break; if (k == EGL_CONTEXT_CLIENT_VERSION) { at.push_back(k); at.push_back(v); } }
+        std::vector<EGLint> at; int want = 0; for (uint64_t p = a[3]; p;) { int32_t k = m.mem().read<int32_t>(p), v = m.mem().read<int32_t>(p + 4); p += 8; if (k == EGL_NONE) break; if (k == EGL_CONTEXT_CLIENT_VERSION) { at.push_back(k); at.push_back(v); want = v; } }
         if (gl_debug()) { at.push_back(0x31B0 /*EGL_CONTEXT_OPENGL_DEBUG*/); at.push_back(1); }
         at.push_back(EGL_NONE);
         using F = EGLContext (*)(EGLDisplay, EGLConfig, EGLContext, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreateContext")); aa_note_config(reinterpret_cast<void*>(a[1]));
-        return f ? reinterpret_cast<uint64_t>(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), reinterpret_cast<EGLContext>(a[2]), at.data())) : uint64_t(0); });
+        if (!f) return uint64_t(0);
+        auto dpy = reinterpret_cast<EGLDisplay>(a[0]); auto cfg = reinterpret_cast<EGLConfig>(a[1]); auto share = reinterpret_cast<EGLContext>(a[2]);
+        // ANGLE hands out exactly the version asked for (3.0), while phones report 3.2 and the game picks its code paths from that. Ask for the newest first.
+        if (want == 3) for (int minor = 2; minor >= 1; minor--) {
+            std::vector<EGLint> nv = {0x3098 /*EGL_CONTEXT_MAJOR_VERSION*/, 3, 0x30FB /*EGL_CONTEXT_MINOR_VERSION*/, minor};
+            if (gl_debug()) { nv.push_back(0x31B0); nv.push_back(1); } nv.push_back(EGL_NONE);
+            if (EGLContext c = f(dpy, cfg, share, nv.data())) { std::fprintf(stderr, "[gru] OpenGL ES context: 3.%d\n", minor); set_context_minor(minor); return reinterpret_cast<uint64_t>(c); }
+        }
+        std::fprintf(stderr, "[gru] OpenGL ES context: 3.0\n"); set_context_minor(0);
+        return reinterpret_cast<uint64_t>(f(dpy, cfg, share, at.data())); });
     auto pbuffer = [fn](Machine&, const uint64_t* a) {
         EGLint at[] = {EGL_WIDTH, g_w, EGL_HEIGHT, g_h, EGL_NONE};
         using F = EGLSurface (*)(EGLDisplay, EGLConfig, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreatePbufferSurface"));

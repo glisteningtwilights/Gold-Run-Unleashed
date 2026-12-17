@@ -11,6 +11,9 @@
 #include <set>
 
 namespace gru {
+static int g_context_minor = 0;
+void set_context_minor(int m) { g_context_minor = m; }
+int context_minor() { return g_context_minor; }
 namespace {
 std::string g_aa = "off"; bool g_debug = false; void* g_config = nullptr;
 
@@ -83,7 +86,7 @@ bool setup(GlHost& host, EGLDisplay dpy, EGLContext unity_ctx, EGLSurface surf) 
         if (!qs || !qs(dpy, surf, EGL_CONFIG_ID, &id)) { std::fprintf(stderr, "[gru] aa: cannot tell which config the surface uses\n"); return false; }
         EGLint at[] = {EGL_CONFIG_ID, id, EGL_NONE}; if (!cc(dpy, at, &cfg, 1, &n) || n < 1) { std::fprintf(stderr, "[gru] aa: cannot find config %d\n", id); return false; }
     }
-    EGLint ca[] = {EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE}; f.ctx = mk(dpy, cfg, unity_ctx, ca); if (!f.ctx) { std::fprintf(stderr, "[gru] aa: cannot create the second context\n"); return false; }
+    EGLint ca[] = {0x3098, 3, 0x30FB, context_minor(), EGL_NONE}; f.ctx = mk(dpy, cfg, unity_ctx, ca); if (!f.ctx) { std::fprintf(stderr, "[gru] aa: cannot create the second context\n"); return false; }
     EGLSurface rd = reinterpret_cast<EGLSurface(*)(EGLint)>(host.proc("eglGetCurrentSurface"))(EGL_READ), dr = reinterpret_cast<EGLSurface(*)(EGLint)>(host.proc("eglGetCurrentSurface"))(EGL_DRAW);
     if (!mc(dpy, surf, surf, f.ctx)) { std::fprintf(stderr, "[gru] aa: cannot use the second context\n"); return false; }
     Gl& g = f.gl; GLuint_ vs = compile(g, GL_VERTEX_SHADER_, kVertex), fs = compile(g, GL_FRAGMENT_SHADER_, kFragment); bool good = vs && fs;

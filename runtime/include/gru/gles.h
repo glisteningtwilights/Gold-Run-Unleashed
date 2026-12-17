@@ -33,6 +33,8 @@ void set_native_window(void* handle, int width, int height);
 void set_graphics_backend(const std::string& name);
 
 // Anti-aliasing: "off" or "fxaa" (more modes later). Debug: the host's GL driver reports problems to the log.
+void set_context_minor(int minor);   // the ES 3.x minor version the game's context got
+int context_minor();
 void set_antialiasing(const std::string& mode);
 void set_gl_debug(bool on);
 
