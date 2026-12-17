@@ -41,8 +41,8 @@ body:
       description: Does your suggestion relate to an issue?
       multiple: true
       options:
-        - Yes
-        - No
+        - 'Yes'
+        - 'No'
     validations:
       required: true
   - type: checkboxes
