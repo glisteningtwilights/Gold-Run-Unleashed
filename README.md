@@ -11,11 +11,9 @@
 </p>
 
 
-Gold Run Unleashed is a static recompilation of Talking Tom Gold Run. This build supports Native GPU, higher quality graphics, widescreen mode, modding integration & more.
+Gold Run Unleashed is a static recompilation of Talking Tom Gold Run. This build supports Native GPU, higher quality graphics, widescreen mode, modding integration & more. Please feel free to join our small [Discord](https://discord.gg/qMBw89yzd2) server for the project!
 
 **This project is not affiliated with or endorsed by Outfit7, supply your own game & assets.**
-
-**_Feel free to join our small [Discord](https://discord.gg/qMBw89yzd2) server for the project!_**
 
 ## How to Install
 
@@ -24,7 +22,7 @@ Gold Run Unleashed is a static recompilation of Talking Tom Gold Run. This build
 3. Configure your game's settings & install any mods you may want.
 4. Launch the game and it should work correctly.
 
-_If you have any issues, please open an issue and attach the latest log which can be found via a button on the home page._
+_If you have any issues, please open an issue and attach the latest log which can be found via a button on the home page._  
 
 ## Requirements
 
