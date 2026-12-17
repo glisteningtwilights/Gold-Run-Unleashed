@@ -35,7 +35,9 @@ void install_sys_shims(Machine& M) {
     static std::map<uint64_t, FILE*> files;
     M.add_shim("fopen", [](Machine& m, const uint64_t* a) {
         std::string p = m.host_path(m.cstr(a[0]));
-        std::string mode = m.cstr(a[1]); if (mode.find('b') == std::string::npos) mode += 'b';   // the engine expects bytes untouched
+        std::string raw = m.cstr(a[1]), mode;   // Android's modes carry flags Windows rejects (such as "re" = close-on-exec), which made fopen fail; keep only r/w/a/+
+        for (char c : raw) if (c == 'r' || c == 'w' || c == 'a' || c == '+') mode += c;
+        if (mode.empty()) mode = "r"; mode += 'b';   // the engine expects bytes untouched
         FILE* f = std::fopen(p.c_str(), mode.c_str());
         if (!m.sysinfo_dir.empty() && p.compare(0, m.sysinfo_dir.size(), m.sysinfo_dir) == 0) std::fprintf(stderr, "[sysinfo] fopen %s -> %s\n", m.cstr(a[0]).c_str(), f ? "ok" : "FAILED");
         if (!f) return uint64_t(0);
