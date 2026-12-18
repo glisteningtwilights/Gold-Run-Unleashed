@@ -16,7 +16,7 @@
 namespace gru {
 namespace {
 
-struct Ctx { HGLRC rc = nullptr; };
+struct Ctx { HGLRC rc = nullptr; bool draw_def = false, read_def = false; };   // draw_def/read_def: this context's framebuffer binding is the emulated "framebuffer 0"
 struct Surf { bool window = false; HWND hwnd = nullptr; HDC hdc = nullptr; int w = 0, h = 0; unsigned color = 0, depth = 0; std::unordered_map<const Ctx*, unsigned> fbos; };
 
 std::mutex g_mu;
@@ -67,6 +67,20 @@ unsigned surface_fbo(Surf* s) {   // the framebuffer that stands in for framebuf
     if (!s->color) { cr(1, &s->color); rs(s->color, 0x8058 /*RGBA8*/, s->w, s->h); cr(1, &s->depth); rs(s->depth, 0x88F0 /*DEPTH24_STENCIL8*/, s->w, s->h); }
     unsigned f = 0; cf(1, &f); fr(f, 0x8CE0, 0x8D41, s->color); fr(f, 0x821A /*DEPTH_STENCIL_ATTACHMENT*/, 0x8D41, s->depth);
     return s->fbos[t_ctx] = f;
+}
+
+unsigned surface_fbo(Surf* s);
+
+// glBindFramebuffer as every caller sees it (the engine's calls and the player's own: capture, content check, present): 0 means the surface the thread draws to.
+void bind_framebuffer(unsigned target, unsigned id) {
+    using F = void (*)(unsigned, unsigned); static F f = reinterpret_cast<F>(gl_fn("glBindFramebuffer")); if (!f) return;
+    const bool draw = target == 0x8D40 || target == 0x8CA9, read = target == 0x8D40 || target == 0x8CA8;
+    if (!t_ctx) { f(target, id); return; }
+    if (id) { if (draw) t_ctx->draw_def = false; if (read) t_ctx->read_def = false; f(target, id); return; }
+    const unsigned d = draw ? surface_fbo(t_draw) : 0, r = read ? surface_fbo(t_read) : 0;
+    if (draw) t_ctx->draw_def = d != 0; if (read) t_ctx->read_def = r != 0;
+    if (target == 0x8D40) { if (d != r) { f(0x8CA9, d); f(0x8CA8, r); } else f(target, d); return; }
+    f(target, draw ? d : r);
 }
 
 EGLDisplay v_display = reinterpret_cast<EGLDisplay>(uintptr_t(1)); Ctx* v_ctx_new(HGLRC rc) { auto* c = new Ctx; c->rc = rc; return c; }
@@ -128,8 +142,8 @@ EGLBoolean egl_destroy_context(EGLDisplay, EGLContext) { return EGL_TRUE; }
 }  // namespace
 
 // The emulated framebuffer 0 of the surface this thread draws to (0: use the real default framebuffer).
-unsigned gl_emulated_default_fbo() { return g_init_ok ? surface_fbo(t_draw) : 0; }
-unsigned gl_emulated_read_fbo() { return g_init_ok ? surface_fbo(t_read) : 0; }
+bool gl_draw_is_default() { return t_ctx && t_ctx->draw_def; }
+bool gl_read_is_default() { return t_ctx && t_ctx->read_def; }
 
 void* wgl_proc(const char* name) {
     static const std::map<std::string, void*> egl = {
@@ -141,6 +155,7 @@ void* wgl_proc(const char* name) {
         {"eglQueryString", reinterpret_cast<void*>(egl_query_string)}, {"eglGetCurrentContext", reinterpret_cast<void*>(egl_cur_context)}, {"eglGetCurrentDisplay", reinterpret_cast<void*>(egl_cur_display)},
         {"eglGetCurrentSurface", reinterpret_cast<void*>(egl_cur_surface)}, {"eglDestroySurface", reinterpret_cast<void*>(egl_destroy_surface)}, {"eglDestroyContext", reinterpret_cast<void*>(egl_destroy_context)}};
     if (name[0] == 'e' && name[1] == 'g' && name[2] == 'l') { auto it = egl.find(name); return it == egl.end() ? nullptr : it->second; }
+    if (!std::strcmp(name, "glBindFramebuffer")) return reinterpret_cast<void*>(bind_framebuffer);
     std::lock_guard<std::mutex> l(g_mu); if (!init()) return nullptr;
     auto it = g_procs.find(name); if (it != g_procs.end()) return it->second;
     HGLRC prev = w_current(); if (!prev) w_make(g_dummy_dc, g_boot);   // wglGetProcAddress needs a current context on this thread
@@ -150,5 +165,5 @@ void* wgl_proc(const char* name) {
 
 }  // namespace gru
 #else
-namespace gru { unsigned gl_emulated_default_fbo() { return 0; } unsigned gl_emulated_read_fbo() { return 0; } void* wgl_proc(const char*) { return nullptr; } }
+namespace gru { bool gl_draw_is_default() { return false; } bool gl_read_is_default() { return false; } void* wgl_proc(const char*) { return nullptr; } }
 #endif
