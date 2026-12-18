@@ -4,9 +4,6 @@
 #include "gru/android_java.h"
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
-#include <vector>
-#include <xmmintrin.h>
 #include <algorithm>
 #include <map>
 #include <utility>
@@ -181,17 +178,6 @@ VKAPI_ATTR VkBool32 VKAPI_CALL gru_vk_debug_report_cb(VkDebugReportFlagsEXT flag
 }
 
 bool vk_trace_on() { static const bool on = std::getenv("GRU_VKLOG") != nullptr; return on; }
-void vk_trace_pre(const char* name) { static const bool pre = std::getenv("GRU_VKLOG") && std::getenv("GRU_VKLOG")[0] == '2'; if (pre) { std::fprintf(stderr, "[vkcall>] %s\n", name); std::fflush(stderr); } }
-void vk_dump_create_device(const VkDeviceCreateInfo* ci) {
-    if (!ci) { std::fprintf(stderr, "[vk] device info: null\n"); return; }
-    std::fprintf(stderr, "[vk] device info %p: flags %u, queues %u at %p, layers %u at %p, extensions %u at %p, features %p\n", (const void*)ci, ci->flags, ci->queueCreateInfoCount, (const void*)ci->pQueueCreateInfos,
-        ci->enabledLayerCount, (const void*)ci->ppEnabledLayerNames, ci->enabledExtensionCount, (const void*)ci->ppEnabledExtensionNames, (const void*)ci->pEnabledFeatures);
-    int n = 0; for (const auto* b = static_cast<const VkBaseInStructure*>(ci->pNext); b && n < 64; b = b->pNext, n++) std::fprintf(stderr, "[vk]   chain node %p sType %d next %p\n", (const void*)b, int(b->sType), (const void*)b->pNext);
-    for (uint32_t i = 0; i < ci->queueCreateInfoCount && i < 8; i++) { const auto& q = ci->pQueueCreateInfos[i]; std::fprintf(stderr, "[vk]   queue %u: sType %d pNext %p flags %u family %u count %u priorities %p\n", i, int(q.sType), q.pNext, q.flags, q.queueFamilyIndex, q.queueCount, (const void*)q.pQueuePriorities); }
-    for (uint32_t i = 0; i < ci->enabledLayerCount && i < 8; i++) std::fprintf(stderr, "[vk]   layer %u at %p\n", i, (const void*)ci->ppEnabledLayerNames[i]);
-    for (uint32_t i = 0; i < ci->enabledExtensionCount && i < 64; i++) std::fprintf(stderr, "[vk]   extension %u at %p\n", i, (const void*)ci->ppEnabledExtensionNames[i]);
-    std::fflush(stderr);
-}
 void vk_trace(const char* name, uint64_t ret, const uint64_t* a) { std::fprintf(stderr, "[vkcall] %s(0x%llx, 0x%llx, 0x%llx) -> %d\n", name, (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], int(uint32_t(ret))); }
 
 bool vulkan_wanted() {
@@ -218,12 +204,6 @@ void install_vulkan(Machine& M) {
 
     // ---- instance: Android's surface extension becomes the host's, layers are dropped, and the handle is remembered for command lookup
     M.add_shim("vkCreateInstance", [](Machine& m, const uint64_t* a) -> uint64_t {
-#ifdef _WIN32
-        {   // OBS's capture layer (graphics-hook64.dll) crashes inside vkCreateDevice on this path (null read at +0xe3e4). Cause not found yet, so it is off by default. GRU_VK_KEEP_LAYERS=1 leaves it on, for testing.
-            static int instances = 0; static const bool user_set = std::getenv("DISABLE_VULKAN_OBS_CAPTURE") != nullptr;   // a value the user set stays as it is
-            if (!user_set) _putenv(std::getenv("GRU_VK_KEEP_LAYERS") ? "DISABLE_VULKAN_OBS_CAPTURE=" : "DISABLE_VULKAN_OBS_CAPTURE=1");
-            std::fprintf(stderr, "[vk] instance %d: OBS capture layer %s\n", instances, user_set ? "as set by the user" : (std::getenv("DISABLE_VULKAN_OBS_CAPTURE") ? "off" : "on")); instances++; }
-#endif
         VkCtx c(m); const void* slot = reinterpret_cast<const void*>(a[0]); vk_fix_chain(c, &slot);
         auto* ci = const_cast<VkInstanceCreateInfo*>(static_cast<const VkInstanceCreateInfo*>(slot)); auto* out = static_cast<VkInstance*>(host_ptr(m, a[2]));
         if (!ci || !out) return ret32(VK_ERROR_INITIALIZATION_FAILED);
@@ -283,50 +263,8 @@ void install_vulkan(Machine& M) {
         auto* caps = const_cast<VkSurfaceCapabilities2KHR*>(static_cast<const VkSurfaceCapabilities2KHR*>(s2));
         VkResult r = f.f(reinterpret_cast<VkPhysicalDevice>(a[0]), static_cast<const VkPhysicalDeviceSurfaceInfo2KHR*>(s1), caps); if (r == VK_SUCCESS && caps) fix_extent(caps->surfaceCapabilities); return ret32(r); });
 
-    // Diagnostic (GRU_VK_DEVTEST=1): ask the driver for a device in growing steps, built in host memory, before the real request.
-    // The last "[devtest]" line printed tells which step the host loader dies on.
-    auto device_selftest = [](Machine& m, const uint64_t* a) {
-        VkProc<PFN_vkCreateDevice> cd; VkProc<PFN_vkDestroyDevice> dd; if (!cd.get("vkCreateDevice") || !dd.get("vkDestroyDevice")) { std::fprintf(stderr, "[devtest] cannot resolve vkCreateDevice/vkDestroyDevice\n"); return; }
-        auto phys = reinterpret_cast<VkPhysicalDevice>(a[0]);
-#ifdef _WIN32
-        { NT_TIB* tib = reinterpret_cast<NT_TIB*>(NtCurrentTeb()); char here; std::fprintf(stderr, "[devtest] host stack: sp %p, limit %p, base %p (%lld KB free); mxcsr %08x\n", (void*)&here, tib->StackLimit, tib->StackBase, (long long)((&here - (char*)tib->StackLimit) / 1024), _mm_getcsr()); }
-#endif
-        auto run = [&](const char* name, const VkDeviceCreateInfo& ci) {
-            std::fprintf(stderr, "[devtest] %s: calling\n", name); std::fflush(stderr);
-            VkDevice d = nullptr; VkResult r = cd.f(phys, &ci, nullptr, &d);
-            std::fprintf(stderr, "[devtest] %s: result %d\n", name, int(r)); std::fflush(stderr);
-            if (r == VK_SUCCESS && d) dd.f(d, nullptr); };
-        float prio = 1.0f; VkDeviceQueueCreateInfo q{}; q.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO; q.queueFamilyIndex = 0; q.queueCount = 1; q.pQueuePriorities = &prio;
-        const char* swap = "VK_KHR_swapchain";
-        VkDeviceCreateInfo ci{}; ci.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO; ci.queueCreateInfoCount = 1; ci.pQueueCreateInfos = &q;
-        run("A: one queue, no extensions", ci);
-        ci.enabledExtensionCount = 1; ci.ppEnabledExtensionNames = &swap; run("B: + swapchain", ci);
-        VkPhysicalDeviceFeatures none{}; ci.pEnabledFeatures = &none; run("C: + empty features", ci);
-        if (!a[1]) return;
-        // D: the engine's own queues, extensions and features, copied into host memory, with the feature chain left out
-        const uint64_t g = a[1]; std::vector<VkDeviceQueueCreateInfo> qs(m.mem().read<uint32_t>(g + 20)); std::vector<std::vector<float>> prios(qs.size());
-        for (size_t i = 0; i < qs.size(); i++) { std::memcpy(&qs[i], m.mem().ptr(m.mem().read<uint64_t>(g + 24) + 40 * i, 40), 40); uint64_t pp = reinterpret_cast<uint64_t>(qs[i].pQueuePriorities); prios[i].resize(qs[i].queueCount);
-            for (uint32_t k = 0; k < qs[i].queueCount; k++) prios[i][k] = m.mem().read<float>(pp + 4 * k); qs[i].pNext = nullptr; qs[i].pQueuePriorities = prios[i].data(); }
-        std::vector<std::string> names; std::vector<const char*> ptrs; uint32_t ne = m.mem().read<uint32_t>(g + 48); uint64_t np = m.mem().read<uint64_t>(g + 56);
-        for (uint32_t i = 0; i < ne; i++) { std::string e; for (uint64_t p = m.mem().read<uint64_t>(np + 8 * i); char c = char(m.mem().read<uint8_t>(p)); p++) e += c; names.push_back(e); }
-        for (auto& e : names) ptrs.push_back(e.c_str());
-        VkPhysicalDeviceFeatures feats{}; bool has_feats = m.mem().read<uint64_t>(g + 64) != 0; if (has_feats) std::memcpy(&feats, m.mem().ptr(m.mem().read<uint64_t>(g + 64), sizeof feats), sizeof feats);
-        VkDeviceCreateInfo d = {}; d.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO; d.queueCreateInfoCount = uint32_t(qs.size()); d.pQueueCreateInfos = qs.data(); d.enabledExtensionCount = ne; d.ppEnabledExtensionNames = ptrs.data(); d.pEnabledFeatures = has_feats ? &feats : nullptr;
-        { VkDeviceCreateInfo e = d; e.enabledExtensionCount = 0; e.ppEnabledExtensionNames = nullptr; e.pEnabledFeatures = nullptr; run("D1: the engine's queues only", e); e.pEnabledFeatures = d.pEnabledFeatures; run("D2: + the engine's features", e); }
-        for (uint32_t i = 0; i < ne; i++) {   // each extension on its own; the last name printed before a crash is the culprit
-            std::string title = "D-ext " + std::to_string(i) + " " + names[i]; VkDeviceCreateInfo e = d; e.enabledExtensionCount = 1; e.ppEnabledExtensionNames = &ptrs[i]; e.pEnabledFeatures = nullptr; run(title.c_str(), e); }
-        run("D: the engine's queues, extensions and features, no feature chain", d);
-        std::fprintf(stderr, "[devtest] all steps passed; the real request follows\n"); std::fflush(stderr); };
     auto create_device = M.shim("vkCreateDevice");   // physicalDevice, pCreateInfo, pAllocator, pDevice
-    M.add_shim("vkCreateDevice", [create_device, device_selftest](Machine& m, const uint64_t* a) -> uint64_t {
-        static bool tested = false; if (!tested && std::getenv("GRU_VK_DEVTEST")) { tested = true; device_selftest(m, a); }
-        if (vk_trace_on() && a[1]) {   // what the engine asks the driver for: chained structs, extensions, queues
-            vk_trace_pre("vkCreateDevice");
-            for (uint64_t n = m.mem().read<uint64_t>(a[1] + 8); n; n = m.mem().read<uint64_t>(n + 8)) std::fprintf(stderr, "[vk]   pNext sType %u\n", m.mem().read<uint32_t>(n));
-            uint32_t ne = m.mem().read<uint32_t>(a[1] + 48); uint64_t names = m.mem().read<uint64_t>(a[1] + 56);
-            for (uint32_t i = 0; i < ne && i < 128; i++) { std::string e; for (uint64_t p = m.mem().read<uint64_t>(names + 8 * i); char c = char(m.mem().read<uint8_t>(p)); p++) e += c; std::fprintf(stderr, "[vk]   extension %s\n", e.c_str()); }
-            std::fprintf(stderr, "[vk]   queues %u, features %s\n", m.mem().read<uint32_t>(a[1] + 20), m.mem().read<uint64_t>(a[1] + 64) ? "yes" : "no"); std::fflush(stderr); }
-        uint64_t r = create_device(m, a);
+    M.add_shim("vkCreateDevice", [create_device](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = create_device(m, a);
         if (uint32_t(r) == VK_SUCCESS) { g_phys = reinterpret_cast<VkPhysicalDevice>(a[0]); g_device = reinterpret_cast<VkDevice>(m.mem().read<uint64_t>(a[3])); shots().phys = g_phys; shots().device = g_device; } return r; });
     auto bind_buffer = M.shim("vkBindBufferMemory");   // device, buffer, memory, offset
     M.add_shim("vkBindBufferMemory", [bind_buffer](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = bind_buffer(m, a); if (uint32_t(r) == VK_SUCCESS) g_buffers[a[1]] = {a[2], a[3]}; return r; });

@@ -8654,9 +8654,7 @@ void shim_vkDestroyInstance(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto instance = (VkInstance)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyInstance> fn; if (!fn.get("vkDestroyInstance")) { c.missing("vkDestroyInstance");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(instance, pAllocator);
 }
 
@@ -8665,9 +8663,7 @@ void shim_vkEnumeratePhysicalDevices(Machine& m, const uint64_t* a, uint64_t& re
     auto instance = (VkInstance)(uintptr_t)r.next_int();
     auto pPhysicalDeviceCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pPhysicalDevices = static_cast<VkPhysicalDevice*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkEnumeratePhysicalDevices> fn; if (!fn.get("vkEnumeratePhysicalDevices")) { c.missing("vkEnumeratePhysicalDevices"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(instance, pPhysicalDeviceCount, pPhysicalDevices)));
 }
 
@@ -8675,9 +8671,7 @@ void shim_vkGetPhysicalDeviceProperties(Machine& m, const uint64_t* a, uint64_t&
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pProperties = static_cast<VkPhysicalDeviceProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceProperties> fn; if (!fn.get("vkGetPhysicalDeviceProperties")) { c.missing("vkGetPhysicalDeviceProperties");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pProperties);
 }
 
@@ -8686,9 +8680,7 @@ void shim_vkGetPhysicalDeviceQueueFamilyProperties(Machine& m, const uint64_t* a
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pQueueFamilyPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pQueueFamilyProperties = static_cast<VkQueueFamilyProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceQueueFamilyProperties> fn; if (!fn.get("vkGetPhysicalDeviceQueueFamilyProperties")) { c.missing("vkGetPhysicalDeviceQueueFamilyProperties");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pQueueFamilyPropertyCount, pQueueFamilyProperties);
 }
 
@@ -8696,9 +8688,7 @@ void shim_vkGetPhysicalDeviceMemoryProperties(Machine& m, const uint64_t* a, uin
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pMemoryProperties = static_cast<VkPhysicalDeviceMemoryProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceMemoryProperties> fn; if (!fn.get("vkGetPhysicalDeviceMemoryProperties")) { c.missing("vkGetPhysicalDeviceMemoryProperties");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pMemoryProperties);
 }
 
@@ -8706,9 +8696,7 @@ void shim_vkGetPhysicalDeviceFeatures(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pFeatures = static_cast<VkPhysicalDeviceFeatures*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceFeatures> fn; if (!fn.get("vkGetPhysicalDeviceFeatures")) { c.missing("vkGetPhysicalDeviceFeatures");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pFeatures);
 }
 
@@ -8717,9 +8705,7 @@ void shim_vkGetPhysicalDeviceFormatProperties(Machine& m, const uint64_t* a, uin
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto format = (VkFormat)(uintptr_t)r.next_int();
     auto pFormatProperties = static_cast<VkFormatProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceFormatProperties> fn; if (!fn.get("vkGetPhysicalDeviceFormatProperties")) { c.missing("vkGetPhysicalDeviceFormatProperties");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, format, pFormatProperties);
 }
 
@@ -8732,9 +8718,7 @@ void shim_vkGetPhysicalDeviceImageFormatProperties(Machine& m, const uint64_t* a
     auto usage = (VkImageUsageFlags)(uintptr_t)r.next_int();
     auto flags = (VkImageCreateFlags)(uintptr_t)r.next_int();
     auto pImageFormatProperties = static_cast<VkImageFormatProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceImageFormatProperties> fn; if (!fn.get("vkGetPhysicalDeviceImageFormatProperties")) { c.missing("vkGetPhysicalDeviceImageFormatProperties"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, format, type, tiling, usage, flags, pImageFormatProperties)));
 }
 
@@ -8744,11 +8728,8 @@ void shim_vkCreateDevice(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkDeviceCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pDevice = static_cast<VkDevice*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDeviceCreateInfo(c, const_cast<VkDeviceCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateDevice> fn; if (!fn.get("vkCreateDevice")) { c.missing("vkCreateDevice"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
-    if (vk_trace_on()) vk_dump_create_device(pCreateInfo);
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pCreateInfo, pAllocator, pDevice)));
 }
 
@@ -8756,18 +8737,14 @@ void shim_vkDestroyDevice(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDevice> fn; if (!fn.get("vkDestroyDevice")) { c.missing("vkDestroyDevice");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pAllocator);
 }
 
 void shim_vkEnumerateInstanceVersion(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto pApiVersion = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkEnumerateInstanceVersion> fn; if (!fn.get("vkEnumerateInstanceVersion")) { c.missing("vkEnumerateInstanceVersion"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(pApiVersion)));
 }
 
@@ -8775,9 +8752,7 @@ void shim_vkEnumerateInstanceLayerProperties(Machine& m, const uint64_t* a, uint
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkLayerProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkEnumerateInstanceLayerProperties> fn; if (!fn.get("vkEnumerateInstanceLayerProperties")) { c.missing("vkEnumerateInstanceLayerProperties"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(pPropertyCount, pProperties)));
 }
 
@@ -8786,9 +8761,7 @@ void shim_vkEnumerateDeviceLayerProperties(Machine& m, const uint64_t* a, uint64
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkLayerProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkEnumerateDeviceLayerProperties> fn; if (!fn.get("vkEnumerateDeviceLayerProperties")) { c.missing("vkEnumerateDeviceLayerProperties"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -8798,9 +8771,7 @@ void shim_vkGetDeviceQueue(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto queueFamilyIndex = (uint32_t)(uintptr_t)r.next_int();
     auto queueIndex = (uint32_t)(uintptr_t)r.next_int();
     auto pQueue = static_cast<VkQueue*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeviceQueue> fn; if (!fn.get("vkGetDeviceQueue")) { c.missing("vkGetDeviceQueue");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, queueFamilyIndex, queueIndex, pQueue);
 }
 
@@ -8810,28 +8781,22 @@ void shim_vkQueueSubmit(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto submitCount = (uint32_t)(uintptr_t)r.next_int();
     auto pSubmits = static_cast<const VkSubmitInfo*>(host_ptr(m, r.next_int()));
     auto fence = (VkFence)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubmits) for (uint32_t i = 0; i < (uint32_t)(submitCount); i++) fix_VkSubmitInfo(c, const_cast<VkSubmitInfo*>(&pSubmits[i]));
     static VkProc<PFN_vkQueueSubmit> fn; if (!fn.get("vkQueueSubmit")) { c.missing("vkQueueSubmit"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(queue, submitCount, pSubmits, fence)));
 }
 
 void shim_vkQueueWaitIdle(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkQueueWaitIdle> fn; if (!fn.get("vkQueueWaitIdle")) { c.missing("vkQueueWaitIdle"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(queue)));
 }
 
 void shim_vkDeviceWaitIdle(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDeviceWaitIdle> fn; if (!fn.get("vkDeviceWaitIdle")) { c.missing("vkDeviceWaitIdle"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device)));
 }
 
@@ -8841,10 +8806,8 @@ void shim_vkAllocateMemory(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pAllocateInfo = static_cast<const VkMemoryAllocateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pMemory = static_cast<VkDeviceMemory*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pAllocateInfo) fix_VkMemoryAllocateInfo(c, const_cast<VkMemoryAllocateInfo*>(pAllocateInfo));
     static VkProc<PFN_vkAllocateMemory> fn; if (!fn.get("vkAllocateMemory")) { c.missing("vkAllocateMemory"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pAllocateInfo, pAllocator, pMemory)));
 }
 
@@ -8853,9 +8816,7 @@ void shim_vkFreeMemory(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto memory = (VkDeviceMemory)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkFreeMemory> fn; if (!fn.get("vkFreeMemory")) { c.missing("vkFreeMemory");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, memory, pAllocator);
 }
 
@@ -8864,10 +8825,8 @@ void shim_vkFlushMappedMemoryRanges(Machine& m, const uint64_t* a, uint64_t& ret
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto memoryRangeCount = (uint32_t)(uintptr_t)r.next_int();
     auto pMemoryRanges = static_cast<const VkMappedMemoryRange*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryRanges) for (uint32_t i = 0; i < (uint32_t)(memoryRangeCount); i++) fix_VkMappedMemoryRange(c, const_cast<VkMappedMemoryRange*>(&pMemoryRanges[i]));
     static VkProc<PFN_vkFlushMappedMemoryRanges> fn; if (!fn.get("vkFlushMappedMemoryRanges")) { c.missing("vkFlushMappedMemoryRanges"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, memoryRangeCount, pMemoryRanges)));
 }
 
@@ -8876,10 +8835,8 @@ void shim_vkInvalidateMappedMemoryRanges(Machine& m, const uint64_t* a, uint64_t
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto memoryRangeCount = (uint32_t)(uintptr_t)r.next_int();
     auto pMemoryRanges = static_cast<const VkMappedMemoryRange*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryRanges) for (uint32_t i = 0; i < (uint32_t)(memoryRangeCount); i++) fix_VkMappedMemoryRange(c, const_cast<VkMappedMemoryRange*>(&pMemoryRanges[i]));
     static VkProc<PFN_vkInvalidateMappedMemoryRanges> fn; if (!fn.get("vkInvalidateMappedMemoryRanges")) { c.missing("vkInvalidateMappedMemoryRanges"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, memoryRangeCount, pMemoryRanges)));
 }
 
@@ -8888,9 +8845,7 @@ void shim_vkGetDeviceMemoryCommitment(Machine& m, const uint64_t* a, uint64_t& r
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto memory = (VkDeviceMemory)(uintptr_t)r.next_int();
     auto pCommittedMemoryInBytes = static_cast<VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeviceMemoryCommitment> fn; if (!fn.get("vkGetDeviceMemoryCommitment")) { c.missing("vkGetDeviceMemoryCommitment");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, memory, pCommittedMemoryInBytes);
 }
 
@@ -8899,9 +8854,7 @@ void shim_vkGetBufferMemoryRequirements(Machine& m, const uint64_t* a, uint64_t&
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto buffer = (VkBuffer)(uintptr_t)r.next_int();
     auto pMemoryRequirements = static_cast<VkMemoryRequirements*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetBufferMemoryRequirements> fn; if (!fn.get("vkGetBufferMemoryRequirements")) { c.missing("vkGetBufferMemoryRequirements");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, buffer, pMemoryRequirements);
 }
 
@@ -8911,9 +8864,7 @@ void shim_vkBindBufferMemory(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto buffer = (VkBuffer)(uintptr_t)r.next_int();
     auto memory = (VkDeviceMemory)(uintptr_t)r.next_int();
     auto memoryOffset = (VkDeviceSize)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkBindBufferMemory> fn; if (!fn.get("vkBindBufferMemory")) { c.missing("vkBindBufferMemory"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, buffer, memory, memoryOffset)));
 }
 
@@ -8922,9 +8873,7 @@ void shim_vkGetImageMemoryRequirements(Machine& m, const uint64_t* a, uint64_t& 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto image = (VkImage)(uintptr_t)r.next_int();
     auto pMemoryRequirements = static_cast<VkMemoryRequirements*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetImageMemoryRequirements> fn; if (!fn.get("vkGetImageMemoryRequirements")) { c.missing("vkGetImageMemoryRequirements");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, image, pMemoryRequirements);
 }
 
@@ -8934,9 +8883,7 @@ void shim_vkBindImageMemory(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto image = (VkImage)(uintptr_t)r.next_int();
     auto memory = (VkDeviceMemory)(uintptr_t)r.next_int();
     auto memoryOffset = (VkDeviceSize)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkBindImageMemory> fn; if (!fn.get("vkBindImageMemory")) { c.missing("vkBindImageMemory"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, image, memory, memoryOffset)));
 }
 
@@ -8946,9 +8893,7 @@ void shim_vkGetImageSparseMemoryRequirements(Machine& m, const uint64_t* a, uint
     auto image = (VkImage)(uintptr_t)r.next_int();
     auto pSparseMemoryRequirementCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirements = static_cast<VkSparseImageMemoryRequirements*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetImageSparseMemoryRequirements> fn; if (!fn.get("vkGetImageSparseMemoryRequirements")) { c.missing("vkGetImageSparseMemoryRequirements");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, image, pSparseMemoryRequirementCount, pSparseMemoryRequirements);
 }
 
@@ -8962,9 +8907,7 @@ void shim_vkGetPhysicalDeviceSparseImageFormatProperties(Machine& m, const uint6
     auto tiling = (VkImageTiling)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkSparseImageFormatProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceSparseImageFormatProperties> fn; if (!fn.get("vkGetPhysicalDeviceSparseImageFormatProperties")) { c.missing("vkGetPhysicalDeviceSparseImageFormatProperties");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, format, type, samples, usage, tiling, pPropertyCount, pProperties);
 }
 
@@ -8974,10 +8917,8 @@ void shim_vkQueueBindSparse(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto bindInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindInfo = static_cast<const VkBindSparseInfo*>(host_ptr(m, r.next_int()));
     auto fence = (VkFence)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfo) for (uint32_t i = 0; i < (uint32_t)(bindInfoCount); i++) fix_VkBindSparseInfo(c, const_cast<VkBindSparseInfo*>(&pBindInfo[i]));
     static VkProc<PFN_vkQueueBindSparse> fn; if (!fn.get("vkQueueBindSparse")) { c.missing("vkQueueBindSparse"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(queue, bindInfoCount, pBindInfo, fence)));
 }
 
@@ -8987,10 +8928,8 @@ void shim_vkCreateFence(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkFenceCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pFence = static_cast<VkFence*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkFenceCreateInfo(c, const_cast<VkFenceCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateFence> fn; if (!fn.get("vkCreateFence")) { c.missing("vkCreateFence"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pFence)));
 }
 
@@ -8999,9 +8938,7 @@ void shim_vkDestroyFence(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto fence = (VkFence)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyFence> fn; if (!fn.get("vkDestroyFence")) { c.missing("vkDestroyFence");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, fence, pAllocator);
 }
 
@@ -9010,9 +8947,7 @@ void shim_vkResetFences(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto fenceCount = (uint32_t)(uintptr_t)r.next_int();
     auto pFences = static_cast<const VkFence*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkResetFences> fn; if (!fn.get("vkResetFences")) { c.missing("vkResetFences"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, fenceCount, pFences)));
 }
 
@@ -9020,9 +8955,7 @@ void shim_vkGetFenceStatus(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto fence = (VkFence)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetFenceStatus> fn; if (!fn.get("vkGetFenceStatus")) { c.missing("vkGetFenceStatus"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, fence)));
 }
 
@@ -9033,9 +8966,7 @@ void shim_vkWaitForFences(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pFences = static_cast<const VkFence*>(host_ptr(m, r.next_int()));
     auto waitAll = (VkBool32)(uintptr_t)r.next_int();
     auto timeout = (uint64_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkWaitForFences> fn; if (!fn.get("vkWaitForFences")) { c.missing("vkWaitForFences"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, fenceCount, pFences, waitAll, timeout)));
 }
 
@@ -9045,10 +8976,8 @@ void shim_vkCreateSemaphore(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkSemaphoreCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSemaphore = static_cast<VkSemaphore*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkSemaphoreCreateInfo(c, const_cast<VkSemaphoreCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateSemaphore> fn; if (!fn.get("vkCreateSemaphore")) { c.missing("vkCreateSemaphore"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pSemaphore)));
 }
 
@@ -9057,9 +8986,7 @@ void shim_vkDestroySemaphore(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto semaphore = (VkSemaphore)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroySemaphore> fn; if (!fn.get("vkDestroySemaphore")) { c.missing("vkDestroySemaphore");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, semaphore, pAllocator);
 }
 
@@ -9069,10 +8996,8 @@ void shim_vkCreateEvent(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkEventCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pEvent = static_cast<VkEvent*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkEventCreateInfo(c, const_cast<VkEventCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateEvent> fn; if (!fn.get("vkCreateEvent")) { c.missing("vkCreateEvent"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pEvent)));
 }
 
@@ -9081,9 +9006,7 @@ void shim_vkDestroyEvent(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyEvent> fn; if (!fn.get("vkDestroyEvent")) { c.missing("vkDestroyEvent");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, event, pAllocator);
 }
 
@@ -9091,9 +9014,7 @@ void shim_vkGetEventStatus(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetEventStatus> fn; if (!fn.get("vkGetEventStatus")) { c.missing("vkGetEventStatus"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, event)));
 }
 
@@ -9101,9 +9022,7 @@ void shim_vkSetEvent(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkSetEvent> fn; if (!fn.get("vkSetEvent")) { c.missing("vkSetEvent"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, event)));
 }
 
@@ -9111,9 +9030,7 @@ void shim_vkResetEvent(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkResetEvent> fn; if (!fn.get("vkResetEvent")) { c.missing("vkResetEvent"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, event)));
 }
 
@@ -9123,10 +9040,8 @@ void shim_vkCreateQueryPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkQueryPoolCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pQueryPool = static_cast<VkQueryPool*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkQueryPoolCreateInfo(c, const_cast<VkQueryPoolCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateQueryPool> fn; if (!fn.get("vkCreateQueryPool")) { c.missing("vkCreateQueryPool"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pQueryPool)));
 }
 
@@ -9135,9 +9050,7 @@ void shim_vkDestroyQueryPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyQueryPool> fn; if (!fn.get("vkDestroyQueryPool")) { c.missing("vkDestroyQueryPool");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, queryPool, pAllocator);
 }
 
@@ -9151,9 +9064,7 @@ void shim_vkGetQueryPoolResults(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
     auto stride = (VkDeviceSize)(uintptr_t)r.next_int();
     auto flags = (VkQueryResultFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetQueryPoolResults> fn; if (!fn.get("vkGetQueryPoolResults")) { c.missing("vkGetQueryPoolResults"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, queryPool, firstQuery, queryCount, dataSize, pData, stride, flags)));
 }
 
@@ -9163,9 +9074,7 @@ void shim_vkResetQueryPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto firstQuery = (uint32_t)(uintptr_t)r.next_int();
     auto queryCount = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkResetQueryPool> fn; if (!fn.get("vkResetQueryPool")) { c.missing("vkResetQueryPool");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, queryPool, firstQuery, queryCount);
 }
 
@@ -9175,10 +9084,8 @@ void shim_vkCreateBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkBufferCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pBuffer = static_cast<VkBuffer*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkBufferCreateInfo(c, const_cast<VkBufferCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateBuffer> fn; if (!fn.get("vkCreateBuffer")) { c.missing("vkCreateBuffer"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pBuffer)));
 }
 
@@ -9187,9 +9094,7 @@ void shim_vkDestroyBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto buffer = (VkBuffer)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyBuffer> fn; if (!fn.get("vkDestroyBuffer")) { c.missing("vkDestroyBuffer");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, buffer, pAllocator);
 }
 
@@ -9199,10 +9104,8 @@ void shim_vkCreateBufferView(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkBufferViewCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pView = static_cast<VkBufferView*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkBufferViewCreateInfo(c, const_cast<VkBufferViewCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateBufferView> fn; if (!fn.get("vkCreateBufferView")) { c.missing("vkCreateBufferView"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pView)));
 }
 
@@ -9211,9 +9114,7 @@ void shim_vkDestroyBufferView(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto bufferView = (VkBufferView)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyBufferView> fn; if (!fn.get("vkDestroyBufferView")) { c.missing("vkDestroyBufferView");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, bufferView, pAllocator);
 }
 
@@ -9223,10 +9124,8 @@ void shim_vkCreateImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkImageCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pImage = static_cast<VkImage*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkImageCreateInfo(c, const_cast<VkImageCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateImage> fn; if (!fn.get("vkCreateImage")) { c.missing("vkCreateImage"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pImage)));
 }
 
@@ -9235,9 +9134,7 @@ void shim_vkDestroyImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto image = (VkImage)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyImage> fn; if (!fn.get("vkDestroyImage")) { c.missing("vkDestroyImage");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, image, pAllocator);
 }
 
@@ -9247,9 +9144,7 @@ void shim_vkGetImageSubresourceLayout(Machine& m, const uint64_t* a, uint64_t& r
     auto image = (VkImage)(uintptr_t)r.next_int();
     auto pSubresource = static_cast<const VkImageSubresource*>(host_ptr(m, r.next_int()));
     auto pLayout = static_cast<VkSubresourceLayout*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetImageSubresourceLayout> fn; if (!fn.get("vkGetImageSubresourceLayout")) { c.missing("vkGetImageSubresourceLayout");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, image, pSubresource, pLayout);
 }
 
@@ -9259,10 +9154,8 @@ void shim_vkCreateImageView(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkImageViewCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pView = static_cast<VkImageView*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkImageViewCreateInfo(c, const_cast<VkImageViewCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateImageView> fn; if (!fn.get("vkCreateImageView")) { c.missing("vkCreateImageView"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pView)));
 }
 
@@ -9271,9 +9164,7 @@ void shim_vkDestroyImageView(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto imageView = (VkImageView)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyImageView> fn; if (!fn.get("vkDestroyImageView")) { c.missing("vkDestroyImageView");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, imageView, pAllocator);
 }
 
@@ -9283,10 +9174,8 @@ void shim_vkCreateShaderModule(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkShaderModuleCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pShaderModule = static_cast<VkShaderModule*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkShaderModuleCreateInfo(c, const_cast<VkShaderModuleCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateShaderModule> fn; if (!fn.get("vkCreateShaderModule")) { c.missing("vkCreateShaderModule"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pShaderModule)));
 }
 
@@ -9295,9 +9184,7 @@ void shim_vkDestroyShaderModule(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto shaderModule = (VkShaderModule)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyShaderModule> fn; if (!fn.get("vkDestroyShaderModule")) { c.missing("vkDestroyShaderModule");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, shaderModule, pAllocator);
 }
 
@@ -9307,10 +9194,8 @@ void shim_vkCreatePipelineCache(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkPipelineCacheCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPipelineCache = static_cast<VkPipelineCache*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkPipelineCacheCreateInfo(c, const_cast<VkPipelineCacheCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreatePipelineCache> fn; if (!fn.get("vkCreatePipelineCache")) { c.missing("vkCreatePipelineCache"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pPipelineCache)));
 }
 
@@ -9319,9 +9204,7 @@ void shim_vkDestroyPipelineCache(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pipelineCache = (VkPipelineCache)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyPipelineCache> fn; if (!fn.get("vkDestroyPipelineCache")) { c.missing("vkDestroyPipelineCache");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pipelineCache, pAllocator);
 }
 
@@ -9331,9 +9214,7 @@ void shim_vkGetPipelineCacheData(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pipelineCache = (VkPipelineCache)(uintptr_t)r.next_int();
     auto pDataSize = static_cast<size_t*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPipelineCacheData> fn; if (!fn.get("vkGetPipelineCacheData")) { c.missing("vkGetPipelineCacheData"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipelineCache, pDataSize, pData)));
 }
 
@@ -9343,9 +9224,7 @@ void shim_vkMergePipelineCaches(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstCache = (VkPipelineCache)(uintptr_t)r.next_int();
     auto srcCacheCount = (uint32_t)(uintptr_t)r.next_int();
     auto pSrcCaches = static_cast<const VkPipelineCache*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkMergePipelineCaches> fn; if (!fn.get("vkMergePipelineCaches")) { c.missing("vkMergePipelineCaches"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, dstCache, srcCacheCount, pSrcCaches)));
 }
 
@@ -9355,11 +9234,9 @@ void shim_vkCreatePipelineBinariesKHR(Machine& m, const uint64_t* a, uint64_t& r
     auto pCreateInfo = static_cast<const VkPipelineBinaryCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pBinaries = static_cast<VkPipelineBinaryHandlesInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkPipelineBinaryCreateInfoKHR(c, const_cast<VkPipelineBinaryCreateInfoKHR*>(pCreateInfo));
     if (pBinaries) fix_VkPipelineBinaryHandlesInfoKHR(c, const_cast<VkPipelineBinaryHandlesInfoKHR*>(pBinaries));
     static VkProc<PFN_vkCreatePipelineBinariesKHR> fn; if (!fn.get("vkCreatePipelineBinariesKHR")) { c.missing("vkCreatePipelineBinariesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pBinaries)));
 }
 
@@ -9368,9 +9245,7 @@ void shim_vkDestroyPipelineBinaryKHR(Machine& m, const uint64_t* a, uint64_t& re
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pipelineBinary = (VkPipelineBinaryKHR)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyPipelineBinaryKHR> fn; if (!fn.get("vkDestroyPipelineBinaryKHR")) { c.missing("vkDestroyPipelineBinaryKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pipelineBinary, pAllocator);
 }
 
@@ -9379,11 +9254,9 @@ void shim_vkGetPipelineKeyKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pPipelineCreateInfo = static_cast<const VkPipelineCreateInfoKHR*>(host_ptr(m, r.next_int()));
     auto pPipelineKey = static_cast<VkPipelineBinaryKeyKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPipelineCreateInfo) fix_VkPipelineCreateInfoKHR(c, const_cast<VkPipelineCreateInfoKHR*>(pPipelineCreateInfo));
     if (pPipelineKey) fix_VkPipelineBinaryKeyKHR(c, const_cast<VkPipelineBinaryKeyKHR*>(pPipelineKey));
     static VkProc<PFN_vkGetPipelineKeyKHR> fn; if (!fn.get("vkGetPipelineKeyKHR")) { c.missing("vkGetPipelineKeyKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pPipelineCreateInfo, pPipelineKey)));
 }
 
@@ -9394,11 +9267,9 @@ void shim_vkGetPipelineBinaryDataKHR(Machine& m, const uint64_t* a, uint64_t& re
     auto pPipelineBinaryKey = static_cast<VkPipelineBinaryKeyKHR*>(host_ptr(m, r.next_int()));
     auto pPipelineBinaryDataSize = static_cast<size_t*>(host_ptr(m, r.next_int()));
     auto pPipelineBinaryData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkPipelineBinaryDataInfoKHR(c, const_cast<VkPipelineBinaryDataInfoKHR*>(pInfo));
     if (pPipelineBinaryKey) fix_VkPipelineBinaryKeyKHR(c, const_cast<VkPipelineBinaryKeyKHR*>(pPipelineBinaryKey));
     static VkProc<PFN_vkGetPipelineBinaryDataKHR> fn; if (!fn.get("vkGetPipelineBinaryDataKHR")) { c.missing("vkGetPipelineBinaryDataKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pPipelineBinaryKey, pPipelineBinaryDataSize, pPipelineBinaryData)));
 }
 
@@ -9407,10 +9278,8 @@ void shim_vkReleaseCapturedPipelineDataKHR(Machine& m, const uint64_t* a, uint64
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkReleaseCapturedPipelineDataInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkReleaseCapturedPipelineDataInfoKHR(c, const_cast<VkReleaseCapturedPipelineDataInfoKHR*>(pInfo));
     static VkProc<PFN_vkReleaseCapturedPipelineDataKHR> fn; if (!fn.get("vkReleaseCapturedPipelineDataKHR")) { c.missing("vkReleaseCapturedPipelineDataKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pAllocator)));
 }
 
@@ -9422,10 +9291,8 @@ void shim_vkCreateGraphicsPipelines(Machine& m, const uint64_t* a, uint64_t& ret
     auto pCreateInfos = static_cast<const VkGraphicsPipelineCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPipelines = static_cast<VkPipeline*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfos) for (uint32_t i = 0; i < (uint32_t)(createInfoCount); i++) fix_VkGraphicsPipelineCreateInfo(c, const_cast<VkGraphicsPipelineCreateInfo*>(&pCreateInfos[i]));
     static VkProc<PFN_vkCreateGraphicsPipelines> fn; if (!fn.get("vkCreateGraphicsPipelines")) { c.missing("vkCreateGraphicsPipelines"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipelineCache, createInfoCount, pCreateInfos, pAllocator, pPipelines)));
 }
 
@@ -9437,10 +9304,8 @@ void shim_vkCreateComputePipelines(Machine& m, const uint64_t* a, uint64_t& ret)
     auto pCreateInfos = static_cast<const VkComputePipelineCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPipelines = static_cast<VkPipeline*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfos) for (uint32_t i = 0; i < (uint32_t)(createInfoCount); i++) fix_VkComputePipelineCreateInfo(c, const_cast<VkComputePipelineCreateInfo*>(&pCreateInfos[i]));
     static VkProc<PFN_vkCreateComputePipelines> fn; if (!fn.get("vkCreateComputePipelines")) { c.missing("vkCreateComputePipelines"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipelineCache, createInfoCount, pCreateInfos, pAllocator, pPipelines)));
 }
 
@@ -9449,9 +9314,7 @@ void shim_vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI(Machine& m, const uint
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto renderpass = (VkRenderPass)(uintptr_t)r.next_int();
     auto pMaxWorkgroupSize = static_cast<VkExtent2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI> fn; if (!fn.get("vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI")) { c.missing("vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, renderpass, pMaxWorkgroupSize)));
 }
 
@@ -9460,9 +9323,7 @@ void shim_vkDestroyPipeline(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pipeline = (VkPipeline)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyPipeline> fn; if (!fn.get("vkDestroyPipeline")) { c.missing("vkDestroyPipeline");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pipeline, pAllocator);
 }
 
@@ -9472,10 +9333,8 @@ void shim_vkCreatePipelineLayout(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkPipelineLayoutCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPipelineLayout = static_cast<VkPipelineLayout*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkPipelineLayoutCreateInfo(c, const_cast<VkPipelineLayoutCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreatePipelineLayout> fn; if (!fn.get("vkCreatePipelineLayout")) { c.missing("vkCreatePipelineLayout"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pPipelineLayout)));
 }
 
@@ -9484,9 +9343,7 @@ void shim_vkDestroyPipelineLayout(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pipelineLayout = (VkPipelineLayout)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyPipelineLayout> fn; if (!fn.get("vkDestroyPipelineLayout")) { c.missing("vkDestroyPipelineLayout");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pipelineLayout, pAllocator);
 }
 
@@ -9496,10 +9353,8 @@ void shim_vkCreateSampler(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkSamplerCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSampler = static_cast<VkSampler*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkSamplerCreateInfo(c, const_cast<VkSamplerCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateSampler> fn; if (!fn.get("vkCreateSampler")) { c.missing("vkCreateSampler"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pSampler)));
 }
 
@@ -9508,9 +9363,7 @@ void shim_vkDestroySampler(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto sampler = (VkSampler)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroySampler> fn; if (!fn.get("vkDestroySampler")) { c.missing("vkDestroySampler");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, sampler, pAllocator);
 }
 
@@ -9520,10 +9373,8 @@ void shim_vkCreateDescriptorSetLayout(Machine& m, const uint64_t* a, uint64_t& r
     auto pCreateInfo = static_cast<const VkDescriptorSetLayoutCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSetLayout = static_cast<VkDescriptorSetLayout*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDescriptorSetLayoutCreateInfo(c, const_cast<VkDescriptorSetLayoutCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateDescriptorSetLayout> fn; if (!fn.get("vkCreateDescriptorSetLayout")) { c.missing("vkCreateDescriptorSetLayout"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pSetLayout)));
 }
 
@@ -9532,9 +9383,7 @@ void shim_vkDestroyDescriptorSetLayout(Machine& m, const uint64_t* a, uint64_t& 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto descriptorSetLayout = (VkDescriptorSetLayout)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDescriptorSetLayout> fn; if (!fn.get("vkDestroyDescriptorSetLayout")) { c.missing("vkDestroyDescriptorSetLayout");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, descriptorSetLayout, pAllocator);
 }
 
@@ -9544,10 +9393,8 @@ void shim_vkCreateDescriptorPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkDescriptorPoolCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pDescriptorPool = static_cast<VkDescriptorPool*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDescriptorPoolCreateInfo(c, const_cast<VkDescriptorPoolCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateDescriptorPool> fn; if (!fn.get("vkCreateDescriptorPool")) { c.missing("vkCreateDescriptorPool"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pDescriptorPool)));
 }
 
@@ -9556,9 +9403,7 @@ void shim_vkDestroyDescriptorPool(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto descriptorPool = (VkDescriptorPool)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDescriptorPool> fn; if (!fn.get("vkDestroyDescriptorPool")) { c.missing("vkDestroyDescriptorPool");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, descriptorPool, pAllocator);
 }
 
@@ -9567,9 +9412,7 @@ void shim_vkResetDescriptorPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto descriptorPool = (VkDescriptorPool)(uintptr_t)r.next_int();
     auto flags = (VkDescriptorPoolResetFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkResetDescriptorPool> fn; if (!fn.get("vkResetDescriptorPool")) { c.missing("vkResetDescriptorPool"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, descriptorPool, flags)));
 }
 
@@ -9578,10 +9421,8 @@ void shim_vkAllocateDescriptorSets(Machine& m, const uint64_t* a, uint64_t& ret)
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pAllocateInfo = static_cast<const VkDescriptorSetAllocateInfo*>(host_ptr(m, r.next_int()));
     auto pDescriptorSets = static_cast<VkDescriptorSet*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pAllocateInfo) fix_VkDescriptorSetAllocateInfo(c, const_cast<VkDescriptorSetAllocateInfo*>(pAllocateInfo));
     static VkProc<PFN_vkAllocateDescriptorSets> fn; if (!fn.get("vkAllocateDescriptorSets")) { c.missing("vkAllocateDescriptorSets"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pAllocateInfo, pDescriptorSets)));
 }
 
@@ -9591,9 +9432,7 @@ void shim_vkFreeDescriptorSets(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto descriptorPool = (VkDescriptorPool)(uintptr_t)r.next_int();
     auto descriptorSetCount = (uint32_t)(uintptr_t)r.next_int();
     auto pDescriptorSets = static_cast<const VkDescriptorSet*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkFreeDescriptorSets> fn; if (!fn.get("vkFreeDescriptorSets")) { c.missing("vkFreeDescriptorSets"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, descriptorPool, descriptorSetCount, pDescriptorSets)));
 }
 
@@ -9604,11 +9443,9 @@ void shim_vkUpdateDescriptorSets(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pDescriptorWrites = static_cast<const VkWriteDescriptorSet*>(host_ptr(m, r.next_int()));
     auto descriptorCopyCount = (uint32_t)(uintptr_t)r.next_int();
     auto pDescriptorCopies = static_cast<const VkCopyDescriptorSet*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDescriptorWrites) for (uint32_t i = 0; i < (uint32_t)(descriptorWriteCount); i++) fix_VkWriteDescriptorSet(c, const_cast<VkWriteDescriptorSet*>(&pDescriptorWrites[i]));
     if (pDescriptorCopies) for (uint32_t i = 0; i < (uint32_t)(descriptorCopyCount); i++) fix_VkCopyDescriptorSet(c, const_cast<VkCopyDescriptorSet*>(&pDescriptorCopies[i]));
     static VkProc<PFN_vkUpdateDescriptorSets> fn; if (!fn.get("vkUpdateDescriptorSets")) { c.missing("vkUpdateDescriptorSets");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, descriptorWriteCount, pDescriptorWrites, descriptorCopyCount, pDescriptorCopies);
 }
 
@@ -9618,10 +9455,8 @@ void shim_vkCreateFramebuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkFramebufferCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pFramebuffer = static_cast<VkFramebuffer*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkFramebufferCreateInfo(c, const_cast<VkFramebufferCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateFramebuffer> fn; if (!fn.get("vkCreateFramebuffer")) { c.missing("vkCreateFramebuffer"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pFramebuffer)));
 }
 
@@ -9630,9 +9465,7 @@ void shim_vkDestroyFramebuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto framebuffer = (VkFramebuffer)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyFramebuffer> fn; if (!fn.get("vkDestroyFramebuffer")) { c.missing("vkDestroyFramebuffer");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, framebuffer, pAllocator);
 }
 
@@ -9642,10 +9475,8 @@ void shim_vkCreateRenderPass(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkRenderPassCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pRenderPass = static_cast<VkRenderPass*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkRenderPassCreateInfo(c, const_cast<VkRenderPassCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateRenderPass> fn; if (!fn.get("vkCreateRenderPass")) { c.missing("vkCreateRenderPass"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pRenderPass)));
 }
 
@@ -9654,9 +9485,7 @@ void shim_vkDestroyRenderPass(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto renderPass = (VkRenderPass)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyRenderPass> fn; if (!fn.get("vkDestroyRenderPass")) { c.missing("vkDestroyRenderPass");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, renderPass, pAllocator);
 }
 
@@ -9665,9 +9494,7 @@ void shim_vkGetRenderAreaGranularity(Machine& m, const uint64_t* a, uint64_t& re
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto renderPass = (VkRenderPass)(uintptr_t)r.next_int();
     auto pGranularity = static_cast<VkExtent2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetRenderAreaGranularity> fn; if (!fn.get("vkGetRenderAreaGranularity")) { c.missing("vkGetRenderAreaGranularity");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, renderPass, pGranularity);
 }
 
@@ -9676,10 +9503,8 @@ void shim_vkGetRenderingAreaGranularity(Machine& m, const uint64_t* a, uint64_t&
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pRenderingAreaInfo = static_cast<const VkRenderingAreaInfo*>(host_ptr(m, r.next_int()));
     auto pGranularity = static_cast<VkExtent2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderingAreaInfo) fix_VkRenderingAreaInfo(c, const_cast<VkRenderingAreaInfo*>(pRenderingAreaInfo));
     static VkProc<PFN_vkGetRenderingAreaGranularity> fn; if (!fn.get("vkGetRenderingAreaGranularity")) { c.missing("vkGetRenderingAreaGranularity");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pRenderingAreaInfo, pGranularity);
 }
 
@@ -9689,10 +9514,8 @@ void shim_vkCreateCommandPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkCommandPoolCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pCommandPool = static_cast<VkCommandPool*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkCommandPoolCreateInfo(c, const_cast<VkCommandPoolCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateCommandPool> fn; if (!fn.get("vkCreateCommandPool")) { c.missing("vkCreateCommandPool"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pCommandPool)));
 }
 
@@ -9701,9 +9524,7 @@ void shim_vkDestroyCommandPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto commandPool = (VkCommandPool)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyCommandPool> fn; if (!fn.get("vkDestroyCommandPool")) { c.missing("vkDestroyCommandPool");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, commandPool, pAllocator);
 }
 
@@ -9712,9 +9533,7 @@ void shim_vkResetCommandPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto commandPool = (VkCommandPool)(uintptr_t)r.next_int();
     auto flags = (VkCommandPoolResetFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkResetCommandPool> fn; if (!fn.get("vkResetCommandPool")) { c.missing("vkResetCommandPool"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, commandPool, flags)));
 }
 
@@ -9723,10 +9542,8 @@ void shim_vkAllocateCommandBuffers(Machine& m, const uint64_t* a, uint64_t& ret)
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pAllocateInfo = static_cast<const VkCommandBufferAllocateInfo*>(host_ptr(m, r.next_int()));
     auto pCommandBuffers = static_cast<VkCommandBuffer*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pAllocateInfo) fix_VkCommandBufferAllocateInfo(c, const_cast<VkCommandBufferAllocateInfo*>(pAllocateInfo));
     static VkProc<PFN_vkAllocateCommandBuffers> fn; if (!fn.get("vkAllocateCommandBuffers")) { c.missing("vkAllocateCommandBuffers"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pAllocateInfo, pCommandBuffers)));
 }
 
@@ -9736,9 +9553,7 @@ void shim_vkFreeCommandBuffers(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandPool = (VkCommandPool)(uintptr_t)r.next_int();
     auto commandBufferCount = (uint32_t)(uintptr_t)r.next_int();
     auto pCommandBuffers = static_cast<const VkCommandBuffer*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkFreeCommandBuffers> fn; if (!fn.get("vkFreeCommandBuffers")) { c.missing("vkFreeCommandBuffers");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, commandPool, commandBufferCount, pCommandBuffers);
 }
 
@@ -9746,19 +9561,15 @@ void shim_vkBeginCommandBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBeginInfo = static_cast<const VkCommandBufferBeginInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBeginInfo) fix_VkCommandBufferBeginInfo(c, const_cast<VkCommandBufferBeginInfo*>(pBeginInfo));
     static VkProc<PFN_vkBeginCommandBuffer> fn; if (!fn.get("vkBeginCommandBuffer")) { c.missing("vkBeginCommandBuffer"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer, pBeginInfo)));
 }
 
 void shim_vkEndCommandBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkEndCommandBuffer> fn; if (!fn.get("vkEndCommandBuffer")) { c.missing("vkEndCommandBuffer"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer)));
 }
 
@@ -9766,9 +9577,7 @@ void shim_vkResetCommandBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto flags = (VkCommandBufferResetFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkResetCommandBuffer> fn; if (!fn.get("vkResetCommandBuffer")) { c.missing("vkResetCommandBuffer"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer, flags)));
 }
 
@@ -9777,9 +9586,7 @@ void shim_vkCmdBindPipeline(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pipelineBindPoint = (VkPipelineBindPoint)(uintptr_t)r.next_int();
     auto pipeline = (VkPipeline)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindPipeline> fn; if (!fn.get("vkCmdBindPipeline")) { c.missing("vkCmdBindPipeline");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineBindPoint, pipeline);
 }
 
@@ -9787,9 +9594,7 @@ void shim_vkCmdSetPrimitiveRestartIndexEXT(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto primitiveRestartIndex = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetPrimitiveRestartIndexEXT> fn; if (!fn.get("vkCmdSetPrimitiveRestartIndexEXT")) { c.missing("vkCmdSetPrimitiveRestartIndexEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, primitiveRestartIndex);
 }
 
@@ -9797,9 +9602,7 @@ void shim_vkCmdSetAttachmentFeedbackLoopEnableEXT(Machine& m, const uint64_t* a,
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto aspectMask = (VkImageAspectFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetAttachmentFeedbackLoopEnableEXT> fn; if (!fn.get("vkCmdSetAttachmentFeedbackLoopEnableEXT")) { c.missing("vkCmdSetAttachmentFeedbackLoopEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, aspectMask);
 }
 
@@ -9809,9 +9612,7 @@ void shim_vkCmdSetViewport(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto firstViewport = (uint32_t)(uintptr_t)r.next_int();
     auto viewportCount = (uint32_t)(uintptr_t)r.next_int();
     auto pViewports = static_cast<const VkViewport*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetViewport> fn; if (!fn.get("vkCmdSetViewport")) { c.missing("vkCmdSetViewport");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstViewport, viewportCount, pViewports);
 }
 
@@ -9821,9 +9622,7 @@ void shim_vkCmdSetScissor(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto firstScissor = (uint32_t)(uintptr_t)r.next_int();
     auto scissorCount = (uint32_t)(uintptr_t)r.next_int();
     auto pScissors = static_cast<const VkRect2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetScissor> fn; if (!fn.get("vkCmdSetScissor")) { c.missing("vkCmdSetScissor");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstScissor, scissorCount, pScissors);
 }
 
@@ -9831,9 +9630,7 @@ void shim_vkCmdSetLineWidth(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     float lineWidth = r.next_float();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetLineWidth> fn; if (!fn.get("vkCmdSetLineWidth")) { c.missing("vkCmdSetLineWidth");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, lineWidth);
 }
 
@@ -9843,9 +9640,7 @@ void shim_vkCmdSetDepthBias(Machine& m, const uint64_t* a, uint64_t& ret) {
     float depthBiasConstantFactor = r.next_float();
     float depthBiasClamp = r.next_float();
     float depthBiasSlopeFactor = r.next_float();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthBias> fn; if (!fn.get("vkCmdSetDepthBias")) { c.missing("vkCmdSetDepthBias");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthBiasConstantFactor, depthBiasClamp, depthBiasSlopeFactor);
 }
 
@@ -9853,9 +9648,7 @@ void shim_vkCmdSetBlendConstants(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto blendConstants = static_cast<const float*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetBlendConstants> fn; if (!fn.get("vkCmdSetBlendConstants")) { c.missing("vkCmdSetBlendConstants");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, blendConstants);
 }
 
@@ -9864,9 +9657,7 @@ void shim_vkCmdSetDepthBounds(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     float minDepthBounds = r.next_float();
     float maxDepthBounds = r.next_float();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthBounds> fn; if (!fn.get("vkCmdSetDepthBounds")) { c.missing("vkCmdSetDepthBounds");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, minDepthBounds, maxDepthBounds);
 }
 
@@ -9875,9 +9666,7 @@ void shim_vkCmdSetStencilCompareMask(Machine& m, const uint64_t* a, uint64_t& re
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto faceMask = (VkStencilFaceFlags)(uintptr_t)r.next_int();
     auto compareMask = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetStencilCompareMask> fn; if (!fn.get("vkCmdSetStencilCompareMask")) { c.missing("vkCmdSetStencilCompareMask");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, faceMask, compareMask);
 }
 
@@ -9886,9 +9675,7 @@ void shim_vkCmdSetStencilWriteMask(Machine& m, const uint64_t* a, uint64_t& ret)
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto faceMask = (VkStencilFaceFlags)(uintptr_t)r.next_int();
     auto writeMask = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetStencilWriteMask> fn; if (!fn.get("vkCmdSetStencilWriteMask")) { c.missing("vkCmdSetStencilWriteMask");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, faceMask, writeMask);
 }
 
@@ -9897,9 +9684,7 @@ void shim_vkCmdSetStencilReference(Machine& m, const uint64_t* a, uint64_t& ret)
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto faceMask = (VkStencilFaceFlags)(uintptr_t)r.next_int();
     auto reference = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetStencilReference> fn; if (!fn.get("vkCmdSetStencilReference")) { c.missing("vkCmdSetStencilReference");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, faceMask, reference);
 }
 
@@ -9913,9 +9698,7 @@ void shim_vkCmdBindDescriptorSets(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto pDescriptorSets = static_cast<const VkDescriptorSet*>(host_ptr(m, r.next_int()));
     auto dynamicOffsetCount = (uint32_t)(uintptr_t)r.next_int();
     auto pDynamicOffsets = static_cast<const uint32_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindDescriptorSets> fn; if (!fn.get("vkCmdBindDescriptorSets")) { c.missing("vkCmdBindDescriptorSets");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineBindPoint, layout, firstSet, descriptorSetCount, pDescriptorSets, dynamicOffsetCount, pDynamicOffsets);
 }
 
@@ -9925,9 +9708,7 @@ void shim_vkCmdBindIndexBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto buffer = (VkBuffer)(uintptr_t)r.next_int();
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto indexType = (VkIndexType)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindIndexBuffer> fn; if (!fn.get("vkCmdBindIndexBuffer")) { c.missing("vkCmdBindIndexBuffer");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, indexType);
 }
 
@@ -9938,9 +9719,7 @@ void shim_vkCmdBindVertexBuffers(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto bindingCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBuffers = static_cast<const VkBuffer*>(host_ptr(m, r.next_int()));
     auto pOffsets = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindVertexBuffers> fn; if (!fn.get("vkCmdBindVertexBuffers")) { c.missing("vkCmdBindVertexBuffers");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstBinding, bindingCount, pBuffers, pOffsets);
 }
 
@@ -9951,9 +9730,7 @@ void shim_vkCmdDraw(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto instanceCount = (uint32_t)(uintptr_t)r.next_int();
     auto firstVertex = (uint32_t)(uintptr_t)r.next_int();
     auto firstInstance = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDraw> fn; if (!fn.get("vkCmdDraw")) { c.missing("vkCmdDraw");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, vertexCount, instanceCount, firstVertex, firstInstance);
 }
 
@@ -9965,9 +9742,7 @@ void shim_vkCmdDrawIndexed(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto firstIndex = (uint32_t)(uintptr_t)r.next_int();
     auto vertexOffset = (int32_t)(uintptr_t)r.next_int();
     auto firstInstance = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndexed> fn; if (!fn.get("vkCmdDrawIndexed")) { c.missing("vkCmdDrawIndexed");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, indexCount, instanceCount, firstIndex, vertexOffset, firstInstance);
 }
 
@@ -9979,9 +9754,7 @@ void shim_vkCmdDrawMultiEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto instanceCount = (uint32_t)(uintptr_t)r.next_int();
     auto firstInstance = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawMultiEXT> fn; if (!fn.get("vkCmdDrawMultiEXT")) { c.missing("vkCmdDrawMultiEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, drawCount, pVertexInfo, instanceCount, firstInstance, stride);
 }
 
@@ -9994,9 +9767,7 @@ void shim_vkCmdDrawMultiIndexedEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     auto firstInstance = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
     auto pVertexOffset = static_cast<const int32_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawMultiIndexedEXT> fn; if (!fn.get("vkCmdDrawMultiIndexedEXT")) { c.missing("vkCmdDrawMultiIndexedEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, drawCount, pIndexInfo, instanceCount, firstInstance, stride, pVertexOffset);
 }
 
@@ -10007,9 +9778,7 @@ void shim_vkCmdDrawIndirect(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto drawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndirect> fn; if (!fn.get("vkCmdDrawIndirect")) { c.missing("vkCmdDrawIndirect");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, drawCount, stride);
 }
 
@@ -10020,9 +9789,7 @@ void shim_vkCmdDrawIndexedIndirect(Machine& m, const uint64_t* a, uint64_t& ret)
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto drawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndexedIndirect> fn; if (!fn.get("vkCmdDrawIndexedIndirect")) { c.missing("vkCmdDrawIndexedIndirect");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, drawCount, stride);
 }
 
@@ -10032,9 +9799,7 @@ void shim_vkCmdDispatch(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto groupCountX = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountY = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountZ = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDispatch> fn; if (!fn.get("vkCmdDispatch")) { c.missing("vkCmdDispatch");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, groupCountX, groupCountY, groupCountZ);
 }
 
@@ -10043,18 +9808,14 @@ void shim_vkCmdDispatchIndirect(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto buffer = (VkBuffer)(uintptr_t)r.next_int();
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDispatchIndirect> fn; if (!fn.get("vkCmdDispatchIndirect")) { c.missing("vkCmdDispatchIndirect");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset);
 }
 
 void shim_vkCmdSubpassShadingHUAWEI(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSubpassShadingHUAWEI> fn; if (!fn.get("vkCmdSubpassShadingHUAWEI")) { c.missing("vkCmdSubpassShadingHUAWEI");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer);
 }
 
@@ -10064,9 +9825,7 @@ void shim_vkCmdDrawClusterHUAWEI(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto groupCountX = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountY = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountZ = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawClusterHUAWEI> fn; if (!fn.get("vkCmdDrawClusterHUAWEI")) { c.missing("vkCmdDrawClusterHUAWEI");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, groupCountX, groupCountY, groupCountZ);
 }
 
@@ -10075,9 +9834,7 @@ void shim_vkCmdDrawClusterIndirectHUAWEI(Machine& m, const uint64_t* a, uint64_t
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto buffer = (VkBuffer)(uintptr_t)r.next_int();
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawClusterIndirectHUAWEI> fn; if (!fn.get("vkCmdDrawClusterIndirectHUAWEI")) { c.missing("vkCmdDrawClusterIndirectHUAWEI");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset);
 }
 
@@ -10086,9 +9843,7 @@ void shim_vkCmdUpdatePipelineIndirectBufferNV(Machine& m, const uint64_t* a, uin
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pipelineBindPoint = (VkPipelineBindPoint)(uintptr_t)r.next_int();
     auto pipeline = (VkPipeline)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdUpdatePipelineIndirectBufferNV> fn; if (!fn.get("vkCmdUpdatePipelineIndirectBufferNV")) { c.missing("vkCmdUpdatePipelineIndirectBufferNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineBindPoint, pipeline);
 }
 
@@ -10099,9 +9854,7 @@ void shim_vkCmdCopyBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstBuffer = (VkBuffer)(uintptr_t)r.next_int();
     auto regionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRegions = static_cast<const VkBufferCopy*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyBuffer> fn; if (!fn.get("vkCmdCopyBuffer")) { c.missing("vkCmdCopyBuffer");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, srcBuffer, dstBuffer, regionCount, pRegions);
 }
 
@@ -10114,9 +9867,7 @@ void shim_vkCmdCopyImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstImageLayout = (VkImageLayout)(uintptr_t)r.next_int();
     auto regionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRegions = static_cast<const VkImageCopy*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyImage> fn; if (!fn.get("vkCmdCopyImage")) { c.missing("vkCmdCopyImage");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, srcImage, srcImageLayout, dstImage, dstImageLayout, regionCount, pRegions);
 }
 
@@ -10130,9 +9881,7 @@ void shim_vkCmdBlitImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto regionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRegions = static_cast<const VkImageBlit*>(host_ptr(m, r.next_int()));
     auto filter = (VkFilter)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBlitImage> fn; if (!fn.get("vkCmdBlitImage")) { c.missing("vkCmdBlitImage");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, srcImage, srcImageLayout, dstImage, dstImageLayout, regionCount, pRegions, filter);
 }
 
@@ -10144,9 +9893,7 @@ void shim_vkCmdCopyBufferToImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstImageLayout = (VkImageLayout)(uintptr_t)r.next_int();
     auto regionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRegions = static_cast<const VkBufferImageCopy*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyBufferToImage> fn; if (!fn.get("vkCmdCopyBufferToImage")) { c.missing("vkCmdCopyBufferToImage");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, srcBuffer, dstImage, dstImageLayout, regionCount, pRegions);
 }
 
@@ -10158,9 +9905,7 @@ void shim_vkCmdCopyImageToBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstBuffer = (VkBuffer)(uintptr_t)r.next_int();
     auto regionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRegions = static_cast<const VkBufferImageCopy*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyImageToBuffer> fn; if (!fn.get("vkCmdCopyImageToBuffer")) { c.missing("vkCmdCopyImageToBuffer");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, srcImage, srcImageLayout, dstBuffer, regionCount, pRegions);
 }
 
@@ -10170,9 +9915,7 @@ void shim_vkCmdCopyMemoryIndirectNV(Machine& m, const uint64_t* a, uint64_t& ret
     auto copyBufferAddress = (VkDeviceAddress)(uintptr_t)r.next_int();
     auto copyCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyMemoryIndirectNV> fn; if (!fn.get("vkCmdCopyMemoryIndirectNV")) { c.missing("vkCmdCopyMemoryIndirectNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, copyBufferAddress, copyCount, stride);
 }
 
@@ -10180,10 +9923,8 @@ void shim_vkCmdCopyMemoryIndirectKHR(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyMemoryIndirectInfo = static_cast<const VkCopyMemoryIndirectInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyMemoryIndirectInfo) fix_VkCopyMemoryIndirectInfoKHR(c, const_cast<VkCopyMemoryIndirectInfoKHR*>(pCopyMemoryIndirectInfo));
     static VkProc<PFN_vkCmdCopyMemoryIndirectKHR> fn; if (!fn.get("vkCmdCopyMemoryIndirectKHR")) { c.missing("vkCmdCopyMemoryIndirectKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyMemoryIndirectInfo);
 }
 
@@ -10196,9 +9937,7 @@ void shim_vkCmdCopyMemoryToImageIndirectNV(Machine& m, const uint64_t* a, uint64
     auto dstImage = (VkImage)(uintptr_t)r.next_int();
     auto dstImageLayout = (VkImageLayout)(uintptr_t)r.next_int();
     auto pImageSubresources = static_cast<const VkImageSubresourceLayers*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyMemoryToImageIndirectNV> fn; if (!fn.get("vkCmdCopyMemoryToImageIndirectNV")) { c.missing("vkCmdCopyMemoryToImageIndirectNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, copyBufferAddress, copyCount, stride, dstImage, dstImageLayout, pImageSubresources);
 }
 
@@ -10206,10 +9945,8 @@ void shim_vkCmdCopyMemoryToImageIndirectKHR(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyMemoryToImageIndirectInfo = static_cast<const VkCopyMemoryToImageIndirectInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyMemoryToImageIndirectInfo) fix_VkCopyMemoryToImageIndirectInfoKHR(c, const_cast<VkCopyMemoryToImageIndirectInfoKHR*>(pCopyMemoryToImageIndirectInfo));
     static VkProc<PFN_vkCmdCopyMemoryToImageIndirectKHR> fn; if (!fn.get("vkCmdCopyMemoryToImageIndirectKHR")) { c.missing("vkCmdCopyMemoryToImageIndirectKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyMemoryToImageIndirectInfo);
 }
 
@@ -10220,9 +9957,7 @@ void shim_vkCmdUpdateBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto dataSize = (VkDeviceSize)(uintptr_t)r.next_int();
     auto pData = static_cast<const void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdUpdateBuffer> fn; if (!fn.get("vkCmdUpdateBuffer")) { c.missing("vkCmdUpdateBuffer");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, dstBuffer, dstOffset, dataSize, pData);
 }
 
@@ -10233,9 +9968,7 @@ void shim_vkCmdFillBuffer(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto size = (VkDeviceSize)(uintptr_t)r.next_int();
     auto data = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdFillBuffer> fn; if (!fn.get("vkCmdFillBuffer")) { c.missing("vkCmdFillBuffer");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, dstBuffer, dstOffset, size, data);
 }
 
@@ -10247,9 +9980,7 @@ void shim_vkCmdClearColorImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pColor = static_cast<const VkClearColorValue*>(host_ptr(m, r.next_int()));
     auto rangeCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRanges = static_cast<const VkImageSubresourceRange*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdClearColorImage> fn; if (!fn.get("vkCmdClearColorImage")) { c.missing("vkCmdClearColorImage");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, image, imageLayout, pColor, rangeCount, pRanges);
 }
 
@@ -10261,9 +9992,7 @@ void shim_vkCmdClearDepthStencilImage(Machine& m, const uint64_t* a, uint64_t& r
     auto pDepthStencil = static_cast<const VkClearDepthStencilValue*>(host_ptr(m, r.next_int()));
     auto rangeCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRanges = static_cast<const VkImageSubresourceRange*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdClearDepthStencilImage> fn; if (!fn.get("vkCmdClearDepthStencilImage")) { c.missing("vkCmdClearDepthStencilImage");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, image, imageLayout, pDepthStencil, rangeCount, pRanges);
 }
 
@@ -10274,9 +10003,7 @@ void shim_vkCmdClearAttachments(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pAttachments = static_cast<const VkClearAttachment*>(host_ptr(m, r.next_int()));
     auto rectCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRects = static_cast<const VkClearRect*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdClearAttachments> fn; if (!fn.get("vkCmdClearAttachments")) { c.missing("vkCmdClearAttachments");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, attachmentCount, pAttachments, rectCount, pRects);
 }
 
@@ -10289,9 +10016,7 @@ void shim_vkCmdResolveImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstImageLayout = (VkImageLayout)(uintptr_t)r.next_int();
     auto regionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pRegions = static_cast<const VkImageResolve*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdResolveImage> fn; if (!fn.get("vkCmdResolveImage")) { c.missing("vkCmdResolveImage");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, srcImage, srcImageLayout, dstImage, dstImageLayout, regionCount, pRegions);
 }
 
@@ -10300,9 +10025,7 @@ void shim_vkCmdSetEvent(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
     auto stageMask = (VkPipelineStageFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetEvent> fn; if (!fn.get("vkCmdSetEvent")) { c.missing("vkCmdSetEvent");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, event, stageMask);
 }
 
@@ -10311,9 +10034,7 @@ void shim_vkCmdResetEvent(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
     auto stageMask = (VkPipelineStageFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdResetEvent> fn; if (!fn.get("vkCmdResetEvent")) { c.missing("vkCmdResetEvent");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, event, stageMask);
 }
 
@@ -10330,12 +10051,10 @@ void shim_vkCmdWaitEvents(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pBufferMemoryBarriers = static_cast<const VkBufferMemoryBarrier*>(host_ptr(m, r.next_int()));
     auto imageMemoryBarrierCount = (uint32_t)(uintptr_t)r.next_int();
     auto pImageMemoryBarriers = static_cast<const VkImageMemoryBarrier*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryBarriers) for (uint32_t i = 0; i < (uint32_t)(memoryBarrierCount); i++) fix_VkMemoryBarrier(c, const_cast<VkMemoryBarrier*>(&pMemoryBarriers[i]));
     if (pBufferMemoryBarriers) for (uint32_t i = 0; i < (uint32_t)(bufferMemoryBarrierCount); i++) fix_VkBufferMemoryBarrier(c, const_cast<VkBufferMemoryBarrier*>(&pBufferMemoryBarriers[i]));
     if (pImageMemoryBarriers) for (uint32_t i = 0; i < (uint32_t)(imageMemoryBarrierCount); i++) fix_VkImageMemoryBarrier(c, const_cast<VkImageMemoryBarrier*>(&pImageMemoryBarriers[i]));
     static VkProc<PFN_vkCmdWaitEvents> fn; if (!fn.get("vkCmdWaitEvents")) { c.missing("vkCmdWaitEvents");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, eventCount, pEvents, srcStageMask, dstStageMask, memoryBarrierCount, pMemoryBarriers, bufferMemoryBarrierCount, pBufferMemoryBarriers, imageMemoryBarrierCount, pImageMemoryBarriers);
 }
 
@@ -10351,12 +10070,10 @@ void shim_vkCmdPipelineBarrier(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pBufferMemoryBarriers = static_cast<const VkBufferMemoryBarrier*>(host_ptr(m, r.next_int()));
     auto imageMemoryBarrierCount = (uint32_t)(uintptr_t)r.next_int();
     auto pImageMemoryBarriers = static_cast<const VkImageMemoryBarrier*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryBarriers) for (uint32_t i = 0; i < (uint32_t)(memoryBarrierCount); i++) fix_VkMemoryBarrier(c, const_cast<VkMemoryBarrier*>(&pMemoryBarriers[i]));
     if (pBufferMemoryBarriers) for (uint32_t i = 0; i < (uint32_t)(bufferMemoryBarrierCount); i++) fix_VkBufferMemoryBarrier(c, const_cast<VkBufferMemoryBarrier*>(&pBufferMemoryBarriers[i]));
     if (pImageMemoryBarriers) for (uint32_t i = 0; i < (uint32_t)(imageMemoryBarrierCount); i++) fix_VkImageMemoryBarrier(c, const_cast<VkImageMemoryBarrier*>(&pImageMemoryBarriers[i]));
     static VkProc<PFN_vkCmdPipelineBarrier> fn; if (!fn.get("vkCmdPipelineBarrier")) { c.missing("vkCmdPipelineBarrier");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, srcStageMask, dstStageMask, dependencyFlags, memoryBarrierCount, pMemoryBarriers, bufferMemoryBarrierCount, pBufferMemoryBarriers, imageMemoryBarrierCount, pImageMemoryBarriers);
 }
 
@@ -10366,9 +10083,7 @@ void shim_vkCmdBeginQuery(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto query = (uint32_t)(uintptr_t)r.next_int();
     auto flags = (VkQueryControlFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBeginQuery> fn; if (!fn.get("vkCmdBeginQuery")) { c.missing("vkCmdBeginQuery");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, queryPool, query, flags);
 }
 
@@ -10377,9 +10092,7 @@ void shim_vkCmdEndQuery(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto query = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndQuery> fn; if (!fn.get("vkCmdEndQuery")) { c.missing("vkCmdEndQuery");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, queryPool, query);
 }
 
@@ -10387,19 +10100,15 @@ void shim_vkCmdBeginConditionalRenderingEXT(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pConditionalRenderingBegin = static_cast<const VkConditionalRenderingBeginInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pConditionalRenderingBegin) fix_VkConditionalRenderingBeginInfoEXT(c, const_cast<VkConditionalRenderingBeginInfoEXT*>(pConditionalRenderingBegin));
     static VkProc<PFN_vkCmdBeginConditionalRenderingEXT> fn; if (!fn.get("vkCmdBeginConditionalRenderingEXT")) { c.missing("vkCmdBeginConditionalRenderingEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pConditionalRenderingBegin);
 }
 
 void shim_vkCmdEndConditionalRenderingEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndConditionalRenderingEXT> fn; if (!fn.get("vkCmdEndConditionalRenderingEXT")) { c.missing("vkCmdEndConditionalRenderingEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer);
 }
 
@@ -10407,10 +10116,8 @@ void shim_vkCmdBeginCustomResolveEXT(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBeginCustomResolveInfo = static_cast<const VkBeginCustomResolveInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBeginCustomResolveInfo) fix_VkBeginCustomResolveInfoEXT(c, const_cast<VkBeginCustomResolveInfoEXT*>(pBeginCustomResolveInfo));
     static VkProc<PFN_vkCmdBeginCustomResolveEXT> fn; if (!fn.get("vkCmdBeginCustomResolveEXT")) { c.missing("vkCmdBeginCustomResolveEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBeginCustomResolveInfo);
 }
 
@@ -10420,9 +10127,7 @@ void shim_vkCmdResetQueryPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto firstQuery = (uint32_t)(uintptr_t)r.next_int();
     auto queryCount = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdResetQueryPool> fn; if (!fn.get("vkCmdResetQueryPool")) { c.missing("vkCmdResetQueryPool");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, queryPool, firstQuery, queryCount);
 }
 
@@ -10432,9 +10137,7 @@ void shim_vkCmdWriteTimestamp(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pipelineStage = (VkPipelineStageFlagBits)(uintptr_t)r.next_int();
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto query = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdWriteTimestamp> fn; if (!fn.get("vkCmdWriteTimestamp")) { c.missing("vkCmdWriteTimestamp");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineStage, queryPool, query);
 }
 
@@ -10448,9 +10151,7 @@ void shim_vkCmdCopyQueryPoolResults(Machine& m, const uint64_t* a, uint64_t& ret
     auto dstOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto stride = (VkDeviceSize)(uintptr_t)r.next_int();
     auto flags = (VkQueryResultFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyQueryPoolResults> fn; if (!fn.get("vkCmdCopyQueryPoolResults")) { c.missing("vkCmdCopyQueryPoolResults");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, queryPool, firstQuery, queryCount, dstBuffer, dstOffset, stride, flags);
 }
 
@@ -10462,9 +10163,7 @@ void shim_vkCmdPushConstants(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto offset = (uint32_t)(uintptr_t)r.next_int();
     auto size = (uint32_t)(uintptr_t)r.next_int();
     auto pValues = static_cast<const void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdPushConstants> fn; if (!fn.get("vkCmdPushConstants")) { c.missing("vkCmdPushConstants");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, layout, stageFlags, offset, size, pValues);
 }
 
@@ -10473,10 +10172,8 @@ void shim_vkCmdBeginRenderPass(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pRenderPassBegin = static_cast<const VkRenderPassBeginInfo*>(host_ptr(m, r.next_int()));
     auto contents = (VkSubpassContents)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderPassBegin) fix_VkRenderPassBeginInfo(c, const_cast<VkRenderPassBeginInfo*>(pRenderPassBegin));
     static VkProc<PFN_vkCmdBeginRenderPass> fn; if (!fn.get("vkCmdBeginRenderPass")) { c.missing("vkCmdBeginRenderPass");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRenderPassBegin, contents);
 }
 
@@ -10484,18 +10181,14 @@ void shim_vkCmdNextSubpass(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto contents = (VkSubpassContents)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdNextSubpass> fn; if (!fn.get("vkCmdNextSubpass")) { c.missing("vkCmdNextSubpass");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, contents);
 }
 
 void shim_vkCmdEndRenderPass(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndRenderPass> fn; if (!fn.get("vkCmdEndRenderPass")) { c.missing("vkCmdEndRenderPass");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer);
 }
 
@@ -10504,9 +10197,7 @@ void shim_vkCmdExecuteCommands(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto commandBufferCount = (uint32_t)(uintptr_t)r.next_int();
     auto pCommandBuffers = static_cast<const VkCommandBuffer*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdExecuteCommands> fn; if (!fn.get("vkCmdExecuteCommands")) { c.missing("vkCmdExecuteCommands");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, commandBufferCount, pCommandBuffers);
 }
 
@@ -10515,10 +10206,8 @@ void shim_vkGetPhysicalDeviceDisplayPropertiesKHR(Machine& m, const uint64_t* a,
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkDisplayPropertiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkDisplayPropertiesKHR(c, const_cast<VkDisplayPropertiesKHR*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceDisplayPropertiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceDisplayPropertiesKHR")) { c.missing("vkGetPhysicalDeviceDisplayPropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -10527,9 +10216,7 @@ void shim_vkGetPhysicalDeviceDisplayPlanePropertiesKHR(Machine& m, const uint64_
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkDisplayPlanePropertiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceDisplayPlanePropertiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceDisplayPlanePropertiesKHR")) { c.missing("vkGetPhysicalDeviceDisplayPlanePropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -10539,9 +10226,7 @@ void shim_vkGetDisplayPlaneSupportedDisplaysKHR(Machine& m, const uint64_t* a, u
     auto planeIndex = (uint32_t)(uintptr_t)r.next_int();
     auto pDisplayCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pDisplays = static_cast<VkDisplayKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDisplayPlaneSupportedDisplaysKHR> fn; if (!fn.get("vkGetDisplayPlaneSupportedDisplaysKHR")) { c.missing("vkGetDisplayPlaneSupportedDisplaysKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, planeIndex, pDisplayCount, pDisplays)));
 }
 
@@ -10551,9 +10236,7 @@ void shim_vkGetDisplayModePropertiesKHR(Machine& m, const uint64_t* a, uint64_t&
     auto display = (VkDisplayKHR)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkDisplayModePropertiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDisplayModePropertiesKHR> fn; if (!fn.get("vkGetDisplayModePropertiesKHR")) { c.missing("vkGetDisplayModePropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, display, pPropertyCount, pProperties)));
 }
 
@@ -10564,10 +10247,8 @@ void shim_vkCreateDisplayModeKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkDisplayModeCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pMode = static_cast<VkDisplayModeKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDisplayModeCreateInfoKHR(c, const_cast<VkDisplayModeCreateInfoKHR*>(pCreateInfo));
     static VkProc<PFN_vkCreateDisplayModeKHR> fn; if (!fn.get("vkCreateDisplayModeKHR")) { c.missing("vkCreateDisplayModeKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, display, pCreateInfo, pAllocator, pMode)));
 }
 
@@ -10577,9 +10258,7 @@ void shim_vkGetDisplayPlaneCapabilitiesKHR(Machine& m, const uint64_t* a, uint64
     auto mode = (VkDisplayModeKHR)(uintptr_t)r.next_int();
     auto planeIndex = (uint32_t)(uintptr_t)r.next_int();
     auto pCapabilities = static_cast<VkDisplayPlaneCapabilitiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDisplayPlaneCapabilitiesKHR> fn; if (!fn.get("vkGetDisplayPlaneCapabilitiesKHR")) { c.missing("vkGetDisplayPlaneCapabilitiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, mode, planeIndex, pCapabilities)));
 }
 
@@ -10589,10 +10268,8 @@ void shim_vkCreateDisplayPlaneSurfaceKHR(Machine& m, const uint64_t* a, uint64_t
     auto pCreateInfo = static_cast<const VkDisplaySurfaceCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSurface = static_cast<VkSurfaceKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDisplaySurfaceCreateInfoKHR(c, const_cast<VkDisplaySurfaceCreateInfoKHR*>(pCreateInfo));
     static VkProc<PFN_vkCreateDisplayPlaneSurfaceKHR> fn; if (!fn.get("vkCreateDisplayPlaneSurfaceKHR")) { c.missing("vkCreateDisplayPlaneSurfaceKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(instance, pCreateInfo, pAllocator, pSurface)));
 }
 
@@ -10603,10 +10280,8 @@ void shim_vkCreateSharedSwapchainsKHR(Machine& m, const uint64_t* a, uint64_t& r
     auto pCreateInfos = static_cast<const VkSwapchainCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSwapchains = static_cast<VkSwapchainKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfos) for (uint32_t i = 0; i < (uint32_t)(swapchainCount); i++) fix_VkSwapchainCreateInfoKHR(c, const_cast<VkSwapchainCreateInfoKHR*>(&pCreateInfos[i]));
     static VkProc<PFN_vkCreateSharedSwapchainsKHR> fn; if (!fn.get("vkCreateSharedSwapchainsKHR")) { c.missing("vkCreateSharedSwapchainsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchainCount, pCreateInfos, pAllocator, pSwapchains)));
 }
 
@@ -10615,9 +10290,7 @@ void shim_vkDestroySurfaceKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto instance = (VkInstance)(uintptr_t)r.next_int();
     auto surface = (VkSurfaceKHR)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroySurfaceKHR> fn; if (!fn.get("vkDestroySurfaceKHR")) { c.missing("vkDestroySurfaceKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(instance, surface, pAllocator);
 }
 
@@ -10627,9 +10300,7 @@ void shim_vkGetPhysicalDeviceSurfaceSupportKHR(Machine& m, const uint64_t* a, ui
     auto queueFamilyIndex = (uint32_t)(uintptr_t)r.next_int();
     auto surface = (VkSurfaceKHR)(uintptr_t)r.next_int();
     auto pSupported = static_cast<VkBool32*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceSurfaceSupportKHR> fn; if (!fn.get("vkGetPhysicalDeviceSurfaceSupportKHR")) { c.missing("vkGetPhysicalDeviceSurfaceSupportKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, queueFamilyIndex, surface, pSupported)));
 }
 
@@ -10639,9 +10310,7 @@ void shim_vkGetPhysicalDeviceSurfaceFormatsKHR(Machine& m, const uint64_t* a, ui
     auto surface = (VkSurfaceKHR)(uintptr_t)r.next_int();
     auto pSurfaceFormatCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pSurfaceFormats = static_cast<VkSurfaceFormatKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceSurfaceFormatsKHR> fn; if (!fn.get("vkGetPhysicalDeviceSurfaceFormatsKHR")) { c.missing("vkGetPhysicalDeviceSurfaceFormatsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, surface, pSurfaceFormatCount, pSurfaceFormats)));
 }
 
@@ -10651,9 +10320,7 @@ void shim_vkGetPhysicalDeviceSurfacePresentModesKHR(Machine& m, const uint64_t* 
     auto surface = (VkSurfaceKHR)(uintptr_t)r.next_int();
     auto pPresentModeCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pPresentModes = static_cast<VkPresentModeKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceSurfacePresentModesKHR> fn; if (!fn.get("vkGetPhysicalDeviceSurfacePresentModesKHR")) { c.missing("vkGetPhysicalDeviceSurfacePresentModesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, surface, pPresentModeCount, pPresentModes)));
 }
 
@@ -10663,10 +10330,8 @@ void shim_vkCreateSwapchainKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkSwapchainCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSwapchain = static_cast<VkSwapchainKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkSwapchainCreateInfoKHR(c, const_cast<VkSwapchainCreateInfoKHR*>(pCreateInfo));
     static VkProc<PFN_vkCreateSwapchainKHR> fn; if (!fn.get("vkCreateSwapchainKHR")) { c.missing("vkCreateSwapchainKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pSwapchain)));
 }
 
@@ -10675,9 +10340,7 @@ void shim_vkDestroySwapchainKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroySwapchainKHR> fn; if (!fn.get("vkDestroySwapchainKHR")) { c.missing("vkDestroySwapchainKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, swapchain, pAllocator);
 }
 
@@ -10687,9 +10350,7 @@ void shim_vkGetSwapchainImagesKHR(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pSwapchainImageCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pSwapchainImages = static_cast<VkImage*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetSwapchainImagesKHR> fn; if (!fn.get("vkGetSwapchainImagesKHR")) { c.missing("vkGetSwapchainImagesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, pSwapchainImageCount, pSwapchainImages)));
 }
 
@@ -10701,9 +10362,7 @@ void shim_vkAcquireNextImageKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto semaphore = (VkSemaphore)(uintptr_t)r.next_int();
     auto fence = (VkFence)(uintptr_t)r.next_int();
     auto pImageIndex = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkAcquireNextImageKHR> fn; if (!fn.get("vkAcquireNextImageKHR")) { c.missing("vkAcquireNextImageKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, timeout, semaphore, fence, pImageIndex)));
 }
 
@@ -10711,10 +10370,8 @@ void shim_vkQueuePresentKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto pPresentInfo = static_cast<const VkPresentInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPresentInfo) fix_VkPresentInfoKHR(c, const_cast<VkPresentInfoKHR*>(pPresentInfo));
     static VkProc<PFN_vkQueuePresentKHR> fn; if (!fn.get("vkQueuePresentKHR")) { c.missing("vkQueuePresentKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(queue, pPresentInfo)));
 }
 
@@ -10724,10 +10381,8 @@ void shim_vkCreateDebugReportCallbackEXT(Machine& m, const uint64_t* a, uint64_t
     auto pCreateInfo = static_cast<const VkDebugReportCallbackCreateInfoEXT*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pCallback = static_cast<VkDebugReportCallbackEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDebugReportCallbackCreateInfoEXT(c, const_cast<VkDebugReportCallbackCreateInfoEXT*>(pCreateInfo));
     static VkProc<PFN_vkCreateDebugReportCallbackEXT> fn; if (!fn.get("vkCreateDebugReportCallbackEXT")) { c.missing("vkCreateDebugReportCallbackEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(instance, pCreateInfo, pAllocator, pCallback)));
 }
 
@@ -10736,9 +10391,7 @@ void shim_vkDestroyDebugReportCallbackEXT(Machine& m, const uint64_t* a, uint64_
     auto instance = (VkInstance)(uintptr_t)r.next_int();
     auto callback = (VkDebugReportCallbackEXT)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDebugReportCallbackEXT> fn; if (!fn.get("vkDestroyDebugReportCallbackEXT")) { c.missing("vkDestroyDebugReportCallbackEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(instance, callback, pAllocator);
 }
 
@@ -10752,9 +10405,7 @@ void shim_vkDebugReportMessageEXT(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto messageCode = (int32_t)(uintptr_t)r.next_int();
     auto pLayerPrefix = static_cast<const char*>(host_ptr(m, r.next_int()));
     auto pMessage = static_cast<const char*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDebugReportMessageEXT> fn; if (!fn.get("vkDebugReportMessageEXT")) { c.missing("vkDebugReportMessageEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(instance, flags, objectType, object, location, messageCode, pLayerPrefix, pMessage);
 }
 
@@ -10762,10 +10413,8 @@ void shim_vkDebugMarkerSetObjectNameEXT(Machine& m, const uint64_t* a, uint64_t&
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pNameInfo = static_cast<const VkDebugMarkerObjectNameInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pNameInfo) fix_VkDebugMarkerObjectNameInfoEXT(c, const_cast<VkDebugMarkerObjectNameInfoEXT*>(pNameInfo));
     static VkProc<PFN_vkDebugMarkerSetObjectNameEXT> fn; if (!fn.get("vkDebugMarkerSetObjectNameEXT")) { c.missing("vkDebugMarkerSetObjectNameEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pNameInfo)));
 }
 
@@ -10773,10 +10422,8 @@ void shim_vkDebugMarkerSetObjectTagEXT(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pTagInfo = static_cast<const VkDebugMarkerObjectTagInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pTagInfo) fix_VkDebugMarkerObjectTagInfoEXT(c, const_cast<VkDebugMarkerObjectTagInfoEXT*>(pTagInfo));
     static VkProc<PFN_vkDebugMarkerSetObjectTagEXT> fn; if (!fn.get("vkDebugMarkerSetObjectTagEXT")) { c.missing("vkDebugMarkerSetObjectTagEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pTagInfo)));
 }
 
@@ -10784,19 +10431,15 @@ void shim_vkCmdDebugMarkerBeginEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pMarkerInfo = static_cast<const VkDebugMarkerMarkerInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMarkerInfo) fix_VkDebugMarkerMarkerInfoEXT(c, const_cast<VkDebugMarkerMarkerInfoEXT*>(pMarkerInfo));
     static VkProc<PFN_vkCmdDebugMarkerBeginEXT> fn; if (!fn.get("vkCmdDebugMarkerBeginEXT")) { c.missing("vkCmdDebugMarkerBeginEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pMarkerInfo);
 }
 
 void shim_vkCmdDebugMarkerEndEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDebugMarkerEndEXT> fn; if (!fn.get("vkCmdDebugMarkerEndEXT")) { c.missing("vkCmdDebugMarkerEndEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer);
 }
 
@@ -10804,10 +10447,8 @@ void shim_vkCmdDebugMarkerInsertEXT(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pMarkerInfo = static_cast<const VkDebugMarkerMarkerInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMarkerInfo) fix_VkDebugMarkerMarkerInfoEXT(c, const_cast<VkDebugMarkerMarkerInfoEXT*>(pMarkerInfo));
     static VkProc<PFN_vkCmdDebugMarkerInsertEXT> fn; if (!fn.get("vkCmdDebugMarkerInsertEXT")) { c.missing("vkCmdDebugMarkerInsertEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pMarkerInfo);
 }
 
@@ -10821,9 +10462,7 @@ void shim_vkGetPhysicalDeviceExternalImageFormatPropertiesNV(Machine& m, const u
     auto flags = (VkImageCreateFlags)(uintptr_t)r.next_int();
     auto externalHandleType = (VkExternalMemoryHandleTypeFlagsNV)(uintptr_t)r.next_int();
     auto pExternalImageFormatProperties = static_cast<VkExternalImageFormatPropertiesNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceExternalImageFormatPropertiesNV> fn; if (!fn.get("vkGetPhysicalDeviceExternalImageFormatPropertiesNV")) { c.missing("vkGetPhysicalDeviceExternalImageFormatPropertiesNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, format, type, tiling, usage, flags, externalHandleType, pExternalImageFormatProperties)));
 }
 
@@ -10832,10 +10471,8 @@ void shim_vkCmdExecuteGeneratedCommandsNV(Machine& m, const uint64_t* a, uint64_
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto isPreprocessed = (VkBool32)(uintptr_t)r.next_int();
     auto pGeneratedCommandsInfo = static_cast<const VkGeneratedCommandsInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pGeneratedCommandsInfo) fix_VkGeneratedCommandsInfoNV(c, const_cast<VkGeneratedCommandsInfoNV*>(pGeneratedCommandsInfo));
     static VkProc<PFN_vkCmdExecuteGeneratedCommandsNV> fn; if (!fn.get("vkCmdExecuteGeneratedCommandsNV")) { c.missing("vkCmdExecuteGeneratedCommandsNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, isPreprocessed, pGeneratedCommandsInfo);
 }
 
@@ -10843,10 +10480,8 @@ void shim_vkCmdPreprocessGeneratedCommandsNV(Machine& m, const uint64_t* a, uint
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pGeneratedCommandsInfo = static_cast<const VkGeneratedCommandsInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pGeneratedCommandsInfo) fix_VkGeneratedCommandsInfoNV(c, const_cast<VkGeneratedCommandsInfoNV*>(pGeneratedCommandsInfo));
     static VkProc<PFN_vkCmdPreprocessGeneratedCommandsNV> fn; if (!fn.get("vkCmdPreprocessGeneratedCommandsNV")) { c.missing("vkCmdPreprocessGeneratedCommandsNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pGeneratedCommandsInfo);
 }
 
@@ -10856,9 +10491,7 @@ void shim_vkCmdBindPipelineShaderGroupNV(Machine& m, const uint64_t* a, uint64_t
     auto pipelineBindPoint = (VkPipelineBindPoint)(uintptr_t)r.next_int();
     auto pipeline = (VkPipeline)(uintptr_t)r.next_int();
     auto groupIndex = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindPipelineShaderGroupNV> fn; if (!fn.get("vkCmdBindPipelineShaderGroupNV")) { c.missing("vkCmdBindPipelineShaderGroupNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineBindPoint, pipeline, groupIndex);
 }
 
@@ -10867,11 +10500,9 @@ void shim_vkGetGeneratedCommandsMemoryRequirementsNV(Machine& m, const uint64_t*
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkGeneratedCommandsMemoryRequirementsInfoNV*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkGeneratedCommandsMemoryRequirementsInfoNV(c, const_cast<VkGeneratedCommandsMemoryRequirementsInfoNV*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetGeneratedCommandsMemoryRequirementsNV> fn; if (!fn.get("vkGetGeneratedCommandsMemoryRequirementsNV")) { c.missing("vkGetGeneratedCommandsMemoryRequirementsNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -10881,10 +10512,8 @@ void shim_vkCreateIndirectCommandsLayoutNV(Machine& m, const uint64_t* a, uint64
     auto pCreateInfo = static_cast<const VkIndirectCommandsLayoutCreateInfoNV*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pIndirectCommandsLayout = static_cast<VkIndirectCommandsLayoutNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkIndirectCommandsLayoutCreateInfoNV(c, const_cast<VkIndirectCommandsLayoutCreateInfoNV*>(pCreateInfo));
     static VkProc<PFN_vkCreateIndirectCommandsLayoutNV> fn; if (!fn.get("vkCreateIndirectCommandsLayoutNV")) { c.missing("vkCreateIndirectCommandsLayoutNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pIndirectCommandsLayout)));
 }
 
@@ -10893,9 +10522,7 @@ void shim_vkDestroyIndirectCommandsLayoutNV(Machine& m, const uint64_t* a, uint6
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto indirectCommandsLayout = (VkIndirectCommandsLayoutNV)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyIndirectCommandsLayoutNV> fn; if (!fn.get("vkDestroyIndirectCommandsLayoutNV")) { c.missing("vkDestroyIndirectCommandsLayoutNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, indirectCommandsLayout, pAllocator);
 }
 
@@ -10904,10 +10531,8 @@ void shim_vkCmdExecuteGeneratedCommandsEXT(Machine& m, const uint64_t* a, uint64
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto isPreprocessed = (VkBool32)(uintptr_t)r.next_int();
     auto pGeneratedCommandsInfo = static_cast<const VkGeneratedCommandsInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pGeneratedCommandsInfo) fix_VkGeneratedCommandsInfoEXT(c, const_cast<VkGeneratedCommandsInfoEXT*>(pGeneratedCommandsInfo));
     static VkProc<PFN_vkCmdExecuteGeneratedCommandsEXT> fn; if (!fn.get("vkCmdExecuteGeneratedCommandsEXT")) { c.missing("vkCmdExecuteGeneratedCommandsEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, isPreprocessed, pGeneratedCommandsInfo);
 }
 
@@ -10916,10 +10541,8 @@ void shim_vkCmdPreprocessGeneratedCommandsEXT(Machine& m, const uint64_t* a, uin
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pGeneratedCommandsInfo = static_cast<const VkGeneratedCommandsInfoEXT*>(host_ptr(m, r.next_int()));
     auto stateCommandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pGeneratedCommandsInfo) fix_VkGeneratedCommandsInfoEXT(c, const_cast<VkGeneratedCommandsInfoEXT*>(pGeneratedCommandsInfo));
     static VkProc<PFN_vkCmdPreprocessGeneratedCommandsEXT> fn; if (!fn.get("vkCmdPreprocessGeneratedCommandsEXT")) { c.missing("vkCmdPreprocessGeneratedCommandsEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pGeneratedCommandsInfo, stateCommandBuffer);
 }
 
@@ -10928,11 +10551,9 @@ void shim_vkGetGeneratedCommandsMemoryRequirementsEXT(Machine& m, const uint64_t
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkGeneratedCommandsMemoryRequirementsInfoEXT*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkGeneratedCommandsMemoryRequirementsInfoEXT(c, const_cast<VkGeneratedCommandsMemoryRequirementsInfoEXT*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetGeneratedCommandsMemoryRequirementsEXT> fn; if (!fn.get("vkGetGeneratedCommandsMemoryRequirementsEXT")) { c.missing("vkGetGeneratedCommandsMemoryRequirementsEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -10941,9 +10562,7 @@ void shim_vkDestroyIndirectCommandsLayoutEXT(Machine& m, const uint64_t* a, uint
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto indirectCommandsLayout = (VkIndirectCommandsLayoutEXT)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyIndirectCommandsLayoutEXT> fn; if (!fn.get("vkDestroyIndirectCommandsLayoutEXT")) { c.missing("vkDestroyIndirectCommandsLayoutEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, indirectCommandsLayout, pAllocator);
 }
 
@@ -10952,9 +10571,7 @@ void shim_vkDestroyIndirectExecutionSetEXT(Machine& m, const uint64_t* a, uint64
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto indirectExecutionSet = (VkIndirectExecutionSetEXT)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyIndirectExecutionSetEXT> fn; if (!fn.get("vkDestroyIndirectExecutionSetEXT")) { c.missing("vkDestroyIndirectExecutionSetEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, indirectExecutionSet, pAllocator);
 }
 
@@ -10964,10 +10581,8 @@ void shim_vkUpdateIndirectExecutionSetPipelineEXT(Machine& m, const uint64_t* a,
     auto indirectExecutionSet = (VkIndirectExecutionSetEXT)(uintptr_t)r.next_int();
     auto executionSetWriteCount = (uint32_t)(uintptr_t)r.next_int();
     auto pExecutionSetWrites = static_cast<const VkWriteIndirectExecutionSetPipelineEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExecutionSetWrites) for (uint32_t i = 0; i < (uint32_t)(executionSetWriteCount); i++) fix_VkWriteIndirectExecutionSetPipelineEXT(c, const_cast<VkWriteIndirectExecutionSetPipelineEXT*>(&pExecutionSetWrites[i]));
     static VkProc<PFN_vkUpdateIndirectExecutionSetPipelineEXT> fn; if (!fn.get("vkUpdateIndirectExecutionSetPipelineEXT")) { c.missing("vkUpdateIndirectExecutionSetPipelineEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, indirectExecutionSet, executionSetWriteCount, pExecutionSetWrites);
 }
 
@@ -10977,10 +10592,8 @@ void shim_vkUpdateIndirectExecutionSetShaderEXT(Machine& m, const uint64_t* a, u
     auto indirectExecutionSet = (VkIndirectExecutionSetEXT)(uintptr_t)r.next_int();
     auto executionSetWriteCount = (uint32_t)(uintptr_t)r.next_int();
     auto pExecutionSetWrites = static_cast<const VkWriteIndirectExecutionSetShaderEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExecutionSetWrites) for (uint32_t i = 0; i < (uint32_t)(executionSetWriteCount); i++) fix_VkWriteIndirectExecutionSetShaderEXT(c, const_cast<VkWriteIndirectExecutionSetShaderEXT*>(&pExecutionSetWrites[i]));
     static VkProc<PFN_vkUpdateIndirectExecutionSetShaderEXT> fn; if (!fn.get("vkUpdateIndirectExecutionSetShaderEXT")) { c.missing("vkUpdateIndirectExecutionSetShaderEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, indirectExecutionSet, executionSetWriteCount, pExecutionSetWrites);
 }
 
@@ -10988,10 +10601,8 @@ void shim_vkGetPhysicalDeviceFeatures2(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pFeatures = static_cast<VkPhysicalDeviceFeatures2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFeatures) fix_VkPhysicalDeviceFeatures2(c, const_cast<VkPhysicalDeviceFeatures2*>(pFeatures));
     static VkProc<PFN_vkGetPhysicalDeviceFeatures2> fn; if (!fn.get("vkGetPhysicalDeviceFeatures2")) { c.missing("vkGetPhysicalDeviceFeatures2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pFeatures);
 }
 
@@ -10999,10 +10610,8 @@ void shim_vkGetPhysicalDeviceProperties2(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pProperties = static_cast<VkPhysicalDeviceProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) fix_VkPhysicalDeviceProperties2(c, const_cast<VkPhysicalDeviceProperties2*>(pProperties));
     static VkProc<PFN_vkGetPhysicalDeviceProperties2> fn; if (!fn.get("vkGetPhysicalDeviceProperties2")) { c.missing("vkGetPhysicalDeviceProperties2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pProperties);
 }
 
@@ -11011,10 +10620,8 @@ void shim_vkGetPhysicalDeviceFormatProperties2(Machine& m, const uint64_t* a, ui
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto format = (VkFormat)(uintptr_t)r.next_int();
     auto pFormatProperties = static_cast<VkFormatProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFormatProperties) fix_VkFormatProperties2(c, const_cast<VkFormatProperties2*>(pFormatProperties));
     static VkProc<PFN_vkGetPhysicalDeviceFormatProperties2> fn; if (!fn.get("vkGetPhysicalDeviceFormatProperties2")) { c.missing("vkGetPhysicalDeviceFormatProperties2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, format, pFormatProperties);
 }
 
@@ -11023,11 +10630,9 @@ void shim_vkGetPhysicalDeviceImageFormatProperties2(Machine& m, const uint64_t* 
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pImageFormatInfo = static_cast<const VkPhysicalDeviceImageFormatInfo2*>(host_ptr(m, r.next_int()));
     auto pImageFormatProperties = static_cast<VkImageFormatProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pImageFormatInfo) fix_VkPhysicalDeviceImageFormatInfo2(c, const_cast<VkPhysicalDeviceImageFormatInfo2*>(pImageFormatInfo));
     if (pImageFormatProperties) fix_VkImageFormatProperties2(c, const_cast<VkImageFormatProperties2*>(pImageFormatProperties));
     static VkProc<PFN_vkGetPhysicalDeviceImageFormatProperties2> fn; if (!fn.get("vkGetPhysicalDeviceImageFormatProperties2")) { c.missing("vkGetPhysicalDeviceImageFormatProperties2"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pImageFormatInfo, pImageFormatProperties)));
 }
 
@@ -11036,10 +10641,8 @@ void shim_vkGetPhysicalDeviceQueueFamilyProperties2(Machine& m, const uint64_t* 
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pQueueFamilyPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pQueueFamilyProperties = static_cast<VkQueueFamilyProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pQueueFamilyProperties) for (uint32_t i = 0; i < (uint32_t)((*pQueueFamilyPropertyCount)); i++) fix_VkQueueFamilyProperties2(c, const_cast<VkQueueFamilyProperties2*>(&pQueueFamilyProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceQueueFamilyProperties2> fn; if (!fn.get("vkGetPhysicalDeviceQueueFamilyProperties2")) { c.missing("vkGetPhysicalDeviceQueueFamilyProperties2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pQueueFamilyPropertyCount, pQueueFamilyProperties);
 }
 
@@ -11047,10 +10650,8 @@ void shim_vkGetPhysicalDeviceMemoryProperties2(Machine& m, const uint64_t* a, ui
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pMemoryProperties = static_cast<VkPhysicalDeviceMemoryProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryProperties) fix_VkPhysicalDeviceMemoryProperties2(c, const_cast<VkPhysicalDeviceMemoryProperties2*>(pMemoryProperties));
     static VkProc<PFN_vkGetPhysicalDeviceMemoryProperties2> fn; if (!fn.get("vkGetPhysicalDeviceMemoryProperties2")) { c.missing("vkGetPhysicalDeviceMemoryProperties2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pMemoryProperties);
 }
 
@@ -11060,11 +10661,9 @@ void shim_vkGetPhysicalDeviceSparseImageFormatProperties2(Machine& m, const uint
     auto pFormatInfo = static_cast<const VkPhysicalDeviceSparseImageFormatInfo2*>(host_ptr(m, r.next_int()));
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkSparseImageFormatProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFormatInfo) fix_VkPhysicalDeviceSparseImageFormatInfo2(c, const_cast<VkPhysicalDeviceSparseImageFormatInfo2*>(pFormatInfo));
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkSparseImageFormatProperties2(c, const_cast<VkSparseImageFormatProperties2*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceSparseImageFormatProperties2> fn; if (!fn.get("vkGetPhysicalDeviceSparseImageFormatProperties2")) { c.missing("vkGetPhysicalDeviceSparseImageFormatProperties2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pFormatInfo, pPropertyCount, pProperties);
 }
 
@@ -11076,10 +10675,8 @@ void shim_vkCmdPushDescriptorSet(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto set = (uint32_t)(uintptr_t)r.next_int();
     auto descriptorWriteCount = (uint32_t)(uintptr_t)r.next_int();
     auto pDescriptorWrites = static_cast<const VkWriteDescriptorSet*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDescriptorWrites) for (uint32_t i = 0; i < (uint32_t)(descriptorWriteCount); i++) fix_VkWriteDescriptorSet(c, const_cast<VkWriteDescriptorSet*>(&pDescriptorWrites[i]));
     static VkProc<PFN_vkCmdPushDescriptorSet> fn; if (!fn.get("vkCmdPushDescriptorSet")) { c.missing("vkCmdPushDescriptorSet");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineBindPoint, layout, set, descriptorWriteCount, pDescriptorWrites);
 }
 
@@ -11088,9 +10685,7 @@ void shim_vkTrimCommandPool(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto commandPool = (VkCommandPool)(uintptr_t)r.next_int();
     auto flags = (VkCommandPoolTrimFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkTrimCommandPool> fn; if (!fn.get("vkTrimCommandPool")) { c.missing("vkTrimCommandPool");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, commandPool, flags);
 }
 
@@ -11099,11 +10694,9 @@ void shim_vkGetPhysicalDeviceExternalBufferProperties(Machine& m, const uint64_t
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pExternalBufferInfo = static_cast<const VkPhysicalDeviceExternalBufferInfo*>(host_ptr(m, r.next_int()));
     auto pExternalBufferProperties = static_cast<VkExternalBufferProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExternalBufferInfo) fix_VkPhysicalDeviceExternalBufferInfo(c, const_cast<VkPhysicalDeviceExternalBufferInfo*>(pExternalBufferInfo));
     if (pExternalBufferProperties) fix_VkExternalBufferProperties(c, const_cast<VkExternalBufferProperties*>(pExternalBufferProperties));
     static VkProc<PFN_vkGetPhysicalDeviceExternalBufferProperties> fn; if (!fn.get("vkGetPhysicalDeviceExternalBufferProperties")) { c.missing("vkGetPhysicalDeviceExternalBufferProperties");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pExternalBufferInfo, pExternalBufferProperties);
 }
 
@@ -11112,10 +10705,8 @@ void shim_vkGetMemoryFdKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pGetFdInfo = static_cast<const VkMemoryGetFdInfoKHR*>(host_ptr(m, r.next_int()));
     auto pFd = static_cast<int*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pGetFdInfo) fix_VkMemoryGetFdInfoKHR(c, const_cast<VkMemoryGetFdInfoKHR*>(pGetFdInfo));
     static VkProc<PFN_vkGetMemoryFdKHR> fn; if (!fn.get("vkGetMemoryFdKHR")) { c.missing("vkGetMemoryFdKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pGetFdInfo, pFd)));
 }
 
@@ -11125,10 +10716,8 @@ void shim_vkGetMemoryFdPropertiesKHR(Machine& m, const uint64_t* a, uint64_t& re
     auto handleType = (VkExternalMemoryHandleTypeFlagBits)(uintptr_t)r.next_int();
     auto fd = (int)(uintptr_t)r.next_int();
     auto pMemoryFdProperties = static_cast<VkMemoryFdPropertiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryFdProperties) fix_VkMemoryFdPropertiesKHR(c, const_cast<VkMemoryFdPropertiesKHR*>(pMemoryFdProperties));
     static VkProc<PFN_vkGetMemoryFdPropertiesKHR> fn; if (!fn.get("vkGetMemoryFdPropertiesKHR")) { c.missing("vkGetMemoryFdPropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, handleType, fd, pMemoryFdProperties)));
 }
 
@@ -11137,10 +10726,8 @@ void shim_vkGetMemoryRemoteAddressNV(Machine& m, const uint64_t* a, uint64_t& re
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pMemoryGetRemoteAddressInfo = static_cast<const VkMemoryGetRemoteAddressInfoNV*>(host_ptr(m, r.next_int()));
     auto pAddress = static_cast<VkRemoteAddressNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryGetRemoteAddressInfo) fix_VkMemoryGetRemoteAddressInfoNV(c, const_cast<VkMemoryGetRemoteAddressInfoNV*>(pMemoryGetRemoteAddressInfo));
     static VkProc<PFN_vkGetMemoryRemoteAddressNV> fn; if (!fn.get("vkGetMemoryRemoteAddressNV")) { c.missing("vkGetMemoryRemoteAddressNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pMemoryGetRemoteAddressInfo, pAddress)));
 }
 
@@ -11149,11 +10736,9 @@ void shim_vkGetPhysicalDeviceExternalSemaphoreProperties(Machine& m, const uint6
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pExternalSemaphoreInfo = static_cast<const VkPhysicalDeviceExternalSemaphoreInfo*>(host_ptr(m, r.next_int()));
     auto pExternalSemaphoreProperties = static_cast<VkExternalSemaphoreProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExternalSemaphoreInfo) fix_VkPhysicalDeviceExternalSemaphoreInfo(c, const_cast<VkPhysicalDeviceExternalSemaphoreInfo*>(pExternalSemaphoreInfo));
     if (pExternalSemaphoreProperties) fix_VkExternalSemaphoreProperties(c, const_cast<VkExternalSemaphoreProperties*>(pExternalSemaphoreProperties));
     static VkProc<PFN_vkGetPhysicalDeviceExternalSemaphoreProperties> fn; if (!fn.get("vkGetPhysicalDeviceExternalSemaphoreProperties")) { c.missing("vkGetPhysicalDeviceExternalSemaphoreProperties");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pExternalSemaphoreInfo, pExternalSemaphoreProperties);
 }
 
@@ -11162,10 +10747,8 @@ void shim_vkGetSemaphoreFdKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pGetFdInfo = static_cast<const VkSemaphoreGetFdInfoKHR*>(host_ptr(m, r.next_int()));
     auto pFd = static_cast<int*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pGetFdInfo) fix_VkSemaphoreGetFdInfoKHR(c, const_cast<VkSemaphoreGetFdInfoKHR*>(pGetFdInfo));
     static VkProc<PFN_vkGetSemaphoreFdKHR> fn; if (!fn.get("vkGetSemaphoreFdKHR")) { c.missing("vkGetSemaphoreFdKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pGetFdInfo, pFd)));
 }
 
@@ -11173,10 +10756,8 @@ void shim_vkImportSemaphoreFdKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pImportSemaphoreFdInfo = static_cast<const VkImportSemaphoreFdInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pImportSemaphoreFdInfo) fix_VkImportSemaphoreFdInfoKHR(c, const_cast<VkImportSemaphoreFdInfoKHR*>(pImportSemaphoreFdInfo));
     static VkProc<PFN_vkImportSemaphoreFdKHR> fn; if (!fn.get("vkImportSemaphoreFdKHR")) { c.missing("vkImportSemaphoreFdKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pImportSemaphoreFdInfo)));
 }
 
@@ -11185,11 +10766,9 @@ void shim_vkGetPhysicalDeviceExternalFenceProperties(Machine& m, const uint64_t*
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pExternalFenceInfo = static_cast<const VkPhysicalDeviceExternalFenceInfo*>(host_ptr(m, r.next_int()));
     auto pExternalFenceProperties = static_cast<VkExternalFenceProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExternalFenceInfo) fix_VkPhysicalDeviceExternalFenceInfo(c, const_cast<VkPhysicalDeviceExternalFenceInfo*>(pExternalFenceInfo));
     if (pExternalFenceProperties) fix_VkExternalFenceProperties(c, const_cast<VkExternalFenceProperties*>(pExternalFenceProperties));
     static VkProc<PFN_vkGetPhysicalDeviceExternalFenceProperties> fn; if (!fn.get("vkGetPhysicalDeviceExternalFenceProperties")) { c.missing("vkGetPhysicalDeviceExternalFenceProperties");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pExternalFenceInfo, pExternalFenceProperties);
 }
 
@@ -11198,10 +10777,8 @@ void shim_vkGetFenceFdKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pGetFdInfo = static_cast<const VkFenceGetFdInfoKHR*>(host_ptr(m, r.next_int()));
     auto pFd = static_cast<int*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pGetFdInfo) fix_VkFenceGetFdInfoKHR(c, const_cast<VkFenceGetFdInfoKHR*>(pGetFdInfo));
     static VkProc<PFN_vkGetFenceFdKHR> fn; if (!fn.get("vkGetFenceFdKHR")) { c.missing("vkGetFenceFdKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pGetFdInfo, pFd)));
 }
 
@@ -11209,10 +10786,8 @@ void shim_vkImportFenceFdKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pImportFenceFdInfo = static_cast<const VkImportFenceFdInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pImportFenceFdInfo) fix_VkImportFenceFdInfoKHR(c, const_cast<VkImportFenceFdInfoKHR*>(pImportFenceFdInfo));
     static VkProc<PFN_vkImportFenceFdKHR> fn; if (!fn.get("vkImportFenceFdKHR")) { c.missing("vkImportFenceFdKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pImportFenceFdInfo)));
 }
 
@@ -11220,9 +10795,7 @@ void shim_vkReleaseDisplayEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto display = (VkDisplayKHR)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkReleaseDisplayEXT> fn; if (!fn.get("vkReleaseDisplayEXT")) { c.missing("vkReleaseDisplayEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, display)));
 }
 
@@ -11231,10 +10804,8 @@ void shim_vkDisplayPowerControlEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto display = (VkDisplayKHR)(uintptr_t)r.next_int();
     auto pDisplayPowerInfo = static_cast<const VkDisplayPowerInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDisplayPowerInfo) fix_VkDisplayPowerInfoEXT(c, const_cast<VkDisplayPowerInfoEXT*>(pDisplayPowerInfo));
     static VkProc<PFN_vkDisplayPowerControlEXT> fn; if (!fn.get("vkDisplayPowerControlEXT")) { c.missing("vkDisplayPowerControlEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, display, pDisplayPowerInfo)));
 }
 
@@ -11244,10 +10815,8 @@ void shim_vkRegisterDeviceEventEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     auto pDeviceEventInfo = static_cast<const VkDeviceEventInfoEXT*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pFence = static_cast<VkFence*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDeviceEventInfo) fix_VkDeviceEventInfoEXT(c, const_cast<VkDeviceEventInfoEXT*>(pDeviceEventInfo));
     static VkProc<PFN_vkRegisterDeviceEventEXT> fn; if (!fn.get("vkRegisterDeviceEventEXT")) { c.missing("vkRegisterDeviceEventEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pDeviceEventInfo, pAllocator, pFence)));
 }
 
@@ -11258,10 +10827,8 @@ void shim_vkRegisterDisplayEventEXT(Machine& m, const uint64_t* a, uint64_t& ret
     auto pDisplayEventInfo = static_cast<const VkDisplayEventInfoEXT*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pFence = static_cast<VkFence*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDisplayEventInfo) fix_VkDisplayEventInfoEXT(c, const_cast<VkDisplayEventInfoEXT*>(pDisplayEventInfo));
     static VkProc<PFN_vkRegisterDisplayEventEXT> fn; if (!fn.get("vkRegisterDisplayEventEXT")) { c.missing("vkRegisterDisplayEventEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, display, pDisplayEventInfo, pAllocator, pFence)));
 }
 
@@ -11271,9 +10838,7 @@ void shim_vkGetSwapchainCounterEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto counter = (VkSurfaceCounterFlagBitsEXT)(uintptr_t)r.next_int();
     auto pCounterValue = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetSwapchainCounterEXT> fn; if (!fn.get("vkGetSwapchainCounterEXT")) { c.missing("vkGetSwapchainCounterEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, counter, pCounterValue)));
 }
 
@@ -11282,10 +10847,8 @@ void shim_vkGetPhysicalDeviceSurfaceCapabilities2EXT(Machine& m, const uint64_t*
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto surface = (VkSurfaceKHR)(uintptr_t)r.next_int();
     auto pSurfaceCapabilities = static_cast<VkSurfaceCapabilities2EXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSurfaceCapabilities) fix_VkSurfaceCapabilities2EXT(c, const_cast<VkSurfaceCapabilities2EXT*>(pSurfaceCapabilities));
     static VkProc<PFN_vkGetPhysicalDeviceSurfaceCapabilities2EXT> fn; if (!fn.get("vkGetPhysicalDeviceSurfaceCapabilities2EXT")) { c.missing("vkGetPhysicalDeviceSurfaceCapabilities2EXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, surface, pSurfaceCapabilities)));
 }
 
@@ -11294,10 +10857,8 @@ void shim_vkEnumeratePhysicalDeviceGroups(Machine& m, const uint64_t* a, uint64_
     auto instance = (VkInstance)(uintptr_t)r.next_int();
     auto pPhysicalDeviceGroupCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pPhysicalDeviceGroupProperties = static_cast<VkPhysicalDeviceGroupProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPhysicalDeviceGroupProperties) for (uint32_t i = 0; i < (uint32_t)((*pPhysicalDeviceGroupCount)); i++) fix_VkPhysicalDeviceGroupProperties(c, const_cast<VkPhysicalDeviceGroupProperties*>(&pPhysicalDeviceGroupProperties[i]));
     static VkProc<PFN_vkEnumeratePhysicalDeviceGroups> fn; if (!fn.get("vkEnumeratePhysicalDeviceGroups")) { c.missing("vkEnumeratePhysicalDeviceGroups"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(instance, pPhysicalDeviceGroupCount, pPhysicalDeviceGroupProperties)));
 }
 
@@ -11308,9 +10869,7 @@ void shim_vkGetDeviceGroupPeerMemoryFeatures(Machine& m, const uint64_t* a, uint
     auto localDeviceIndex = (uint32_t)(uintptr_t)r.next_int();
     auto remoteDeviceIndex = (uint32_t)(uintptr_t)r.next_int();
     auto pPeerMemoryFeatures = static_cast<VkPeerMemoryFeatureFlags*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeviceGroupPeerMemoryFeatures> fn; if (!fn.get("vkGetDeviceGroupPeerMemoryFeatures")) { c.missing("vkGetDeviceGroupPeerMemoryFeatures");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, heapIndex, localDeviceIndex, remoteDeviceIndex, pPeerMemoryFeatures);
 }
 
@@ -11319,10 +10878,8 @@ void shim_vkBindBufferMemory2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto bindInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindInfos = static_cast<const VkBindBufferMemoryInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfos) for (uint32_t i = 0; i < (uint32_t)(bindInfoCount); i++) fix_VkBindBufferMemoryInfo(c, const_cast<VkBindBufferMemoryInfo*>(&pBindInfos[i]));
     static VkProc<PFN_vkBindBufferMemory2> fn; if (!fn.get("vkBindBufferMemory2")) { c.missing("vkBindBufferMemory2"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, bindInfoCount, pBindInfos)));
 }
 
@@ -11331,10 +10888,8 @@ void shim_vkBindImageMemory2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto bindInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindInfos = static_cast<const VkBindImageMemoryInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfos) for (uint32_t i = 0; i < (uint32_t)(bindInfoCount); i++) fix_VkBindImageMemoryInfo(c, const_cast<VkBindImageMemoryInfo*>(&pBindInfos[i]));
     static VkProc<PFN_vkBindImageMemory2> fn; if (!fn.get("vkBindImageMemory2")) { c.missing("vkBindImageMemory2"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, bindInfoCount, pBindInfos)));
 }
 
@@ -11342,9 +10897,7 @@ void shim_vkCmdSetDeviceMask(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto deviceMask = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDeviceMask> fn; if (!fn.get("vkCmdSetDeviceMask")) { c.missing("vkCmdSetDeviceMask");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, deviceMask);
 }
 
@@ -11352,10 +10905,8 @@ void shim_vkGetDeviceGroupPresentCapabilitiesKHR(Machine& m, const uint64_t* a, 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pDeviceGroupPresentCapabilities = static_cast<VkDeviceGroupPresentCapabilitiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDeviceGroupPresentCapabilities) fix_VkDeviceGroupPresentCapabilitiesKHR(c, const_cast<VkDeviceGroupPresentCapabilitiesKHR*>(pDeviceGroupPresentCapabilities));
     static VkProc<PFN_vkGetDeviceGroupPresentCapabilitiesKHR> fn; if (!fn.get("vkGetDeviceGroupPresentCapabilitiesKHR")) { c.missing("vkGetDeviceGroupPresentCapabilitiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pDeviceGroupPresentCapabilities)));
 }
 
@@ -11364,9 +10915,7 @@ void shim_vkGetDeviceGroupSurfacePresentModesKHR(Machine& m, const uint64_t* a, 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto surface = (VkSurfaceKHR)(uintptr_t)r.next_int();
     auto pModes = static_cast<VkDeviceGroupPresentModeFlagsKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeviceGroupSurfacePresentModesKHR> fn; if (!fn.get("vkGetDeviceGroupSurfacePresentModesKHR")) { c.missing("vkGetDeviceGroupSurfacePresentModesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, surface, pModes)));
 }
 
@@ -11375,10 +10924,8 @@ void shim_vkAcquireNextImage2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pAcquireInfo = static_cast<const VkAcquireNextImageInfoKHR*>(host_ptr(m, r.next_int()));
     auto pImageIndex = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pAcquireInfo) fix_VkAcquireNextImageInfoKHR(c, const_cast<VkAcquireNextImageInfoKHR*>(pAcquireInfo));
     static VkProc<PFN_vkAcquireNextImage2KHR> fn; if (!fn.get("vkAcquireNextImage2KHR")) { c.missing("vkAcquireNextImage2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pAcquireInfo, pImageIndex)));
 }
 
@@ -11391,9 +10938,7 @@ void shim_vkCmdDispatchBase(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto groupCountX = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountY = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountZ = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDispatchBase> fn; if (!fn.get("vkCmdDispatchBase")) { c.missing("vkCmdDispatchBase");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, baseGroupX, baseGroupY, baseGroupZ, groupCountX, groupCountY, groupCountZ);
 }
 
@@ -11403,9 +10948,7 @@ void shim_vkGetPhysicalDevicePresentRectanglesKHR(Machine& m, const uint64_t* a,
     auto surface = (VkSurfaceKHR)(uintptr_t)r.next_int();
     auto pRectCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pRects = static_cast<VkRect2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDevicePresentRectanglesKHR> fn; if (!fn.get("vkGetPhysicalDevicePresentRectanglesKHR")) { c.missing("vkGetPhysicalDevicePresentRectanglesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, surface, pRectCount, pRects)));
 }
 
@@ -11415,10 +10958,8 @@ void shim_vkCreateDescriptorUpdateTemplate(Machine& m, const uint64_t* a, uint64
     auto pCreateInfo = static_cast<const VkDescriptorUpdateTemplateCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pDescriptorUpdateTemplate = static_cast<VkDescriptorUpdateTemplate*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDescriptorUpdateTemplateCreateInfo(c, const_cast<VkDescriptorUpdateTemplateCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateDescriptorUpdateTemplate> fn; if (!fn.get("vkCreateDescriptorUpdateTemplate")) { c.missing("vkCreateDescriptorUpdateTemplate"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pDescriptorUpdateTemplate)));
 }
 
@@ -11427,9 +10968,7 @@ void shim_vkDestroyDescriptorUpdateTemplate(Machine& m, const uint64_t* a, uint6
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto descriptorUpdateTemplate = (VkDescriptorUpdateTemplate)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDescriptorUpdateTemplate> fn; if (!fn.get("vkDestroyDescriptorUpdateTemplate")) { c.missing("vkDestroyDescriptorUpdateTemplate");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, descriptorUpdateTemplate, pAllocator);
 }
 
@@ -11439,9 +10978,7 @@ void shim_vkUpdateDescriptorSetWithTemplate(Machine& m, const uint64_t* a, uint6
     auto descriptorSet = (VkDescriptorSet)(uintptr_t)r.next_int();
     auto descriptorUpdateTemplate = (VkDescriptorUpdateTemplate)(uintptr_t)r.next_int();
     auto pData = static_cast<const void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkUpdateDescriptorSetWithTemplate> fn; if (!fn.get("vkUpdateDescriptorSetWithTemplate")) { c.missing("vkUpdateDescriptorSetWithTemplate");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, descriptorSet, descriptorUpdateTemplate, pData);
 }
 
@@ -11452,9 +10989,7 @@ void shim_vkCmdPushDescriptorSetWithTemplate(Machine& m, const uint64_t* a, uint
     auto layout = (VkPipelineLayout)(uintptr_t)r.next_int();
     auto set = (uint32_t)(uintptr_t)r.next_int();
     auto pData = static_cast<const void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdPushDescriptorSetWithTemplate> fn; if (!fn.get("vkCmdPushDescriptorSetWithTemplate")) { c.missing("vkCmdPushDescriptorSetWithTemplate");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, descriptorUpdateTemplate, layout, set, pData);
 }
 
@@ -11464,10 +10999,8 @@ void shim_vkSetHdrMetadataEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto swapchainCount = (uint32_t)(uintptr_t)r.next_int();
     auto pSwapchains = static_cast<const VkSwapchainKHR*>(host_ptr(m, r.next_int()));
     auto pMetadata = static_cast<const VkHdrMetadataEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMetadata) for (uint32_t i = 0; i < (uint32_t)(swapchainCount); i++) fix_VkHdrMetadataEXT(c, const_cast<VkHdrMetadataEXT*>(&pMetadata[i]));
     static VkProc<PFN_vkSetHdrMetadataEXT> fn; if (!fn.get("vkSetHdrMetadataEXT")) { c.missing("vkSetHdrMetadataEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, swapchainCount, pSwapchains, pMetadata);
 }
 
@@ -11475,9 +11008,7 @@ void shim_vkGetSwapchainStatusKHR(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetSwapchainStatusKHR> fn; if (!fn.get("vkGetSwapchainStatusKHR")) { c.missing("vkGetSwapchainStatusKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain)));
 }
 
@@ -11486,9 +11017,7 @@ void shim_vkGetRefreshCycleDurationGOOGLE(Machine& m, const uint64_t* a, uint64_
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pDisplayTimingProperties = static_cast<VkRefreshCycleDurationGOOGLE*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetRefreshCycleDurationGOOGLE> fn; if (!fn.get("vkGetRefreshCycleDurationGOOGLE")) { c.missing("vkGetRefreshCycleDurationGOOGLE"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, pDisplayTimingProperties)));
 }
 
@@ -11498,9 +11027,7 @@ void shim_vkGetPastPresentationTimingGOOGLE(Machine& m, const uint64_t* a, uint6
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pPresentationTimingCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pPresentationTimings = static_cast<VkPastPresentationTimingGOOGLE*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPastPresentationTimingGOOGLE> fn; if (!fn.get("vkGetPastPresentationTimingGOOGLE")) { c.missing("vkGetPastPresentationTimingGOOGLE"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, pPresentationTimingCount, pPresentationTimings)));
 }
 
@@ -11510,9 +11037,7 @@ void shim_vkCmdSetViewportWScalingNV(Machine& m, const uint64_t* a, uint64_t& re
     auto firstViewport = (uint32_t)(uintptr_t)r.next_int();
     auto viewportCount = (uint32_t)(uintptr_t)r.next_int();
     auto pViewportWScalings = static_cast<const VkViewportWScalingNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetViewportWScalingNV> fn; if (!fn.get("vkCmdSetViewportWScalingNV")) { c.missing("vkCmdSetViewportWScalingNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstViewport, viewportCount, pViewportWScalings);
 }
 
@@ -11522,9 +11047,7 @@ void shim_vkCmdSetDiscardRectangleEXT(Machine& m, const uint64_t* a, uint64_t& r
     auto firstDiscardRectangle = (uint32_t)(uintptr_t)r.next_int();
     auto discardRectangleCount = (uint32_t)(uintptr_t)r.next_int();
     auto pDiscardRectangles = static_cast<const VkRect2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDiscardRectangleEXT> fn; if (!fn.get("vkCmdSetDiscardRectangleEXT")) { c.missing("vkCmdSetDiscardRectangleEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstDiscardRectangle, discardRectangleCount, pDiscardRectangles);
 }
 
@@ -11532,9 +11055,7 @@ void shim_vkCmdSetDiscardRectangleEnableEXT(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto discardRectangleEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDiscardRectangleEnableEXT> fn; if (!fn.get("vkCmdSetDiscardRectangleEnableEXT")) { c.missing("vkCmdSetDiscardRectangleEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, discardRectangleEnable);
 }
 
@@ -11542,9 +11063,7 @@ void shim_vkCmdSetDiscardRectangleModeEXT(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto discardRectangleMode = (VkDiscardRectangleModeEXT)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDiscardRectangleModeEXT> fn; if (!fn.get("vkCmdSetDiscardRectangleModeEXT")) { c.missing("vkCmdSetDiscardRectangleModeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, discardRectangleMode);
 }
 
@@ -11552,10 +11071,8 @@ void shim_vkCmdSetSampleLocationsEXT(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pSampleLocationsInfo = static_cast<const VkSampleLocationsInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSampleLocationsInfo) fix_VkSampleLocationsInfoEXT(c, const_cast<VkSampleLocationsInfoEXT*>(pSampleLocationsInfo));
     static VkProc<PFN_vkCmdSetSampleLocationsEXT> fn; if (!fn.get("vkCmdSetSampleLocationsEXT")) { c.missing("vkCmdSetSampleLocationsEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pSampleLocationsInfo);
 }
 
@@ -11564,10 +11081,8 @@ void shim_vkGetPhysicalDeviceMultisamplePropertiesEXT(Machine& m, const uint64_t
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto samples = (VkSampleCountFlagBits)(uintptr_t)r.next_int();
     auto pMultisampleProperties = static_cast<VkMultisamplePropertiesEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMultisampleProperties) fix_VkMultisamplePropertiesEXT(c, const_cast<VkMultisamplePropertiesEXT*>(pMultisampleProperties));
     static VkProc<PFN_vkGetPhysicalDeviceMultisamplePropertiesEXT> fn; if (!fn.get("vkGetPhysicalDeviceMultisamplePropertiesEXT")) { c.missing("vkGetPhysicalDeviceMultisamplePropertiesEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, samples, pMultisampleProperties);
 }
 
@@ -11577,11 +11092,9 @@ void shim_vkGetPhysicalDeviceSurfaceFormats2KHR(Machine& m, const uint64_t* a, u
     auto pSurfaceInfo = static_cast<const VkPhysicalDeviceSurfaceInfo2KHR*>(host_ptr(m, r.next_int()));
     auto pSurfaceFormatCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pSurfaceFormats = static_cast<VkSurfaceFormat2KHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSurfaceInfo) fix_VkPhysicalDeviceSurfaceInfo2KHR(c, const_cast<VkPhysicalDeviceSurfaceInfo2KHR*>(pSurfaceInfo));
     if (pSurfaceFormats) for (uint32_t i = 0; i < (uint32_t)((*pSurfaceFormatCount)); i++) fix_VkSurfaceFormat2KHR(c, const_cast<VkSurfaceFormat2KHR*>(&pSurfaceFormats[i]));
     static VkProc<PFN_vkGetPhysicalDeviceSurfaceFormats2KHR> fn; if (!fn.get("vkGetPhysicalDeviceSurfaceFormats2KHR")) { c.missing("vkGetPhysicalDeviceSurfaceFormats2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pSurfaceInfo, pSurfaceFormatCount, pSurfaceFormats)));
 }
 
@@ -11590,10 +11103,8 @@ void shim_vkGetPhysicalDeviceDisplayProperties2KHR(Machine& m, const uint64_t* a
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkDisplayProperties2KHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkDisplayProperties2KHR(c, const_cast<VkDisplayProperties2KHR*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceDisplayProperties2KHR> fn; if (!fn.get("vkGetPhysicalDeviceDisplayProperties2KHR")) { c.missing("vkGetPhysicalDeviceDisplayProperties2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -11602,10 +11113,8 @@ void shim_vkGetPhysicalDeviceDisplayPlaneProperties2KHR(Machine& m, const uint64
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkDisplayPlaneProperties2KHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkDisplayPlaneProperties2KHR(c, const_cast<VkDisplayPlaneProperties2KHR*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceDisplayPlaneProperties2KHR> fn; if (!fn.get("vkGetPhysicalDeviceDisplayPlaneProperties2KHR")) { c.missing("vkGetPhysicalDeviceDisplayPlaneProperties2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -11615,10 +11124,8 @@ void shim_vkGetDisplayModeProperties2KHR(Machine& m, const uint64_t* a, uint64_t
     auto display = (VkDisplayKHR)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkDisplayModeProperties2KHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkDisplayModeProperties2KHR(c, const_cast<VkDisplayModeProperties2KHR*>(&pProperties[i]));
     static VkProc<PFN_vkGetDisplayModeProperties2KHR> fn; if (!fn.get("vkGetDisplayModeProperties2KHR")) { c.missing("vkGetDisplayModeProperties2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, display, pPropertyCount, pProperties)));
 }
 
@@ -11627,11 +11134,9 @@ void shim_vkGetDisplayPlaneCapabilities2KHR(Machine& m, const uint64_t* a, uint6
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pDisplayPlaneInfo = static_cast<const VkDisplayPlaneInfo2KHR*>(host_ptr(m, r.next_int()));
     auto pCapabilities = static_cast<VkDisplayPlaneCapabilities2KHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDisplayPlaneInfo) fix_VkDisplayPlaneInfo2KHR(c, const_cast<VkDisplayPlaneInfo2KHR*>(pDisplayPlaneInfo));
     if (pCapabilities) fix_VkDisplayPlaneCapabilities2KHR(c, const_cast<VkDisplayPlaneCapabilities2KHR*>(pCapabilities));
     static VkProc<PFN_vkGetDisplayPlaneCapabilities2KHR> fn; if (!fn.get("vkGetDisplayPlaneCapabilities2KHR")) { c.missing("vkGetDisplayPlaneCapabilities2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pDisplayPlaneInfo, pCapabilities)));
 }
 
@@ -11640,11 +11145,9 @@ void shim_vkGetBufferMemoryRequirements2(Machine& m, const uint64_t* a, uint64_t
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBufferMemoryRequirementsInfo2*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBufferMemoryRequirementsInfo2(c, const_cast<VkBufferMemoryRequirementsInfo2*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetBufferMemoryRequirements2> fn; if (!fn.get("vkGetBufferMemoryRequirements2")) { c.missing("vkGetBufferMemoryRequirements2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -11653,11 +11156,9 @@ void shim_vkGetImageMemoryRequirements2(Machine& m, const uint64_t* a, uint64_t&
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkImageMemoryRequirementsInfo2*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkImageMemoryRequirementsInfo2(c, const_cast<VkImageMemoryRequirementsInfo2*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetImageMemoryRequirements2> fn; if (!fn.get("vkGetImageMemoryRequirements2")) { c.missing("vkGetImageMemoryRequirements2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -11667,11 +11168,9 @@ void shim_vkGetImageSparseMemoryRequirements2(Machine& m, const uint64_t* a, uin
     auto pInfo = static_cast<const VkImageSparseMemoryRequirementsInfo2*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirementCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirements = static_cast<VkSparseImageMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkImageSparseMemoryRequirementsInfo2(c, const_cast<VkImageSparseMemoryRequirementsInfo2*>(pInfo));
     if (pSparseMemoryRequirements) for (uint32_t i = 0; i < (uint32_t)((*pSparseMemoryRequirementCount)); i++) fix_VkSparseImageMemoryRequirements2(c, const_cast<VkSparseImageMemoryRequirements2*>(&pSparseMemoryRequirements[i]));
     static VkProc<PFN_vkGetImageSparseMemoryRequirements2> fn; if (!fn.get("vkGetImageSparseMemoryRequirements2")) { c.missing("vkGetImageSparseMemoryRequirements2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pSparseMemoryRequirementCount, pSparseMemoryRequirements);
 }
 
@@ -11680,11 +11179,9 @@ void shim_vkGetDeviceBufferMemoryRequirements(Machine& m, const uint64_t* a, uin
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceBufferMemoryRequirements*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceBufferMemoryRequirements(c, const_cast<VkDeviceBufferMemoryRequirements*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetDeviceBufferMemoryRequirements> fn; if (!fn.get("vkGetDeviceBufferMemoryRequirements")) { c.missing("vkGetDeviceBufferMemoryRequirements");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -11693,11 +11190,9 @@ void shim_vkGetDeviceImageMemoryRequirements(Machine& m, const uint64_t* a, uint
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceImageMemoryRequirements*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceImageMemoryRequirements(c, const_cast<VkDeviceImageMemoryRequirements*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetDeviceImageMemoryRequirements> fn; if (!fn.get("vkGetDeviceImageMemoryRequirements")) { c.missing("vkGetDeviceImageMemoryRequirements");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -11707,11 +11202,9 @@ void shim_vkGetDeviceImageSparseMemoryRequirements(Machine& m, const uint64_t* a
     auto pInfo = static_cast<const VkDeviceImageMemoryRequirements*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirementCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirements = static_cast<VkSparseImageMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceImageMemoryRequirements(c, const_cast<VkDeviceImageMemoryRequirements*>(pInfo));
     if (pSparseMemoryRequirements) for (uint32_t i = 0; i < (uint32_t)((*pSparseMemoryRequirementCount)); i++) fix_VkSparseImageMemoryRequirements2(c, const_cast<VkSparseImageMemoryRequirements2*>(&pSparseMemoryRequirements[i]));
     static VkProc<PFN_vkGetDeviceImageSparseMemoryRequirements> fn; if (!fn.get("vkGetDeviceImageSparseMemoryRequirements")) { c.missing("vkGetDeviceImageSparseMemoryRequirements");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pSparseMemoryRequirementCount, pSparseMemoryRequirements);
 }
 
@@ -11721,10 +11214,8 @@ void shim_vkCreateSamplerYcbcrConversion(Machine& m, const uint64_t* a, uint64_t
     auto pCreateInfo = static_cast<const VkSamplerYcbcrConversionCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pYcbcrConversion = static_cast<VkSamplerYcbcrConversion*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkSamplerYcbcrConversionCreateInfo(c, const_cast<VkSamplerYcbcrConversionCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateSamplerYcbcrConversion> fn; if (!fn.get("vkCreateSamplerYcbcrConversion")) { c.missing("vkCreateSamplerYcbcrConversion"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pYcbcrConversion)));
 }
 
@@ -11733,9 +11224,7 @@ void shim_vkDestroySamplerYcbcrConversion(Machine& m, const uint64_t* a, uint64_
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto ycbcrConversion = (VkSamplerYcbcrConversion)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroySamplerYcbcrConversion> fn; if (!fn.get("vkDestroySamplerYcbcrConversion")) { c.missing("vkDestroySamplerYcbcrConversion");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, ycbcrConversion, pAllocator);
 }
 
@@ -11744,10 +11233,8 @@ void shim_vkGetDeviceQueue2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pQueueInfo = static_cast<const VkDeviceQueueInfo2*>(host_ptr(m, r.next_int()));
     auto pQueue = static_cast<VkQueue*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pQueueInfo) fix_VkDeviceQueueInfo2(c, const_cast<VkDeviceQueueInfo2*>(pQueueInfo));
     static VkProc<PFN_vkGetDeviceQueue2> fn; if (!fn.get("vkGetDeviceQueue2")) { c.missing("vkGetDeviceQueue2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pQueueInfo, pQueue);
 }
 
@@ -11757,10 +11244,8 @@ void shim_vkCreateValidationCacheEXT(Machine& m, const uint64_t* a, uint64_t& re
     auto pCreateInfo = static_cast<const VkValidationCacheCreateInfoEXT*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pValidationCache = static_cast<VkValidationCacheEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkValidationCacheCreateInfoEXT(c, const_cast<VkValidationCacheCreateInfoEXT*>(pCreateInfo));
     static VkProc<PFN_vkCreateValidationCacheEXT> fn; if (!fn.get("vkCreateValidationCacheEXT")) { c.missing("vkCreateValidationCacheEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pValidationCache)));
 }
 
@@ -11769,9 +11254,7 @@ void shim_vkDestroyValidationCacheEXT(Machine& m, const uint64_t* a, uint64_t& r
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto validationCache = (VkValidationCacheEXT)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyValidationCacheEXT> fn; if (!fn.get("vkDestroyValidationCacheEXT")) { c.missing("vkDestroyValidationCacheEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, validationCache, pAllocator);
 }
 
@@ -11781,9 +11264,7 @@ void shim_vkGetValidationCacheDataEXT(Machine& m, const uint64_t* a, uint64_t& r
     auto validationCache = (VkValidationCacheEXT)(uintptr_t)r.next_int();
     auto pDataSize = static_cast<size_t*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetValidationCacheDataEXT> fn; if (!fn.get("vkGetValidationCacheDataEXT")) { c.missing("vkGetValidationCacheDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, validationCache, pDataSize, pData)));
 }
 
@@ -11793,9 +11274,7 @@ void shim_vkMergeValidationCachesEXT(Machine& m, const uint64_t* a, uint64_t& re
     auto dstCache = (VkValidationCacheEXT)(uintptr_t)r.next_int();
     auto srcCacheCount = (uint32_t)(uintptr_t)r.next_int();
     auto pSrcCaches = static_cast<const VkValidationCacheEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkMergeValidationCachesEXT> fn; if (!fn.get("vkMergeValidationCachesEXT")) { c.missing("vkMergeValidationCachesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, dstCache, srcCacheCount, pSrcCaches)));
 }
 
@@ -11804,9 +11283,7 @@ void shim_vkGetApplicationDriverStateDataNV(Machine& m, const uint64_t* a, uint6
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pDataSize = static_cast<size_t*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetApplicationDriverStateDataNV> fn; if (!fn.get("vkGetApplicationDriverStateDataNV")) { c.missing("vkGetApplicationDriverStateDataNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pDataSize, pData)));
 }
 
@@ -11814,10 +11291,8 @@ void shim_vkRestoreApplicationDriverStateNV(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pRestoreInfo = static_cast<const VkApplicationDriverStateRestoreInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRestoreInfo) fix_VkApplicationDriverStateRestoreInfoNV(c, const_cast<VkApplicationDriverStateRestoreInfoNV*>(pRestoreInfo));
     static VkProc<PFN_vkRestoreApplicationDriverStateNV> fn; if (!fn.get("vkRestoreApplicationDriverStateNV")) { c.missing("vkRestoreApplicationDriverStateNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pRestoreInfo)));
 }
 
@@ -11826,11 +11301,9 @@ void shim_vkGetDescriptorSetLayoutSupport(Machine& m, const uint64_t* a, uint64_
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCreateInfo = static_cast<const VkDescriptorSetLayoutCreateInfo*>(host_ptr(m, r.next_int()));
     auto pSupport = static_cast<VkDescriptorSetLayoutSupport*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDescriptorSetLayoutCreateInfo(c, const_cast<VkDescriptorSetLayoutCreateInfo*>(pCreateInfo));
     if (pSupport) fix_VkDescriptorSetLayoutSupport(c, const_cast<VkDescriptorSetLayoutSupport*>(pSupport));
     static VkProc<PFN_vkGetDescriptorSetLayoutSupport> fn; if (!fn.get("vkGetDescriptorSetLayoutSupport")) { c.missing("vkGetDescriptorSetLayoutSupport");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pCreateInfo, pSupport);
 }
 
@@ -11842,9 +11315,7 @@ void shim_vkGetShaderInfoAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto infoType = (VkShaderInfoTypeAMD)(uintptr_t)r.next_int();
     auto pInfoSize = static_cast<size_t*>(host_ptr(m, r.next_int()));
     auto pInfo = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetShaderInfoAMD> fn; if (!fn.get("vkGetShaderInfoAMD")) { c.missing("vkGetShaderInfoAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipeline, shaderStage, infoType, pInfoSize, pInfo)));
 }
 
@@ -11853,9 +11324,7 @@ void shim_vkSetLocalDimmingAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapChain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto localDimmingEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkSetLocalDimmingAMD> fn; if (!fn.get("vkSetLocalDimmingAMD")) { c.missing("vkSetLocalDimmingAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, swapChain, localDimmingEnable);
 }
 
@@ -11864,9 +11333,7 @@ void shim_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR(Machine& m, const uint6
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pTimeDomainCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pTimeDomains = static_cast<VkTimeDomainKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR> fn; if (!fn.get("vkGetPhysicalDeviceCalibrateableTimeDomainsKHR")) { c.missing("vkGetPhysicalDeviceCalibrateableTimeDomainsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pTimeDomainCount, pTimeDomains)));
 }
 
@@ -11877,10 +11344,8 @@ void shim_vkGetCalibratedTimestampsKHR(Machine& m, const uint64_t* a, uint64_t& 
     auto pTimestampInfos = static_cast<const VkCalibratedTimestampInfoKHR*>(host_ptr(m, r.next_int()));
     auto pTimestamps = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
     auto pMaxDeviation = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pTimestampInfos) for (uint32_t i = 0; i < (uint32_t)(timestampCount); i++) fix_VkCalibratedTimestampInfoKHR(c, const_cast<VkCalibratedTimestampInfoKHR*>(&pTimestampInfos[i]));
     static VkProc<PFN_vkGetCalibratedTimestampsKHR> fn; if (!fn.get("vkGetCalibratedTimestampsKHR")) { c.missing("vkGetCalibratedTimestampsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, timestampCount, pTimestampInfos, pTimestamps, pMaxDeviation)));
 }
 
@@ -11888,10 +11353,8 @@ void shim_vkSetDebugUtilsObjectNameEXT(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pNameInfo = static_cast<const VkDebugUtilsObjectNameInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pNameInfo) fix_VkDebugUtilsObjectNameInfoEXT(c, const_cast<VkDebugUtilsObjectNameInfoEXT*>(pNameInfo));
     static VkProc<PFN_vkSetDebugUtilsObjectNameEXT> fn; if (!fn.get("vkSetDebugUtilsObjectNameEXT")) { c.missing("vkSetDebugUtilsObjectNameEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pNameInfo)));
 }
 
@@ -11899,10 +11362,8 @@ void shim_vkSetDebugUtilsObjectTagEXT(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pTagInfo = static_cast<const VkDebugUtilsObjectTagInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pTagInfo) fix_VkDebugUtilsObjectTagInfoEXT(c, const_cast<VkDebugUtilsObjectTagInfoEXT*>(pTagInfo));
     static VkProc<PFN_vkSetDebugUtilsObjectTagEXT> fn; if (!fn.get("vkSetDebugUtilsObjectTagEXT")) { c.missing("vkSetDebugUtilsObjectTagEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pTagInfo)));
 }
 
@@ -11910,19 +11371,15 @@ void shim_vkQueueBeginDebugUtilsLabelEXT(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto pLabelInfo = static_cast<const VkDebugUtilsLabelEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pLabelInfo) fix_VkDebugUtilsLabelEXT(c, const_cast<VkDebugUtilsLabelEXT*>(pLabelInfo));
     static VkProc<PFN_vkQueueBeginDebugUtilsLabelEXT> fn; if (!fn.get("vkQueueBeginDebugUtilsLabelEXT")) { c.missing("vkQueueBeginDebugUtilsLabelEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(queue, pLabelInfo);
 }
 
 void shim_vkQueueEndDebugUtilsLabelEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkQueueEndDebugUtilsLabelEXT> fn; if (!fn.get("vkQueueEndDebugUtilsLabelEXT")) { c.missing("vkQueueEndDebugUtilsLabelEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(queue);
 }
 
@@ -11930,10 +11387,8 @@ void shim_vkQueueInsertDebugUtilsLabelEXT(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto pLabelInfo = static_cast<const VkDebugUtilsLabelEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pLabelInfo) fix_VkDebugUtilsLabelEXT(c, const_cast<VkDebugUtilsLabelEXT*>(pLabelInfo));
     static VkProc<PFN_vkQueueInsertDebugUtilsLabelEXT> fn; if (!fn.get("vkQueueInsertDebugUtilsLabelEXT")) { c.missing("vkQueueInsertDebugUtilsLabelEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(queue, pLabelInfo);
 }
 
@@ -11941,19 +11396,15 @@ void shim_vkCmdBeginDebugUtilsLabelEXT(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pLabelInfo = static_cast<const VkDebugUtilsLabelEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pLabelInfo) fix_VkDebugUtilsLabelEXT(c, const_cast<VkDebugUtilsLabelEXT*>(pLabelInfo));
     static VkProc<PFN_vkCmdBeginDebugUtilsLabelEXT> fn; if (!fn.get("vkCmdBeginDebugUtilsLabelEXT")) { c.missing("vkCmdBeginDebugUtilsLabelEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pLabelInfo);
 }
 
 void shim_vkCmdEndDebugUtilsLabelEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndDebugUtilsLabelEXT> fn; if (!fn.get("vkCmdEndDebugUtilsLabelEXT")) { c.missing("vkCmdEndDebugUtilsLabelEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer);
 }
 
@@ -11961,10 +11412,8 @@ void shim_vkCmdInsertDebugUtilsLabelEXT(Machine& m, const uint64_t* a, uint64_t&
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pLabelInfo = static_cast<const VkDebugUtilsLabelEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pLabelInfo) fix_VkDebugUtilsLabelEXT(c, const_cast<VkDebugUtilsLabelEXT*>(pLabelInfo));
     static VkProc<PFN_vkCmdInsertDebugUtilsLabelEXT> fn; if (!fn.get("vkCmdInsertDebugUtilsLabelEXT")) { c.missing("vkCmdInsertDebugUtilsLabelEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pLabelInfo);
 }
 
@@ -11974,10 +11423,8 @@ void shim_vkCreateDebugUtilsMessengerEXT(Machine& m, const uint64_t* a, uint64_t
     auto pCreateInfo = static_cast<const VkDebugUtilsMessengerCreateInfoEXT*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pMessenger = static_cast<VkDebugUtilsMessengerEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDebugUtilsMessengerCreateInfoEXT(c, const_cast<VkDebugUtilsMessengerCreateInfoEXT*>(pCreateInfo));
     static VkProc<PFN_vkCreateDebugUtilsMessengerEXT> fn; if (!fn.get("vkCreateDebugUtilsMessengerEXT")) { c.missing("vkCreateDebugUtilsMessengerEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(instance, pCreateInfo, pAllocator, pMessenger)));
 }
 
@@ -11986,9 +11433,7 @@ void shim_vkDestroyDebugUtilsMessengerEXT(Machine& m, const uint64_t* a, uint64_
     auto instance = (VkInstance)(uintptr_t)r.next_int();
     auto messenger = (VkDebugUtilsMessengerEXT)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDebugUtilsMessengerEXT> fn; if (!fn.get("vkDestroyDebugUtilsMessengerEXT")) { c.missing("vkDestroyDebugUtilsMessengerEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(instance, messenger, pAllocator);
 }
 
@@ -11998,10 +11443,8 @@ void shim_vkSubmitDebugUtilsMessageEXT(Machine& m, const uint64_t* a, uint64_t& 
     auto messageSeverity = (VkDebugUtilsMessageSeverityFlagBitsEXT)(uintptr_t)r.next_int();
     auto messageTypes = (VkDebugUtilsMessageTypeFlagsEXT)(uintptr_t)r.next_int();
     auto pCallbackData = static_cast<const VkDebugUtilsMessengerCallbackDataEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCallbackData) fix_VkDebugUtilsMessengerCallbackDataEXT(c, const_cast<VkDebugUtilsMessengerCallbackDataEXT*>(pCallbackData));
     static VkProc<PFN_vkSubmitDebugUtilsMessageEXT> fn; if (!fn.get("vkSubmitDebugUtilsMessageEXT")) { c.missing("vkSubmitDebugUtilsMessageEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(instance, messageSeverity, messageTypes, pCallbackData);
 }
 
@@ -12011,10 +11454,8 @@ void shim_vkGetMemoryHostPointerPropertiesEXT(Machine& m, const uint64_t* a, uin
     auto handleType = (VkExternalMemoryHandleTypeFlagBits)(uintptr_t)r.next_int();
     auto pHostPointer = static_cast<const void*>(host_ptr(m, r.next_int()));
     auto pMemoryHostPointerProperties = static_cast<VkMemoryHostPointerPropertiesEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryHostPointerProperties) fix_VkMemoryHostPointerPropertiesEXT(c, const_cast<VkMemoryHostPointerPropertiesEXT*>(pMemoryHostPointerProperties));
     static VkProc<PFN_vkGetMemoryHostPointerPropertiesEXT> fn; if (!fn.get("vkGetMemoryHostPointerPropertiesEXT")) { c.missing("vkGetMemoryHostPointerPropertiesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, handleType, pHostPointer, pMemoryHostPointerProperties)));
 }
 
@@ -12025,9 +11466,7 @@ void shim_vkCmdWriteBufferMarkerAMD(Machine& m, const uint64_t* a, uint64_t& ret
     auto dstBuffer = (VkBuffer)(uintptr_t)r.next_int();
     auto dstOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto marker = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdWriteBufferMarkerAMD> fn; if (!fn.get("vkCmdWriteBufferMarkerAMD")) { c.missing("vkCmdWriteBufferMarkerAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineStage, dstBuffer, dstOffset, marker);
 }
 
@@ -12037,10 +11476,8 @@ void shim_vkCreateRenderPass2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkRenderPassCreateInfo2*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pRenderPass = static_cast<VkRenderPass*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkRenderPassCreateInfo2(c, const_cast<VkRenderPassCreateInfo2*>(pCreateInfo));
     static VkProc<PFN_vkCreateRenderPass2> fn; if (!fn.get("vkCreateRenderPass2")) { c.missing("vkCreateRenderPass2"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pRenderPass)));
 }
 
@@ -12049,11 +11486,9 @@ void shim_vkCmdBeginRenderPass2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pRenderPassBegin = static_cast<const VkRenderPassBeginInfo*>(host_ptr(m, r.next_int()));
     auto pSubpassBeginInfo = static_cast<const VkSubpassBeginInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderPassBegin) fix_VkRenderPassBeginInfo(c, const_cast<VkRenderPassBeginInfo*>(pRenderPassBegin));
     if (pSubpassBeginInfo) fix_VkSubpassBeginInfo(c, const_cast<VkSubpassBeginInfo*>(pSubpassBeginInfo));
     static VkProc<PFN_vkCmdBeginRenderPass2> fn; if (!fn.get("vkCmdBeginRenderPass2")) { c.missing("vkCmdBeginRenderPass2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRenderPassBegin, pSubpassBeginInfo);
 }
 
@@ -12062,11 +11497,9 @@ void shim_vkCmdNextSubpass2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pSubpassBeginInfo = static_cast<const VkSubpassBeginInfo*>(host_ptr(m, r.next_int()));
     auto pSubpassEndInfo = static_cast<const VkSubpassEndInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubpassBeginInfo) fix_VkSubpassBeginInfo(c, const_cast<VkSubpassBeginInfo*>(pSubpassBeginInfo));
     if (pSubpassEndInfo) fix_VkSubpassEndInfo(c, const_cast<VkSubpassEndInfo*>(pSubpassEndInfo));
     static VkProc<PFN_vkCmdNextSubpass2> fn; if (!fn.get("vkCmdNextSubpass2")) { c.missing("vkCmdNextSubpass2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pSubpassBeginInfo, pSubpassEndInfo);
 }
 
@@ -12074,10 +11507,8 @@ void shim_vkCmdEndRenderPass2(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pSubpassEndInfo = static_cast<const VkSubpassEndInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubpassEndInfo) fix_VkSubpassEndInfo(c, const_cast<VkSubpassEndInfo*>(pSubpassEndInfo));
     static VkProc<PFN_vkCmdEndRenderPass2> fn; if (!fn.get("vkCmdEndRenderPass2")) { c.missing("vkCmdEndRenderPass2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pSubpassEndInfo);
 }
 
@@ -12086,9 +11517,7 @@ void shim_vkGetSemaphoreCounterValue(Machine& m, const uint64_t* a, uint64_t& re
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto semaphore = (VkSemaphore)(uintptr_t)r.next_int();
     auto pValue = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetSemaphoreCounterValue> fn; if (!fn.get("vkGetSemaphoreCounterValue")) { c.missing("vkGetSemaphoreCounterValue"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, semaphore, pValue)));
 }
 
@@ -12097,10 +11526,8 @@ void shim_vkWaitSemaphores(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pWaitInfo = static_cast<const VkSemaphoreWaitInfo*>(host_ptr(m, r.next_int()));
     auto timeout = (uint64_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pWaitInfo) fix_VkSemaphoreWaitInfo(c, const_cast<VkSemaphoreWaitInfo*>(pWaitInfo));
     static VkProc<PFN_vkWaitSemaphores> fn; if (!fn.get("vkWaitSemaphores")) { c.missing("vkWaitSemaphores"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pWaitInfo, timeout)));
 }
 
@@ -12108,10 +11535,8 @@ void shim_vkSignalSemaphore(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pSignalInfo = static_cast<const VkSemaphoreSignalInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSignalInfo) fix_VkSemaphoreSignalInfo(c, const_cast<VkSemaphoreSignalInfo*>(pSignalInfo));
     static VkProc<PFN_vkSignalSemaphore> fn; if (!fn.get("vkSignalSemaphore")) { c.missing("vkSignalSemaphore"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pSignalInfo)));
 }
 
@@ -12124,9 +11549,7 @@ void shim_vkCmdDrawIndirectCount(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto countBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto maxDrawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndirectCount> fn; if (!fn.get("vkCmdDrawIndirectCount")) { c.missing("vkCmdDrawIndirectCount");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
 }
 
@@ -12139,9 +11562,7 @@ void shim_vkCmdDrawIndexedIndirectCount(Machine& m, const uint64_t* a, uint64_t&
     auto countBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto maxDrawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndexedIndirectCount> fn; if (!fn.get("vkCmdDrawIndexedIndirectCount")) { c.missing("vkCmdDrawIndexedIndirectCount");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
 }
 
@@ -12149,9 +11570,7 @@ void shim_vkCmdSetCheckpointNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCheckpointMarker = static_cast<const void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCheckpointNV> fn; if (!fn.get("vkCmdSetCheckpointNV")) { c.missing("vkCmdSetCheckpointNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCheckpointMarker);
 }
 
@@ -12160,10 +11579,8 @@ void shim_vkGetQueueCheckpointDataNV(Machine& m, const uint64_t* a, uint64_t& re
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto pCheckpointDataCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pCheckpointData = static_cast<VkCheckpointDataNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCheckpointData) for (uint32_t i = 0; i < (uint32_t)((*pCheckpointDataCount)); i++) fix_VkCheckpointDataNV(c, const_cast<VkCheckpointDataNV*>(&pCheckpointData[i]));
     static VkProc<PFN_vkGetQueueCheckpointDataNV> fn; if (!fn.get("vkGetQueueCheckpointDataNV")) { c.missing("vkGetQueueCheckpointDataNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(queue, pCheckpointDataCount, pCheckpointData);
 }
 
@@ -12175,9 +11592,7 @@ void shim_vkCmdBindTransformFeedbackBuffersEXT(Machine& m, const uint64_t* a, ui
     auto pBuffers = static_cast<const VkBuffer*>(host_ptr(m, r.next_int()));
     auto pOffsets = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
     auto pSizes = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindTransformFeedbackBuffersEXT> fn; if (!fn.get("vkCmdBindTransformFeedbackBuffersEXT")) { c.missing("vkCmdBindTransformFeedbackBuffersEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstBinding, bindingCount, pBuffers, pOffsets, pSizes);
 }
 
@@ -12188,9 +11603,7 @@ void shim_vkCmdBeginTransformFeedbackEXT(Machine& m, const uint64_t* a, uint64_t
     auto counterBufferCount = (uint32_t)(uintptr_t)r.next_int();
     auto pCounterBuffers = static_cast<const VkBuffer*>(host_ptr(m, r.next_int()));
     auto pCounterBufferOffsets = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBeginTransformFeedbackEXT> fn; if (!fn.get("vkCmdBeginTransformFeedbackEXT")) { c.missing("vkCmdBeginTransformFeedbackEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstCounterBuffer, counterBufferCount, pCounterBuffers, pCounterBufferOffsets);
 }
 
@@ -12201,9 +11614,7 @@ void shim_vkCmdEndTransformFeedbackEXT(Machine& m, const uint64_t* a, uint64_t& 
     auto counterBufferCount = (uint32_t)(uintptr_t)r.next_int();
     auto pCounterBuffers = static_cast<const VkBuffer*>(host_ptr(m, r.next_int()));
     auto pCounterBufferOffsets = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndTransformFeedbackEXT> fn; if (!fn.get("vkCmdEndTransformFeedbackEXT")) { c.missing("vkCmdEndTransformFeedbackEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstCounterBuffer, counterBufferCount, pCounterBuffers, pCounterBufferOffsets);
 }
 
@@ -12214,9 +11625,7 @@ void shim_vkCmdBeginQueryIndexedEXT(Machine& m, const uint64_t* a, uint64_t& ret
     auto query = (uint32_t)(uintptr_t)r.next_int();
     auto flags = (VkQueryControlFlags)(uintptr_t)r.next_int();
     auto index = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBeginQueryIndexedEXT> fn; if (!fn.get("vkCmdBeginQueryIndexedEXT")) { c.missing("vkCmdBeginQueryIndexedEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, queryPool, query, flags, index);
 }
 
@@ -12226,9 +11635,7 @@ void shim_vkCmdEndQueryIndexedEXT(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto query = (uint32_t)(uintptr_t)r.next_int();
     auto index = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndQueryIndexedEXT> fn; if (!fn.get("vkCmdEndQueryIndexedEXT")) { c.missing("vkCmdEndQueryIndexedEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, queryPool, query, index);
 }
 
@@ -12241,9 +11648,7 @@ void shim_vkCmdDrawIndirectByteCountEXT(Machine& m, const uint64_t* a, uint64_t&
     auto counterBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto counterOffset = (uint32_t)(uintptr_t)r.next_int();
     auto vertexStride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndirectByteCountEXT> fn; if (!fn.get("vkCmdDrawIndirectByteCountEXT")) { c.missing("vkCmdDrawIndirectByteCountEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, instanceCount, firstInstance, counterBuffer, counterBufferOffset, counterOffset, vertexStride);
 }
 
@@ -12253,9 +11658,7 @@ void shim_vkCmdSetExclusiveScissorNV(Machine& m, const uint64_t* a, uint64_t& re
     auto firstExclusiveScissor = (uint32_t)(uintptr_t)r.next_int();
     auto exclusiveScissorCount = (uint32_t)(uintptr_t)r.next_int();
     auto pExclusiveScissors = static_cast<const VkRect2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetExclusiveScissorNV> fn; if (!fn.get("vkCmdSetExclusiveScissorNV")) { c.missing("vkCmdSetExclusiveScissorNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstExclusiveScissor, exclusiveScissorCount, pExclusiveScissors);
 }
 
@@ -12265,9 +11668,7 @@ void shim_vkCmdSetExclusiveScissorEnableNV(Machine& m, const uint64_t* a, uint64
     auto firstExclusiveScissor = (uint32_t)(uintptr_t)r.next_int();
     auto exclusiveScissorCount = (uint32_t)(uintptr_t)r.next_int();
     auto pExclusiveScissorEnables = static_cast<const VkBool32*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetExclusiveScissorEnableNV> fn; if (!fn.get("vkCmdSetExclusiveScissorEnableNV")) { c.missing("vkCmdSetExclusiveScissorEnableNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstExclusiveScissor, exclusiveScissorCount, pExclusiveScissorEnables);
 }
 
@@ -12276,9 +11677,7 @@ void shim_vkCmdBindShadingRateImageNV(Machine& m, const uint64_t* a, uint64_t& r
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto imageView = (VkImageView)(uintptr_t)r.next_int();
     auto imageLayout = (VkImageLayout)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindShadingRateImageNV> fn; if (!fn.get("vkCmdBindShadingRateImageNV")) { c.missing("vkCmdBindShadingRateImageNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, imageView, imageLayout);
 }
 
@@ -12288,10 +11687,8 @@ void shim_vkCmdSetViewportShadingRatePaletteNV(Machine& m, const uint64_t* a, ui
     auto firstViewport = (uint32_t)(uintptr_t)r.next_int();
     auto viewportCount = (uint32_t)(uintptr_t)r.next_int();
     auto pShadingRatePalettes = static_cast<const VkShadingRatePaletteNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pShadingRatePalettes) for (uint32_t i = 0; i < (uint32_t)(viewportCount); i++) fix_VkShadingRatePaletteNV(c, const_cast<VkShadingRatePaletteNV*>(&pShadingRatePalettes[i]));
     static VkProc<PFN_vkCmdSetViewportShadingRatePaletteNV> fn; if (!fn.get("vkCmdSetViewportShadingRatePaletteNV")) { c.missing("vkCmdSetViewportShadingRatePaletteNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstViewport, viewportCount, pShadingRatePalettes);
 }
 
@@ -12301,10 +11698,8 @@ void shim_vkCmdSetCoarseSampleOrderNV(Machine& m, const uint64_t* a, uint64_t& r
     auto sampleOrderType = (VkCoarseSampleOrderTypeNV)(uintptr_t)r.next_int();
     auto customSampleOrderCount = (uint32_t)(uintptr_t)r.next_int();
     auto pCustomSampleOrders = static_cast<const VkCoarseSampleOrderCustomNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCustomSampleOrders) for (uint32_t i = 0; i < (uint32_t)(customSampleOrderCount); i++) fix_VkCoarseSampleOrderCustomNV(c, const_cast<VkCoarseSampleOrderCustomNV*>(&pCustomSampleOrders[i]));
     static VkProc<PFN_vkCmdSetCoarseSampleOrderNV> fn; if (!fn.get("vkCmdSetCoarseSampleOrderNV")) { c.missing("vkCmdSetCoarseSampleOrderNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, sampleOrderType, customSampleOrderCount, pCustomSampleOrders);
 }
 
@@ -12313,9 +11708,7 @@ void shim_vkCmdDrawMeshTasksNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto taskCount = (uint32_t)(uintptr_t)r.next_int();
     auto firstTask = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawMeshTasksNV> fn; if (!fn.get("vkCmdDrawMeshTasksNV")) { c.missing("vkCmdDrawMeshTasksNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, taskCount, firstTask);
 }
 
@@ -12326,9 +11719,7 @@ void shim_vkCmdDrawMeshTasksIndirectNV(Machine& m, const uint64_t* a, uint64_t& 
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto drawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawMeshTasksIndirectNV> fn; if (!fn.get("vkCmdDrawMeshTasksIndirectNV")) { c.missing("vkCmdDrawMeshTasksIndirectNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, drawCount, stride);
 }
 
@@ -12341,9 +11732,7 @@ void shim_vkCmdDrawMeshTasksIndirectCountNV(Machine& m, const uint64_t* a, uint6
     auto countBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto maxDrawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawMeshTasksIndirectCountNV> fn; if (!fn.get("vkCmdDrawMeshTasksIndirectCountNV")) { c.missing("vkCmdDrawMeshTasksIndirectCountNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
 }
 
@@ -12353,9 +11742,7 @@ void shim_vkCmdDrawMeshTasksEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto groupCountX = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountY = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountZ = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawMeshTasksEXT> fn; if (!fn.get("vkCmdDrawMeshTasksEXT")) { c.missing("vkCmdDrawMeshTasksEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, groupCountX, groupCountY, groupCountZ);
 }
 
@@ -12366,9 +11753,7 @@ void shim_vkCmdDrawMeshTasksIndirectEXT(Machine& m, const uint64_t* a, uint64_t&
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto drawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawMeshTasksIndirectEXT> fn; if (!fn.get("vkCmdDrawMeshTasksIndirectEXT")) { c.missing("vkCmdDrawMeshTasksIndirectEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, drawCount, stride);
 }
 
@@ -12381,9 +11766,7 @@ void shim_vkCmdDrawMeshTasksIndirectCountEXT(Machine& m, const uint64_t* a, uint
     auto countBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto maxDrawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawMeshTasksIndirectCountEXT> fn; if (!fn.get("vkCmdDrawMeshTasksIndirectCountEXT")) { c.missing("vkCmdDrawMeshTasksIndirectCountEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
 }
 
@@ -12392,9 +11775,7 @@ void shim_vkCompileDeferredNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pipeline = (VkPipeline)(uintptr_t)r.next_int();
     auto shader = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCompileDeferredNV> fn; if (!fn.get("vkCompileDeferredNV")) { c.missing("vkCompileDeferredNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipeline, shader)));
 }
 
@@ -12404,10 +11785,8 @@ void shim_vkCreateAccelerationStructureNV(Machine& m, const uint64_t* a, uint64_
     auto pCreateInfo = static_cast<const VkAccelerationStructureCreateInfoNV*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pAccelerationStructure = static_cast<VkAccelerationStructureNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkAccelerationStructureCreateInfoNV(c, const_cast<VkAccelerationStructureCreateInfoNV*>(pCreateInfo));
     static VkProc<PFN_vkCreateAccelerationStructureNV> fn; if (!fn.get("vkCreateAccelerationStructureNV")) { c.missing("vkCreateAccelerationStructureNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pAccelerationStructure)));
 }
 
@@ -12416,9 +11795,7 @@ void shim_vkCmdBindInvocationMaskHUAWEI(Machine& m, const uint64_t* a, uint64_t&
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto imageView = (VkImageView)(uintptr_t)r.next_int();
     auto imageLayout = (VkImageLayout)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindInvocationMaskHUAWEI> fn; if (!fn.get("vkCmdBindInvocationMaskHUAWEI")) { c.missing("vkCmdBindInvocationMaskHUAWEI");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, imageView, imageLayout);
 }
 
@@ -12427,9 +11804,7 @@ void shim_vkDestroyAccelerationStructureKHR(Machine& m, const uint64_t* a, uint6
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto accelerationStructure = (VkAccelerationStructureKHR)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyAccelerationStructureKHR> fn; if (!fn.get("vkDestroyAccelerationStructureKHR")) { c.missing("vkDestroyAccelerationStructureKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, accelerationStructure, pAllocator);
 }
 
@@ -12438,9 +11813,7 @@ void shim_vkDestroyAccelerationStructureNV(Machine& m, const uint64_t* a, uint64
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto accelerationStructure = (VkAccelerationStructureNV)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyAccelerationStructureNV> fn; if (!fn.get("vkDestroyAccelerationStructureNV")) { c.missing("vkDestroyAccelerationStructureNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, accelerationStructure, pAllocator);
 }
 
@@ -12449,11 +11822,9 @@ void shim_vkGetAccelerationStructureMemoryRequirementsNV(Machine& m, const uint6
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkAccelerationStructureMemoryRequirementsInfoNV*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkAccelerationStructureMemoryRequirementsInfoNV(c, const_cast<VkAccelerationStructureMemoryRequirementsInfoNV*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetAccelerationStructureMemoryRequirementsNV> fn; if (!fn.get("vkGetAccelerationStructureMemoryRequirementsNV")) { c.missing("vkGetAccelerationStructureMemoryRequirementsNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -12462,10 +11833,8 @@ void shim_vkBindAccelerationStructureMemoryNV(Machine& m, const uint64_t* a, uin
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto bindInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindInfos = static_cast<const VkBindAccelerationStructureMemoryInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfos) for (uint32_t i = 0; i < (uint32_t)(bindInfoCount); i++) fix_VkBindAccelerationStructureMemoryInfoNV(c, const_cast<VkBindAccelerationStructureMemoryInfoNV*>(&pBindInfos[i]));
     static VkProc<PFN_vkBindAccelerationStructureMemoryNV> fn; if (!fn.get("vkBindAccelerationStructureMemoryNV")) { c.missing("vkBindAccelerationStructureMemoryNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, bindInfoCount, pBindInfos)));
 }
 
@@ -12475,9 +11844,7 @@ void shim_vkCmdCopyAccelerationStructureNV(Machine& m, const uint64_t* a, uint64
     auto dst = (VkAccelerationStructureNV)(uintptr_t)r.next_int();
     auto src = (VkAccelerationStructureNV)(uintptr_t)r.next_int();
     auto mode = (VkCopyAccelerationStructureModeKHR)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyAccelerationStructureNV> fn; if (!fn.get("vkCmdCopyAccelerationStructureNV")) { c.missing("vkCmdCopyAccelerationStructureNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, dst, src, mode);
 }
 
@@ -12485,10 +11852,8 @@ void shim_vkCmdCopyAccelerationStructureKHR(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkCopyAccelerationStructureInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkCopyAccelerationStructureInfoKHR(c, const_cast<VkCopyAccelerationStructureInfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdCopyAccelerationStructureKHR> fn; if (!fn.get("vkCmdCopyAccelerationStructureKHR")) { c.missing("vkCmdCopyAccelerationStructureKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -12497,10 +11862,8 @@ void shim_vkCopyAccelerationStructureKHR(Machine& m, const uint64_t* a, uint64_t
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto deferredOperation = (VkDeferredOperationKHR)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkCopyAccelerationStructureInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkCopyAccelerationStructureInfoKHR(c, const_cast<VkCopyAccelerationStructureInfoKHR*>(pInfo));
     static VkProc<PFN_vkCopyAccelerationStructureKHR> fn; if (!fn.get("vkCopyAccelerationStructureKHR")) { c.missing("vkCopyAccelerationStructureKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, deferredOperation, pInfo)));
 }
 
@@ -12512,9 +11875,7 @@ void shim_vkCmdWriteAccelerationStructuresPropertiesKHR(Machine& m, const uint64
     auto queryType = (VkQueryType)(uintptr_t)r.next_int();
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto firstQuery = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdWriteAccelerationStructuresPropertiesKHR> fn; if (!fn.get("vkCmdWriteAccelerationStructuresPropertiesKHR")) { c.missing("vkCmdWriteAccelerationStructuresPropertiesKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, accelerationStructureCount, pAccelerationStructures, queryType, queryPool, firstQuery);
 }
 
@@ -12526,9 +11887,7 @@ void shim_vkCmdWriteAccelerationStructuresPropertiesNV(Machine& m, const uint64_
     auto queryType = (VkQueryType)(uintptr_t)r.next_int();
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto firstQuery = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdWriteAccelerationStructuresPropertiesNV> fn; if (!fn.get("vkCmdWriteAccelerationStructuresPropertiesNV")) { c.missing("vkCmdWriteAccelerationStructuresPropertiesNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, accelerationStructureCount, pAccelerationStructures, queryType, queryPool, firstQuery);
 }
 
@@ -12543,10 +11902,8 @@ void shim_vkCmdBuildAccelerationStructureNV(Machine& m, const uint64_t* a, uint6
     auto src = (VkAccelerationStructureNV)(uintptr_t)r.next_int();
     auto scratch = (VkBuffer)(uintptr_t)r.next_int();
     auto scratchOffset = (VkDeviceSize)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkAccelerationStructureInfoNV(c, const_cast<VkAccelerationStructureInfoNV*>(pInfo));
     static VkProc<PFN_vkCmdBuildAccelerationStructureNV> fn; if (!fn.get("vkCmdBuildAccelerationStructureNV")) { c.missing("vkCmdBuildAccelerationStructureNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo, instanceData, instanceOffset, update, dst, src, scratch, scratchOffset);
 }
 
@@ -12559,9 +11916,7 @@ void shim_vkWriteAccelerationStructuresPropertiesKHR(Machine& m, const uint64_t*
     auto dataSize = (size_t)(uintptr_t)r.next_int();
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
     auto stride = (size_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkWriteAccelerationStructuresPropertiesKHR> fn; if (!fn.get("vkWriteAccelerationStructuresPropertiesKHR")) { c.missing("vkWriteAccelerationStructuresPropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, accelerationStructureCount, pAccelerationStructures, queryType, dataSize, pData, stride)));
 }
 
@@ -12575,9 +11930,7 @@ void shim_vkCmdTraceRaysKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto width = (uint32_t)(uintptr_t)r.next_int();
     auto height = (uint32_t)(uintptr_t)r.next_int();
     auto depth = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdTraceRaysKHR> fn; if (!fn.get("vkCmdTraceRaysKHR")) { c.missing("vkCmdTraceRaysKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRaygenShaderBindingTable, pMissShaderBindingTable, pHitShaderBindingTable, pCallableShaderBindingTable, width, height, depth);
 }
 
@@ -12598,9 +11951,7 @@ void shim_vkCmdTraceRaysNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto width = (uint32_t)(uintptr_t)r.next_int();
     auto height = (uint32_t)(uintptr_t)r.next_int();
     auto depth = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdTraceRaysNV> fn; if (!fn.get("vkCmdTraceRaysNV")) { c.missing("vkCmdTraceRaysNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, raygenShaderBindingTableBuffer, raygenShaderBindingOffset, missShaderBindingTableBuffer, missShaderBindingOffset, missShaderBindingStride, hitShaderBindingTableBuffer, hitShaderBindingOffset, hitShaderBindingStride, callableShaderBindingTableBuffer, callableShaderBindingOffset, callableShaderBindingStride, width, height, depth);
 }
 
@@ -12612,9 +11963,7 @@ void shim_vkGetRayTracingShaderGroupHandlesKHR(Machine& m, const uint64_t* a, ui
     auto groupCount = (uint32_t)(uintptr_t)r.next_int();
     auto dataSize = (size_t)(uintptr_t)r.next_int();
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetRayTracingShaderGroupHandlesKHR> fn; if (!fn.get("vkGetRayTracingShaderGroupHandlesKHR")) { c.missing("vkGetRayTracingShaderGroupHandlesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipeline, firstGroup, groupCount, dataSize, pData)));
 }
 
@@ -12626,9 +11975,7 @@ void shim_vkGetRayTracingCaptureReplayShaderGroupHandlesKHR(Machine& m, const ui
     auto groupCount = (uint32_t)(uintptr_t)r.next_int();
     auto dataSize = (size_t)(uintptr_t)r.next_int();
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetRayTracingCaptureReplayShaderGroupHandlesKHR> fn; if (!fn.get("vkGetRayTracingCaptureReplayShaderGroupHandlesKHR")) { c.missing("vkGetRayTracingCaptureReplayShaderGroupHandlesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipeline, firstGroup, groupCount, dataSize, pData)));
 }
 
@@ -12638,9 +11985,7 @@ void shim_vkGetAccelerationStructureHandleNV(Machine& m, const uint64_t* a, uint
     auto accelerationStructure = (VkAccelerationStructureNV)(uintptr_t)r.next_int();
     auto dataSize = (size_t)(uintptr_t)r.next_int();
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetAccelerationStructureHandleNV> fn; if (!fn.get("vkGetAccelerationStructureHandleNV")) { c.missing("vkGetAccelerationStructureHandleNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, accelerationStructure, dataSize, pData)));
 }
 
@@ -12652,10 +11997,8 @@ void shim_vkCreateRayTracingPipelinesNV(Machine& m, const uint64_t* a, uint64_t&
     auto pCreateInfos = static_cast<const VkRayTracingPipelineCreateInfoNV*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPipelines = static_cast<VkPipeline*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfos) for (uint32_t i = 0; i < (uint32_t)(createInfoCount); i++) fix_VkRayTracingPipelineCreateInfoNV(c, const_cast<VkRayTracingPipelineCreateInfoNV*>(&pCreateInfos[i]));
     static VkProc<PFN_vkCreateRayTracingPipelinesNV> fn; if (!fn.get("vkCreateRayTracingPipelinesNV")) { c.missing("vkCreateRayTracingPipelinesNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipelineCache, createInfoCount, pCreateInfos, pAllocator, pPipelines)));
 }
 
@@ -12668,10 +12011,8 @@ void shim_vkCreateRayTracingPipelinesKHR(Machine& m, const uint64_t* a, uint64_t
     auto pCreateInfos = static_cast<const VkRayTracingPipelineCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPipelines = static_cast<VkPipeline*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfos) for (uint32_t i = 0; i < (uint32_t)(createInfoCount); i++) fix_VkRayTracingPipelineCreateInfoKHR(c, const_cast<VkRayTracingPipelineCreateInfoKHR*>(&pCreateInfos[i]));
     static VkProc<PFN_vkCreateRayTracingPipelinesKHR> fn; if (!fn.get("vkCreateRayTracingPipelinesKHR")) { c.missing("vkCreateRayTracingPipelinesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, deferredOperation, pipelineCache, createInfoCount, pCreateInfos, pAllocator, pPipelines)));
 }
 
@@ -12680,10 +12021,8 @@ void shim_vkGetPhysicalDeviceCooperativeMatrixPropertiesNV(Machine& m, const uin
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkCooperativeMatrixPropertiesNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkCooperativeMatrixPropertiesNV(c, const_cast<VkCooperativeMatrixPropertiesNV*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceCooperativeMatrixPropertiesNV> fn; if (!fn.get("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV")) { c.missing("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -12695,9 +12034,7 @@ void shim_vkCmdTraceRaysIndirectKHR(Machine& m, const uint64_t* a, uint64_t& ret
     auto pHitShaderBindingTable = static_cast<const VkStridedDeviceAddressRegionKHR*>(host_ptr(m, r.next_int()));
     auto pCallableShaderBindingTable = static_cast<const VkStridedDeviceAddressRegionKHR*>(host_ptr(m, r.next_int()));
     auto indirectDeviceAddress = (VkDeviceAddress)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdTraceRaysIndirectKHR> fn; if (!fn.get("vkCmdTraceRaysIndirectKHR")) { c.missing("vkCmdTraceRaysIndirectKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRaygenShaderBindingTable, pMissShaderBindingTable, pHitShaderBindingTable, pCallableShaderBindingTable, indirectDeviceAddress);
 }
 
@@ -12705,9 +12042,7 @@ void shim_vkCmdTraceRaysIndirect2KHR(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto indirectDeviceAddress = (VkDeviceAddress)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdTraceRaysIndirect2KHR> fn; if (!fn.get("vkCmdTraceRaysIndirect2KHR")) { c.missing("vkCmdTraceRaysIndirect2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, indirectDeviceAddress);
 }
 
@@ -12716,10 +12051,8 @@ void shim_vkGetDeviceAccelerationStructureCompatibilityKHR(Machine& m, const uin
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pVersionInfo = static_cast<const VkAccelerationStructureVersionInfoKHR*>(host_ptr(m, r.next_int()));
     auto pCompatibility = static_cast<VkAccelerationStructureCompatibilityKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pVersionInfo) fix_VkAccelerationStructureVersionInfoKHR(c, const_cast<VkAccelerationStructureVersionInfoKHR*>(pVersionInfo));
     static VkProc<PFN_vkGetDeviceAccelerationStructureCompatibilityKHR> fn; if (!fn.get("vkGetDeviceAccelerationStructureCompatibilityKHR")) { c.missing("vkGetDeviceAccelerationStructureCompatibilityKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pVersionInfo, pCompatibility);
 }
 
@@ -12729,9 +12062,7 @@ void shim_vkGetRayTracingShaderGroupStackSizeKHR(Machine& m, const uint64_t* a, 
     auto pipeline = (VkPipeline)(uintptr_t)r.next_int();
     auto group = (uint32_t)(uintptr_t)r.next_int();
     auto groupShader = (VkShaderGroupShaderKHR)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetRayTracingShaderGroupStackSizeKHR> fn; if (!fn.get("vkGetRayTracingShaderGroupStackSizeKHR")) { c.missing("vkGetRayTracingShaderGroupStackSizeKHR"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pipeline, group, groupShader));
 }
 
@@ -12739,9 +12070,7 @@ void shim_vkCmdSetRayTracingPipelineStackSizeKHR(Machine& m, const uint64_t* a, 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pipelineStackSize = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetRayTracingPipelineStackSizeKHR> fn; if (!fn.get("vkCmdSetRayTracingPipelineStackSizeKHR")) { c.missing("vkCmdSetRayTracingPipelineStackSizeKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineStackSize);
 }
 
@@ -12749,10 +12078,8 @@ void shim_vkGetImageViewHandleNVX(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkImageViewHandleInfoNVX*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkImageViewHandleInfoNVX(c, const_cast<VkImageViewHandleInfoNVX*>(pInfo));
     static VkProc<PFN_vkGetImageViewHandleNVX> fn; if (!fn.get("vkGetImageViewHandleNVX")) { c.missing("vkGetImageViewHandleNVX"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo)));
 }
 
@@ -12760,10 +12087,8 @@ void shim_vkGetImageViewHandle64NVX(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkImageViewHandleInfoNVX*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkImageViewHandleInfoNVX(c, const_cast<VkImageViewHandleInfoNVX*>(pInfo));
     static VkProc<PFN_vkGetImageViewHandle64NVX> fn; if (!fn.get("vkGetImageViewHandle64NVX")) { c.missing("vkGetImageViewHandle64NVX"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -12772,10 +12097,8 @@ void shim_vkGetImageViewAddressNVX(Machine& m, const uint64_t* a, uint64_t& ret)
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto imageView = (VkImageView)(uintptr_t)r.next_int();
     auto pProperties = static_cast<VkImageViewAddressPropertiesNVX*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) fix_VkImageViewAddressPropertiesNVX(c, const_cast<VkImageViewAddressPropertiesNVX*>(pProperties));
     static VkProc<PFN_vkGetImageViewAddressNVX> fn; if (!fn.get("vkGetImageViewAddressNVX")) { c.missing("vkGetImageViewAddressNVX"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, imageView, pProperties)));
 }
 
@@ -12784,9 +12107,7 @@ void shim_vkGetDeviceCombinedImageSamplerIndexNVX(Machine& m, const uint64_t* a,
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto imageViewIndex = (uint64_t)(uintptr_t)r.next_int();
     auto samplerIndex = (uint64_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeviceCombinedImageSamplerIndexNVX> fn; if (!fn.get("vkGetDeviceCombinedImageSamplerIndexNVX")) { c.missing("vkGetDeviceCombinedImageSamplerIndexNVX"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, imageViewIndex, samplerIndex));
 }
 
@@ -12797,11 +12118,9 @@ void shim_vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR(Machin
     auto pCounterCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pCounters = static_cast<VkPerformanceCounterKHR*>(host_ptr(m, r.next_int()));
     auto pCounterDescriptions = static_cast<VkPerformanceCounterDescriptionKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCounters) for (uint32_t i = 0; i < (uint32_t)((*pCounterCount)); i++) fix_VkPerformanceCounterKHR(c, const_cast<VkPerformanceCounterKHR*>(&pCounters[i]));
     if (pCounterDescriptions) for (uint32_t i = 0; i < (uint32_t)((*pCounterCount)); i++) fix_VkPerformanceCounterDescriptionKHR(c, const_cast<VkPerformanceCounterDescriptionKHR*>(&pCounterDescriptions[i]));
     static VkProc<PFN_vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR> fn; if (!fn.get("vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR")) { c.missing("vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, queueFamilyIndex, pCounterCount, pCounters, pCounterDescriptions)));
 }
 
@@ -12810,10 +12129,8 @@ void shim_vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR(Machine& m, co
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPerformanceQueryCreateInfo = static_cast<const VkQueryPoolPerformanceCreateInfoKHR*>(host_ptr(m, r.next_int()));
     auto pNumPasses = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPerformanceQueryCreateInfo) fix_VkQueryPoolPerformanceCreateInfoKHR(c, const_cast<VkQueryPoolPerformanceCreateInfoKHR*>(pPerformanceQueryCreateInfo));
     static VkProc<PFN_vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR> fn; if (!fn.get("vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR")) { c.missing("vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pPerformanceQueryCreateInfo, pNumPasses);
 }
 
@@ -12821,19 +12138,15 @@ void shim_vkAcquireProfilingLockKHR(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkAcquireProfilingLockInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkAcquireProfilingLockInfoKHR(c, const_cast<VkAcquireProfilingLockInfoKHR*>(pInfo));
     static VkProc<PFN_vkAcquireProfilingLockKHR> fn; if (!fn.get("vkAcquireProfilingLockKHR")) { c.missing("vkAcquireProfilingLockKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo)));
 }
 
 void shim_vkReleaseProfilingLockKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkReleaseProfilingLockKHR> fn; if (!fn.get("vkReleaseProfilingLockKHR")) { c.missing("vkReleaseProfilingLockKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device);
 }
 
@@ -12842,10 +12155,8 @@ void shim_vkGetImageDrmFormatModifierPropertiesEXT(Machine& m, const uint64_t* a
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto image = (VkImage)(uintptr_t)r.next_int();
     auto pProperties = static_cast<VkImageDrmFormatModifierPropertiesEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) fix_VkImageDrmFormatModifierPropertiesEXT(c, const_cast<VkImageDrmFormatModifierPropertiesEXT*>(pProperties));
     static VkProc<PFN_vkGetImageDrmFormatModifierPropertiesEXT> fn; if (!fn.get("vkGetImageDrmFormatModifierPropertiesEXT")) { c.missing("vkGetImageDrmFormatModifierPropertiesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, image, pProperties)));
 }
 
@@ -12853,10 +12164,8 @@ void shim_vkGetBufferOpaqueCaptureAddress(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBufferDeviceAddressInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBufferDeviceAddressInfo(c, const_cast<VkBufferDeviceAddressInfo*>(pInfo));
     static VkProc<PFN_vkGetBufferOpaqueCaptureAddress> fn; if (!fn.get("vkGetBufferOpaqueCaptureAddress")) { c.missing("vkGetBufferOpaqueCaptureAddress"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -12864,10 +12173,8 @@ void shim_vkGetBufferDeviceAddress(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBufferDeviceAddressInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBufferDeviceAddressInfo(c, const_cast<VkBufferDeviceAddressInfo*>(pInfo));
     static VkProc<PFN_vkGetBufferDeviceAddress> fn; if (!fn.get("vkGetBufferDeviceAddress")) { c.missing("vkGetBufferDeviceAddress"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -12877,10 +12184,8 @@ void shim_vkCreateHeadlessSurfaceEXT(Machine& m, const uint64_t* a, uint64_t& re
     auto pCreateInfo = static_cast<const VkHeadlessSurfaceCreateInfoEXT*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSurface = static_cast<VkSurfaceKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkHeadlessSurfaceCreateInfoEXT(c, const_cast<VkHeadlessSurfaceCreateInfoEXT*>(pCreateInfo));
     static VkProc<PFN_vkCreateHeadlessSurfaceEXT> fn; if (!fn.get("vkCreateHeadlessSurfaceEXT")) { c.missing("vkCreateHeadlessSurfaceEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(instance, pCreateInfo, pAllocator, pSurface)));
 }
 
@@ -12889,10 +12194,8 @@ void shim_vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV(Mach
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pCombinationCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pCombinations = static_cast<VkFramebufferMixedSamplesCombinationNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCombinations) for (uint32_t i = 0; i < (uint32_t)((*pCombinationCount)); i++) fix_VkFramebufferMixedSamplesCombinationNV(c, const_cast<VkFramebufferMixedSamplesCombinationNV*>(&pCombinations[i]));
     static VkProc<PFN_vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV> fn; if (!fn.get("vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV")) { c.missing("vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pCombinationCount, pCombinations)));
 }
 
@@ -12900,19 +12203,15 @@ void shim_vkInitializePerformanceApiINTEL(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInitializeInfo = static_cast<const VkInitializePerformanceApiInfoINTEL*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInitializeInfo) fix_VkInitializePerformanceApiInfoINTEL(c, const_cast<VkInitializePerformanceApiInfoINTEL*>(pInitializeInfo));
     static VkProc<PFN_vkInitializePerformanceApiINTEL> fn; if (!fn.get("vkInitializePerformanceApiINTEL")) { c.missing("vkInitializePerformanceApiINTEL"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInitializeInfo)));
 }
 
 void shim_vkUninitializePerformanceApiINTEL(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkUninitializePerformanceApiINTEL> fn; if (!fn.get("vkUninitializePerformanceApiINTEL")) { c.missing("vkUninitializePerformanceApiINTEL");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device);
 }
 
@@ -12920,10 +12219,8 @@ void shim_vkCmdSetPerformanceMarkerINTEL(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pMarkerInfo = static_cast<const VkPerformanceMarkerInfoINTEL*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMarkerInfo) fix_VkPerformanceMarkerInfoINTEL(c, const_cast<VkPerformanceMarkerInfoINTEL*>(pMarkerInfo));
     static VkProc<PFN_vkCmdSetPerformanceMarkerINTEL> fn; if (!fn.get("vkCmdSetPerformanceMarkerINTEL")) { c.missing("vkCmdSetPerformanceMarkerINTEL"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer, pMarkerInfo)));
 }
 
@@ -12931,10 +12228,8 @@ void shim_vkCmdSetPerformanceStreamMarkerINTEL(Machine& m, const uint64_t* a, ui
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pMarkerInfo = static_cast<const VkPerformanceStreamMarkerInfoINTEL*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMarkerInfo) fix_VkPerformanceStreamMarkerInfoINTEL(c, const_cast<VkPerformanceStreamMarkerInfoINTEL*>(pMarkerInfo));
     static VkProc<PFN_vkCmdSetPerformanceStreamMarkerINTEL> fn; if (!fn.get("vkCmdSetPerformanceStreamMarkerINTEL")) { c.missing("vkCmdSetPerformanceStreamMarkerINTEL"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer, pMarkerInfo)));
 }
 
@@ -12942,10 +12237,8 @@ void shim_vkCmdSetPerformanceOverrideINTEL(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pOverrideInfo = static_cast<const VkPerformanceOverrideInfoINTEL*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pOverrideInfo) fix_VkPerformanceOverrideInfoINTEL(c, const_cast<VkPerformanceOverrideInfoINTEL*>(pOverrideInfo));
     static VkProc<PFN_vkCmdSetPerformanceOverrideINTEL> fn; if (!fn.get("vkCmdSetPerformanceOverrideINTEL")) { c.missing("vkCmdSetPerformanceOverrideINTEL"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer, pOverrideInfo)));
 }
 
@@ -12954,10 +12247,8 @@ void shim_vkAcquirePerformanceConfigurationINTEL(Machine& m, const uint64_t* a, 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pAcquireInfo = static_cast<const VkPerformanceConfigurationAcquireInfoINTEL*>(host_ptr(m, r.next_int()));
     auto pConfiguration = static_cast<VkPerformanceConfigurationINTEL*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pAcquireInfo) fix_VkPerformanceConfigurationAcquireInfoINTEL(c, const_cast<VkPerformanceConfigurationAcquireInfoINTEL*>(pAcquireInfo));
     static VkProc<PFN_vkAcquirePerformanceConfigurationINTEL> fn; if (!fn.get("vkAcquirePerformanceConfigurationINTEL")) { c.missing("vkAcquirePerformanceConfigurationINTEL"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pAcquireInfo, pConfiguration)));
 }
 
@@ -12965,9 +12256,7 @@ void shim_vkReleasePerformanceConfigurationINTEL(Machine& m, const uint64_t* a, 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto configuration = (VkPerformanceConfigurationINTEL)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkReleasePerformanceConfigurationINTEL> fn; if (!fn.get("vkReleasePerformanceConfigurationINTEL")) { c.missing("vkReleasePerformanceConfigurationINTEL"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, configuration)));
 }
 
@@ -12975,9 +12264,7 @@ void shim_vkQueueSetPerformanceConfigurationINTEL(Machine& m, const uint64_t* a,
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto configuration = (VkPerformanceConfigurationINTEL)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkQueueSetPerformanceConfigurationINTEL> fn; if (!fn.get("vkQueueSetPerformanceConfigurationINTEL")) { c.missing("vkQueueSetPerformanceConfigurationINTEL"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(queue, configuration)));
 }
 
@@ -12985,10 +12272,8 @@ void shim_vkGetDeviceMemoryOpaqueCaptureAddress(Machine& m, const uint64_t* a, u
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceMemoryOpaqueCaptureAddressInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceMemoryOpaqueCaptureAddressInfo(c, const_cast<VkDeviceMemoryOpaqueCaptureAddressInfo*>(pInfo));
     static VkProc<PFN_vkGetDeviceMemoryOpaqueCaptureAddress> fn; if (!fn.get("vkGetDeviceMemoryOpaqueCaptureAddress")) { c.missing("vkGetDeviceMemoryOpaqueCaptureAddress"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -12998,11 +12283,9 @@ void shim_vkGetPipelineExecutablePropertiesKHR(Machine& m, const uint64_t* a, ui
     auto pPipelineInfo = static_cast<const VkPipelineInfoKHR*>(host_ptr(m, r.next_int()));
     auto pExecutableCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkPipelineExecutablePropertiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPipelineInfo) fix_VkPipelineInfoKHR(c, const_cast<VkPipelineInfoKHR*>(pPipelineInfo));
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pExecutableCount)); i++) fix_VkPipelineExecutablePropertiesKHR(c, const_cast<VkPipelineExecutablePropertiesKHR*>(&pProperties[i]));
     static VkProc<PFN_vkGetPipelineExecutablePropertiesKHR> fn; if (!fn.get("vkGetPipelineExecutablePropertiesKHR")) { c.missing("vkGetPipelineExecutablePropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pPipelineInfo, pExecutableCount, pProperties)));
 }
 
@@ -13012,11 +12295,9 @@ void shim_vkGetPipelineExecutableStatisticsKHR(Machine& m, const uint64_t* a, ui
     auto pExecutableInfo = static_cast<const VkPipelineExecutableInfoKHR*>(host_ptr(m, r.next_int()));
     auto pStatisticCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pStatistics = static_cast<VkPipelineExecutableStatisticKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExecutableInfo) fix_VkPipelineExecutableInfoKHR(c, const_cast<VkPipelineExecutableInfoKHR*>(pExecutableInfo));
     if (pStatistics) for (uint32_t i = 0; i < (uint32_t)((*pStatisticCount)); i++) fix_VkPipelineExecutableStatisticKHR(c, const_cast<VkPipelineExecutableStatisticKHR*>(&pStatistics[i]));
     static VkProc<PFN_vkGetPipelineExecutableStatisticsKHR> fn; if (!fn.get("vkGetPipelineExecutableStatisticsKHR")) { c.missing("vkGetPipelineExecutableStatisticsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pExecutableInfo, pStatisticCount, pStatistics)));
 }
 
@@ -13026,11 +12307,9 @@ void shim_vkGetPipelineExecutableInternalRepresentationsKHR(Machine& m, const ui
     auto pExecutableInfo = static_cast<const VkPipelineExecutableInfoKHR*>(host_ptr(m, r.next_int()));
     auto pInternalRepresentationCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pInternalRepresentations = static_cast<VkPipelineExecutableInternalRepresentationKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExecutableInfo) fix_VkPipelineExecutableInfoKHR(c, const_cast<VkPipelineExecutableInfoKHR*>(pExecutableInfo));
     if (pInternalRepresentations) for (uint32_t i = 0; i < (uint32_t)((*pInternalRepresentationCount)); i++) fix_VkPipelineExecutableInternalRepresentationKHR(c, const_cast<VkPipelineExecutableInternalRepresentationKHR*>(&pInternalRepresentations[i]));
     static VkProc<PFN_vkGetPipelineExecutableInternalRepresentationsKHR> fn; if (!fn.get("vkGetPipelineExecutableInternalRepresentationsKHR")) { c.missing("vkGetPipelineExecutableInternalRepresentationsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pExecutableInfo, pInternalRepresentationCount, pInternalRepresentations)));
 }
 
@@ -13039,9 +12318,7 @@ void shim_vkCmdSetLineStipple(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto lineStippleFactor = (uint32_t)(uintptr_t)r.next_int();
     auto lineStipplePattern = (uint16_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetLineStipple> fn; if (!fn.get("vkCmdSetLineStipple")) { c.missing("vkCmdSetLineStipple");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, lineStippleFactor, lineStipplePattern);
 }
 
@@ -13050,10 +12327,8 @@ void shim_vkGetPhysicalDeviceToolProperties(Machine& m, const uint64_t* a, uint6
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pToolCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pToolProperties = static_cast<VkPhysicalDeviceToolProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pToolProperties) for (uint32_t i = 0; i < (uint32_t)((*pToolCount)); i++) fix_VkPhysicalDeviceToolProperties(c, const_cast<VkPhysicalDeviceToolProperties*>(&pToolProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceToolProperties> fn; if (!fn.get("vkGetPhysicalDeviceToolProperties")) { c.missing("vkGetPhysicalDeviceToolProperties"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pToolCount, pToolProperties)));
 }
 
@@ -13063,10 +12338,8 @@ void shim_vkCreateAccelerationStructureKHR(Machine& m, const uint64_t* a, uint64
     auto pCreateInfo = static_cast<const VkAccelerationStructureCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pAccelerationStructure = static_cast<VkAccelerationStructureKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkAccelerationStructureCreateInfoKHR(c, const_cast<VkAccelerationStructureCreateInfoKHR*>(pCreateInfo));
     static VkProc<PFN_vkCreateAccelerationStructureKHR> fn; if (!fn.get("vkCreateAccelerationStructureKHR")) { c.missing("vkCreateAccelerationStructureKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pAccelerationStructure)));
 }
 
@@ -13074,10 +12347,8 @@ void shim_vkGetAccelerationStructureDeviceAddressKHR(Machine& m, const uint64_t*
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkAccelerationStructureDeviceAddressInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkAccelerationStructureDeviceAddressInfoKHR(c, const_cast<VkAccelerationStructureDeviceAddressInfoKHR*>(pInfo));
     static VkProc<PFN_vkGetAccelerationStructureDeviceAddressKHR> fn; if (!fn.get("vkGetAccelerationStructureDeviceAddressKHR")) { c.missing("vkGetAccelerationStructureDeviceAddressKHR"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -13086,9 +12357,7 @@ void shim_vkCreateDeferredOperationKHR(Machine& m, const uint64_t* a, uint64_t& 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pDeferredOperation = static_cast<VkDeferredOperationKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCreateDeferredOperationKHR> fn; if (!fn.get("vkCreateDeferredOperationKHR")) { c.missing("vkCreateDeferredOperationKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pAllocator, pDeferredOperation)));
 }
 
@@ -13097,9 +12366,7 @@ void shim_vkDestroyDeferredOperationKHR(Machine& m, const uint64_t* a, uint64_t&
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto operation = (VkDeferredOperationKHR)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDeferredOperationKHR> fn; if (!fn.get("vkDestroyDeferredOperationKHR")) { c.missing("vkDestroyDeferredOperationKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, operation, pAllocator);
 }
 
@@ -13107,9 +12374,7 @@ void shim_vkGetDeferredOperationMaxConcurrencyKHR(Machine& m, const uint64_t* a,
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto operation = (VkDeferredOperationKHR)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeferredOperationMaxConcurrencyKHR> fn; if (!fn.get("vkGetDeferredOperationMaxConcurrencyKHR")) { c.missing("vkGetDeferredOperationMaxConcurrencyKHR"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, operation)));
 }
 
@@ -13117,9 +12382,7 @@ void shim_vkGetDeferredOperationResultKHR(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto operation = (VkDeferredOperationKHR)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeferredOperationResultKHR> fn; if (!fn.get("vkGetDeferredOperationResultKHR")) { c.missing("vkGetDeferredOperationResultKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, operation)));
 }
 
@@ -13127,9 +12390,7 @@ void shim_vkDeferredOperationJoinKHR(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto operation = (VkDeferredOperationKHR)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDeferredOperationJoinKHR> fn; if (!fn.get("vkDeferredOperationJoinKHR")) { c.missing("vkDeferredOperationJoinKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, operation)));
 }
 
@@ -13138,11 +12399,9 @@ void shim_vkGetPipelineIndirectMemoryRequirementsNV(Machine& m, const uint64_t* 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCreateInfo = static_cast<const VkComputePipelineCreateInfo*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkComputePipelineCreateInfo(c, const_cast<VkComputePipelineCreateInfo*>(pCreateInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetPipelineIndirectMemoryRequirementsNV> fn; if (!fn.get("vkGetPipelineIndirectMemoryRequirementsNV")) { c.missing("vkGetPipelineIndirectMemoryRequirementsNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pCreateInfo, pMemoryRequirements);
 }
 
@@ -13150,10 +12409,8 @@ void shim_vkGetPipelineIndirectDeviceAddressNV(Machine& m, const uint64_t* a, ui
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkPipelineIndirectDeviceAddressInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkPipelineIndirectDeviceAddressInfoNV(c, const_cast<VkPipelineIndirectDeviceAddressInfoNV*>(pInfo));
     static VkProc<PFN_vkGetPipelineIndirectDeviceAddressNV> fn; if (!fn.get("vkGetPipelineIndirectDeviceAddressNV")) { c.missing("vkGetPipelineIndirectDeviceAddressNV"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -13161,10 +12418,8 @@ void shim_vkAntiLagUpdateAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pData = static_cast<const VkAntiLagDataAMD*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pData) fix_VkAntiLagDataAMD(c, const_cast<VkAntiLagDataAMD*>(pData));
     static VkProc<PFN_vkAntiLagUpdateAMD> fn; if (!fn.get("vkAntiLagUpdateAMD")) { c.missing("vkAntiLagUpdateAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pData);
 }
 
@@ -13172,9 +12427,7 @@ void shim_vkCmdSetCullMode(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto cullMode = (VkCullModeFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCullMode> fn; if (!fn.get("vkCmdSetCullMode")) { c.missing("vkCmdSetCullMode");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, cullMode);
 }
 
@@ -13182,9 +12435,7 @@ void shim_vkCmdSetFrontFace(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto frontFace = (VkFrontFace)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetFrontFace> fn; if (!fn.get("vkCmdSetFrontFace")) { c.missing("vkCmdSetFrontFace");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, frontFace);
 }
 
@@ -13192,9 +12443,7 @@ void shim_vkCmdSetPrimitiveTopology(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto primitiveTopology = (VkPrimitiveTopology)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetPrimitiveTopology> fn; if (!fn.get("vkCmdSetPrimitiveTopology")) { c.missing("vkCmdSetPrimitiveTopology");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, primitiveTopology);
 }
 
@@ -13203,9 +12452,7 @@ void shim_vkCmdSetViewportWithCount(Machine& m, const uint64_t* a, uint64_t& ret
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto viewportCount = (uint32_t)(uintptr_t)r.next_int();
     auto pViewports = static_cast<const VkViewport*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetViewportWithCount> fn; if (!fn.get("vkCmdSetViewportWithCount")) { c.missing("vkCmdSetViewportWithCount");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, viewportCount, pViewports);
 }
 
@@ -13214,9 +12461,7 @@ void shim_vkCmdSetScissorWithCount(Machine& m, const uint64_t* a, uint64_t& ret)
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto scissorCount = (uint32_t)(uintptr_t)r.next_int();
     auto pScissors = static_cast<const VkRect2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetScissorWithCount> fn; if (!fn.get("vkCmdSetScissorWithCount")) { c.missing("vkCmdSetScissorWithCount");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, scissorCount, pScissors);
 }
 
@@ -13227,9 +12472,7 @@ void shim_vkCmdBindIndexBuffer2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto size = (VkDeviceSize)(uintptr_t)r.next_int();
     auto indexType = (VkIndexType)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindIndexBuffer2> fn; if (!fn.get("vkCmdBindIndexBuffer2")) { c.missing("vkCmdBindIndexBuffer2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, size, indexType);
 }
 
@@ -13242,9 +12485,7 @@ void shim_vkCmdBindVertexBuffers2(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto pOffsets = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
     auto pSizes = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
     auto pStrides = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindVertexBuffers2> fn; if (!fn.get("vkCmdBindVertexBuffers2")) { c.missing("vkCmdBindVertexBuffers2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstBinding, bindingCount, pBuffers, pOffsets, pSizes, pStrides);
 }
 
@@ -13252,9 +12493,7 @@ void shim_vkCmdSetDepthTestEnable(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthTestEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthTestEnable> fn; if (!fn.get("vkCmdSetDepthTestEnable")) { c.missing("vkCmdSetDepthTestEnable");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthTestEnable);
 }
 
@@ -13262,9 +12501,7 @@ void shim_vkCmdSetDepthWriteEnable(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthWriteEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthWriteEnable> fn; if (!fn.get("vkCmdSetDepthWriteEnable")) { c.missing("vkCmdSetDepthWriteEnable");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthWriteEnable);
 }
 
@@ -13272,9 +12509,7 @@ void shim_vkCmdSetDepthCompareOp(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthCompareOp = (VkCompareOp)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthCompareOp> fn; if (!fn.get("vkCmdSetDepthCompareOp")) { c.missing("vkCmdSetDepthCompareOp");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthCompareOp);
 }
 
@@ -13282,9 +12517,7 @@ void shim_vkCmdSetDepthBoundsTestEnable(Machine& m, const uint64_t* a, uint64_t&
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthBoundsTestEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthBoundsTestEnable> fn; if (!fn.get("vkCmdSetDepthBoundsTestEnable")) { c.missing("vkCmdSetDepthBoundsTestEnable");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthBoundsTestEnable);
 }
 
@@ -13292,9 +12525,7 @@ void shim_vkCmdSetStencilTestEnable(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto stencilTestEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetStencilTestEnable> fn; if (!fn.get("vkCmdSetStencilTestEnable")) { c.missing("vkCmdSetStencilTestEnable");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, stencilTestEnable);
 }
 
@@ -13306,9 +12537,7 @@ void shim_vkCmdSetStencilOp(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto passOp = (VkStencilOp)(uintptr_t)r.next_int();
     auto depthFailOp = (VkStencilOp)(uintptr_t)r.next_int();
     auto compareOp = (VkCompareOp)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetStencilOp> fn; if (!fn.get("vkCmdSetStencilOp")) { c.missing("vkCmdSetStencilOp");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, faceMask, failOp, passOp, depthFailOp, compareOp);
 }
 
@@ -13316,9 +12545,7 @@ void shim_vkCmdSetPatchControlPointsEXT(Machine& m, const uint64_t* a, uint64_t&
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto patchControlPoints = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetPatchControlPointsEXT> fn; if (!fn.get("vkCmdSetPatchControlPointsEXT")) { c.missing("vkCmdSetPatchControlPointsEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, patchControlPoints);
 }
 
@@ -13326,9 +12553,7 @@ void shim_vkCmdSetRasterizerDiscardEnable(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto rasterizerDiscardEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetRasterizerDiscardEnable> fn; if (!fn.get("vkCmdSetRasterizerDiscardEnable")) { c.missing("vkCmdSetRasterizerDiscardEnable");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, rasterizerDiscardEnable);
 }
 
@@ -13336,9 +12561,7 @@ void shim_vkCmdSetDepthBiasEnable(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthBiasEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthBiasEnable> fn; if (!fn.get("vkCmdSetDepthBiasEnable")) { c.missing("vkCmdSetDepthBiasEnable");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthBiasEnable);
 }
 
@@ -13346,9 +12569,7 @@ void shim_vkCmdSetLogicOpEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto logicOp = (VkLogicOp)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetLogicOpEXT> fn; if (!fn.get("vkCmdSetLogicOpEXT")) { c.missing("vkCmdSetLogicOpEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, logicOp);
 }
 
@@ -13356,9 +12577,7 @@ void shim_vkCmdSetPrimitiveRestartEnable(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto primitiveRestartEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetPrimitiveRestartEnable> fn; if (!fn.get("vkCmdSetPrimitiveRestartEnable")) { c.missing("vkCmdSetPrimitiveRestartEnable");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, primitiveRestartEnable);
 }
 
@@ -13366,9 +12585,7 @@ void shim_vkCmdSetTessellationDomainOriginEXT(Machine& m, const uint64_t* a, uin
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto domainOrigin = (VkTessellationDomainOrigin)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetTessellationDomainOriginEXT> fn; if (!fn.get("vkCmdSetTessellationDomainOriginEXT")) { c.missing("vkCmdSetTessellationDomainOriginEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, domainOrigin);
 }
 
@@ -13376,9 +12593,7 @@ void shim_vkCmdSetDepthClampEnableEXT(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthClampEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthClampEnableEXT> fn; if (!fn.get("vkCmdSetDepthClampEnableEXT")) { c.missing("vkCmdSetDepthClampEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthClampEnable);
 }
 
@@ -13386,9 +12601,7 @@ void shim_vkCmdSetPolygonModeEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto polygonMode = (VkPolygonMode)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetPolygonModeEXT> fn; if (!fn.get("vkCmdSetPolygonModeEXT")) { c.missing("vkCmdSetPolygonModeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, polygonMode);
 }
 
@@ -13396,9 +12609,7 @@ void shim_vkCmdSetRasterizationSamplesEXT(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto rasterizationSamples = (VkSampleCountFlagBits)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetRasterizationSamplesEXT> fn; if (!fn.get("vkCmdSetRasterizationSamplesEXT")) { c.missing("vkCmdSetRasterizationSamplesEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, rasterizationSamples);
 }
 
@@ -13407,9 +12618,7 @@ void shim_vkCmdSetSampleMaskEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto samples = (VkSampleCountFlagBits)(uintptr_t)r.next_int();
     auto pSampleMask = static_cast<const VkSampleMask*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetSampleMaskEXT> fn; if (!fn.get("vkCmdSetSampleMaskEXT")) { c.missing("vkCmdSetSampleMaskEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, samples, pSampleMask);
 }
 
@@ -13417,9 +12626,7 @@ void shim_vkCmdSetAlphaToCoverageEnableEXT(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto alphaToCoverageEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetAlphaToCoverageEnableEXT> fn; if (!fn.get("vkCmdSetAlphaToCoverageEnableEXT")) { c.missing("vkCmdSetAlphaToCoverageEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, alphaToCoverageEnable);
 }
 
@@ -13427,9 +12634,7 @@ void shim_vkCmdSetAlphaToOneEnableEXT(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto alphaToOneEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetAlphaToOneEnableEXT> fn; if (!fn.get("vkCmdSetAlphaToOneEnableEXT")) { c.missing("vkCmdSetAlphaToOneEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, alphaToOneEnable);
 }
 
@@ -13437,9 +12642,7 @@ void shim_vkCmdSetLogicOpEnableEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto logicOpEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetLogicOpEnableEXT> fn; if (!fn.get("vkCmdSetLogicOpEnableEXT")) { c.missing("vkCmdSetLogicOpEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, logicOpEnable);
 }
 
@@ -13449,9 +12652,7 @@ void shim_vkCmdSetColorBlendEnableEXT(Machine& m, const uint64_t* a, uint64_t& r
     auto firstAttachment = (uint32_t)(uintptr_t)r.next_int();
     auto attachmentCount = (uint32_t)(uintptr_t)r.next_int();
     auto pColorBlendEnables = static_cast<const VkBool32*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetColorBlendEnableEXT> fn; if (!fn.get("vkCmdSetColorBlendEnableEXT")) { c.missing("vkCmdSetColorBlendEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstAttachment, attachmentCount, pColorBlendEnables);
 }
 
@@ -13461,9 +12662,7 @@ void shim_vkCmdSetColorBlendEquationEXT(Machine& m, const uint64_t* a, uint64_t&
     auto firstAttachment = (uint32_t)(uintptr_t)r.next_int();
     auto attachmentCount = (uint32_t)(uintptr_t)r.next_int();
     auto pColorBlendEquations = static_cast<const VkColorBlendEquationEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetColorBlendEquationEXT> fn; if (!fn.get("vkCmdSetColorBlendEquationEXT")) { c.missing("vkCmdSetColorBlendEquationEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstAttachment, attachmentCount, pColorBlendEquations);
 }
 
@@ -13473,9 +12672,7 @@ void shim_vkCmdSetColorWriteMaskEXT(Machine& m, const uint64_t* a, uint64_t& ret
     auto firstAttachment = (uint32_t)(uintptr_t)r.next_int();
     auto attachmentCount = (uint32_t)(uintptr_t)r.next_int();
     auto pColorWriteMasks = static_cast<const VkColorComponentFlags*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetColorWriteMaskEXT> fn; if (!fn.get("vkCmdSetColorWriteMaskEXT")) { c.missing("vkCmdSetColorWriteMaskEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstAttachment, attachmentCount, pColorWriteMasks);
 }
 
@@ -13483,9 +12680,7 @@ void shim_vkCmdSetRasterizationStreamEXT(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto rasterizationStream = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetRasterizationStreamEXT> fn; if (!fn.get("vkCmdSetRasterizationStreamEXT")) { c.missing("vkCmdSetRasterizationStreamEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, rasterizationStream);
 }
 
@@ -13493,9 +12688,7 @@ void shim_vkCmdSetConservativeRasterizationModeEXT(Machine& m, const uint64_t* a
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto conservativeRasterizationMode = (VkConservativeRasterizationModeEXT)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetConservativeRasterizationModeEXT> fn; if (!fn.get("vkCmdSetConservativeRasterizationModeEXT")) { c.missing("vkCmdSetConservativeRasterizationModeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, conservativeRasterizationMode);
 }
 
@@ -13503,9 +12696,7 @@ void shim_vkCmdSetExtraPrimitiveOverestimationSizeEXT(Machine& m, const uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     float extraPrimitiveOverestimationSize = r.next_float();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetExtraPrimitiveOverestimationSizeEXT> fn; if (!fn.get("vkCmdSetExtraPrimitiveOverestimationSizeEXT")) { c.missing("vkCmdSetExtraPrimitiveOverestimationSizeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, extraPrimitiveOverestimationSize);
 }
 
@@ -13513,9 +12704,7 @@ void shim_vkCmdSetDepthClipEnableEXT(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthClipEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthClipEnableEXT> fn; if (!fn.get("vkCmdSetDepthClipEnableEXT")) { c.missing("vkCmdSetDepthClipEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthClipEnable);
 }
 
@@ -13523,9 +12712,7 @@ void shim_vkCmdSetSampleLocationsEnableEXT(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto sampleLocationsEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetSampleLocationsEnableEXT> fn; if (!fn.get("vkCmdSetSampleLocationsEnableEXT")) { c.missing("vkCmdSetSampleLocationsEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, sampleLocationsEnable);
 }
 
@@ -13535,9 +12722,7 @@ void shim_vkCmdSetColorBlendAdvancedEXT(Machine& m, const uint64_t* a, uint64_t&
     auto firstAttachment = (uint32_t)(uintptr_t)r.next_int();
     auto attachmentCount = (uint32_t)(uintptr_t)r.next_int();
     auto pColorBlendAdvanced = static_cast<const VkColorBlendAdvancedEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetColorBlendAdvancedEXT> fn; if (!fn.get("vkCmdSetColorBlendAdvancedEXT")) { c.missing("vkCmdSetColorBlendAdvancedEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstAttachment, attachmentCount, pColorBlendAdvanced);
 }
 
@@ -13545,9 +12730,7 @@ void shim_vkCmdSetProvokingVertexModeEXT(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto provokingVertexMode = (VkProvokingVertexModeEXT)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetProvokingVertexModeEXT> fn; if (!fn.get("vkCmdSetProvokingVertexModeEXT")) { c.missing("vkCmdSetProvokingVertexModeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, provokingVertexMode);
 }
 
@@ -13555,9 +12738,7 @@ void shim_vkCmdSetLineRasterizationModeEXT(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto lineRasterizationMode = (VkLineRasterizationModeEXT)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetLineRasterizationModeEXT> fn; if (!fn.get("vkCmdSetLineRasterizationModeEXT")) { c.missing("vkCmdSetLineRasterizationModeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, lineRasterizationMode);
 }
 
@@ -13565,9 +12746,7 @@ void shim_vkCmdSetLineStippleEnableEXT(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto stippledLineEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetLineStippleEnableEXT> fn; if (!fn.get("vkCmdSetLineStippleEnableEXT")) { c.missing("vkCmdSetLineStippleEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, stippledLineEnable);
 }
 
@@ -13575,9 +12754,7 @@ void shim_vkCmdSetDepthClipNegativeOneToOneEXT(Machine& m, const uint64_t* a, ui
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto negativeOneToOne = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthClipNegativeOneToOneEXT> fn; if (!fn.get("vkCmdSetDepthClipNegativeOneToOneEXT")) { c.missing("vkCmdSetDepthClipNegativeOneToOneEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, negativeOneToOne);
 }
 
@@ -13585,9 +12762,7 @@ void shim_vkCmdSetViewportWScalingEnableNV(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto viewportWScalingEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetViewportWScalingEnableNV> fn; if (!fn.get("vkCmdSetViewportWScalingEnableNV")) { c.missing("vkCmdSetViewportWScalingEnableNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, viewportWScalingEnable);
 }
 
@@ -13597,9 +12772,7 @@ void shim_vkCmdSetViewportSwizzleNV(Machine& m, const uint64_t* a, uint64_t& ret
     auto firstViewport = (uint32_t)(uintptr_t)r.next_int();
     auto viewportCount = (uint32_t)(uintptr_t)r.next_int();
     auto pViewportSwizzles = static_cast<const VkViewportSwizzleNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetViewportSwizzleNV> fn; if (!fn.get("vkCmdSetViewportSwizzleNV")) { c.missing("vkCmdSetViewportSwizzleNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstViewport, viewportCount, pViewportSwizzles);
 }
 
@@ -13607,9 +12780,7 @@ void shim_vkCmdSetCoverageToColorEnableNV(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto coverageToColorEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCoverageToColorEnableNV> fn; if (!fn.get("vkCmdSetCoverageToColorEnableNV")) { c.missing("vkCmdSetCoverageToColorEnableNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, coverageToColorEnable);
 }
 
@@ -13617,9 +12788,7 @@ void shim_vkCmdSetCoverageToColorLocationNV(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto coverageToColorLocation = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCoverageToColorLocationNV> fn; if (!fn.get("vkCmdSetCoverageToColorLocationNV")) { c.missing("vkCmdSetCoverageToColorLocationNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, coverageToColorLocation);
 }
 
@@ -13627,9 +12796,7 @@ void shim_vkCmdSetCoverageModulationModeNV(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto coverageModulationMode = (VkCoverageModulationModeNV)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCoverageModulationModeNV> fn; if (!fn.get("vkCmdSetCoverageModulationModeNV")) { c.missing("vkCmdSetCoverageModulationModeNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, coverageModulationMode);
 }
 
@@ -13637,9 +12804,7 @@ void shim_vkCmdSetCoverageModulationTableEnableNV(Machine& m, const uint64_t* a,
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto coverageModulationTableEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCoverageModulationTableEnableNV> fn; if (!fn.get("vkCmdSetCoverageModulationTableEnableNV")) { c.missing("vkCmdSetCoverageModulationTableEnableNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, coverageModulationTableEnable);
 }
 
@@ -13648,9 +12813,7 @@ void shim_vkCmdSetCoverageModulationTableNV(Machine& m, const uint64_t* a, uint6
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto coverageModulationTableCount = (uint32_t)(uintptr_t)r.next_int();
     auto pCoverageModulationTable = static_cast<const float*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCoverageModulationTableNV> fn; if (!fn.get("vkCmdSetCoverageModulationTableNV")) { c.missing("vkCmdSetCoverageModulationTableNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, coverageModulationTableCount, pCoverageModulationTable);
 }
 
@@ -13658,9 +12821,7 @@ void shim_vkCmdSetShadingRateImageEnableNV(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto shadingRateImageEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetShadingRateImageEnableNV> fn; if (!fn.get("vkCmdSetShadingRateImageEnableNV")) { c.missing("vkCmdSetShadingRateImageEnableNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, shadingRateImageEnable);
 }
 
@@ -13668,9 +12829,7 @@ void shim_vkCmdSetCoverageReductionModeNV(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto coverageReductionMode = (VkCoverageReductionModeNV)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCoverageReductionModeNV> fn; if (!fn.get("vkCmdSetCoverageReductionModeNV")) { c.missing("vkCmdSetCoverageReductionModeNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, coverageReductionMode);
 }
 
@@ -13678,9 +12837,7 @@ void shim_vkCmdSetRepresentativeFragmentTestEnableNV(Machine& m, const uint64_t*
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto representativeFragmentTestEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetRepresentativeFragmentTestEnableNV> fn; if (!fn.get("vkCmdSetRepresentativeFragmentTestEnableNV")) { c.missing("vkCmdSetRepresentativeFragmentTestEnableNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, representativeFragmentTestEnable);
 }
 
@@ -13690,10 +12847,8 @@ void shim_vkCreatePrivateDataSlot(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto pCreateInfo = static_cast<const VkPrivateDataSlotCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPrivateDataSlot = static_cast<VkPrivateDataSlot*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkPrivateDataSlotCreateInfo(c, const_cast<VkPrivateDataSlotCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreatePrivateDataSlot> fn; if (!fn.get("vkCreatePrivateDataSlot")) { c.missing("vkCreatePrivateDataSlot"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pPrivateDataSlot)));
 }
 
@@ -13702,9 +12857,7 @@ void shim_vkDestroyPrivateDataSlot(Machine& m, const uint64_t* a, uint64_t& ret)
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto privateDataSlot = (VkPrivateDataSlot)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyPrivateDataSlot> fn; if (!fn.get("vkDestroyPrivateDataSlot")) { c.missing("vkDestroyPrivateDataSlot");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, privateDataSlot, pAllocator);
 }
 
@@ -13715,9 +12868,7 @@ void shim_vkSetPrivateData(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto objectHandle = (uint64_t)(uintptr_t)r.next_int();
     auto privateDataSlot = (VkPrivateDataSlot)(uintptr_t)r.next_int();
     auto data = (uint64_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkSetPrivateData> fn; if (!fn.get("vkSetPrivateData")) { c.missing("vkSetPrivateData"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, objectType, objectHandle, privateDataSlot, data)));
 }
 
@@ -13728,9 +12879,7 @@ void shim_vkGetPrivateData(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto objectHandle = (uint64_t)(uintptr_t)r.next_int();
     auto privateDataSlot = (VkPrivateDataSlot)(uintptr_t)r.next_int();
     auto pData = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPrivateData> fn; if (!fn.get("vkGetPrivateData")) { c.missing("vkGetPrivateData");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, objectType, objectHandle, privateDataSlot, pData);
 }
 
@@ -13738,10 +12887,8 @@ void shim_vkCmdCopyBuffer2(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyBufferInfo = static_cast<const VkCopyBufferInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyBufferInfo) fix_VkCopyBufferInfo2(c, const_cast<VkCopyBufferInfo2*>(pCopyBufferInfo));
     static VkProc<PFN_vkCmdCopyBuffer2> fn; if (!fn.get("vkCmdCopyBuffer2")) { c.missing("vkCmdCopyBuffer2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyBufferInfo);
 }
 
@@ -13749,10 +12896,8 @@ void shim_vkCmdCopyImage2(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyImageInfo = static_cast<const VkCopyImageInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyImageInfo) fix_VkCopyImageInfo2(c, const_cast<VkCopyImageInfo2*>(pCopyImageInfo));
     static VkProc<PFN_vkCmdCopyImage2> fn; if (!fn.get("vkCmdCopyImage2")) { c.missing("vkCmdCopyImage2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyImageInfo);
 }
 
@@ -13760,10 +12905,8 @@ void shim_vkCmdBlitImage2(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBlitImageInfo = static_cast<const VkBlitImageInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBlitImageInfo) fix_VkBlitImageInfo2(c, const_cast<VkBlitImageInfo2*>(pBlitImageInfo));
     static VkProc<PFN_vkCmdBlitImage2> fn; if (!fn.get("vkCmdBlitImage2")) { c.missing("vkCmdBlitImage2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBlitImageInfo);
 }
 
@@ -13771,10 +12914,8 @@ void shim_vkCmdCopyBufferToImage2(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyBufferToImageInfo = static_cast<const VkCopyBufferToImageInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyBufferToImageInfo) fix_VkCopyBufferToImageInfo2(c, const_cast<VkCopyBufferToImageInfo2*>(pCopyBufferToImageInfo));
     static VkProc<PFN_vkCmdCopyBufferToImage2> fn; if (!fn.get("vkCmdCopyBufferToImage2")) { c.missing("vkCmdCopyBufferToImage2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyBufferToImageInfo);
 }
 
@@ -13782,10 +12923,8 @@ void shim_vkCmdCopyImageToBuffer2(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyImageToBufferInfo = static_cast<const VkCopyImageToBufferInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyImageToBufferInfo) fix_VkCopyImageToBufferInfo2(c, const_cast<VkCopyImageToBufferInfo2*>(pCopyImageToBufferInfo));
     static VkProc<PFN_vkCmdCopyImageToBuffer2> fn; if (!fn.get("vkCmdCopyImageToBuffer2")) { c.missing("vkCmdCopyImageToBuffer2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyImageToBufferInfo);
 }
 
@@ -13793,10 +12932,8 @@ void shim_vkCmdResolveImage2(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pResolveImageInfo = static_cast<const VkResolveImageInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pResolveImageInfo) fix_VkResolveImageInfo2(c, const_cast<VkResolveImageInfo2*>(pResolveImageInfo));
     static VkProc<PFN_vkCmdResolveImage2> fn; if (!fn.get("vkCmdResolveImage2")) { c.missing("vkCmdResolveImage2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pResolveImageInfo);
 }
 
@@ -13805,9 +12942,7 @@ void shim_vkCmdSetFragmentShadingRateKHR(Machine& m, const uint64_t* a, uint64_t
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pFragmentSize = static_cast<const VkExtent2D*>(host_ptr(m, r.next_int()));
     auto combinerOps = static_cast<const VkFragmentShadingRateCombinerOpKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetFragmentShadingRateKHR> fn; if (!fn.get("vkCmdSetFragmentShadingRateKHR")) { c.missing("vkCmdSetFragmentShadingRateKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pFragmentSize, combinerOps);
 }
 
@@ -13816,10 +12951,8 @@ void shim_vkGetPhysicalDeviceFragmentShadingRatesKHR(Machine& m, const uint64_t*
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pFragmentShadingRateCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pFragmentShadingRates = static_cast<VkPhysicalDeviceFragmentShadingRateKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFragmentShadingRates) for (uint32_t i = 0; i < (uint32_t)((*pFragmentShadingRateCount)); i++) fix_VkPhysicalDeviceFragmentShadingRateKHR(c, const_cast<VkPhysicalDeviceFragmentShadingRateKHR*>(&pFragmentShadingRates[i]));
     static VkProc<PFN_vkGetPhysicalDeviceFragmentShadingRatesKHR> fn; if (!fn.get("vkGetPhysicalDeviceFragmentShadingRatesKHR")) { c.missing("vkGetPhysicalDeviceFragmentShadingRatesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pFragmentShadingRateCount, pFragmentShadingRates)));
 }
 
@@ -13828,9 +12961,7 @@ void shim_vkCmdSetFragmentShadingRateEnumNV(Machine& m, const uint64_t* a, uint6
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto shadingRate = (VkFragmentShadingRateNV)(uintptr_t)r.next_int();
     auto combinerOps = static_cast<const VkFragmentShadingRateCombinerOpKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetFragmentShadingRateEnumNV> fn; if (!fn.get("vkCmdSetFragmentShadingRateEnumNV")) { c.missing("vkCmdSetFragmentShadingRateEnumNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, shadingRate, combinerOps);
 }
 
@@ -13841,11 +12972,9 @@ void shim_vkCmdSetVertexInputEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pVertexBindingDescriptions = static_cast<const VkVertexInputBindingDescription2EXT*>(host_ptr(m, r.next_int()));
     auto vertexAttributeDescriptionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pVertexAttributeDescriptions = static_cast<const VkVertexInputAttributeDescription2EXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pVertexBindingDescriptions) for (uint32_t i = 0; i < (uint32_t)(vertexBindingDescriptionCount); i++) fix_VkVertexInputBindingDescription2EXT(c, const_cast<VkVertexInputBindingDescription2EXT*>(&pVertexBindingDescriptions[i]));
     if (pVertexAttributeDescriptions) for (uint32_t i = 0; i < (uint32_t)(vertexAttributeDescriptionCount); i++) fix_VkVertexInputAttributeDescription2EXT(c, const_cast<VkVertexInputAttributeDescription2EXT*>(&pVertexAttributeDescriptions[i]));
     static VkProc<PFN_vkCmdSetVertexInputEXT> fn; if (!fn.get("vkCmdSetVertexInputEXT")) { c.missing("vkCmdSetVertexInputEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, vertexBindingDescriptionCount, pVertexBindingDescriptions, vertexAttributeDescriptionCount, pVertexAttributeDescriptions);
 }
 
@@ -13854,9 +12983,7 @@ void shim_vkCmdSetColorWriteEnableEXT(Machine& m, const uint64_t* a, uint64_t& r
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto attachmentCount = (uint32_t)(uintptr_t)r.next_int();
     auto pColorWriteEnables = static_cast<const VkBool32*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetColorWriteEnableEXT> fn; if (!fn.get("vkCmdSetColorWriteEnableEXT")) { c.missing("vkCmdSetColorWriteEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, attachmentCount, pColorWriteEnables);
 }
 
@@ -13865,10 +12992,8 @@ void shim_vkCmdSetEvent2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
     auto pDependencyInfo = static_cast<const VkDependencyInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDependencyInfo) fix_VkDependencyInfo(c, const_cast<VkDependencyInfo*>(pDependencyInfo));
     static VkProc<PFN_vkCmdSetEvent2> fn; if (!fn.get("vkCmdSetEvent2")) { c.missing("vkCmdSetEvent2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, event, pDependencyInfo);
 }
 
@@ -13877,9 +13002,7 @@ void shim_vkCmdResetEvent2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
     auto stageMask = (VkPipelineStageFlags2)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdResetEvent2> fn; if (!fn.get("vkCmdResetEvent2")) { c.missing("vkCmdResetEvent2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, event, stageMask);
 }
 
@@ -13889,10 +13012,8 @@ void shim_vkCmdWaitEvents2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto eventCount = (uint32_t)(uintptr_t)r.next_int();
     auto pEvents = static_cast<const VkEvent*>(host_ptr(m, r.next_int()));
     auto pDependencyInfos = static_cast<const VkDependencyInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDependencyInfos) for (uint32_t i = 0; i < (uint32_t)(eventCount); i++) fix_VkDependencyInfo(c, const_cast<VkDependencyInfo*>(&pDependencyInfos[i]));
     static VkProc<PFN_vkCmdWaitEvents2> fn; if (!fn.get("vkCmdWaitEvents2")) { c.missing("vkCmdWaitEvents2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, eventCount, pEvents, pDependencyInfos);
 }
 
@@ -13900,10 +13021,8 @@ void shim_vkCmdPipelineBarrier2(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pDependencyInfo = static_cast<const VkDependencyInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDependencyInfo) fix_VkDependencyInfo(c, const_cast<VkDependencyInfo*>(pDependencyInfo));
     static VkProc<PFN_vkCmdPipelineBarrier2> fn; if (!fn.get("vkCmdPipelineBarrier2")) { c.missing("vkCmdPipelineBarrier2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDependencyInfo);
 }
 
@@ -13913,10 +13032,8 @@ void shim_vkQueueSubmit2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto submitCount = (uint32_t)(uintptr_t)r.next_int();
     auto pSubmits = static_cast<const VkSubmitInfo2*>(host_ptr(m, r.next_int()));
     auto fence = (VkFence)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubmits) for (uint32_t i = 0; i < (uint32_t)(submitCount); i++) fix_VkSubmitInfo2(c, const_cast<VkSubmitInfo2*>(&pSubmits[i]));
     static VkProc<PFN_vkQueueSubmit2> fn; if (!fn.get("vkQueueSubmit2")) { c.missing("vkQueueSubmit2"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(queue, submitCount, pSubmits, fence)));
 }
 
@@ -13926,9 +13043,7 @@ void shim_vkCmdWriteTimestamp2(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto stage = (VkPipelineStageFlags2)(uintptr_t)r.next_int();
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto query = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdWriteTimestamp2> fn; if (!fn.get("vkCmdWriteTimestamp2")) { c.missing("vkCmdWriteTimestamp2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, stage, queryPool, query);
 }
 
@@ -13939,9 +13054,7 @@ void shim_vkCmdWriteBufferMarker2AMD(Machine& m, const uint64_t* a, uint64_t& re
     auto dstBuffer = (VkBuffer)(uintptr_t)r.next_int();
     auto dstOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto marker = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdWriteBufferMarker2AMD> fn; if (!fn.get("vkCmdWriteBufferMarker2AMD")) { c.missing("vkCmdWriteBufferMarker2AMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, stage, dstBuffer, dstOffset, marker);
 }
 
@@ -13950,10 +13063,8 @@ void shim_vkGetQueueCheckpointData2NV(Machine& m, const uint64_t* a, uint64_t& r
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto pCheckpointDataCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pCheckpointData = static_cast<VkCheckpointData2NV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCheckpointData) for (uint32_t i = 0; i < (uint32_t)((*pCheckpointDataCount)); i++) fix_VkCheckpointData2NV(c, const_cast<VkCheckpointData2NV*>(&pCheckpointData[i]));
     static VkProc<PFN_vkGetQueueCheckpointData2NV> fn; if (!fn.get("vkGetQueueCheckpointData2NV")) { c.missing("vkGetQueueCheckpointData2NV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(queue, pCheckpointDataCount, pCheckpointData);
 }
 
@@ -13961,10 +13072,8 @@ void shim_vkCopyMemoryToImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCopyMemoryToImageInfo = static_cast<const VkCopyMemoryToImageInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyMemoryToImageInfo) fix_VkCopyMemoryToImageInfo(c, const_cast<VkCopyMemoryToImageInfo*>(pCopyMemoryToImageInfo));
     static VkProc<PFN_vkCopyMemoryToImage> fn; if (!fn.get("vkCopyMemoryToImage")) { c.missing("vkCopyMemoryToImage"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCopyMemoryToImageInfo)));
 }
 
@@ -13972,10 +13081,8 @@ void shim_vkCopyImageToMemory(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCopyImageToMemoryInfo = static_cast<const VkCopyImageToMemoryInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyImageToMemoryInfo) fix_VkCopyImageToMemoryInfo(c, const_cast<VkCopyImageToMemoryInfo*>(pCopyImageToMemoryInfo));
     static VkProc<PFN_vkCopyImageToMemory> fn; if (!fn.get("vkCopyImageToMemory")) { c.missing("vkCopyImageToMemory"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCopyImageToMemoryInfo)));
 }
 
@@ -13983,10 +13090,8 @@ void shim_vkCopyImageToImage(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCopyImageToImageInfo = static_cast<const VkCopyImageToImageInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyImageToImageInfo) fix_VkCopyImageToImageInfo(c, const_cast<VkCopyImageToImageInfo*>(pCopyImageToImageInfo));
     static VkProc<PFN_vkCopyImageToImage> fn; if (!fn.get("vkCopyImageToImage")) { c.missing("vkCopyImageToImage"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCopyImageToImageInfo)));
 }
 
@@ -13995,10 +13100,8 @@ void shim_vkTransitionImageLayout(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto transitionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pTransitions = static_cast<const VkHostImageLayoutTransitionInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pTransitions) for (uint32_t i = 0; i < (uint32_t)(transitionCount); i++) fix_VkHostImageLayoutTransitionInfo(c, const_cast<VkHostImageLayoutTransitionInfo*>(&pTransitions[i]));
     static VkProc<PFN_vkTransitionImageLayout> fn; if (!fn.get("vkTransitionImageLayout")) { c.missing("vkTransitionImageLayout"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, transitionCount, pTransitions)));
 }
 
@@ -14007,11 +13110,9 @@ void shim_vkGetPhysicalDeviceVideoCapabilitiesKHR(Machine& m, const uint64_t* a,
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pVideoProfile = static_cast<const VkVideoProfileInfoKHR*>(host_ptr(m, r.next_int()));
     auto pCapabilities = static_cast<VkVideoCapabilitiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pVideoProfile) fix_VkVideoProfileInfoKHR(c, const_cast<VkVideoProfileInfoKHR*>(pVideoProfile));
     if (pCapabilities) fix_VkVideoCapabilitiesKHR(c, const_cast<VkVideoCapabilitiesKHR*>(pCapabilities));
     static VkProc<PFN_vkGetPhysicalDeviceVideoCapabilitiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceVideoCapabilitiesKHR")) { c.missing("vkGetPhysicalDeviceVideoCapabilitiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pVideoProfile, pCapabilities)));
 }
 
@@ -14021,11 +13122,9 @@ void shim_vkGetPhysicalDeviceVideoFormatPropertiesKHR(Machine& m, const uint64_t
     auto pVideoFormatInfo = static_cast<const VkPhysicalDeviceVideoFormatInfoKHR*>(host_ptr(m, r.next_int()));
     auto pVideoFormatPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pVideoFormatProperties = static_cast<VkVideoFormatPropertiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pVideoFormatInfo) fix_VkPhysicalDeviceVideoFormatInfoKHR(c, const_cast<VkPhysicalDeviceVideoFormatInfoKHR*>(pVideoFormatInfo));
     if (pVideoFormatProperties) for (uint32_t i = 0; i < (uint32_t)((*pVideoFormatPropertyCount)); i++) fix_VkVideoFormatPropertiesKHR(c, const_cast<VkVideoFormatPropertiesKHR*>(&pVideoFormatProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceVideoFormatPropertiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceVideoFormatPropertiesKHR")) { c.missing("vkGetPhysicalDeviceVideoFormatPropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pVideoFormatInfo, pVideoFormatPropertyCount, pVideoFormatProperties)));
 }
 
@@ -14034,11 +13133,9 @@ void shim_vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR(Machine& m, co
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pQualityLevelInfo = static_cast<const VkPhysicalDeviceVideoEncodeQualityLevelInfoKHR*>(host_ptr(m, r.next_int()));
     auto pQualityLevelProperties = static_cast<VkVideoEncodeQualityLevelPropertiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pQualityLevelInfo) fix_VkPhysicalDeviceVideoEncodeQualityLevelInfoKHR(c, const_cast<VkPhysicalDeviceVideoEncodeQualityLevelInfoKHR*>(pQualityLevelInfo));
     if (pQualityLevelProperties) fix_VkVideoEncodeQualityLevelPropertiesKHR(c, const_cast<VkVideoEncodeQualityLevelPropertiesKHR*>(pQualityLevelProperties));
     static VkProc<PFN_vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR")) { c.missing("vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pQualityLevelInfo, pQualityLevelProperties)));
 }
 
@@ -14048,10 +13145,8 @@ void shim_vkCreateVideoSessionKHR(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto pCreateInfo = static_cast<const VkVideoSessionCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pVideoSession = static_cast<VkVideoSessionKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkVideoSessionCreateInfoKHR(c, const_cast<VkVideoSessionCreateInfoKHR*>(pCreateInfo));
     static VkProc<PFN_vkCreateVideoSessionKHR> fn; if (!fn.get("vkCreateVideoSessionKHR")) { c.missing("vkCreateVideoSessionKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pVideoSession)));
 }
 
@@ -14060,9 +13155,7 @@ void shim_vkDestroyVideoSessionKHR(Machine& m, const uint64_t* a, uint64_t& ret)
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto videoSession = (VkVideoSessionKHR)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyVideoSessionKHR> fn; if (!fn.get("vkDestroyVideoSessionKHR")) { c.missing("vkDestroyVideoSessionKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, videoSession, pAllocator);
 }
 
@@ -14072,10 +13165,8 @@ void shim_vkCreateVideoSessionParametersKHR(Machine& m, const uint64_t* a, uint6
     auto pCreateInfo = static_cast<const VkVideoSessionParametersCreateInfoKHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pVideoSessionParameters = static_cast<VkVideoSessionParametersKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkVideoSessionParametersCreateInfoKHR(c, const_cast<VkVideoSessionParametersCreateInfoKHR*>(pCreateInfo));
     static VkProc<PFN_vkCreateVideoSessionParametersKHR> fn; if (!fn.get("vkCreateVideoSessionParametersKHR")) { c.missing("vkCreateVideoSessionParametersKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pVideoSessionParameters)));
 }
 
@@ -14084,10 +13175,8 @@ void shim_vkUpdateVideoSessionParametersKHR(Machine& m, const uint64_t* a, uint6
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto videoSessionParameters = (VkVideoSessionParametersKHR)(uintptr_t)r.next_int();
     auto pUpdateInfo = static_cast<const VkVideoSessionParametersUpdateInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pUpdateInfo) fix_VkVideoSessionParametersUpdateInfoKHR(c, const_cast<VkVideoSessionParametersUpdateInfoKHR*>(pUpdateInfo));
     static VkProc<PFN_vkUpdateVideoSessionParametersKHR> fn; if (!fn.get("vkUpdateVideoSessionParametersKHR")) { c.missing("vkUpdateVideoSessionParametersKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, videoSessionParameters, pUpdateInfo)));
 }
 
@@ -14098,11 +13187,9 @@ void shim_vkGetEncodedVideoSessionParametersKHR(Machine& m, const uint64_t* a, u
     auto pFeedbackInfo = static_cast<VkVideoEncodeSessionParametersFeedbackInfoKHR*>(host_ptr(m, r.next_int()));
     auto pDataSize = static_cast<size_t*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pVideoSessionParametersInfo) fix_VkVideoEncodeSessionParametersGetInfoKHR(c, const_cast<VkVideoEncodeSessionParametersGetInfoKHR*>(pVideoSessionParametersInfo));
     if (pFeedbackInfo) fix_VkVideoEncodeSessionParametersFeedbackInfoKHR(c, const_cast<VkVideoEncodeSessionParametersFeedbackInfoKHR*>(pFeedbackInfo));
     static VkProc<PFN_vkGetEncodedVideoSessionParametersKHR> fn; if (!fn.get("vkGetEncodedVideoSessionParametersKHR")) { c.missing("vkGetEncodedVideoSessionParametersKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pVideoSessionParametersInfo, pFeedbackInfo, pDataSize, pData)));
 }
 
@@ -14111,9 +13198,7 @@ void shim_vkDestroyVideoSessionParametersKHR(Machine& m, const uint64_t* a, uint
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto videoSessionParameters = (VkVideoSessionParametersKHR)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyVideoSessionParametersKHR> fn; if (!fn.get("vkDestroyVideoSessionParametersKHR")) { c.missing("vkDestroyVideoSessionParametersKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, videoSessionParameters, pAllocator);
 }
 
@@ -14123,10 +13208,8 @@ void shim_vkGetVideoSessionMemoryRequirementsKHR(Machine& m, const uint64_t* a, 
     auto videoSession = (VkVideoSessionKHR)(uintptr_t)r.next_int();
     auto pMemoryRequirementsCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkVideoSessionMemoryRequirementsKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryRequirements) for (uint32_t i = 0; i < (uint32_t)((*pMemoryRequirementsCount)); i++) fix_VkVideoSessionMemoryRequirementsKHR(c, const_cast<VkVideoSessionMemoryRequirementsKHR*>(&pMemoryRequirements[i]));
     static VkProc<PFN_vkGetVideoSessionMemoryRequirementsKHR> fn; if (!fn.get("vkGetVideoSessionMemoryRequirementsKHR")) { c.missing("vkGetVideoSessionMemoryRequirementsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, videoSession, pMemoryRequirementsCount, pMemoryRequirements)));
 }
 
@@ -14136,10 +13219,8 @@ void shim_vkBindVideoSessionMemoryKHR(Machine& m, const uint64_t* a, uint64_t& r
     auto videoSession = (VkVideoSessionKHR)(uintptr_t)r.next_int();
     auto bindSessionMemoryInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindSessionMemoryInfos = static_cast<const VkBindVideoSessionMemoryInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindSessionMemoryInfos) for (uint32_t i = 0; i < (uint32_t)(bindSessionMemoryInfoCount); i++) fix_VkBindVideoSessionMemoryInfoKHR(c, const_cast<VkBindVideoSessionMemoryInfoKHR*>(&pBindSessionMemoryInfos[i]));
     static VkProc<PFN_vkBindVideoSessionMemoryKHR> fn; if (!fn.get("vkBindVideoSessionMemoryKHR")) { c.missing("vkBindVideoSessionMemoryKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, videoSession, bindSessionMemoryInfoCount, pBindSessionMemoryInfos)));
 }
 
@@ -14147,10 +13228,8 @@ void shim_vkCmdDecodeVideoKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pDecodeInfo = static_cast<const VkVideoDecodeInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDecodeInfo) fix_VkVideoDecodeInfoKHR(c, const_cast<VkVideoDecodeInfoKHR*>(pDecodeInfo));
     static VkProc<PFN_vkCmdDecodeVideoKHR> fn; if (!fn.get("vkCmdDecodeVideoKHR")) { c.missing("vkCmdDecodeVideoKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDecodeInfo);
 }
 
@@ -14158,10 +13237,8 @@ void shim_vkCmdBeginVideoCodingKHR(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBeginInfo = static_cast<const VkVideoBeginCodingInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBeginInfo) fix_VkVideoBeginCodingInfoKHR(c, const_cast<VkVideoBeginCodingInfoKHR*>(pBeginInfo));
     static VkProc<PFN_vkCmdBeginVideoCodingKHR> fn; if (!fn.get("vkCmdBeginVideoCodingKHR")) { c.missing("vkCmdBeginVideoCodingKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBeginInfo);
 }
 
@@ -14169,10 +13246,8 @@ void shim_vkCmdControlVideoCodingKHR(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCodingControlInfo = static_cast<const VkVideoCodingControlInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCodingControlInfo) fix_VkVideoCodingControlInfoKHR(c, const_cast<VkVideoCodingControlInfoKHR*>(pCodingControlInfo));
     static VkProc<PFN_vkCmdControlVideoCodingKHR> fn; if (!fn.get("vkCmdControlVideoCodingKHR")) { c.missing("vkCmdControlVideoCodingKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCodingControlInfo);
 }
 
@@ -14180,10 +13255,8 @@ void shim_vkCmdEndVideoCodingKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pEndCodingInfo = static_cast<const VkVideoEndCodingInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pEndCodingInfo) fix_VkVideoEndCodingInfoKHR(c, const_cast<VkVideoEndCodingInfoKHR*>(pEndCodingInfo));
     static VkProc<PFN_vkCmdEndVideoCodingKHR> fn; if (!fn.get("vkCmdEndVideoCodingKHR")) { c.missing("vkCmdEndVideoCodingKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pEndCodingInfo);
 }
 
@@ -14191,10 +13264,8 @@ void shim_vkCmdEncodeVideoKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pEncodeInfo = static_cast<const VkVideoEncodeInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pEncodeInfo) fix_VkVideoEncodeInfoKHR(c, const_cast<VkVideoEncodeInfoKHR*>(pEncodeInfo));
     static VkProc<PFN_vkCmdEncodeVideoKHR> fn; if (!fn.get("vkCmdEncodeVideoKHR")) { c.missing("vkCmdEncodeVideoKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pEncodeInfo);
 }
 
@@ -14203,9 +13274,7 @@ void shim_vkCmdDecompressMemoryNV(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto decompressRegionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pDecompressMemoryRegions = static_cast<const VkDecompressMemoryRegionNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDecompressMemoryNV> fn; if (!fn.get("vkCmdDecompressMemoryNV")) { c.missing("vkCmdDecompressMemoryNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, decompressRegionCount, pDecompressMemoryRegions);
 }
 
@@ -14215,9 +13284,7 @@ void shim_vkCmdDecompressMemoryIndirectCountNV(Machine& m, const uint64_t* a, ui
     auto indirectCommandsAddress = (VkDeviceAddress)(uintptr_t)r.next_int();
     auto indirectCommandsCountAddress = (VkDeviceAddress)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDecompressMemoryIndirectCountNV> fn; if (!fn.get("vkCmdDecompressMemoryIndirectCountNV")) { c.missing("vkCmdDecompressMemoryIndirectCountNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, indirectCommandsAddress, indirectCommandsCountAddress, stride);
 }
 
@@ -14226,11 +13293,9 @@ void shim_vkGetPartitionedAccelerationStructuresBuildSizesNV(Machine& m, const u
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkPartitionedAccelerationStructureInstancesInputNV*>(host_ptr(m, r.next_int()));
     auto pSizeInfo = static_cast<VkAccelerationStructureBuildSizesInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkPartitionedAccelerationStructureInstancesInputNV(c, const_cast<VkPartitionedAccelerationStructureInstancesInputNV*>(pInfo));
     if (pSizeInfo) fix_VkAccelerationStructureBuildSizesInfoKHR(c, const_cast<VkAccelerationStructureBuildSizesInfoKHR*>(pSizeInfo));
     static VkProc<PFN_vkGetPartitionedAccelerationStructuresBuildSizesNV> fn; if (!fn.get("vkGetPartitionedAccelerationStructuresBuildSizesNV")) { c.missing("vkGetPartitionedAccelerationStructuresBuildSizesNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pSizeInfo);
 }
 
@@ -14238,10 +13303,8 @@ void shim_vkCmdBuildPartitionedAccelerationStructuresNV(Machine& m, const uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBuildInfo = static_cast<const VkBuildPartitionedAccelerationStructureInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBuildInfo) fix_VkBuildPartitionedAccelerationStructureInfoNV(c, const_cast<VkBuildPartitionedAccelerationStructureInfoNV*>(pBuildInfo));
     static VkProc<PFN_vkCmdBuildPartitionedAccelerationStructuresNV> fn; if (!fn.get("vkCmdBuildPartitionedAccelerationStructuresNV")) { c.missing("vkCmdBuildPartitionedAccelerationStructuresNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBuildInfo);
 }
 
@@ -14249,10 +13312,8 @@ void shim_vkCmdDecompressMemoryEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pDecompressMemoryInfoEXT = static_cast<const VkDecompressMemoryInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDecompressMemoryInfoEXT) fix_VkDecompressMemoryInfoEXT(c, const_cast<VkDecompressMemoryInfoEXT*>(pDecompressMemoryInfoEXT));
     static VkProc<PFN_vkCmdDecompressMemoryEXT> fn; if (!fn.get("vkCmdDecompressMemoryEXT")) { c.missing("vkCmdDecompressMemoryEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDecompressMemoryInfoEXT);
 }
 
@@ -14264,9 +13325,7 @@ void shim_vkCmdDecompressMemoryIndirectCountEXT(Machine& m, const uint64_t* a, u
     auto indirectCommandsCountAddress = (VkDeviceAddress)(uintptr_t)r.next_int();
     auto maxDecompressionCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDecompressMemoryIndirectCountEXT> fn; if (!fn.get("vkCmdDecompressMemoryIndirectCountEXT")) { c.missing("vkCmdDecompressMemoryIndirectCountEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, decompressionMethod, indirectCommandsAddress, indirectCommandsCountAddress, maxDecompressionCount, stride);
 }
 
@@ -14276,10 +13335,8 @@ void shim_vkCreateCuModuleNVX(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkCuModuleCreateInfoNVX*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pModule = static_cast<VkCuModuleNVX*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkCuModuleCreateInfoNVX(c, const_cast<VkCuModuleCreateInfoNVX*>(pCreateInfo));
     static VkProc<PFN_vkCreateCuModuleNVX> fn; if (!fn.get("vkCreateCuModuleNVX")) { c.missing("vkCreateCuModuleNVX"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pModule)));
 }
 
@@ -14289,10 +13346,8 @@ void shim_vkCreateCuFunctionNVX(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkCuFunctionCreateInfoNVX*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pFunction = static_cast<VkCuFunctionNVX*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkCuFunctionCreateInfoNVX(c, const_cast<VkCuFunctionCreateInfoNVX*>(pCreateInfo));
     static VkProc<PFN_vkCreateCuFunctionNVX> fn; if (!fn.get("vkCreateCuFunctionNVX")) { c.missing("vkCreateCuFunctionNVX"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pFunction)));
 }
 
@@ -14301,9 +13356,7 @@ void shim_vkDestroyCuModuleNVX(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto module = (VkCuModuleNVX)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyCuModuleNVX> fn; if (!fn.get("vkDestroyCuModuleNVX")) { c.missing("vkDestroyCuModuleNVX");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, module, pAllocator);
 }
 
@@ -14312,9 +13365,7 @@ void shim_vkDestroyCuFunctionNVX(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto function = (VkCuFunctionNVX)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyCuFunctionNVX> fn; if (!fn.get("vkDestroyCuFunctionNVX")) { c.missing("vkDestroyCuFunctionNVX");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, function, pAllocator);
 }
 
@@ -14323,9 +13374,7 @@ void shim_vkGetDescriptorSetLayoutSizeEXT(Machine& m, const uint64_t* a, uint64_
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto layout = (VkDescriptorSetLayout)(uintptr_t)r.next_int();
     auto pLayoutSizeInBytes = static_cast<VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDescriptorSetLayoutSizeEXT> fn; if (!fn.get("vkGetDescriptorSetLayoutSizeEXT")) { c.missing("vkGetDescriptorSetLayoutSizeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, layout, pLayoutSizeInBytes);
 }
 
@@ -14335,9 +13384,7 @@ void shim_vkGetDescriptorSetLayoutBindingOffsetEXT(Machine& m, const uint64_t* a
     auto layout = (VkDescriptorSetLayout)(uintptr_t)r.next_int();
     auto binding = (uint32_t)(uintptr_t)r.next_int();
     auto pOffset = static_cast<VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDescriptorSetLayoutBindingOffsetEXT> fn; if (!fn.get("vkGetDescriptorSetLayoutBindingOffsetEXT")) { c.missing("vkGetDescriptorSetLayoutBindingOffsetEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, layout, binding, pOffset);
 }
 
@@ -14346,10 +13393,8 @@ void shim_vkCmdBindDescriptorBuffersEXT(Machine& m, const uint64_t* a, uint64_t&
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto bufferCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindingInfos = static_cast<const VkDescriptorBufferBindingInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindingInfos) for (uint32_t i = 0; i < (uint32_t)(bufferCount); i++) fix_VkDescriptorBufferBindingInfoEXT(c, const_cast<VkDescriptorBufferBindingInfoEXT*>(&pBindingInfos[i]));
     static VkProc<PFN_vkCmdBindDescriptorBuffersEXT> fn; if (!fn.get("vkCmdBindDescriptorBuffersEXT")) { c.missing("vkCmdBindDescriptorBuffersEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, bufferCount, pBindingInfos);
 }
 
@@ -14362,9 +13407,7 @@ void shim_vkCmdSetDescriptorBufferOffsetsEXT(Machine& m, const uint64_t* a, uint
     auto setCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBufferIndices = static_cast<const uint32_t*>(host_ptr(m, r.next_int()));
     auto pOffsets = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDescriptorBufferOffsetsEXT> fn; if (!fn.get("vkCmdSetDescriptorBufferOffsetsEXT")) { c.missing("vkCmdSetDescriptorBufferOffsetsEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineBindPoint, layout, firstSet, setCount, pBufferIndices, pOffsets);
 }
 
@@ -14374,9 +13417,7 @@ void shim_vkCmdBindDescriptorBufferEmbeddedSamplersEXT(Machine& m, const uint64_
     auto pipelineBindPoint = (VkPipelineBindPoint)(uintptr_t)r.next_int();
     auto layout = (VkPipelineLayout)(uintptr_t)r.next_int();
     auto set = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindDescriptorBufferEmbeddedSamplersEXT> fn; if (!fn.get("vkCmdBindDescriptorBufferEmbeddedSamplersEXT")) { c.missing("vkCmdBindDescriptorBufferEmbeddedSamplersEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineBindPoint, layout, set);
 }
 
@@ -14385,10 +13426,8 @@ void shim_vkGetBufferOpaqueCaptureDescriptorDataEXT(Machine& m, const uint64_t* 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBufferCaptureDescriptorDataInfoEXT*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBufferCaptureDescriptorDataInfoEXT(c, const_cast<VkBufferCaptureDescriptorDataInfoEXT*>(pInfo));
     static VkProc<PFN_vkGetBufferOpaqueCaptureDescriptorDataEXT> fn; if (!fn.get("vkGetBufferOpaqueCaptureDescriptorDataEXT")) { c.missing("vkGetBufferOpaqueCaptureDescriptorDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pData)));
 }
 
@@ -14397,10 +13436,8 @@ void shim_vkGetImageOpaqueCaptureDescriptorDataEXT(Machine& m, const uint64_t* a
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkImageCaptureDescriptorDataInfoEXT*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkImageCaptureDescriptorDataInfoEXT(c, const_cast<VkImageCaptureDescriptorDataInfoEXT*>(pInfo));
     static VkProc<PFN_vkGetImageOpaqueCaptureDescriptorDataEXT> fn; if (!fn.get("vkGetImageOpaqueCaptureDescriptorDataEXT")) { c.missing("vkGetImageOpaqueCaptureDescriptorDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pData)));
 }
 
@@ -14409,10 +13446,8 @@ void shim_vkGetImageViewOpaqueCaptureDescriptorDataEXT(Machine& m, const uint64_
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkImageViewCaptureDescriptorDataInfoEXT*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkImageViewCaptureDescriptorDataInfoEXT(c, const_cast<VkImageViewCaptureDescriptorDataInfoEXT*>(pInfo));
     static VkProc<PFN_vkGetImageViewOpaqueCaptureDescriptorDataEXT> fn; if (!fn.get("vkGetImageViewOpaqueCaptureDescriptorDataEXT")) { c.missing("vkGetImageViewOpaqueCaptureDescriptorDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pData)));
 }
 
@@ -14421,10 +13456,8 @@ void shim_vkGetSamplerOpaqueCaptureDescriptorDataEXT(Machine& m, const uint64_t*
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkSamplerCaptureDescriptorDataInfoEXT*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkSamplerCaptureDescriptorDataInfoEXT(c, const_cast<VkSamplerCaptureDescriptorDataInfoEXT*>(pInfo));
     static VkProc<PFN_vkGetSamplerOpaqueCaptureDescriptorDataEXT> fn; if (!fn.get("vkGetSamplerOpaqueCaptureDescriptorDataEXT")) { c.missing("vkGetSamplerOpaqueCaptureDescriptorDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pData)));
 }
 
@@ -14433,10 +13466,8 @@ void shim_vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT(Machine& m, c
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkAccelerationStructureCaptureDescriptorDataInfoEXT*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkAccelerationStructureCaptureDescriptorDataInfoEXT(c, const_cast<VkAccelerationStructureCaptureDescriptorDataInfoEXT*>(pInfo));
     static VkProc<PFN_vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT> fn; if (!fn.get("vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT")) { c.missing("vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pData)));
 }
 
@@ -14445,9 +13476,7 @@ void shim_vkSetDeviceMemoryPriorityEXT(Machine& m, const uint64_t* a, uint64_t& 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto memory = (VkDeviceMemory)(uintptr_t)r.next_int();
     float priority = r.next_float();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkSetDeviceMemoryPriorityEXT> fn; if (!fn.get("vkSetDeviceMemoryPriorityEXT")) { c.missing("vkSetDeviceMemoryPriorityEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, memory, priority);
 }
 
@@ -14456,9 +13485,7 @@ void shim_vkAcquireDrmDisplayEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto drmFd = (int32_t)(uintptr_t)r.next_int();
     auto display = (VkDisplayKHR)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkAcquireDrmDisplayEXT> fn; if (!fn.get("vkAcquireDrmDisplayEXT")) { c.missing("vkAcquireDrmDisplayEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, drmFd, display)));
 }
 
@@ -14468,9 +13495,7 @@ void shim_vkGetDrmDisplayEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto drmFd = (int32_t)(uintptr_t)r.next_int();
     auto connectorId = (uint32_t)(uintptr_t)r.next_int();
     auto display = static_cast<VkDisplayKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDrmDisplayEXT> fn; if (!fn.get("vkGetDrmDisplayEXT")) { c.missing("vkGetDrmDisplayEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, drmFd, connectorId, display)));
 }
 
@@ -14479,10 +13504,8 @@ void shim_vkWaitForPresent2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pPresentWait2Info = static_cast<const VkPresentWait2InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPresentWait2Info) fix_VkPresentWait2InfoKHR(c, const_cast<VkPresentWait2InfoKHR*>(pPresentWait2Info));
     static VkProc<PFN_vkWaitForPresent2KHR> fn; if (!fn.get("vkWaitForPresent2KHR")) { c.missing("vkWaitForPresent2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, pPresentWait2Info)));
 }
 
@@ -14492,9 +13515,7 @@ void shim_vkWaitForPresentKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto presentId = (uint64_t)(uintptr_t)r.next_int();
     auto timeout = (uint64_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkWaitForPresentKHR> fn; if (!fn.get("vkWaitForPresentKHR")) { c.missing("vkWaitForPresentKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, presentId, timeout)));
 }
 
@@ -14502,19 +13523,15 @@ void shim_vkCmdBeginRendering(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pRenderingInfo = static_cast<const VkRenderingInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderingInfo) fix_VkRenderingInfo(c, const_cast<VkRenderingInfo*>(pRenderingInfo));
     static VkProc<PFN_vkCmdBeginRendering> fn; if (!fn.get("vkCmdBeginRendering")) { c.missing("vkCmdBeginRendering");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRenderingInfo);
 }
 
 void shim_vkCmdEndRendering(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndRendering> fn; if (!fn.get("vkCmdEndRendering")) { c.missing("vkCmdEndRendering");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer);
 }
 
@@ -14522,10 +13539,8 @@ void shim_vkCmdEndRendering2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pRenderingEndInfo = static_cast<const VkRenderingEndInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderingEndInfo) fix_VkRenderingEndInfoKHR(c, const_cast<VkRenderingEndInfoKHR*>(pRenderingEndInfo));
     static VkProc<PFN_vkCmdEndRendering2KHR> fn; if (!fn.get("vkCmdEndRendering2KHR")) { c.missing("vkCmdEndRendering2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRenderingEndInfo);
 }
 
@@ -14534,11 +13549,9 @@ void shim_vkGetDescriptorSetLayoutHostMappingInfoVALVE(Machine& m, const uint64_
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pBindingReference = static_cast<const VkDescriptorSetBindingReferenceVALVE*>(host_ptr(m, r.next_int()));
     auto pHostMapping = static_cast<VkDescriptorSetLayoutHostMappingInfoVALVE*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindingReference) fix_VkDescriptorSetBindingReferenceVALVE(c, const_cast<VkDescriptorSetBindingReferenceVALVE*>(pBindingReference));
     if (pHostMapping) fix_VkDescriptorSetLayoutHostMappingInfoVALVE(c, const_cast<VkDescriptorSetLayoutHostMappingInfoVALVE*>(pHostMapping));
     static VkProc<PFN_vkGetDescriptorSetLayoutHostMappingInfoVALVE> fn; if (!fn.get("vkGetDescriptorSetLayoutHostMappingInfoVALVE")) { c.missing("vkGetDescriptorSetLayoutHostMappingInfoVALVE");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pBindingReference, pHostMapping);
 }
 
@@ -14548,10 +13561,8 @@ void shim_vkCreateMicromapEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkMicromapCreateInfoEXT*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pMicromap = static_cast<VkMicromapEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkMicromapCreateInfoEXT(c, const_cast<VkMicromapCreateInfoEXT*>(pCreateInfo));
     static VkProc<PFN_vkCreateMicromapEXT> fn; if (!fn.get("vkCreateMicromapEXT")) { c.missing("vkCreateMicromapEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pMicromap)));
 }
 
@@ -14560,9 +13571,7 @@ void shim_vkDestroyMicromapEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto micromap = (VkMicromapEXT)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyMicromapEXT> fn; if (!fn.get("vkDestroyMicromapEXT")) { c.missing("vkDestroyMicromapEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, micromap, pAllocator);
 }
 
@@ -14570,10 +13579,8 @@ void shim_vkCmdCopyMicromapEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkCopyMicromapInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkCopyMicromapInfoEXT(c, const_cast<VkCopyMicromapInfoEXT*>(pInfo));
     static VkProc<PFN_vkCmdCopyMicromapEXT> fn; if (!fn.get("vkCmdCopyMicromapEXT")) { c.missing("vkCmdCopyMicromapEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -14582,10 +13589,8 @@ void shim_vkCopyMicromapEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto deferredOperation = (VkDeferredOperationKHR)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkCopyMicromapInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkCopyMicromapInfoEXT(c, const_cast<VkCopyMicromapInfoEXT*>(pInfo));
     static VkProc<PFN_vkCopyMicromapEXT> fn; if (!fn.get("vkCopyMicromapEXT")) { c.missing("vkCopyMicromapEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, deferredOperation, pInfo)));
 }
 
@@ -14597,9 +13602,7 @@ void shim_vkCmdWriteMicromapsPropertiesEXT(Machine& m, const uint64_t* a, uint64
     auto queryType = (VkQueryType)(uintptr_t)r.next_int();
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto firstQuery = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdWriteMicromapsPropertiesEXT> fn; if (!fn.get("vkCmdWriteMicromapsPropertiesEXT")) { c.missing("vkCmdWriteMicromapsPropertiesEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, micromapCount, pMicromaps, queryType, queryPool, firstQuery);
 }
 
@@ -14612,9 +13615,7 @@ void shim_vkWriteMicromapsPropertiesEXT(Machine& m, const uint64_t* a, uint64_t&
     auto dataSize = (size_t)(uintptr_t)r.next_int();
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
     auto stride = (size_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkWriteMicromapsPropertiesEXT> fn; if (!fn.get("vkWriteMicromapsPropertiesEXT")) { c.missing("vkWriteMicromapsPropertiesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, micromapCount, pMicromaps, queryType, dataSize, pData, stride)));
 }
 
@@ -14623,10 +13624,8 @@ void shim_vkGetDeviceMicromapCompatibilityEXT(Machine& m, const uint64_t* a, uin
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pVersionInfo = static_cast<const VkMicromapVersionInfoEXT*>(host_ptr(m, r.next_int()));
     auto pCompatibility = static_cast<VkAccelerationStructureCompatibilityKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pVersionInfo) fix_VkMicromapVersionInfoEXT(c, const_cast<VkMicromapVersionInfoEXT*>(pVersionInfo));
     static VkProc<PFN_vkGetDeviceMicromapCompatibilityEXT> fn; if (!fn.get("vkGetDeviceMicromapCompatibilityEXT")) { c.missing("vkGetDeviceMicromapCompatibilityEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pVersionInfo, pCompatibility);
 }
 
@@ -14635,10 +13634,8 @@ void shim_vkGetShaderModuleIdentifierEXT(Machine& m, const uint64_t* a, uint64_t
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto shaderModule = (VkShaderModule)(uintptr_t)r.next_int();
     auto pIdentifier = static_cast<VkShaderModuleIdentifierEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pIdentifier) fix_VkShaderModuleIdentifierEXT(c, const_cast<VkShaderModuleIdentifierEXT*>(pIdentifier));
     static VkProc<PFN_vkGetShaderModuleIdentifierEXT> fn; if (!fn.get("vkGetShaderModuleIdentifierEXT")) { c.missing("vkGetShaderModuleIdentifierEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, shaderModule, pIdentifier);
 }
 
@@ -14647,11 +13644,9 @@ void shim_vkGetShaderModuleCreateInfoIdentifierEXT(Machine& m, const uint64_t* a
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCreateInfo = static_cast<const VkShaderModuleCreateInfo*>(host_ptr(m, r.next_int()));
     auto pIdentifier = static_cast<VkShaderModuleIdentifierEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkShaderModuleCreateInfo(c, const_cast<VkShaderModuleCreateInfo*>(pCreateInfo));
     if (pIdentifier) fix_VkShaderModuleIdentifierEXT(c, const_cast<VkShaderModuleIdentifierEXT*>(pIdentifier));
     static VkProc<PFN_vkGetShaderModuleCreateInfoIdentifierEXT> fn; if (!fn.get("vkGetShaderModuleCreateInfoIdentifierEXT")) { c.missing("vkGetShaderModuleCreateInfoIdentifierEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pCreateInfo, pIdentifier);
 }
 
@@ -14661,11 +13656,9 @@ void shim_vkGetImageSubresourceLayout2(Machine& m, const uint64_t* a, uint64_t& 
     auto image = (VkImage)(uintptr_t)r.next_int();
     auto pSubresource = static_cast<const VkImageSubresource2*>(host_ptr(m, r.next_int()));
     auto pLayout = static_cast<VkSubresourceLayout2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubresource) fix_VkImageSubresource2(c, const_cast<VkImageSubresource2*>(pSubresource));
     if (pLayout) fix_VkSubresourceLayout2(c, const_cast<VkSubresourceLayout2*>(pLayout));
     static VkProc<PFN_vkGetImageSubresourceLayout2> fn; if (!fn.get("vkGetImageSubresourceLayout2")) { c.missing("vkGetImageSubresourceLayout2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, image, pSubresource, pLayout);
 }
 
@@ -14673,10 +13666,8 @@ void shim_vkCmdBindTileMemoryQCOM(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pTileMemoryBindInfo = static_cast<const VkTileMemoryBindInfoQCOM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pTileMemoryBindInfo) fix_VkTileMemoryBindInfoQCOM(c, const_cast<VkTileMemoryBindInfoQCOM*>(pTileMemoryBindInfo));
     static VkProc<PFN_vkCmdBindTileMemoryQCOM> fn; if (!fn.get("vkCmdBindTileMemoryQCOM")) { c.missing("vkCmdBindTileMemoryQCOM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pTileMemoryBindInfo);
 }
 
@@ -14686,10 +13677,8 @@ void shim_vkGetFramebufferTilePropertiesQCOM(Machine& m, const uint64_t* a, uint
     auto framebuffer = (VkFramebuffer)(uintptr_t)r.next_int();
     auto pPropertiesCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkTilePropertiesQCOM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertiesCount)); i++) fix_VkTilePropertiesQCOM(c, const_cast<VkTilePropertiesQCOM*>(&pProperties[i]));
     static VkProc<PFN_vkGetFramebufferTilePropertiesQCOM> fn; if (!fn.get("vkGetFramebufferTilePropertiesQCOM")) { c.missing("vkGetFramebufferTilePropertiesQCOM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, framebuffer, pPropertiesCount, pProperties)));
 }
 
@@ -14698,11 +13687,9 @@ void shim_vkGetDynamicRenderingTilePropertiesQCOM(Machine& m, const uint64_t* a,
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pRenderingInfo = static_cast<const VkRenderingInfo*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkTilePropertiesQCOM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderingInfo) fix_VkRenderingInfo(c, const_cast<VkRenderingInfo*>(pRenderingInfo));
     if (pProperties) fix_VkTilePropertiesQCOM(c, const_cast<VkTilePropertiesQCOM*>(pProperties));
     static VkProc<PFN_vkGetDynamicRenderingTilePropertiesQCOM> fn; if (!fn.get("vkGetDynamicRenderingTilePropertiesQCOM")) { c.missing("vkGetDynamicRenderingTilePropertiesQCOM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pRenderingInfo, pProperties)));
 }
 
@@ -14712,11 +13699,9 @@ void shim_vkGetPhysicalDeviceOpticalFlowImageFormatsNV(Machine& m, const uint64_
     auto pOpticalFlowImageFormatInfo = static_cast<const VkOpticalFlowImageFormatInfoNV*>(host_ptr(m, r.next_int()));
     auto pFormatCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pImageFormatProperties = static_cast<VkOpticalFlowImageFormatPropertiesNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pOpticalFlowImageFormatInfo) fix_VkOpticalFlowImageFormatInfoNV(c, const_cast<VkOpticalFlowImageFormatInfoNV*>(pOpticalFlowImageFormatInfo));
     if (pImageFormatProperties) for (uint32_t i = 0; i < (uint32_t)((*pFormatCount)); i++) fix_VkOpticalFlowImageFormatPropertiesNV(c, const_cast<VkOpticalFlowImageFormatPropertiesNV*>(&pImageFormatProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceOpticalFlowImageFormatsNV> fn; if (!fn.get("vkGetPhysicalDeviceOpticalFlowImageFormatsNV")) { c.missing("vkGetPhysicalDeviceOpticalFlowImageFormatsNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pOpticalFlowImageFormatInfo, pFormatCount, pImageFormatProperties)));
 }
 
@@ -14726,10 +13711,8 @@ void shim_vkCreateOpticalFlowSessionNV(Machine& m, const uint64_t* a, uint64_t& 
     auto pCreateInfo = static_cast<const VkOpticalFlowSessionCreateInfoNV*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSession = static_cast<VkOpticalFlowSessionNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkOpticalFlowSessionCreateInfoNV(c, const_cast<VkOpticalFlowSessionCreateInfoNV*>(pCreateInfo));
     static VkProc<PFN_vkCreateOpticalFlowSessionNV> fn; if (!fn.get("vkCreateOpticalFlowSessionNV")) { c.missing("vkCreateOpticalFlowSessionNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pSession)));
 }
 
@@ -14738,9 +13721,7 @@ void shim_vkDestroyOpticalFlowSessionNV(Machine& m, const uint64_t* a, uint64_t&
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto session = (VkOpticalFlowSessionNV)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyOpticalFlowSessionNV> fn; if (!fn.get("vkDestroyOpticalFlowSessionNV")) { c.missing("vkDestroyOpticalFlowSessionNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, session, pAllocator);
 }
 
@@ -14751,9 +13732,7 @@ void shim_vkBindOpticalFlowSessionImageNV(Machine& m, const uint64_t* a, uint64_
     auto bindingPoint = (VkOpticalFlowSessionBindingPointNV)(uintptr_t)r.next_int();
     auto view = (VkImageView)(uintptr_t)r.next_int();
     auto layout = (VkImageLayout)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkBindOpticalFlowSessionImageNV> fn; if (!fn.get("vkBindOpticalFlowSessionImageNV")) { c.missing("vkBindOpticalFlowSessionImageNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, session, bindingPoint, view, layout)));
 }
 
@@ -14762,10 +13741,8 @@ void shim_vkCmdOpticalFlowExecuteNV(Machine& m, const uint64_t* a, uint64_t& ret
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto session = (VkOpticalFlowSessionNV)(uintptr_t)r.next_int();
     auto pExecuteInfo = static_cast<const VkOpticalFlowExecuteInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExecuteInfo) fix_VkOpticalFlowExecuteInfoNV(c, const_cast<VkOpticalFlowExecuteInfoNV*>(pExecuteInfo));
     static VkProc<PFN_vkCmdOpticalFlowExecuteNV> fn; if (!fn.get("vkCmdOpticalFlowExecuteNV")) { c.missing("vkCmdOpticalFlowExecuteNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, session, pExecuteInfo);
 }
 
@@ -14774,11 +13751,9 @@ void shim_vkGetDeviceFaultInfoEXT(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pFaultCounts = static_cast<VkDeviceFaultCountsEXT*>(host_ptr(m, r.next_int()));
     auto pFaultInfo = static_cast<VkDeviceFaultInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFaultCounts) fix_VkDeviceFaultCountsEXT(c, const_cast<VkDeviceFaultCountsEXT*>(pFaultCounts));
     if (pFaultInfo) fix_VkDeviceFaultInfoEXT(c, const_cast<VkDeviceFaultInfoEXT*>(pFaultInfo));
     static VkProc<PFN_vkGetDeviceFaultInfoEXT> fn; if (!fn.get("vkGetDeviceFaultInfoEXT")) { c.missing("vkGetDeviceFaultInfoEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pFaultCounts, pFaultInfo)));
 }
 
@@ -14788,10 +13763,8 @@ void shim_vkGetDeviceFaultReportsKHR(Machine& m, const uint64_t* a, uint64_t& re
     auto timeout = (uint64_t)(uintptr_t)r.next_int();
     auto pFaultCounts = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pFaultInfo = static_cast<VkDeviceFaultInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFaultInfo) for (uint32_t i = 0; i < (uint32_t)((*pFaultCounts)); i++) fix_VkDeviceFaultInfoKHR(c, const_cast<VkDeviceFaultInfoKHR*>(&pFaultInfo[i]));
     static VkProc<PFN_vkGetDeviceFaultReportsKHR> fn; if (!fn.get("vkGetDeviceFaultReportsKHR")) { c.missing("vkGetDeviceFaultReportsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, timeout, pFaultCounts, pFaultInfo)));
 }
 
@@ -14799,10 +13772,8 @@ void shim_vkGetDeviceFaultDebugInfoKHR(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pDebugInfo = static_cast<VkDeviceFaultDebugInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDebugInfo) fix_VkDeviceFaultDebugInfoKHR(c, const_cast<VkDeviceFaultDebugInfoKHR*>(pDebugInfo));
     static VkProc<PFN_vkGetDeviceFaultDebugInfoKHR> fn; if (!fn.get("vkGetDeviceFaultDebugInfoKHR")) { c.missing("vkGetDeviceFaultDebugInfoKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pDebugInfo)));
 }
 
@@ -14810,10 +13781,8 @@ void shim_vkCmdSetDepthBias2EXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pDepthBiasInfo = static_cast<const VkDepthBiasInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDepthBiasInfo) fix_VkDepthBiasInfoEXT(c, const_cast<VkDepthBiasInfoEXT*>(pDepthBiasInfo));
     static VkProc<PFN_vkCmdSetDepthBias2EXT> fn; if (!fn.get("vkCmdSetDepthBias2EXT")) { c.missing("vkCmdSetDepthBias2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDepthBiasInfo);
 }
 
@@ -14821,10 +13790,8 @@ void shim_vkReleaseSwapchainImagesKHR(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pReleaseInfo = static_cast<const VkReleaseSwapchainImagesInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pReleaseInfo) fix_VkReleaseSwapchainImagesInfoKHR(c, const_cast<VkReleaseSwapchainImagesInfoKHR*>(pReleaseInfo));
     static VkProc<PFN_vkReleaseSwapchainImagesKHR> fn; if (!fn.get("vkReleaseSwapchainImagesKHR")) { c.missing("vkReleaseSwapchainImagesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pReleaseInfo)));
 }
 
@@ -14833,11 +13800,9 @@ void shim_vkGetDeviceImageSubresourceLayout(Machine& m, const uint64_t* a, uint6
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceImageSubresourceInfo*>(host_ptr(m, r.next_int()));
     auto pLayout = static_cast<VkSubresourceLayout2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceImageSubresourceInfo(c, const_cast<VkDeviceImageSubresourceInfo*>(pInfo));
     if (pLayout) fix_VkSubresourceLayout2(c, const_cast<VkSubresourceLayout2*>(pLayout));
     static VkProc<PFN_vkGetDeviceImageSubresourceLayout> fn; if (!fn.get("vkGetDeviceImageSubresourceLayout")) { c.missing("vkGetDeviceImageSubresourceLayout");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pLayout);
 }
 
@@ -14848,10 +13813,8 @@ void shim_vkCreateShadersEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfos = static_cast<const VkShaderCreateInfoEXT*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pShaders = static_cast<VkShaderEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfos) for (uint32_t i = 0; i < (uint32_t)(createInfoCount); i++) fix_VkShaderCreateInfoEXT(c, const_cast<VkShaderCreateInfoEXT*>(&pCreateInfos[i]));
     static VkProc<PFN_vkCreateShadersEXT> fn; if (!fn.get("vkCreateShadersEXT")) { c.missing("vkCreateShadersEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, createInfoCount, pCreateInfos, pAllocator, pShaders)));
 }
 
@@ -14860,9 +13823,7 @@ void shim_vkDestroyShaderEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto shader = (VkShaderEXT)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyShaderEXT> fn; if (!fn.get("vkDestroyShaderEXT")) { c.missing("vkDestroyShaderEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, shader, pAllocator);
 }
 
@@ -14872,9 +13833,7 @@ void shim_vkGetShaderBinaryDataEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     auto shader = (VkShaderEXT)(uintptr_t)r.next_int();
     auto pDataSize = static_cast<size_t*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetShaderBinaryDataEXT> fn; if (!fn.get("vkGetShaderBinaryDataEXT")) { c.missing("vkGetShaderBinaryDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, shader, pDataSize, pData)));
 }
 
@@ -14884,9 +13843,7 @@ void shim_vkCmdBindShadersEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto stageCount = (uint32_t)(uintptr_t)r.next_int();
     auto pStages = static_cast<const VkShaderStageFlagBits*>(host_ptr(m, r.next_int()));
     auto pShaders = static_cast<const VkShaderEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindShadersEXT> fn; if (!fn.get("vkCmdBindShadersEXT")) { c.missing("vkCmdBindShadersEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, stageCount, pStages, pShaders);
 }
 
@@ -14895,9 +13852,7 @@ void shim_vkSetSwapchainPresentTimingQueueSizeEXT(Machine& m, const uint64_t* a,
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto size = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkSetSwapchainPresentTimingQueueSizeEXT> fn; if (!fn.get("vkSetSwapchainPresentTimingQueueSizeEXT")) { c.missing("vkSetSwapchainPresentTimingQueueSizeEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, size)));
 }
 
@@ -14907,10 +13862,8 @@ void shim_vkGetSwapchainTimingPropertiesEXT(Machine& m, const uint64_t* a, uint6
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pSwapchainTimingProperties = static_cast<VkSwapchainTimingPropertiesEXT*>(host_ptr(m, r.next_int()));
     auto pSwapchainTimingPropertiesCounter = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSwapchainTimingProperties) fix_VkSwapchainTimingPropertiesEXT(c, const_cast<VkSwapchainTimingPropertiesEXT*>(pSwapchainTimingProperties));
     static VkProc<PFN_vkGetSwapchainTimingPropertiesEXT> fn; if (!fn.get("vkGetSwapchainTimingPropertiesEXT")) { c.missing("vkGetSwapchainTimingPropertiesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, pSwapchainTimingProperties, pSwapchainTimingPropertiesCounter)));
 }
 
@@ -14920,10 +13873,8 @@ void shim_vkGetSwapchainTimeDomainPropertiesEXT(Machine& m, const uint64_t* a, u
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pSwapchainTimeDomainProperties = static_cast<VkSwapchainTimeDomainPropertiesEXT*>(host_ptr(m, r.next_int()));
     auto pTimeDomainsCounter = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSwapchainTimeDomainProperties) fix_VkSwapchainTimeDomainPropertiesEXT(c, const_cast<VkSwapchainTimeDomainPropertiesEXT*>(pSwapchainTimeDomainProperties));
     static VkProc<PFN_vkGetSwapchainTimeDomainPropertiesEXT> fn; if (!fn.get("vkGetSwapchainTimeDomainPropertiesEXT")) { c.missing("vkGetSwapchainTimeDomainPropertiesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, pSwapchainTimeDomainProperties, pTimeDomainsCounter)));
 }
 
@@ -14932,11 +13883,9 @@ void shim_vkGetPastPresentationTimingEXT(Machine& m, const uint64_t* a, uint64_t
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pPastPresentationTimingInfo = static_cast<const VkPastPresentationTimingInfoEXT*>(host_ptr(m, r.next_int()));
     auto pPastPresentationTimingProperties = static_cast<VkPastPresentationTimingPropertiesEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPastPresentationTimingInfo) fix_VkPastPresentationTimingInfoEXT(c, const_cast<VkPastPresentationTimingInfoEXT*>(pPastPresentationTimingInfo));
     if (pPastPresentationTimingProperties) fix_VkPastPresentationTimingPropertiesEXT(c, const_cast<VkPastPresentationTimingPropertiesEXT*>(pPastPresentationTimingProperties));
     static VkProc<PFN_vkGetPastPresentationTimingEXT> fn; if (!fn.get("vkGetPastPresentationTimingEXT")) { c.missing("vkGetPastPresentationTimingEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pPastPresentationTimingInfo, pPastPresentationTimingProperties)));
 }
 
@@ -14945,10 +13894,8 @@ void shim_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR(Machine& m, const ui
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkCooperativeMatrixPropertiesKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkCooperativeMatrixPropertiesKHR(c, const_cast<VkCooperativeMatrixPropertiesKHR*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR")) { c.missing("vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -14958,11 +13905,9 @@ void shim_vkGetPhysicalDeviceCooperativeMatrixProperties2EXT(Machine& m, const u
     auto pCooperativeMatrixInfo = static_cast<const VkPhysicalDeviceCooperativeMatrixInfo2EXT*>(host_ptr(m, r.next_int()));
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkCooperativeMatrixProperties2EXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCooperativeMatrixInfo) fix_VkPhysicalDeviceCooperativeMatrixInfo2EXT(c, const_cast<VkPhysicalDeviceCooperativeMatrixInfo2EXT*>(pCooperativeMatrixInfo));
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkCooperativeMatrixProperties2EXT(c, const_cast<VkCooperativeMatrixProperties2EXT*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceCooperativeMatrixProperties2EXT> fn; if (!fn.get("vkGetPhysicalDeviceCooperativeMatrixProperties2EXT")) { c.missing("vkGetPhysicalDeviceCooperativeMatrixProperties2EXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pCooperativeMatrixInfo, pPropertyCount, pProperties)));
 }
 
@@ -14972,10 +13917,8 @@ void shim_vkCreateGpaSessionAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkGpaSessionCreateInfoAMD*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pGpaSession = static_cast<VkGpaSessionAMD*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkGpaSessionCreateInfoAMD(c, const_cast<VkGpaSessionCreateInfoAMD*>(pCreateInfo));
     static VkProc<PFN_vkCreateGpaSessionAMD> fn; if (!fn.get("vkCreateGpaSessionAMD")) { c.missing("vkCreateGpaSessionAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pGpaSession)));
 }
 
@@ -14984,9 +13927,7 @@ void shim_vkDestroyGpaSessionAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto gpaSession = (VkGpaSessionAMD)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyGpaSessionAMD> fn; if (!fn.get("vkDestroyGpaSessionAMD")) { c.missing("vkDestroyGpaSessionAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, gpaSession, pAllocator);
 }
 
@@ -14994,10 +13935,8 @@ void shim_vkSetGpaDeviceClockModeAMD(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<VkGpaDeviceClockModeInfoAMD*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkGpaDeviceClockModeInfoAMD(c, const_cast<VkGpaDeviceClockModeInfoAMD*>(pInfo));
     static VkProc<PFN_vkSetGpaDeviceClockModeAMD> fn; if (!fn.get("vkSetGpaDeviceClockModeAMD")) { c.missing("vkSetGpaDeviceClockModeAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo)));
 }
 
@@ -15005,10 +13944,8 @@ void shim_vkGetGpaDeviceClockInfoAMD(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<VkGpaDeviceGetClockInfoAMD*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkGpaDeviceGetClockInfoAMD(c, const_cast<VkGpaDeviceGetClockInfoAMD*>(pInfo));
     static VkProc<PFN_vkGetGpaDeviceClockInfoAMD> fn; if (!fn.get("vkGetGpaDeviceClockInfoAMD")) { c.missing("vkGetGpaDeviceClockInfoAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo)));
 }
 
@@ -15016,9 +13953,7 @@ void shim_vkCmdBeginGpaSessionAMD(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto gpaSession = (VkGpaSessionAMD)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBeginGpaSessionAMD> fn; if (!fn.get("vkCmdBeginGpaSessionAMD")) { c.missing("vkCmdBeginGpaSessionAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer, gpaSession)));
 }
 
@@ -15026,9 +13961,7 @@ void shim_vkCmdEndGpaSessionAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto gpaSession = (VkGpaSessionAMD)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndGpaSessionAMD> fn; if (!fn.get("vkCmdEndGpaSessionAMD")) { c.missing("vkCmdEndGpaSessionAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer, gpaSession)));
 }
 
@@ -15038,10 +13971,8 @@ void shim_vkCmdBeginGpaSampleAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto gpaSession = (VkGpaSessionAMD)(uintptr_t)r.next_int();
     auto pGpaSampleBeginInfo = static_cast<const VkGpaSampleBeginInfoAMD*>(host_ptr(m, r.next_int()));
     auto pSampleID = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pGpaSampleBeginInfo) fix_VkGpaSampleBeginInfoAMD(c, const_cast<VkGpaSampleBeginInfoAMD*>(pGpaSampleBeginInfo));
     static VkProc<PFN_vkCmdBeginGpaSampleAMD> fn; if (!fn.get("vkCmdBeginGpaSampleAMD")) { c.missing("vkCmdBeginGpaSampleAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(commandBuffer, gpaSession, pGpaSampleBeginInfo, pSampleID)));
 }
 
@@ -15050,9 +13981,7 @@ void shim_vkCmdEndGpaSampleAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto gpaSession = (VkGpaSessionAMD)(uintptr_t)r.next_int();
     auto sampleID = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndGpaSampleAMD> fn; if (!fn.get("vkCmdEndGpaSampleAMD")) { c.missing("vkCmdEndGpaSampleAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, gpaSession, sampleID);
 }
 
@@ -15060,9 +13989,7 @@ void shim_vkGetGpaSessionStatusAMD(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto gpaSession = (VkGpaSessionAMD)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetGpaSessionStatusAMD> fn; if (!fn.get("vkGetGpaSessionStatusAMD")) { c.missing("vkGetGpaSessionStatusAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, gpaSession)));
 }
 
@@ -15073,9 +14000,7 @@ void shim_vkGetGpaSessionResultsAMD(Machine& m, const uint64_t* a, uint64_t& ret
     auto sampleID = (uint32_t)(uintptr_t)r.next_int();
     auto pSizeInBytes = static_cast<size_t*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetGpaSessionResultsAMD> fn; if (!fn.get("vkGetGpaSessionResultsAMD")) { c.missing("vkGetGpaSessionResultsAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, gpaSession, sampleID, pSizeInBytes, pData)));
 }
 
@@ -15083,9 +14008,7 @@ void shim_vkResetGpaSessionAMD(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto gpaSession = (VkGpaSessionAMD)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkResetGpaSessionAMD> fn; if (!fn.get("vkResetGpaSessionAMD")) { c.missing("vkResetGpaSessionAMD"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, gpaSession)));
 }
 
@@ -15093,9 +14016,7 @@ void shim_vkCmdCopyGpaSessionResultsAMD(Machine& m, const uint64_t* a, uint64_t&
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto gpaSession = (VkGpaSessionAMD)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyGpaSessionResultsAMD> fn; if (!fn.get("vkCmdCopyGpaSessionResultsAMD")) { c.missing("vkCmdCopyGpaSessionResultsAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, gpaSession);
 }
 
@@ -15103,10 +14024,8 @@ void shim_vkCmdBindDescriptorSets2(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBindDescriptorSetsInfo = static_cast<const VkBindDescriptorSetsInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindDescriptorSetsInfo) fix_VkBindDescriptorSetsInfo(c, const_cast<VkBindDescriptorSetsInfo*>(pBindDescriptorSetsInfo));
     static VkProc<PFN_vkCmdBindDescriptorSets2> fn; if (!fn.get("vkCmdBindDescriptorSets2")) { c.missing("vkCmdBindDescriptorSets2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBindDescriptorSetsInfo);
 }
 
@@ -15114,10 +14033,8 @@ void shim_vkCmdPushConstants2(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPushConstantsInfo = static_cast<const VkPushConstantsInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPushConstantsInfo) fix_VkPushConstantsInfo(c, const_cast<VkPushConstantsInfo*>(pPushConstantsInfo));
     static VkProc<PFN_vkCmdPushConstants2> fn; if (!fn.get("vkCmdPushConstants2")) { c.missing("vkCmdPushConstants2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPushConstantsInfo);
 }
 
@@ -15125,10 +14042,8 @@ void shim_vkCmdPushDescriptorSet2(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPushDescriptorSetInfo = static_cast<const VkPushDescriptorSetInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPushDescriptorSetInfo) fix_VkPushDescriptorSetInfo(c, const_cast<VkPushDescriptorSetInfo*>(pPushDescriptorSetInfo));
     static VkProc<PFN_vkCmdPushDescriptorSet2> fn; if (!fn.get("vkCmdPushDescriptorSet2")) { c.missing("vkCmdPushDescriptorSet2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPushDescriptorSetInfo);
 }
 
@@ -15136,10 +14051,8 @@ void shim_vkCmdPushDescriptorSetWithTemplate2(Machine& m, const uint64_t* a, uin
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPushDescriptorSetWithTemplateInfo = static_cast<const VkPushDescriptorSetWithTemplateInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPushDescriptorSetWithTemplateInfo) fix_VkPushDescriptorSetWithTemplateInfo(c, const_cast<VkPushDescriptorSetWithTemplateInfo*>(pPushDescriptorSetWithTemplateInfo));
     static VkProc<PFN_vkCmdPushDescriptorSetWithTemplate2> fn; if (!fn.get("vkCmdPushDescriptorSetWithTemplate2")) { c.missing("vkCmdPushDescriptorSetWithTemplate2");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPushDescriptorSetWithTemplateInfo);
 }
 
@@ -15147,10 +14060,8 @@ void shim_vkCmdSetDescriptorBufferOffsets2EXT(Machine& m, const uint64_t* a, uin
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pSetDescriptorBufferOffsetsInfo = static_cast<const VkSetDescriptorBufferOffsetsInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSetDescriptorBufferOffsetsInfo) fix_VkSetDescriptorBufferOffsetsInfoEXT(c, const_cast<VkSetDescriptorBufferOffsetsInfoEXT*>(pSetDescriptorBufferOffsetsInfo));
     static VkProc<PFN_vkCmdSetDescriptorBufferOffsets2EXT> fn; if (!fn.get("vkCmdSetDescriptorBufferOffsets2EXT")) { c.missing("vkCmdSetDescriptorBufferOffsets2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pSetDescriptorBufferOffsetsInfo);
 }
 
@@ -15158,10 +14069,8 @@ void shim_vkCmdBindDescriptorBufferEmbeddedSamplers2EXT(Machine& m, const uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBindDescriptorBufferEmbeddedSamplersInfo = static_cast<const VkBindDescriptorBufferEmbeddedSamplersInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindDescriptorBufferEmbeddedSamplersInfo) fix_VkBindDescriptorBufferEmbeddedSamplersInfoEXT(c, const_cast<VkBindDescriptorBufferEmbeddedSamplersInfoEXT*>(pBindDescriptorBufferEmbeddedSamplersInfo));
     static VkProc<PFN_vkCmdBindDescriptorBufferEmbeddedSamplers2EXT> fn; if (!fn.get("vkCmdBindDescriptorBufferEmbeddedSamplers2EXT")) { c.missing("vkCmdBindDescriptorBufferEmbeddedSamplers2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBindDescriptorBufferEmbeddedSamplersInfo);
 }
 
@@ -15170,10 +14079,8 @@ void shim_vkSetLatencySleepModeNV(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pSleepModeInfo = static_cast<const VkLatencySleepModeInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSleepModeInfo) fix_VkLatencySleepModeInfoNV(c, const_cast<VkLatencySleepModeInfoNV*>(pSleepModeInfo));
     static VkProc<PFN_vkSetLatencySleepModeNV> fn; if (!fn.get("vkSetLatencySleepModeNV")) { c.missing("vkSetLatencySleepModeNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, pSleepModeInfo)));
 }
 
@@ -15182,10 +14089,8 @@ void shim_vkLatencySleepNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pSleepInfo = static_cast<const VkLatencySleepInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSleepInfo) fix_VkLatencySleepInfoNV(c, const_cast<VkLatencySleepInfoNV*>(pSleepInfo));
     static VkProc<PFN_vkLatencySleepNV> fn; if (!fn.get("vkLatencySleepNV")) { c.missing("vkLatencySleepNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, swapchain, pSleepInfo)));
 }
 
@@ -15194,10 +14099,8 @@ void shim_vkSetLatencyMarkerNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pLatencyMarkerInfo = static_cast<const VkSetLatencyMarkerInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pLatencyMarkerInfo) fix_VkSetLatencyMarkerInfoNV(c, const_cast<VkSetLatencyMarkerInfoNV*>(pLatencyMarkerInfo));
     static VkProc<PFN_vkSetLatencyMarkerNV> fn; if (!fn.get("vkSetLatencyMarkerNV")) { c.missing("vkSetLatencyMarkerNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, swapchain, pLatencyMarkerInfo);
 }
 
@@ -15206,10 +14109,8 @@ void shim_vkGetLatencyTimingsNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto swapchain = (VkSwapchainKHR)(uintptr_t)r.next_int();
     auto pLatencyMarkerInfo = static_cast<VkGetLatencyMarkerInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pLatencyMarkerInfo) fix_VkGetLatencyMarkerInfoNV(c, const_cast<VkGetLatencyMarkerInfoNV*>(pLatencyMarkerInfo));
     static VkProc<PFN_vkGetLatencyTimingsNV> fn; if (!fn.get("vkGetLatencyTimingsNV")) { c.missing("vkGetLatencyTimingsNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, swapchain, pLatencyMarkerInfo);
 }
 
@@ -15217,10 +14118,8 @@ void shim_vkQueueNotifyOutOfBandNV(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto pQueueTypeInfo = static_cast<const VkOutOfBandQueueTypeInfoNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pQueueTypeInfo) fix_VkOutOfBandQueueTypeInfoNV(c, const_cast<VkOutOfBandQueueTypeInfoNV*>(pQueueTypeInfo));
     static VkProc<PFN_vkQueueNotifyOutOfBandNV> fn; if (!fn.get("vkQueueNotifyOutOfBandNV")) { c.missing("vkQueueNotifyOutOfBandNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(queue, pQueueTypeInfo);
 }
 
@@ -15230,9 +14129,7 @@ void shim_vkSetLatencySleepModeLegacyNV(Machine& m, const uint64_t* a, uint64_t&
     auto lowLatencyMode = (VkBool32)(uintptr_t)r.next_int();
     auto lowLatencyBoost = (VkBool32)(uintptr_t)r.next_int();
     auto minimumIntervalUs = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkSetLatencySleepModeLegacyNV> fn; if (!fn.get("vkSetLatencySleepModeLegacyNV")) { c.missing("vkSetLatencySleepModeLegacyNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, lowLatencyMode, lowLatencyBoost, minimumIntervalUs);
 }
 
@@ -15241,9 +14138,7 @@ void shim_vkLatencySleepLegacyNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto signalSemaphore = (VkSemaphore)(uintptr_t)r.next_int();
     auto value = (uint64_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkLatencySleepLegacyNV> fn; if (!fn.get("vkLatencySleepLegacyNV")) { c.missing("vkLatencySleepLegacyNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, signalSemaphore, value);
 }
 
@@ -15252,9 +14147,7 @@ void shim_vkSetLatencyMarkerLegacyNV(Machine& m, const uint64_t* a, uint64_t& re
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto frameID = (uint64_t)(uintptr_t)r.next_int();
     auto marker = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkSetLatencyMarkerLegacyNV> fn; if (!fn.get("vkSetLatencyMarkerLegacyNV")) { c.missing("vkSetLatencyMarkerLegacyNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, frameID, marker);
 }
 
@@ -15262,9 +14155,7 @@ void shim_vkGetLatencyTimingsLegacyNV(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pTimings = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetLatencyTimingsLegacyNV> fn; if (!fn.get("vkGetLatencyTimingsLegacyNV")) { c.missing("vkGetLatencyTimingsLegacyNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pTimings);
 }
 
@@ -15272,9 +14163,7 @@ void shim_vkQueueNotifyOutOfBandLegacyNV(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto queueType = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkQueueNotifyOutOfBandLegacyNV> fn; if (!fn.get("vkQueueNotifyOutOfBandLegacyNV")) { c.missing("vkQueueNotifyOutOfBandLegacyNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(queue, queueType);
 }
 
@@ -15282,18 +14171,14 @@ void shim_vkGetSleepStatusLegacyNV(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pLowLatencyMode = static_cast<VkBool32*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetSleepStatusLegacyNV> fn; if (!fn.get("vkGetSleepStatusLegacyNV")) { c.missing("vkGetSleepStatusLegacyNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pLowLatencyMode);
 }
 
 void shim_vkShutdownLatencyDeviceLegacyNV(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkShutdownLatencyDeviceLegacyNV> fn; if (!fn.get("vkShutdownLatencyDeviceLegacyNV")) { c.missing("vkShutdownLatencyDeviceLegacyNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device);
 }
 
@@ -15301,10 +14186,8 @@ void shim_vkCmdSetRenderingAttachmentLocations(Machine& m, const uint64_t* a, ui
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pLocationInfo = static_cast<const VkRenderingAttachmentLocationInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pLocationInfo) fix_VkRenderingAttachmentLocationInfo(c, const_cast<VkRenderingAttachmentLocationInfo*>(pLocationInfo));
     static VkProc<PFN_vkCmdSetRenderingAttachmentLocations> fn; if (!fn.get("vkCmdSetRenderingAttachmentLocations")) { c.missing("vkCmdSetRenderingAttachmentLocations");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pLocationInfo);
 }
 
@@ -15312,10 +14195,8 @@ void shim_vkCmdSetRenderingInputAttachmentIndices(Machine& m, const uint64_t* a,
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInputAttachmentIndexInfo = static_cast<const VkRenderingInputAttachmentIndexInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInputAttachmentIndexInfo) fix_VkRenderingInputAttachmentIndexInfo(c, const_cast<VkRenderingInputAttachmentIndexInfo*>(pInputAttachmentIndexInfo));
     static VkProc<PFN_vkCmdSetRenderingInputAttachmentIndices> fn; if (!fn.get("vkCmdSetRenderingInputAttachmentIndices")) { c.missing("vkCmdSetRenderingInputAttachmentIndices");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInputAttachmentIndexInfo);
 }
 
@@ -15324,9 +14205,7 @@ void shim_vkCmdSetDepthClampRangeEXT(Machine& m, const uint64_t* a, uint64_t& re
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthClampMode = (VkDepthClampModeEXT)(uintptr_t)r.next_int();
     auto pDepthClampRange = static_cast<const VkDepthClampRangeEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthClampRangeEXT> fn; if (!fn.get("vkCmdSetDepthClampRangeEXT")) { c.missing("vkCmdSetDepthClampRangeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthClampMode, pDepthClampRange);
 }
 
@@ -15335,10 +14214,8 @@ void shim_vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV(Mac
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkCooperativeMatrixFlexibleDimensionsPropertiesNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkCooperativeMatrixFlexibleDimensionsPropertiesNV(c, const_cast<VkCooperativeMatrixFlexibleDimensionsPropertiesNV*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV> fn; if (!fn.get("vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV")) { c.missing("vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -15347,10 +14224,8 @@ void shim_vkGetPhysicalDeviceCooperativeVectorPropertiesEXT(Machine& m, const ui
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkCooperativeVectorPropertiesEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkCooperativeVectorPropertiesEXT(c, const_cast<VkCooperativeVectorPropertiesEXT*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceCooperativeVectorPropertiesEXT> fn; if (!fn.get("vkGetPhysicalDeviceCooperativeVectorPropertiesEXT")) { c.missing("vkGetPhysicalDeviceCooperativeVectorPropertiesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
@@ -15358,10 +14233,8 @@ void shim_vkCmdDispatchTileQCOM(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pDispatchTileInfo = static_cast<const VkDispatchTileInfoQCOM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDispatchTileInfo) fix_VkDispatchTileInfoQCOM(c, const_cast<VkDispatchTileInfoQCOM*>(pDispatchTileInfo));
     static VkProc<PFN_vkCmdDispatchTileQCOM> fn; if (!fn.get("vkCmdDispatchTileQCOM")) { c.missing("vkCmdDispatchTileQCOM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDispatchTileInfo);
 }
 
@@ -15369,10 +14242,8 @@ void shim_vkCmdBeginPerTileExecutionQCOM(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPerTileBeginInfo = static_cast<const VkPerTileBeginInfoQCOM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPerTileBeginInfo) fix_VkPerTileBeginInfoQCOM(c, const_cast<VkPerTileBeginInfoQCOM*>(pPerTileBeginInfo));
     static VkProc<PFN_vkCmdBeginPerTileExecutionQCOM> fn; if (!fn.get("vkCmdBeginPerTileExecutionQCOM")) { c.missing("vkCmdBeginPerTileExecutionQCOM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPerTileBeginInfo);
 }
 
@@ -15380,10 +14251,8 @@ void shim_vkCmdEndPerTileExecutionQCOM(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPerTileEndInfo = static_cast<const VkPerTileEndInfoQCOM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPerTileEndInfo) fix_VkPerTileEndInfoQCOM(c, const_cast<VkPerTileEndInfoQCOM*>(pPerTileEndInfo));
     static VkProc<PFN_vkCmdEndPerTileExecutionQCOM> fn; if (!fn.get("vkCmdEndPerTileExecutionQCOM")) { c.missing("vkCmdEndPerTileExecutionQCOM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPerTileEndInfo);
 }
 
@@ -15393,10 +14262,8 @@ void shim_vkCreateExternalComputeQueueNV(Machine& m, const uint64_t* a, uint64_t
     auto pCreateInfo = static_cast<const VkExternalComputeQueueCreateInfoNV*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pExternalQueue = static_cast<VkExternalComputeQueueNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkExternalComputeQueueCreateInfoNV(c, const_cast<VkExternalComputeQueueCreateInfoNV*>(pCreateInfo));
     static VkProc<PFN_vkCreateExternalComputeQueueNV> fn; if (!fn.get("vkCreateExternalComputeQueueNV")) { c.missing("vkCreateExternalComputeQueueNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pExternalQueue)));
 }
 
@@ -15405,9 +14272,7 @@ void shim_vkDestroyExternalComputeQueueNV(Machine& m, const uint64_t* a, uint64_
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto externalQueue = (VkExternalComputeQueueNV)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyExternalComputeQueueNV> fn; if (!fn.get("vkDestroyExternalComputeQueueNV")) { c.missing("vkDestroyExternalComputeQueueNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, externalQueue, pAllocator);
 }
 
@@ -15416,10 +14281,8 @@ void shim_vkGetExternalComputeQueueDataNV(Machine& m, const uint64_t* a, uint64_
     auto externalQueue = (VkExternalComputeQueueNV)(uintptr_t)r.next_int();
     auto params = static_cast<VkExternalComputeQueueDataParamsNV*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (params) fix_VkExternalComputeQueueDataParamsNV(c, const_cast<VkExternalComputeQueueDataParamsNV*>(params));
     static VkProc<PFN_vkGetExternalComputeQueueDataNV> fn; if (!fn.get("vkGetExternalComputeQueueDataNV")) { c.missing("vkGetExternalComputeQueueDataNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(externalQueue, params, pData);
 }
 
@@ -15428,10 +14291,8 @@ void shim_vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM(Machine& m, c
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pDescriptionCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pDescriptions = static_cast<VkShaderInstrumentationMetricDescriptionARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDescriptions) for (uint32_t i = 0; i < (uint32_t)((*pDescriptionCount)); i++) fix_VkShaderInstrumentationMetricDescriptionARM(c, const_cast<VkShaderInstrumentationMetricDescriptionARM*>(&pDescriptions[i]));
     static VkProc<PFN_vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM> fn; if (!fn.get("vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM")) { c.missing("vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pDescriptionCount, pDescriptions)));
 }
 
@@ -15441,10 +14302,8 @@ void shim_vkCreateShaderInstrumentationARM(Machine& m, const uint64_t* a, uint64
     auto pCreateInfo = static_cast<const VkShaderInstrumentationCreateInfoARM*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pInstrumentation = static_cast<VkShaderInstrumentationARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkShaderInstrumentationCreateInfoARM(c, const_cast<VkShaderInstrumentationCreateInfoARM*>(pCreateInfo));
     static VkProc<PFN_vkCreateShaderInstrumentationARM> fn; if (!fn.get("vkCreateShaderInstrumentationARM")) { c.missing("vkCreateShaderInstrumentationARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pInstrumentation)));
 }
 
@@ -15453,9 +14312,7 @@ void shim_vkDestroyShaderInstrumentationARM(Machine& m, const uint64_t* a, uint6
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto instrumentation = (VkShaderInstrumentationARM)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyShaderInstrumentationARM> fn; if (!fn.get("vkDestroyShaderInstrumentationARM")) { c.missing("vkDestroyShaderInstrumentationARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, instrumentation, pAllocator);
 }
 
@@ -15463,18 +14320,14 @@ void shim_vkCmdBeginShaderInstrumentationARM(Machine& m, const uint64_t* a, uint
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto instrumentation = (VkShaderInstrumentationARM)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBeginShaderInstrumentationARM> fn; if (!fn.get("vkCmdBeginShaderInstrumentationARM")) { c.missing("vkCmdBeginShaderInstrumentationARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, instrumentation);
 }
 
 void shim_vkCmdEndShaderInstrumentationARM(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndShaderInstrumentationARM> fn; if (!fn.get("vkCmdEndShaderInstrumentationARM")) { c.missing("vkCmdEndShaderInstrumentationARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer);
 }
 
@@ -15485,9 +14338,7 @@ void shim_vkGetShaderInstrumentationValuesARM(Machine& m, const uint64_t* a, uin
     auto pMetricBlockCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pMetricValues = static_cast<void*>(host_ptr(m, r.next_int()));
     auto flags = (VkShaderInstrumentationValuesFlagsARM)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetShaderInstrumentationValuesARM> fn; if (!fn.get("vkGetShaderInstrumentationValuesARM")) { c.missing("vkGetShaderInstrumentationValuesARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, instrumentation, pMetricBlockCount, pMetricValues, flags)));
 }
 
@@ -15495,9 +14346,7 @@ void shim_vkClearShaderInstrumentationMetricsARM(Machine& m, const uint64_t* a, 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto instrumentation = (VkShaderInstrumentationARM)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkClearShaderInstrumentationMetricsARM> fn; if (!fn.get("vkClearShaderInstrumentationMetricsARM")) { c.missing("vkClearShaderInstrumentationMetricsARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, instrumentation);
 }
 
@@ -15507,10 +14356,8 @@ void shim_vkCreateTensorARM(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkTensorCreateInfoARM*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pTensor = static_cast<VkTensorARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkTensorCreateInfoARM(c, const_cast<VkTensorCreateInfoARM*>(pCreateInfo));
     static VkProc<PFN_vkCreateTensorARM> fn; if (!fn.get("vkCreateTensorARM")) { c.missing("vkCreateTensorARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pTensor)));
 }
 
@@ -15519,9 +14366,7 @@ void shim_vkDestroyTensorARM(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto tensor = (VkTensorARM)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyTensorARM> fn; if (!fn.get("vkDestroyTensorARM")) { c.missing("vkDestroyTensorARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, tensor, pAllocator);
 }
 
@@ -15531,10 +14376,8 @@ void shim_vkCreateTensorViewARM(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkTensorViewCreateInfoARM*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pView = static_cast<VkTensorViewARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkTensorViewCreateInfoARM(c, const_cast<VkTensorViewCreateInfoARM*>(pCreateInfo));
     static VkProc<PFN_vkCreateTensorViewARM> fn; if (!fn.get("vkCreateTensorViewARM")) { c.missing("vkCreateTensorViewARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pView)));
 }
 
@@ -15543,9 +14386,7 @@ void shim_vkDestroyTensorViewARM(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto tensorView = (VkTensorViewARM)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyTensorViewARM> fn; if (!fn.get("vkDestroyTensorViewARM")) { c.missing("vkDestroyTensorViewARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, tensorView, pAllocator);
 }
 
@@ -15554,11 +14395,9 @@ void shim_vkGetTensorMemoryRequirementsARM(Machine& m, const uint64_t* a, uint64
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkTensorMemoryRequirementsInfoARM*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkTensorMemoryRequirementsInfoARM(c, const_cast<VkTensorMemoryRequirementsInfoARM*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetTensorMemoryRequirementsARM> fn; if (!fn.get("vkGetTensorMemoryRequirementsARM")) { c.missing("vkGetTensorMemoryRequirementsARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -15567,10 +14406,8 @@ void shim_vkBindTensorMemoryARM(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto bindInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindInfos = static_cast<const VkBindTensorMemoryInfoARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfos) for (uint32_t i = 0; i < (uint32_t)(bindInfoCount); i++) fix_VkBindTensorMemoryInfoARM(c, const_cast<VkBindTensorMemoryInfoARM*>(&pBindInfos[i]));
     static VkProc<PFN_vkBindTensorMemoryARM> fn; if (!fn.get("vkBindTensorMemoryARM")) { c.missing("vkBindTensorMemoryARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, bindInfoCount, pBindInfos)));
 }
 
@@ -15579,11 +14416,9 @@ void shim_vkGetDeviceTensorMemoryRequirementsARM(Machine& m, const uint64_t* a, 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceTensorMemoryRequirementsARM*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceTensorMemoryRequirementsARM(c, const_cast<VkDeviceTensorMemoryRequirementsARM*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetDeviceTensorMemoryRequirementsARM> fn; if (!fn.get("vkGetDeviceTensorMemoryRequirementsARM")) { c.missing("vkGetDeviceTensorMemoryRequirementsARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -15591,10 +14426,8 @@ void shim_vkCmdCopyTensorARM(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyTensorInfo = static_cast<const VkCopyTensorInfoARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyTensorInfo) fix_VkCopyTensorInfoARM(c, const_cast<VkCopyTensorInfoARM*>(pCopyTensorInfo));
     static VkProc<PFN_vkCmdCopyTensorARM> fn; if (!fn.get("vkCmdCopyTensorARM")) { c.missing("vkCmdCopyTensorARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyTensorInfo);
 }
 
@@ -15603,10 +14436,8 @@ void shim_vkGetTensorOpaqueCaptureDescriptorDataARM(Machine& m, const uint64_t* 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkTensorCaptureDescriptorDataInfoARM*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkTensorCaptureDescriptorDataInfoARM(c, const_cast<VkTensorCaptureDescriptorDataInfoARM*>(pInfo));
     static VkProc<PFN_vkGetTensorOpaqueCaptureDescriptorDataARM> fn; if (!fn.get("vkGetTensorOpaqueCaptureDescriptorDataARM")) { c.missing("vkGetTensorOpaqueCaptureDescriptorDataARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pData)));
 }
 
@@ -15615,10 +14446,8 @@ void shim_vkGetTensorViewOpaqueCaptureDescriptorDataARM(Machine& m, const uint64
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkTensorViewCaptureDescriptorDataInfoARM*>(host_ptr(m, r.next_int()));
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkTensorViewCaptureDescriptorDataInfoARM(c, const_cast<VkTensorViewCaptureDescriptorDataInfoARM*>(pInfo));
     static VkProc<PFN_vkGetTensorViewOpaqueCaptureDescriptorDataARM> fn; if (!fn.get("vkGetTensorViewOpaqueCaptureDescriptorDataARM")) { c.missing("vkGetTensorViewOpaqueCaptureDescriptorDataARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pData)));
 }
 
@@ -15627,11 +14456,9 @@ void shim_vkGetPhysicalDeviceExternalTensorPropertiesARM(Machine& m, const uint6
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pExternalTensorInfo = static_cast<const VkPhysicalDeviceExternalTensorInfoARM*>(host_ptr(m, r.next_int()));
     auto pExternalTensorProperties = static_cast<VkExternalTensorPropertiesARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExternalTensorInfo) fix_VkPhysicalDeviceExternalTensorInfoARM(c, const_cast<VkPhysicalDeviceExternalTensorInfoARM*>(pExternalTensorInfo));
     if (pExternalTensorProperties) fix_VkExternalTensorPropertiesARM(c, const_cast<VkExternalTensorPropertiesARM*>(pExternalTensorProperties));
     static VkProc<PFN_vkGetPhysicalDeviceExternalTensorPropertiesARM> fn; if (!fn.get("vkGetPhysicalDeviceExternalTensorPropertiesARM")) { c.missing("vkGetPhysicalDeviceExternalTensorPropertiesARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pExternalTensorInfo, pExternalTensorProperties);
 }
 
@@ -15644,10 +14471,8 @@ void shim_vkCreateDataGraphPipelinesARM(Machine& m, const uint64_t* a, uint64_t&
     auto pCreateInfos = static_cast<const VkDataGraphPipelineCreateInfoARM*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPipelines = static_cast<VkPipeline*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfos) for (uint32_t i = 0; i < (uint32_t)(createInfoCount); i++) fix_VkDataGraphPipelineCreateInfoARM(c, const_cast<VkDataGraphPipelineCreateInfoARM*>(&pCreateInfos[i]));
     static VkProc<PFN_vkCreateDataGraphPipelinesARM> fn; if (!fn.get("vkCreateDataGraphPipelinesARM")) { c.missing("vkCreateDataGraphPipelinesARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, deferredOperation, pipelineCache, createInfoCount, pCreateInfos, pAllocator, pPipelines)));
 }
 
@@ -15657,10 +14482,8 @@ void shim_vkCreateDataGraphPipelineSessionARM(Machine& m, const uint64_t* a, uin
     auto pCreateInfo = static_cast<const VkDataGraphPipelineSessionCreateInfoARM*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pSession = static_cast<VkDataGraphPipelineSessionARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDataGraphPipelineSessionCreateInfoARM(c, const_cast<VkDataGraphPipelineSessionCreateInfoARM*>(pCreateInfo));
     static VkProc<PFN_vkCreateDataGraphPipelineSessionARM> fn; if (!fn.get("vkCreateDataGraphPipelineSessionARM")) { c.missing("vkCreateDataGraphPipelineSessionARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pSession)));
 }
 
@@ -15670,11 +14493,9 @@ void shim_vkGetDataGraphPipelineSessionBindPointRequirementsARM(Machine& m, cons
     auto pInfo = static_cast<const VkDataGraphPipelineSessionBindPointRequirementsInfoARM*>(host_ptr(m, r.next_int()));
     auto pBindPointRequirementCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pBindPointRequirements = static_cast<VkDataGraphPipelineSessionBindPointRequirementARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDataGraphPipelineSessionBindPointRequirementsInfoARM(c, const_cast<VkDataGraphPipelineSessionBindPointRequirementsInfoARM*>(pInfo));
     if (pBindPointRequirements) for (uint32_t i = 0; i < (uint32_t)((*pBindPointRequirementCount)); i++) fix_VkDataGraphPipelineSessionBindPointRequirementARM(c, const_cast<VkDataGraphPipelineSessionBindPointRequirementARM*>(&pBindPointRequirements[i]));
     static VkProc<PFN_vkGetDataGraphPipelineSessionBindPointRequirementsARM> fn; if (!fn.get("vkGetDataGraphPipelineSessionBindPointRequirementsARM")) { c.missing("vkGetDataGraphPipelineSessionBindPointRequirementsARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pInfo, pBindPointRequirementCount, pBindPointRequirements)));
 }
 
@@ -15683,11 +14504,9 @@ void shim_vkGetDataGraphPipelineSessionMemoryRequirementsARM(Machine& m, const u
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDataGraphPipelineSessionMemoryRequirementsInfoARM*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDataGraphPipelineSessionMemoryRequirementsInfoARM(c, const_cast<VkDataGraphPipelineSessionMemoryRequirementsInfoARM*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetDataGraphPipelineSessionMemoryRequirementsARM> fn; if (!fn.get("vkGetDataGraphPipelineSessionMemoryRequirementsARM")) { c.missing("vkGetDataGraphPipelineSessionMemoryRequirementsARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -15696,10 +14515,8 @@ void shim_vkBindDataGraphPipelineSessionMemoryARM(Machine& m, const uint64_t* a,
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto bindInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindInfos = static_cast<const VkBindDataGraphPipelineSessionMemoryInfoARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfos) for (uint32_t i = 0; i < (uint32_t)(bindInfoCount); i++) fix_VkBindDataGraphPipelineSessionMemoryInfoARM(c, const_cast<VkBindDataGraphPipelineSessionMemoryInfoARM*>(&pBindInfos[i]));
     static VkProc<PFN_vkBindDataGraphPipelineSessionMemoryARM> fn; if (!fn.get("vkBindDataGraphPipelineSessionMemoryARM")) { c.missing("vkBindDataGraphPipelineSessionMemoryARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, bindInfoCount, pBindInfos)));
 }
 
@@ -15708,9 +14525,7 @@ void shim_vkDestroyDataGraphPipelineSessionARM(Machine& m, const uint64_t* a, ui
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto session = (VkDataGraphPipelineSessionARM)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDataGraphPipelineSessionARM> fn; if (!fn.get("vkDestroyDataGraphPipelineSessionARM")) { c.missing("vkDestroyDataGraphPipelineSessionARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, session, pAllocator);
 }
 
@@ -15719,10 +14534,8 @@ void shim_vkCmdDispatchDataGraphARM(Machine& m, const uint64_t* a, uint64_t& ret
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto session = (VkDataGraphPipelineSessionARM)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDataGraphPipelineDispatchInfoARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDataGraphPipelineDispatchInfoARM(c, const_cast<VkDataGraphPipelineDispatchInfoARM*>(pInfo));
     static VkProc<PFN_vkCmdDispatchDataGraphARM> fn; if (!fn.get("vkCmdDispatchDataGraphARM")) { c.missing("vkCmdDispatchDataGraphARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, session, pInfo);
 }
 
@@ -15732,10 +14545,8 @@ void shim_vkGetDataGraphPipelineAvailablePropertiesARM(Machine& m, const uint64_
     auto pPipelineInfo = static_cast<const VkDataGraphPipelineInfoARM*>(host_ptr(m, r.next_int()));
     auto pPropertiesCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkDataGraphPipelinePropertyARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPipelineInfo) fix_VkDataGraphPipelineInfoARM(c, const_cast<VkDataGraphPipelineInfoARM*>(pPipelineInfo));
     static VkProc<PFN_vkGetDataGraphPipelineAvailablePropertiesARM> fn; if (!fn.get("vkGetDataGraphPipelineAvailablePropertiesARM")) { c.missing("vkGetDataGraphPipelineAvailablePropertiesARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pPipelineInfo, pPropertiesCount, pProperties)));
 }
 
@@ -15745,11 +14556,9 @@ void shim_vkGetDataGraphPipelinePropertiesARM(Machine& m, const uint64_t* a, uin
     auto pPipelineInfo = static_cast<const VkDataGraphPipelineInfoARM*>(host_ptr(m, r.next_int()));
     auto propertiesCount = (uint32_t)(uintptr_t)r.next_int();
     auto pProperties = static_cast<VkDataGraphPipelinePropertyQueryResultARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPipelineInfo) fix_VkDataGraphPipelineInfoARM(c, const_cast<VkDataGraphPipelineInfoARM*>(pPipelineInfo));
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)(propertiesCount); i++) fix_VkDataGraphPipelinePropertyQueryResultARM(c, const_cast<VkDataGraphPipelinePropertyQueryResultARM*>(&pProperties[i]));
     static VkProc<PFN_vkGetDataGraphPipelinePropertiesARM> fn; if (!fn.get("vkGetDataGraphPipelinePropertiesARM")) { c.missing("vkGetDataGraphPipelinePropertiesARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pPipelineInfo, propertiesCount, pProperties)));
 }
 
@@ -15759,10 +14568,8 @@ void shim_vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM(Machine& m, const
     auto queueFamilyIndex = (uint32_t)(uintptr_t)r.next_int();
     auto pQueueFamilyDataGraphPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pQueueFamilyDataGraphProperties = static_cast<VkQueueFamilyDataGraphPropertiesARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pQueueFamilyDataGraphProperties) for (uint32_t i = 0; i < (uint32_t)((*pQueueFamilyDataGraphPropertyCount)); i++) fix_VkQueueFamilyDataGraphPropertiesARM(c, const_cast<VkQueueFamilyDataGraphPropertiesARM*>(&pQueueFamilyDataGraphProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM> fn; if (!fn.get("vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM")) { c.missing("vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, queueFamilyIndex, pQueueFamilyDataGraphPropertyCount, pQueueFamilyDataGraphProperties)));
 }
 
@@ -15771,11 +14578,9 @@ void shim_vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM(M
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pQueueFamilyDataGraphProcessingEngineInfo = static_cast<const VkPhysicalDeviceQueueFamilyDataGraphProcessingEngineInfoARM*>(host_ptr(m, r.next_int()));
     auto pQueueFamilyDataGraphProcessingEngineProperties = static_cast<VkQueueFamilyDataGraphProcessingEnginePropertiesARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pQueueFamilyDataGraphProcessingEngineInfo) fix_VkPhysicalDeviceQueueFamilyDataGraphProcessingEngineInfoARM(c, const_cast<VkPhysicalDeviceQueueFamilyDataGraphProcessingEngineInfoARM*>(pQueueFamilyDataGraphProcessingEngineInfo));
     if (pQueueFamilyDataGraphProcessingEngineProperties) fix_VkQueueFamilyDataGraphProcessingEnginePropertiesARM(c, const_cast<VkQueueFamilyDataGraphProcessingEnginePropertiesARM*>(pQueueFamilyDataGraphProcessingEngineProperties));
     static VkProc<PFN_vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM> fn; if (!fn.get("vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM")) { c.missing("vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pQueueFamilyDataGraphProcessingEngineInfo, pQueueFamilyDataGraphProcessingEngineProperties);
 }
 
@@ -15783,10 +14588,8 @@ void shim_vkQueueSetPerfHintQCOM(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto pPerfHintInfo = static_cast<const VkPerfHintInfoQCOM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPerfHintInfo) fix_VkPerfHintInfoQCOM(c, const_cast<VkPerfHintInfoQCOM*>(pPerfHintInfo));
     static VkProc<PFN_vkQueueSetPerfHintQCOM> fn; if (!fn.get("vkQueueSetPerfHintQCOM")) { c.missing("vkQueueSetPerfHintQCOM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(queue, pPerfHintInfo)));
 }
 
@@ -15797,11 +14600,9 @@ void shim_vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM(Mac
     auto pCounterCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pCounters = static_cast<VkPerformanceCounterARM*>(host_ptr(m, r.next_int()));
     auto pCounterDescriptions = static_cast<VkPerformanceCounterDescriptionARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCounters) for (uint32_t i = 0; i < (uint32_t)((*pCounterCount)); i++) fix_VkPerformanceCounterARM(c, const_cast<VkPerformanceCounterARM*>(&pCounters[i]));
     if (pCounterDescriptions) for (uint32_t i = 0; i < (uint32_t)((*pCounterCount)); i++) fix_VkPerformanceCounterDescriptionARM(c, const_cast<VkPerformanceCounterDescriptionARM*>(&pCounterDescriptions[i]));
     static VkProc<PFN_vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM> fn; if (!fn.get("vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM")) { c.missing("vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, queueFamilyIndex, pCounterCount, pCounters, pCounterDescriptions)));
 }
 
@@ -15809,10 +14610,8 @@ void shim_vkCmdSetComputeOccupancyPriorityNV(Machine& m, const uint64_t* a, uint
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pParameters = static_cast<const VkComputeOccupancyPriorityParametersNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pParameters) fix_VkComputeOccupancyPriorityParametersNV(c, const_cast<VkComputeOccupancyPriorityParametersNV*>(pParameters));
     static VkProc<PFN_vkCmdSetComputeOccupancyPriorityNV> fn; if (!fn.get("vkCmdSetComputeOccupancyPriorityNV")) { c.missing("vkCmdSetComputeOccupancyPriorityNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pParameters);
 }
 
@@ -15822,11 +14621,9 @@ void shim_vkWriteSamplerDescriptorsEXT(Machine& m, const uint64_t* a, uint64_t& 
     auto samplerCount = (uint32_t)(uintptr_t)r.next_int();
     auto pSamplers = static_cast<const VkSamplerCreateInfo*>(host_ptr(m, r.next_int()));
     auto pDescriptors = static_cast<const VkHostAddressRangeEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSamplers) for (uint32_t i = 0; i < (uint32_t)(samplerCount); i++) fix_VkSamplerCreateInfo(c, const_cast<VkSamplerCreateInfo*>(&pSamplers[i]));
     if (pDescriptors) for (uint32_t i = 0; i < (uint32_t)(samplerCount); i++) fix_VkHostAddressRangeEXT(c, const_cast<VkHostAddressRangeEXT*>(&pDescriptors[i]));
     static VkProc<PFN_vkWriteSamplerDescriptorsEXT> fn; if (!fn.get("vkWriteSamplerDescriptorsEXT")) { c.missing("vkWriteSamplerDescriptorsEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, samplerCount, pSamplers, pDescriptors)));
 }
 
@@ -15834,10 +14631,8 @@ void shim_vkCmdBindSamplerHeapEXT(Machine& m, const uint64_t* a, uint64_t& ret) 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBindInfo = static_cast<const VkBindHeapInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfo) fix_VkBindHeapInfoEXT(c, const_cast<VkBindHeapInfoEXT*>(pBindInfo));
     static VkProc<PFN_vkCmdBindSamplerHeapEXT> fn; if (!fn.get("vkCmdBindSamplerHeapEXT")) { c.missing("vkCmdBindSamplerHeapEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBindInfo);
 }
 
@@ -15845,10 +14640,8 @@ void shim_vkCmdBindResourceHeapEXT(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBindInfo = static_cast<const VkBindHeapInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfo) fix_VkBindHeapInfoEXT(c, const_cast<VkBindHeapInfoEXT*>(pBindInfo));
     static VkProc<PFN_vkCmdBindResourceHeapEXT> fn; if (!fn.get("vkCmdBindResourceHeapEXT")) { c.missing("vkCmdBindResourceHeapEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBindInfo);
 }
 
@@ -15856,10 +14649,8 @@ void shim_vkCmdPushDataEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPushDataInfo = static_cast<const VkPushDataInfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPushDataInfo) fix_VkPushDataInfoEXT(c, const_cast<VkPushDataInfoEXT*>(pPushDataInfo));
     static VkProc<PFN_vkCmdPushDataEXT> fn; if (!fn.get("vkCmdPushDataEXT")) { c.missing("vkCmdPushDataEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPushDataInfo);
 }
 
@@ -15869,10 +14660,8 @@ void shim_vkRegisterCustomBorderColorEXT(Machine& m, const uint64_t* a, uint64_t
     auto pBorderColor = static_cast<const VkSamplerCustomBorderColorCreateInfoEXT*>(host_ptr(m, r.next_int()));
     auto requestIndex = (VkBool32)(uintptr_t)r.next_int();
     auto pIndex = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBorderColor) fix_VkSamplerCustomBorderColorCreateInfoEXT(c, const_cast<VkSamplerCustomBorderColorCreateInfoEXT*>(pBorderColor));
     static VkProc<PFN_vkRegisterCustomBorderColorEXT> fn; if (!fn.get("vkRegisterCustomBorderColorEXT")) { c.missing("vkRegisterCustomBorderColorEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pBorderColor, requestIndex, pIndex)));
 }
 
@@ -15880,9 +14669,7 @@ void shim_vkUnregisterCustomBorderColorEXT(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto index = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkUnregisterCustomBorderColorEXT> fn; if (!fn.get("vkUnregisterCustomBorderColorEXT")) { c.missing("vkUnregisterCustomBorderColorEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, index);
 }
 
@@ -15892,10 +14679,8 @@ void shim_vkGetImageOpaqueCaptureDataEXT(Machine& m, const uint64_t* a, uint64_t
     auto imageCount = (uint32_t)(uintptr_t)r.next_int();
     auto pImages = static_cast<const VkImage*>(host_ptr(m, r.next_int()));
     auto pDatas = static_cast<VkHostAddressRangeEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDatas) for (uint32_t i = 0; i < (uint32_t)(imageCount); i++) fix_VkHostAddressRangeEXT(c, const_cast<VkHostAddressRangeEXT*>(&pDatas[i]));
     static VkProc<PFN_vkGetImageOpaqueCaptureDataEXT> fn; if (!fn.get("vkGetImageOpaqueCaptureDataEXT")) { c.missing("vkGetImageOpaqueCaptureDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, imageCount, pImages, pDatas)));
 }
 
@@ -15903,9 +14688,7 @@ void shim_vkGetPhysicalDeviceDescriptorSizeEXT(Machine& m, const uint64_t* a, ui
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto descriptorType = (VkDescriptorType)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceDescriptorSizeEXT> fn; if (!fn.get("vkGetPhysicalDeviceDescriptorSizeEXT")) { c.missing("vkGetPhysicalDeviceDescriptorSizeEXT"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(physicalDevice, descriptorType));
 }
 
@@ -15915,10 +14698,8 @@ void shim_vkGetTensorOpaqueCaptureDataARM(Machine& m, const uint64_t* a, uint64_
     auto tensorCount = (uint32_t)(uintptr_t)r.next_int();
     auto pTensors = static_cast<const VkTensorARM*>(host_ptr(m, r.next_int()));
     auto pDatas = static_cast<VkHostAddressRangeEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDatas) for (uint32_t i = 0; i < (uint32_t)(tensorCount); i++) fix_VkHostAddressRangeEXT(c, const_cast<VkHostAddressRangeEXT*>(&pDatas[i]));
     static VkProc<PFN_vkGetTensorOpaqueCaptureDataARM> fn; if (!fn.get("vkGetTensorOpaqueCaptureDataARM")) { c.missing("vkGetTensorOpaqueCaptureDataARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, tensorCount, pTensors, pDatas)));
 }
 
@@ -15926,10 +14707,8 @@ void shim_vkCmdCopyMemoryKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyMemoryInfo = static_cast<const VkCopyDeviceMemoryInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyMemoryInfo) fix_VkCopyDeviceMemoryInfoKHR(c, const_cast<VkCopyDeviceMemoryInfoKHR*>(pCopyMemoryInfo));
     static VkProc<PFN_vkCmdCopyMemoryKHR> fn; if (!fn.get("vkCmdCopyMemoryKHR")) { c.missing("vkCmdCopyMemoryKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyMemoryInfo);
 }
 
@@ -15937,10 +14716,8 @@ void shim_vkCmdCopyMemoryToImageKHR(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyMemoryInfo = static_cast<const VkCopyDeviceMemoryImageInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyMemoryInfo) fix_VkCopyDeviceMemoryImageInfoKHR(c, const_cast<VkCopyDeviceMemoryImageInfoKHR*>(pCopyMemoryInfo));
     static VkProc<PFN_vkCmdCopyMemoryToImageKHR> fn; if (!fn.get("vkCmdCopyMemoryToImageKHR")) { c.missing("vkCmdCopyMemoryToImageKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyMemoryInfo);
 }
 
@@ -15948,10 +14725,8 @@ void shim_vkCmdCopyImageToMemoryKHR(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyMemoryInfo = static_cast<const VkCopyDeviceMemoryImageInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyMemoryInfo) fix_VkCopyDeviceMemoryImageInfoKHR(c, const_cast<VkCopyDeviceMemoryImageInfoKHR*>(pCopyMemoryInfo));
     static VkProc<PFN_vkCmdCopyImageToMemoryKHR> fn; if (!fn.get("vkCmdCopyImageToMemoryKHR")) { c.missing("vkCmdCopyImageToMemoryKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyMemoryInfo);
 }
 
@@ -15962,9 +14737,7 @@ void shim_vkCmdUpdateMemoryKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto dstFlags = (VkAddressCommandFlagsKHR)(uintptr_t)r.next_int();
     auto dataSize = (VkDeviceSize)(uintptr_t)r.next_int();
     auto pData = static_cast<const void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdUpdateMemoryKHR> fn; if (!fn.get("vkCmdUpdateMemoryKHR")) { c.missing("vkCmdUpdateMemoryKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDstRange, dstFlags, dataSize, pData);
 }
 
@@ -15974,9 +14747,7 @@ void shim_vkCmdFillMemoryKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pDstRange = static_cast<const VkDeviceAddressRangeKHR*>(host_ptr(m, r.next_int()));
     auto dstFlags = (VkAddressCommandFlagsKHR)(uintptr_t)r.next_int();
     auto data = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdFillMemoryKHR> fn; if (!fn.get("vkCmdFillMemoryKHR")) { c.missing("vkCmdFillMemoryKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDstRange, dstFlags, data);
 }
 
@@ -15989,9 +14760,7 @@ void shim_vkCmdCopyQueryPoolResultsToMemoryKHR(Machine& m, const uint64_t* a, ui
     auto pDstRange = static_cast<const VkStridedDeviceAddressRangeKHR*>(host_ptr(m, r.next_int()));
     auto dstFlags = (VkAddressCommandFlagsKHR)(uintptr_t)r.next_int();
     auto queryResultFlags = (VkQueryResultFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdCopyQueryPoolResultsToMemoryKHR> fn; if (!fn.get("vkCmdCopyQueryPoolResultsToMemoryKHR")) { c.missing("vkCmdCopyQueryPoolResultsToMemoryKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, queryPool, firstQuery, queryCount, pDstRange, dstFlags, queryResultFlags);
 }
 
@@ -15999,10 +14768,8 @@ void shim_vkCmdBeginConditionalRendering2EXT(Machine& m, const uint64_t* a, uint
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pConditionalRenderingBegin = static_cast<const VkConditionalRenderingBeginInfo2EXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pConditionalRenderingBegin) fix_VkConditionalRenderingBeginInfo2EXT(c, const_cast<VkConditionalRenderingBeginInfo2EXT*>(pConditionalRenderingBegin));
     static VkProc<PFN_vkCmdBeginConditionalRendering2EXT> fn; if (!fn.get("vkCmdBeginConditionalRendering2EXT")) { c.missing("vkCmdBeginConditionalRendering2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pConditionalRenderingBegin);
 }
 
@@ -16012,10 +14779,8 @@ void shim_vkCmdBindTransformFeedbackBuffers2EXT(Machine& m, const uint64_t* a, u
     auto firstBinding = (uint32_t)(uintptr_t)r.next_int();
     auto bindingCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindingInfos = static_cast<const VkBindTransformFeedbackBuffer2InfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindingInfos) for (uint32_t i = 0; i < (uint32_t)(bindingCount); i++) fix_VkBindTransformFeedbackBuffer2InfoEXT(c, const_cast<VkBindTransformFeedbackBuffer2InfoEXT*>(&pBindingInfos[i]));
     static VkProc<PFN_vkCmdBindTransformFeedbackBuffers2EXT> fn; if (!fn.get("vkCmdBindTransformFeedbackBuffers2EXT")) { c.missing("vkCmdBindTransformFeedbackBuffers2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstBinding, bindingCount, pBindingInfos);
 }
 
@@ -16025,10 +14790,8 @@ void shim_vkCmdBeginTransformFeedback2EXT(Machine& m, const uint64_t* a, uint64_
     auto firstCounterRange = (uint32_t)(uintptr_t)r.next_int();
     auto counterRangeCount = (uint32_t)(uintptr_t)r.next_int();
     auto pCounterInfos = static_cast<const VkBindTransformFeedbackBuffer2InfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCounterInfos) for (uint32_t i = 0; i < (uint32_t)(counterRangeCount); i++) fix_VkBindTransformFeedbackBuffer2InfoEXT(c, const_cast<VkBindTransformFeedbackBuffer2InfoEXT*>(&pCounterInfos[i]));
     static VkProc<PFN_vkCmdBeginTransformFeedback2EXT> fn; if (!fn.get("vkCmdBeginTransformFeedback2EXT")) { c.missing("vkCmdBeginTransformFeedback2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstCounterRange, counterRangeCount, pCounterInfos);
 }
 
@@ -16038,10 +14801,8 @@ void shim_vkCmdEndTransformFeedback2EXT(Machine& m, const uint64_t* a, uint64_t&
     auto firstCounterRange = (uint32_t)(uintptr_t)r.next_int();
     auto counterRangeCount = (uint32_t)(uintptr_t)r.next_int();
     auto pCounterInfos = static_cast<const VkBindTransformFeedbackBuffer2InfoEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCounterInfos) for (uint32_t i = 0; i < (uint32_t)(counterRangeCount); i++) fix_VkBindTransformFeedbackBuffer2InfoEXT(c, const_cast<VkBindTransformFeedbackBuffer2InfoEXT*>(&pCounterInfos[i]));
     static VkProc<PFN_vkCmdEndTransformFeedback2EXT> fn; if (!fn.get("vkCmdEndTransformFeedback2EXT")) { c.missing("vkCmdEndTransformFeedback2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstCounterRange, counterRangeCount, pCounterInfos);
 }
 
@@ -16053,10 +14814,8 @@ void shim_vkCmdDrawIndirectByteCount2EXT(Machine& m, const uint64_t* a, uint64_t
     auto pCounterInfo = static_cast<const VkBindTransformFeedbackBuffer2InfoEXT*>(host_ptr(m, r.next_int()));
     auto counterOffset = (uint32_t)(uintptr_t)r.next_int();
     auto vertexStride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCounterInfo) fix_VkBindTransformFeedbackBuffer2InfoEXT(c, const_cast<VkBindTransformFeedbackBuffer2InfoEXT*>(pCounterInfo));
     static VkProc<PFN_vkCmdDrawIndirectByteCount2EXT> fn; if (!fn.get("vkCmdDrawIndirectByteCount2EXT")) { c.missing("vkCmdDrawIndirectByteCount2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, instanceCount, firstInstance, pCounterInfo, counterOffset, vertexStride);
 }
 
@@ -16064,10 +14823,8 @@ void shim_vkCmdWriteMarkerToMemoryAMD(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkMemoryMarkerInfoAMD*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkMemoryMarkerInfoAMD(c, const_cast<VkMemoryMarkerInfoAMD*>(pInfo));
     static VkProc<PFN_vkCmdWriteMarkerToMemoryAMD> fn; if (!fn.get("vkCmdWriteMarkerToMemoryAMD")) { c.missing("vkCmdWriteMarkerToMemoryAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16075,10 +14832,8 @@ void shim_vkCmdBindIndexBuffer3KHR(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBindIndexBuffer3InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBindIndexBuffer3InfoKHR(c, const_cast<VkBindIndexBuffer3InfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdBindIndexBuffer3KHR> fn; if (!fn.get("vkCmdBindIndexBuffer3KHR")) { c.missing("vkCmdBindIndexBuffer3KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16088,10 +14843,8 @@ void shim_vkCmdBindVertexBuffers3KHR(Machine& m, const uint64_t* a, uint64_t& re
     auto firstBinding = (uint32_t)(uintptr_t)r.next_int();
     auto bindingCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindingInfos = static_cast<const VkBindVertexBuffer3InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindingInfos) for (uint32_t i = 0; i < (uint32_t)(bindingCount); i++) fix_VkBindVertexBuffer3InfoKHR(c, const_cast<VkBindVertexBuffer3InfoKHR*>(&pBindingInfos[i]));
     static VkProc<PFN_vkCmdBindVertexBuffers3KHR> fn; if (!fn.get("vkCmdBindVertexBuffers3KHR")) { c.missing("vkCmdBindVertexBuffers3KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstBinding, bindingCount, pBindingInfos);
 }
 
@@ -16099,10 +14852,8 @@ void shim_vkCmdDrawIndirect2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDrawIndirect2InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDrawIndirect2InfoKHR(c, const_cast<VkDrawIndirect2InfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdDrawIndirect2KHR> fn; if (!fn.get("vkCmdDrawIndirect2KHR")) { c.missing("vkCmdDrawIndirect2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16110,10 +14861,8 @@ void shim_vkCmdDrawIndexedIndirect2KHR(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDrawIndirect2InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDrawIndirect2InfoKHR(c, const_cast<VkDrawIndirect2InfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdDrawIndexedIndirect2KHR> fn; if (!fn.get("vkCmdDrawIndexedIndirect2KHR")) { c.missing("vkCmdDrawIndexedIndirect2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16121,10 +14870,8 @@ void shim_vkCmdDrawIndirectCount2KHR(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDrawIndirectCount2InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDrawIndirectCount2InfoKHR(c, const_cast<VkDrawIndirectCount2InfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdDrawIndirectCount2KHR> fn; if (!fn.get("vkCmdDrawIndirectCount2KHR")) { c.missing("vkCmdDrawIndirectCount2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16132,10 +14879,8 @@ void shim_vkCmdDrawIndexedIndirectCount2KHR(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDrawIndirectCount2InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDrawIndirectCount2InfoKHR(c, const_cast<VkDrawIndirectCount2InfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdDrawIndexedIndirectCount2KHR> fn; if (!fn.get("vkCmdDrawIndexedIndirectCount2KHR")) { c.missing("vkCmdDrawIndexedIndirectCount2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16143,10 +14888,8 @@ void shim_vkCmdDrawMeshTasksIndirect2EXT(Machine& m, const uint64_t* a, uint64_t
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDrawIndirect2InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDrawIndirect2InfoKHR(c, const_cast<VkDrawIndirect2InfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdDrawMeshTasksIndirect2EXT> fn; if (!fn.get("vkCmdDrawMeshTasksIndirect2EXT")) { c.missing("vkCmdDrawMeshTasksIndirect2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16154,10 +14897,8 @@ void shim_vkCmdDrawMeshTasksIndirectCount2EXT(Machine& m, const uint64_t* a, uin
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDrawIndirectCount2InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDrawIndirectCount2InfoKHR(c, const_cast<VkDrawIndirectCount2InfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdDrawMeshTasksIndirectCount2EXT> fn; if (!fn.get("vkCmdDrawMeshTasksIndirectCount2EXT")) { c.missing("vkCmdDrawMeshTasksIndirectCount2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16165,10 +14906,8 @@ void shim_vkCmdDispatchIndirect2KHR(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDispatchIndirect2InfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDispatchIndirect2InfoKHR(c, const_cast<VkDispatchIndirect2InfoKHR*>(pInfo));
     static VkProc<PFN_vkCmdDispatchIndirect2KHR> fn; if (!fn.get("vkCmdDispatchIndirect2KHR")) { c.missing("vkCmdDispatchIndirect2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInfo);
 }
 
@@ -16178,10 +14917,8 @@ void shim_vkCreateAccelerationStructure2KHR(Machine& m, const uint64_t* a, uint6
     auto pCreateInfo = static_cast<const VkAccelerationStructureCreateInfo2KHR*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pAccelerationStructure = static_cast<VkAccelerationStructureKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkAccelerationStructureCreateInfo2KHR(c, const_cast<VkAccelerationStructureCreateInfo2KHR*>(pCreateInfo));
     static VkProc<PFN_vkCreateAccelerationStructure2KHR> fn; if (!fn.get("vkCreateAccelerationStructure2KHR")) { c.missing("vkCreateAccelerationStructure2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pAccelerationStructure)));
 }
 
@@ -16189,10 +14926,8 @@ void shim_vkCmdSetDispatchParametersARM(Machine& m, const uint64_t* a, uint64_t&
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pDispatchParameters = static_cast<const VkDispatchParametersARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDispatchParameters) fix_VkDispatchParametersARM(c, const_cast<VkDispatchParametersARM*>(pDispatchParameters));
     static VkProc<PFN_vkCmdSetDispatchParametersARM> fn; if (!fn.get("vkCmdSetDispatchParametersARM")) { c.missing("vkCmdSetDispatchParametersARM");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDispatchParameters);
 }
 
@@ -16204,12 +14939,10 @@ void shim_vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM(Mach
     auto pOpticalFlowImageFormatInfo = static_cast<const VkDataGraphOpticalFlowImageFormatInfoARM*>(host_ptr(m, r.next_int()));
     auto pFormatCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pImageFormatProperties = static_cast<VkDataGraphOpticalFlowImageFormatPropertiesARM*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pQueueFamilyDataGraphProperties) fix_VkQueueFamilyDataGraphPropertiesARM(c, const_cast<VkQueueFamilyDataGraphPropertiesARM*>(pQueueFamilyDataGraphProperties));
     if (pOpticalFlowImageFormatInfo) fix_VkDataGraphOpticalFlowImageFormatInfoARM(c, const_cast<VkDataGraphOpticalFlowImageFormatInfoARM*>(pOpticalFlowImageFormatInfo));
     if (pImageFormatProperties) for (uint32_t i = 0; i < (uint32_t)((*pFormatCount)); i++) fix_VkDataGraphOpticalFlowImageFormatPropertiesARM(c, const_cast<VkDataGraphOpticalFlowImageFormatPropertiesARM*>(&pImageFormatProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM> fn; if (!fn.get("vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM")) { c.missing("vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, queueFamilyIndex, pQueueFamilyDataGraphProperties, pOpticalFlowImageFormatInfo, pFormatCount, pImageFormatProperties)));
 }
 
@@ -16217,9 +14950,7 @@ void shim_vkGetPhysicalDeviceInternalHandleNV(Machine& m, const uint64_t* a, uin
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pHandle = static_cast<VkInternalHandleNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceInternalHandleNV> fn; if (!fn.get("vkGetPhysicalDeviceInternalHandleNV")) { c.missing("vkGetPhysicalDeviceInternalHandleNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pHandle);
 }
 
@@ -16227,9 +14958,7 @@ void shim_vkGetDeviceInternalHandleNV(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pHandle = static_cast<VkInternalHandleNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeviceInternalHandleNV> fn; if (!fn.get("vkGetDeviceInternalHandleNV")) { c.missing("vkGetDeviceInternalHandleNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pHandle);
 }
 
@@ -16237,9 +14966,7 @@ void shim_vkGetQueueInternalHandleNV(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto queue = (VkQueue)(uintptr_t)r.next_int();
     auto pHandle = static_cast<VkInternalHandleNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetQueueInternalHandleNV> fn; if (!fn.get("vkGetQueueInternalHandleNV")) { c.missing("vkGetQueueInternalHandleNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(queue, pHandle);
 }
 
@@ -16247,9 +14974,7 @@ void shim_vkGetCommandBufferInternalHandleNV(Machine& m, const uint64_t* a, uint
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pHandle = static_cast<VkInternalHandleNV*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetCommandBufferInternalHandleNV> fn; if (!fn.get("vkGetCommandBufferInternalHandleNV")) { c.missing("vkGetCommandBufferInternalHandleNV");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pHandle);
 }
 
@@ -16259,9 +14984,7 @@ void shim_vkResetQueryPoolEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto firstQuery = (uint32_t)(uintptr_t)r.next_int();
     auto queryCount = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkResetQueryPoolEXT> fn; if (!fn.get("vkResetQueryPoolEXT")) { c.missing("vkResetQueryPoolEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, queryPool, firstQuery, queryCount);
 }
 
@@ -16270,10 +14993,8 @@ void shim_vkGetRenderingAreaGranularityKHR(Machine& m, const uint64_t* a, uint64
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pRenderingAreaInfo = static_cast<const VkRenderingAreaInfo*>(host_ptr(m, r.next_int()));
     auto pGranularity = static_cast<VkExtent2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderingAreaInfo) fix_VkRenderingAreaInfo(c, const_cast<VkRenderingAreaInfo*>(pRenderingAreaInfo));
     static VkProc<PFN_vkGetRenderingAreaGranularityKHR> fn; if (!fn.get("vkGetRenderingAreaGranularityKHR")) { c.missing("vkGetRenderingAreaGranularityKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pRenderingAreaInfo, pGranularity);
 }
 
@@ -16281,10 +15002,8 @@ void shim_vkGetPhysicalDeviceFeatures2KHR(Machine& m, const uint64_t* a, uint64_
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pFeatures = static_cast<VkPhysicalDeviceFeatures2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFeatures) fix_VkPhysicalDeviceFeatures2(c, const_cast<VkPhysicalDeviceFeatures2*>(pFeatures));
     static VkProc<PFN_vkGetPhysicalDeviceFeatures2KHR> fn; if (!fn.get("vkGetPhysicalDeviceFeatures2KHR")) { c.missing("vkGetPhysicalDeviceFeatures2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pFeatures);
 }
 
@@ -16292,10 +15011,8 @@ void shim_vkGetPhysicalDeviceProperties2KHR(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pProperties = static_cast<VkPhysicalDeviceProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) fix_VkPhysicalDeviceProperties2(c, const_cast<VkPhysicalDeviceProperties2*>(pProperties));
     static VkProc<PFN_vkGetPhysicalDeviceProperties2KHR> fn; if (!fn.get("vkGetPhysicalDeviceProperties2KHR")) { c.missing("vkGetPhysicalDeviceProperties2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pProperties);
 }
 
@@ -16304,10 +15021,8 @@ void shim_vkGetPhysicalDeviceFormatProperties2KHR(Machine& m, const uint64_t* a,
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto format = (VkFormat)(uintptr_t)r.next_int();
     auto pFormatProperties = static_cast<VkFormatProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFormatProperties) fix_VkFormatProperties2(c, const_cast<VkFormatProperties2*>(pFormatProperties));
     static VkProc<PFN_vkGetPhysicalDeviceFormatProperties2KHR> fn; if (!fn.get("vkGetPhysicalDeviceFormatProperties2KHR")) { c.missing("vkGetPhysicalDeviceFormatProperties2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, format, pFormatProperties);
 }
 
@@ -16316,11 +15031,9 @@ void shim_vkGetPhysicalDeviceImageFormatProperties2KHR(Machine& m, const uint64_
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pImageFormatInfo = static_cast<const VkPhysicalDeviceImageFormatInfo2*>(host_ptr(m, r.next_int()));
     auto pImageFormatProperties = static_cast<VkImageFormatProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pImageFormatInfo) fix_VkPhysicalDeviceImageFormatInfo2(c, const_cast<VkPhysicalDeviceImageFormatInfo2*>(pImageFormatInfo));
     if (pImageFormatProperties) fix_VkImageFormatProperties2(c, const_cast<VkImageFormatProperties2*>(pImageFormatProperties));
     static VkProc<PFN_vkGetPhysicalDeviceImageFormatProperties2KHR> fn; if (!fn.get("vkGetPhysicalDeviceImageFormatProperties2KHR")) { c.missing("vkGetPhysicalDeviceImageFormatProperties2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pImageFormatInfo, pImageFormatProperties)));
 }
 
@@ -16329,10 +15042,8 @@ void shim_vkGetPhysicalDeviceQueueFamilyProperties2KHR(Machine& m, const uint64_
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pQueueFamilyPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pQueueFamilyProperties = static_cast<VkQueueFamilyProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pQueueFamilyProperties) for (uint32_t i = 0; i < (uint32_t)((*pQueueFamilyPropertyCount)); i++) fix_VkQueueFamilyProperties2(c, const_cast<VkQueueFamilyProperties2*>(&pQueueFamilyProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceQueueFamilyProperties2KHR> fn; if (!fn.get("vkGetPhysicalDeviceQueueFamilyProperties2KHR")) { c.missing("vkGetPhysicalDeviceQueueFamilyProperties2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pQueueFamilyPropertyCount, pQueueFamilyProperties);
 }
 
@@ -16340,10 +15051,8 @@ void shim_vkGetPhysicalDeviceMemoryProperties2KHR(Machine& m, const uint64_t* a,
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pMemoryProperties = static_cast<VkPhysicalDeviceMemoryProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pMemoryProperties) fix_VkPhysicalDeviceMemoryProperties2(c, const_cast<VkPhysicalDeviceMemoryProperties2*>(pMemoryProperties));
     static VkProc<PFN_vkGetPhysicalDeviceMemoryProperties2KHR> fn; if (!fn.get("vkGetPhysicalDeviceMemoryProperties2KHR")) { c.missing("vkGetPhysicalDeviceMemoryProperties2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pMemoryProperties);
 }
 
@@ -16353,11 +15062,9 @@ void shim_vkGetPhysicalDeviceSparseImageFormatProperties2KHR(Machine& m, const u
     auto pFormatInfo = static_cast<const VkPhysicalDeviceSparseImageFormatInfo2*>(host_ptr(m, r.next_int()));
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkSparseImageFormatProperties2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pFormatInfo) fix_VkPhysicalDeviceSparseImageFormatInfo2(c, const_cast<VkPhysicalDeviceSparseImageFormatInfo2*>(pFormatInfo));
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkSparseImageFormatProperties2(c, const_cast<VkSparseImageFormatProperties2*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceSparseImageFormatProperties2KHR> fn; if (!fn.get("vkGetPhysicalDeviceSparseImageFormatProperties2KHR")) { c.missing("vkGetPhysicalDeviceSparseImageFormatProperties2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pFormatInfo, pPropertyCount, pProperties);
 }
 
@@ -16369,10 +15076,8 @@ void shim_vkCmdPushDescriptorSetKHR(Machine& m, const uint64_t* a, uint64_t& ret
     auto set = (uint32_t)(uintptr_t)r.next_int();
     auto descriptorWriteCount = (uint32_t)(uintptr_t)r.next_int();
     auto pDescriptorWrites = static_cast<const VkWriteDescriptorSet*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDescriptorWrites) for (uint32_t i = 0; i < (uint32_t)(descriptorWriteCount); i++) fix_VkWriteDescriptorSet(c, const_cast<VkWriteDescriptorSet*>(&pDescriptorWrites[i]));
     static VkProc<PFN_vkCmdPushDescriptorSetKHR> fn; if (!fn.get("vkCmdPushDescriptorSetKHR")) { c.missing("vkCmdPushDescriptorSetKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pipelineBindPoint, layout, set, descriptorWriteCount, pDescriptorWrites);
 }
 
@@ -16381,9 +15086,7 @@ void shim_vkTrimCommandPoolKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto commandPool = (VkCommandPool)(uintptr_t)r.next_int();
     auto flags = (VkCommandPoolTrimFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkTrimCommandPoolKHR> fn; if (!fn.get("vkTrimCommandPoolKHR")) { c.missing("vkTrimCommandPoolKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, commandPool, flags);
 }
 
@@ -16392,11 +15095,9 @@ void shim_vkGetPhysicalDeviceExternalBufferPropertiesKHR(Machine& m, const uint6
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pExternalBufferInfo = static_cast<const VkPhysicalDeviceExternalBufferInfo*>(host_ptr(m, r.next_int()));
     auto pExternalBufferProperties = static_cast<VkExternalBufferProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExternalBufferInfo) fix_VkPhysicalDeviceExternalBufferInfo(c, const_cast<VkPhysicalDeviceExternalBufferInfo*>(pExternalBufferInfo));
     if (pExternalBufferProperties) fix_VkExternalBufferProperties(c, const_cast<VkExternalBufferProperties*>(pExternalBufferProperties));
     static VkProc<PFN_vkGetPhysicalDeviceExternalBufferPropertiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceExternalBufferPropertiesKHR")) { c.missing("vkGetPhysicalDeviceExternalBufferPropertiesKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pExternalBufferInfo, pExternalBufferProperties);
 }
 
@@ -16405,11 +15106,9 @@ void shim_vkGetPhysicalDeviceExternalSemaphorePropertiesKHR(Machine& m, const ui
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pExternalSemaphoreInfo = static_cast<const VkPhysicalDeviceExternalSemaphoreInfo*>(host_ptr(m, r.next_int()));
     auto pExternalSemaphoreProperties = static_cast<VkExternalSemaphoreProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExternalSemaphoreInfo) fix_VkPhysicalDeviceExternalSemaphoreInfo(c, const_cast<VkPhysicalDeviceExternalSemaphoreInfo*>(pExternalSemaphoreInfo));
     if (pExternalSemaphoreProperties) fix_VkExternalSemaphoreProperties(c, const_cast<VkExternalSemaphoreProperties*>(pExternalSemaphoreProperties));
     static VkProc<PFN_vkGetPhysicalDeviceExternalSemaphorePropertiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceExternalSemaphorePropertiesKHR")) { c.missing("vkGetPhysicalDeviceExternalSemaphorePropertiesKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pExternalSemaphoreInfo, pExternalSemaphoreProperties);
 }
 
@@ -16418,11 +15117,9 @@ void shim_vkGetPhysicalDeviceExternalFencePropertiesKHR(Machine& m, const uint64
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pExternalFenceInfo = static_cast<const VkPhysicalDeviceExternalFenceInfo*>(host_ptr(m, r.next_int()));
     auto pExternalFenceProperties = static_cast<VkExternalFenceProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pExternalFenceInfo) fix_VkPhysicalDeviceExternalFenceInfo(c, const_cast<VkPhysicalDeviceExternalFenceInfo*>(pExternalFenceInfo));
     if (pExternalFenceProperties) fix_VkExternalFenceProperties(c, const_cast<VkExternalFenceProperties*>(pExternalFenceProperties));
     static VkProc<PFN_vkGetPhysicalDeviceExternalFencePropertiesKHR> fn; if (!fn.get("vkGetPhysicalDeviceExternalFencePropertiesKHR")) { c.missing("vkGetPhysicalDeviceExternalFencePropertiesKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(physicalDevice, pExternalFenceInfo, pExternalFenceProperties);
 }
 
@@ -16431,10 +15128,8 @@ void shim_vkEnumeratePhysicalDeviceGroupsKHR(Machine& m, const uint64_t* a, uint
     auto instance = (VkInstance)(uintptr_t)r.next_int();
     auto pPhysicalDeviceGroupCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pPhysicalDeviceGroupProperties = static_cast<VkPhysicalDeviceGroupProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPhysicalDeviceGroupProperties) for (uint32_t i = 0; i < (uint32_t)((*pPhysicalDeviceGroupCount)); i++) fix_VkPhysicalDeviceGroupProperties(c, const_cast<VkPhysicalDeviceGroupProperties*>(&pPhysicalDeviceGroupProperties[i]));
     static VkProc<PFN_vkEnumeratePhysicalDeviceGroupsKHR> fn; if (!fn.get("vkEnumeratePhysicalDeviceGroupsKHR")) { c.missing("vkEnumeratePhysicalDeviceGroupsKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(instance, pPhysicalDeviceGroupCount, pPhysicalDeviceGroupProperties)));
 }
 
@@ -16445,9 +15140,7 @@ void shim_vkGetDeviceGroupPeerMemoryFeaturesKHR(Machine& m, const uint64_t* a, u
     auto localDeviceIndex = (uint32_t)(uintptr_t)r.next_int();
     auto remoteDeviceIndex = (uint32_t)(uintptr_t)r.next_int();
     auto pPeerMemoryFeatures = static_cast<VkPeerMemoryFeatureFlags*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetDeviceGroupPeerMemoryFeaturesKHR> fn; if (!fn.get("vkGetDeviceGroupPeerMemoryFeaturesKHR")) { c.missing("vkGetDeviceGroupPeerMemoryFeaturesKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, heapIndex, localDeviceIndex, remoteDeviceIndex, pPeerMemoryFeatures);
 }
 
@@ -16456,10 +15149,8 @@ void shim_vkBindBufferMemory2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto bindInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindInfos = static_cast<const VkBindBufferMemoryInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfos) for (uint32_t i = 0; i < (uint32_t)(bindInfoCount); i++) fix_VkBindBufferMemoryInfo(c, const_cast<VkBindBufferMemoryInfo*>(&pBindInfos[i]));
     static VkProc<PFN_vkBindBufferMemory2KHR> fn; if (!fn.get("vkBindBufferMemory2KHR")) { c.missing("vkBindBufferMemory2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, bindInfoCount, pBindInfos)));
 }
 
@@ -16468,10 +15159,8 @@ void shim_vkBindImageMemory2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto bindInfoCount = (uint32_t)(uintptr_t)r.next_int();
     auto pBindInfos = static_cast<const VkBindImageMemoryInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindInfos) for (uint32_t i = 0; i < (uint32_t)(bindInfoCount); i++) fix_VkBindImageMemoryInfo(c, const_cast<VkBindImageMemoryInfo*>(&pBindInfos[i]));
     static VkProc<PFN_vkBindImageMemory2KHR> fn; if (!fn.get("vkBindImageMemory2KHR")) { c.missing("vkBindImageMemory2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, bindInfoCount, pBindInfos)));
 }
 
@@ -16479,9 +15168,7 @@ void shim_vkCmdSetDeviceMaskKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto deviceMask = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDeviceMaskKHR> fn; if (!fn.get("vkCmdSetDeviceMaskKHR")) { c.missing("vkCmdSetDeviceMaskKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, deviceMask);
 }
 
@@ -16494,9 +15181,7 @@ void shim_vkCmdDispatchBaseKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto groupCountX = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountY = (uint32_t)(uintptr_t)r.next_int();
     auto groupCountZ = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDispatchBaseKHR> fn; if (!fn.get("vkCmdDispatchBaseKHR")) { c.missing("vkCmdDispatchBaseKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, baseGroupX, baseGroupY, baseGroupZ, groupCountX, groupCountY, groupCountZ);
 }
 
@@ -16506,10 +15191,8 @@ void shim_vkCreateDescriptorUpdateTemplateKHR(Machine& m, const uint64_t* a, uin
     auto pCreateInfo = static_cast<const VkDescriptorUpdateTemplateCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pDescriptorUpdateTemplate = static_cast<VkDescriptorUpdateTemplate*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDescriptorUpdateTemplateCreateInfo(c, const_cast<VkDescriptorUpdateTemplateCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateDescriptorUpdateTemplateKHR> fn; if (!fn.get("vkCreateDescriptorUpdateTemplateKHR")) { c.missing("vkCreateDescriptorUpdateTemplateKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pDescriptorUpdateTemplate)));
 }
 
@@ -16518,9 +15201,7 @@ void shim_vkDestroyDescriptorUpdateTemplateKHR(Machine& m, const uint64_t* a, ui
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto descriptorUpdateTemplate = (VkDescriptorUpdateTemplate)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyDescriptorUpdateTemplateKHR> fn; if (!fn.get("vkDestroyDescriptorUpdateTemplateKHR")) { c.missing("vkDestroyDescriptorUpdateTemplateKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, descriptorUpdateTemplate, pAllocator);
 }
 
@@ -16530,9 +15211,7 @@ void shim_vkUpdateDescriptorSetWithTemplateKHR(Machine& m, const uint64_t* a, ui
     auto descriptorSet = (VkDescriptorSet)(uintptr_t)r.next_int();
     auto descriptorUpdateTemplate = (VkDescriptorUpdateTemplate)(uintptr_t)r.next_int();
     auto pData = static_cast<const void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkUpdateDescriptorSetWithTemplateKHR> fn; if (!fn.get("vkUpdateDescriptorSetWithTemplateKHR")) { c.missing("vkUpdateDescriptorSetWithTemplateKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, descriptorSet, descriptorUpdateTemplate, pData);
 }
 
@@ -16543,9 +15222,7 @@ void shim_vkCmdPushDescriptorSetWithTemplateKHR(Machine& m, const uint64_t* a, u
     auto layout = (VkPipelineLayout)(uintptr_t)r.next_int();
     auto set = (uint32_t)(uintptr_t)r.next_int();
     auto pData = static_cast<const void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdPushDescriptorSetWithTemplateKHR> fn; if (!fn.get("vkCmdPushDescriptorSetWithTemplateKHR")) { c.missing("vkCmdPushDescriptorSetWithTemplateKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, descriptorUpdateTemplate, layout, set, pData);
 }
 
@@ -16554,11 +15231,9 @@ void shim_vkGetBufferMemoryRequirements2KHR(Machine& m, const uint64_t* a, uint6
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBufferMemoryRequirementsInfo2*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBufferMemoryRequirementsInfo2(c, const_cast<VkBufferMemoryRequirementsInfo2*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetBufferMemoryRequirements2KHR> fn; if (!fn.get("vkGetBufferMemoryRequirements2KHR")) { c.missing("vkGetBufferMemoryRequirements2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -16567,11 +15242,9 @@ void shim_vkGetImageMemoryRequirements2KHR(Machine& m, const uint64_t* a, uint64
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkImageMemoryRequirementsInfo2*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkImageMemoryRequirementsInfo2(c, const_cast<VkImageMemoryRequirementsInfo2*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetImageMemoryRequirements2KHR> fn; if (!fn.get("vkGetImageMemoryRequirements2KHR")) { c.missing("vkGetImageMemoryRequirements2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -16581,11 +15254,9 @@ void shim_vkGetImageSparseMemoryRequirements2KHR(Machine& m, const uint64_t* a, 
     auto pInfo = static_cast<const VkImageSparseMemoryRequirementsInfo2*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirementCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirements = static_cast<VkSparseImageMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkImageSparseMemoryRequirementsInfo2(c, const_cast<VkImageSparseMemoryRequirementsInfo2*>(pInfo));
     if (pSparseMemoryRequirements) for (uint32_t i = 0; i < (uint32_t)((*pSparseMemoryRequirementCount)); i++) fix_VkSparseImageMemoryRequirements2(c, const_cast<VkSparseImageMemoryRequirements2*>(&pSparseMemoryRequirements[i]));
     static VkProc<PFN_vkGetImageSparseMemoryRequirements2KHR> fn; if (!fn.get("vkGetImageSparseMemoryRequirements2KHR")) { c.missing("vkGetImageSparseMemoryRequirements2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pSparseMemoryRequirementCount, pSparseMemoryRequirements);
 }
 
@@ -16594,11 +15265,9 @@ void shim_vkGetDeviceBufferMemoryRequirementsKHR(Machine& m, const uint64_t* a, 
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceBufferMemoryRequirements*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceBufferMemoryRequirements(c, const_cast<VkDeviceBufferMemoryRequirements*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetDeviceBufferMemoryRequirementsKHR> fn; if (!fn.get("vkGetDeviceBufferMemoryRequirementsKHR")) { c.missing("vkGetDeviceBufferMemoryRequirementsKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -16607,11 +15276,9 @@ void shim_vkGetDeviceImageMemoryRequirementsKHR(Machine& m, const uint64_t* a, u
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceImageMemoryRequirements*>(host_ptr(m, r.next_int()));
     auto pMemoryRequirements = static_cast<VkMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceImageMemoryRequirements(c, const_cast<VkDeviceImageMemoryRequirements*>(pInfo));
     if (pMemoryRequirements) fix_VkMemoryRequirements2(c, const_cast<VkMemoryRequirements2*>(pMemoryRequirements));
     static VkProc<PFN_vkGetDeviceImageMemoryRequirementsKHR> fn; if (!fn.get("vkGetDeviceImageMemoryRequirementsKHR")) { c.missing("vkGetDeviceImageMemoryRequirementsKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pMemoryRequirements);
 }
 
@@ -16621,11 +15288,9 @@ void shim_vkGetDeviceImageSparseMemoryRequirementsKHR(Machine& m, const uint64_t
     auto pInfo = static_cast<const VkDeviceImageMemoryRequirements*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirementCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pSparseMemoryRequirements = static_cast<VkSparseImageMemoryRequirements2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceImageMemoryRequirements(c, const_cast<VkDeviceImageMemoryRequirements*>(pInfo));
     if (pSparseMemoryRequirements) for (uint32_t i = 0; i < (uint32_t)((*pSparseMemoryRequirementCount)); i++) fix_VkSparseImageMemoryRequirements2(c, const_cast<VkSparseImageMemoryRequirements2*>(&pSparseMemoryRequirements[i]));
     static VkProc<PFN_vkGetDeviceImageSparseMemoryRequirementsKHR> fn; if (!fn.get("vkGetDeviceImageSparseMemoryRequirementsKHR")) { c.missing("vkGetDeviceImageSparseMemoryRequirementsKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pSparseMemoryRequirementCount, pSparseMemoryRequirements);
 }
 
@@ -16635,10 +15300,8 @@ void shim_vkCreateSamplerYcbcrConversionKHR(Machine& m, const uint64_t* a, uint6
     auto pCreateInfo = static_cast<const VkSamplerYcbcrConversionCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pYcbcrConversion = static_cast<VkSamplerYcbcrConversion*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkSamplerYcbcrConversionCreateInfo(c, const_cast<VkSamplerYcbcrConversionCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateSamplerYcbcrConversionKHR> fn; if (!fn.get("vkCreateSamplerYcbcrConversionKHR")) { c.missing("vkCreateSamplerYcbcrConversionKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pYcbcrConversion)));
 }
 
@@ -16647,9 +15310,7 @@ void shim_vkDestroySamplerYcbcrConversionKHR(Machine& m, const uint64_t* a, uint
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto ycbcrConversion = (VkSamplerYcbcrConversion)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroySamplerYcbcrConversionKHR> fn; if (!fn.get("vkDestroySamplerYcbcrConversionKHR")) { c.missing("vkDestroySamplerYcbcrConversionKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, ycbcrConversion, pAllocator);
 }
 
@@ -16658,11 +15319,9 @@ void shim_vkGetDescriptorSetLayoutSupportKHR(Machine& m, const uint64_t* a, uint
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCreateInfo = static_cast<const VkDescriptorSetLayoutCreateInfo*>(host_ptr(m, r.next_int()));
     auto pSupport = static_cast<VkDescriptorSetLayoutSupport*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkDescriptorSetLayoutCreateInfo(c, const_cast<VkDescriptorSetLayoutCreateInfo*>(pCreateInfo));
     if (pSupport) fix_VkDescriptorSetLayoutSupport(c, const_cast<VkDescriptorSetLayoutSupport*>(pSupport));
     static VkProc<PFN_vkGetDescriptorSetLayoutSupportKHR> fn; if (!fn.get("vkGetDescriptorSetLayoutSupportKHR")) { c.missing("vkGetDescriptorSetLayoutSupportKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pCreateInfo, pSupport);
 }
 
@@ -16671,9 +15330,7 @@ void shim_vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(Machine& m, const uint6
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pTimeDomainCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pTimeDomains = static_cast<VkTimeDomainKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPhysicalDeviceCalibrateableTimeDomainsEXT> fn; if (!fn.get("vkGetPhysicalDeviceCalibrateableTimeDomainsEXT")) { c.missing("vkGetPhysicalDeviceCalibrateableTimeDomainsEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pTimeDomainCount, pTimeDomains)));
 }
 
@@ -16684,10 +15341,8 @@ void shim_vkGetCalibratedTimestampsEXT(Machine& m, const uint64_t* a, uint64_t& 
     auto pTimestampInfos = static_cast<const VkCalibratedTimestampInfoKHR*>(host_ptr(m, r.next_int()));
     auto pTimestamps = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
     auto pMaxDeviation = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pTimestampInfos) for (uint32_t i = 0; i < (uint32_t)(timestampCount); i++) fix_VkCalibratedTimestampInfoKHR(c, const_cast<VkCalibratedTimestampInfoKHR*>(&pTimestampInfos[i]));
     static VkProc<PFN_vkGetCalibratedTimestampsEXT> fn; if (!fn.get("vkGetCalibratedTimestampsEXT")) { c.missing("vkGetCalibratedTimestampsEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, timestampCount, pTimestampInfos, pTimestamps, pMaxDeviation)));
 }
 
@@ -16697,10 +15352,8 @@ void shim_vkCreateRenderPass2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto pCreateInfo = static_cast<const VkRenderPassCreateInfo2*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pRenderPass = static_cast<VkRenderPass*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkRenderPassCreateInfo2(c, const_cast<VkRenderPassCreateInfo2*>(pCreateInfo));
     static VkProc<PFN_vkCreateRenderPass2KHR> fn; if (!fn.get("vkCreateRenderPass2KHR")) { c.missing("vkCreateRenderPass2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pRenderPass)));
 }
 
@@ -16709,11 +15362,9 @@ void shim_vkCmdBeginRenderPass2KHR(Machine& m, const uint64_t* a, uint64_t& ret)
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pRenderPassBegin = static_cast<const VkRenderPassBeginInfo*>(host_ptr(m, r.next_int()));
     auto pSubpassBeginInfo = static_cast<const VkSubpassBeginInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderPassBegin) fix_VkRenderPassBeginInfo(c, const_cast<VkRenderPassBeginInfo*>(pRenderPassBegin));
     if (pSubpassBeginInfo) fix_VkSubpassBeginInfo(c, const_cast<VkSubpassBeginInfo*>(pSubpassBeginInfo));
     static VkProc<PFN_vkCmdBeginRenderPass2KHR> fn; if (!fn.get("vkCmdBeginRenderPass2KHR")) { c.missing("vkCmdBeginRenderPass2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRenderPassBegin, pSubpassBeginInfo);
 }
 
@@ -16722,11 +15373,9 @@ void shim_vkCmdNextSubpass2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pSubpassBeginInfo = static_cast<const VkSubpassBeginInfo*>(host_ptr(m, r.next_int()));
     auto pSubpassEndInfo = static_cast<const VkSubpassEndInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubpassBeginInfo) fix_VkSubpassBeginInfo(c, const_cast<VkSubpassBeginInfo*>(pSubpassBeginInfo));
     if (pSubpassEndInfo) fix_VkSubpassEndInfo(c, const_cast<VkSubpassEndInfo*>(pSubpassEndInfo));
     static VkProc<PFN_vkCmdNextSubpass2KHR> fn; if (!fn.get("vkCmdNextSubpass2KHR")) { c.missing("vkCmdNextSubpass2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pSubpassBeginInfo, pSubpassEndInfo);
 }
 
@@ -16734,10 +15383,8 @@ void shim_vkCmdEndRenderPass2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pSubpassEndInfo = static_cast<const VkSubpassEndInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubpassEndInfo) fix_VkSubpassEndInfo(c, const_cast<VkSubpassEndInfo*>(pSubpassEndInfo));
     static VkProc<PFN_vkCmdEndRenderPass2KHR> fn; if (!fn.get("vkCmdEndRenderPass2KHR")) { c.missing("vkCmdEndRenderPass2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pSubpassEndInfo);
 }
 
@@ -16746,9 +15393,7 @@ void shim_vkGetSemaphoreCounterValueKHR(Machine& m, const uint64_t* a, uint64_t&
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto semaphore = (VkSemaphore)(uintptr_t)r.next_int();
     auto pValue = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetSemaphoreCounterValueKHR> fn; if (!fn.get("vkGetSemaphoreCounterValueKHR")) { c.missing("vkGetSemaphoreCounterValueKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, semaphore, pValue)));
 }
 
@@ -16757,10 +15402,8 @@ void shim_vkWaitSemaphoresKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pWaitInfo = static_cast<const VkSemaphoreWaitInfo*>(host_ptr(m, r.next_int()));
     auto timeout = (uint64_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pWaitInfo) fix_VkSemaphoreWaitInfo(c, const_cast<VkSemaphoreWaitInfo*>(pWaitInfo));
     static VkProc<PFN_vkWaitSemaphoresKHR> fn; if (!fn.get("vkWaitSemaphoresKHR")) { c.missing("vkWaitSemaphoresKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pWaitInfo, timeout)));
 }
 
@@ -16768,10 +15411,8 @@ void shim_vkSignalSemaphoreKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pSignalInfo = static_cast<const VkSemaphoreSignalInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSignalInfo) fix_VkSemaphoreSignalInfo(c, const_cast<VkSemaphoreSignalInfo*>(pSignalInfo));
     static VkProc<PFN_vkSignalSemaphoreKHR> fn; if (!fn.get("vkSignalSemaphoreKHR")) { c.missing("vkSignalSemaphoreKHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pSignalInfo)));
 }
 
@@ -16784,9 +15425,7 @@ void shim_vkCmdDrawIndirectCountKHR(Machine& m, const uint64_t* a, uint64_t& ret
     auto countBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto maxDrawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndirectCountKHR> fn; if (!fn.get("vkCmdDrawIndirectCountKHR")) { c.missing("vkCmdDrawIndirectCountKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
 }
 
@@ -16799,9 +15438,7 @@ void shim_vkCmdDrawIndirectCountAMD(Machine& m, const uint64_t* a, uint64_t& ret
     auto countBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto maxDrawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndirectCountAMD> fn; if (!fn.get("vkCmdDrawIndirectCountAMD")) { c.missing("vkCmdDrawIndirectCountAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
 }
 
@@ -16814,9 +15451,7 @@ void shim_vkCmdDrawIndexedIndirectCountKHR(Machine& m, const uint64_t* a, uint64
     auto countBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto maxDrawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndexedIndirectCountKHR> fn; if (!fn.get("vkCmdDrawIndexedIndirectCountKHR")) { c.missing("vkCmdDrawIndexedIndirectCountKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
 }
 
@@ -16829,9 +15464,7 @@ void shim_vkCmdDrawIndexedIndirectCountAMD(Machine& m, const uint64_t* a, uint64
     auto countBufferOffset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto maxDrawCount = (uint32_t)(uintptr_t)r.next_int();
     auto stride = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdDrawIndexedIndirectCountAMD> fn; if (!fn.get("vkCmdDrawIndexedIndirectCountAMD")) { c.missing("vkCmdDrawIndexedIndirectCountAMD");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
 }
 
@@ -16843,9 +15476,7 @@ void shim_vkGetRayTracingShaderGroupHandlesNV(Machine& m, const uint64_t* a, uin
     auto groupCount = (uint32_t)(uintptr_t)r.next_int();
     auto dataSize = (size_t)(uintptr_t)r.next_int();
     auto pData = static_cast<void*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetRayTracingShaderGroupHandlesNV> fn; if (!fn.get("vkGetRayTracingShaderGroupHandlesNV")) { c.missing("vkGetRayTracingShaderGroupHandlesNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pipeline, firstGroup, groupCount, dataSize, pData)));
 }
 
@@ -16853,10 +15484,8 @@ void shim_vkGetBufferOpaqueCaptureAddressKHR(Machine& m, const uint64_t* a, uint
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBufferDeviceAddressInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBufferDeviceAddressInfo(c, const_cast<VkBufferDeviceAddressInfo*>(pInfo));
     static VkProc<PFN_vkGetBufferOpaqueCaptureAddressKHR> fn; if (!fn.get("vkGetBufferOpaqueCaptureAddressKHR")) { c.missing("vkGetBufferOpaqueCaptureAddressKHR"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -16864,10 +15493,8 @@ void shim_vkGetBufferDeviceAddressKHR(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBufferDeviceAddressInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBufferDeviceAddressInfo(c, const_cast<VkBufferDeviceAddressInfo*>(pInfo));
     static VkProc<PFN_vkGetBufferDeviceAddressKHR> fn; if (!fn.get("vkGetBufferDeviceAddressKHR")) { c.missing("vkGetBufferDeviceAddressKHR"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -16875,10 +15502,8 @@ void shim_vkGetBufferDeviceAddressEXT(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkBufferDeviceAddressInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkBufferDeviceAddressInfo(c, const_cast<VkBufferDeviceAddressInfo*>(pInfo));
     static VkProc<PFN_vkGetBufferDeviceAddressEXT> fn; if (!fn.get("vkGetBufferDeviceAddressEXT")) { c.missing("vkGetBufferDeviceAddressEXT"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -16886,10 +15511,8 @@ void shim_vkGetDeviceMemoryOpaqueCaptureAddressKHR(Machine& m, const uint64_t* a
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceMemoryOpaqueCaptureAddressInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceMemoryOpaqueCaptureAddressInfo(c, const_cast<VkDeviceMemoryOpaqueCaptureAddressInfo*>(pInfo));
     static VkProc<PFN_vkGetDeviceMemoryOpaqueCaptureAddressKHR> fn; if (!fn.get("vkGetDeviceMemoryOpaqueCaptureAddressKHR")) { c.missing("vkGetDeviceMemoryOpaqueCaptureAddressKHR"); ret = 0; return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(fn.f(device, pInfo));
 }
 
@@ -16898,9 +15521,7 @@ void shim_vkCmdSetLineStippleKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto lineStippleFactor = (uint32_t)(uintptr_t)r.next_int();
     auto lineStipplePattern = (uint16_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetLineStippleKHR> fn; if (!fn.get("vkCmdSetLineStippleKHR")) { c.missing("vkCmdSetLineStippleKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, lineStippleFactor, lineStipplePattern);
 }
 
@@ -16909,9 +15530,7 @@ void shim_vkCmdSetLineStippleEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto lineStippleFactor = (uint32_t)(uintptr_t)r.next_int();
     auto lineStipplePattern = (uint16_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetLineStippleEXT> fn; if (!fn.get("vkCmdSetLineStippleEXT")) { c.missing("vkCmdSetLineStippleEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, lineStippleFactor, lineStipplePattern);
 }
 
@@ -16920,10 +15539,8 @@ void shim_vkGetPhysicalDeviceToolPropertiesEXT(Machine& m, const uint64_t* a, ui
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pToolCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pToolProperties = static_cast<VkPhysicalDeviceToolProperties*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pToolProperties) for (uint32_t i = 0; i < (uint32_t)((*pToolCount)); i++) fix_VkPhysicalDeviceToolProperties(c, const_cast<VkPhysicalDeviceToolProperties*>(&pToolProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceToolPropertiesEXT> fn; if (!fn.get("vkGetPhysicalDeviceToolPropertiesEXT")) { c.missing("vkGetPhysicalDeviceToolPropertiesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pToolCount, pToolProperties)));
 }
 
@@ -16931,9 +15548,7 @@ void shim_vkCmdSetCullModeEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto cullMode = (VkCullModeFlags)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetCullModeEXT> fn; if (!fn.get("vkCmdSetCullModeEXT")) { c.missing("vkCmdSetCullModeEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, cullMode);
 }
 
@@ -16941,9 +15556,7 @@ void shim_vkCmdSetFrontFaceEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto frontFace = (VkFrontFace)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetFrontFaceEXT> fn; if (!fn.get("vkCmdSetFrontFaceEXT")) { c.missing("vkCmdSetFrontFaceEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, frontFace);
 }
 
@@ -16951,9 +15564,7 @@ void shim_vkCmdSetPrimitiveTopologyEXT(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto primitiveTopology = (VkPrimitiveTopology)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetPrimitiveTopologyEXT> fn; if (!fn.get("vkCmdSetPrimitiveTopologyEXT")) { c.missing("vkCmdSetPrimitiveTopologyEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, primitiveTopology);
 }
 
@@ -16962,9 +15573,7 @@ void shim_vkCmdSetViewportWithCountEXT(Machine& m, const uint64_t* a, uint64_t& 
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto viewportCount = (uint32_t)(uintptr_t)r.next_int();
     auto pViewports = static_cast<const VkViewport*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetViewportWithCountEXT> fn; if (!fn.get("vkCmdSetViewportWithCountEXT")) { c.missing("vkCmdSetViewportWithCountEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, viewportCount, pViewports);
 }
 
@@ -16973,9 +15582,7 @@ void shim_vkCmdSetScissorWithCountEXT(Machine& m, const uint64_t* a, uint64_t& r
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto scissorCount = (uint32_t)(uintptr_t)r.next_int();
     auto pScissors = static_cast<const VkRect2D*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetScissorWithCountEXT> fn; if (!fn.get("vkCmdSetScissorWithCountEXT")) { c.missing("vkCmdSetScissorWithCountEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, scissorCount, pScissors);
 }
 
@@ -16986,9 +15593,7 @@ void shim_vkCmdBindIndexBuffer2KHR(Machine& m, const uint64_t* a, uint64_t& ret)
     auto offset = (VkDeviceSize)(uintptr_t)r.next_int();
     auto size = (VkDeviceSize)(uintptr_t)r.next_int();
     auto indexType = (VkIndexType)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindIndexBuffer2KHR> fn; if (!fn.get("vkCmdBindIndexBuffer2KHR")) { c.missing("vkCmdBindIndexBuffer2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, buffer, offset, size, indexType);
 }
 
@@ -17001,9 +15606,7 @@ void shim_vkCmdBindVertexBuffers2EXT(Machine& m, const uint64_t* a, uint64_t& re
     auto pOffsets = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
     auto pSizes = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
     auto pStrides = static_cast<const VkDeviceSize*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdBindVertexBuffers2EXT> fn; if (!fn.get("vkCmdBindVertexBuffers2EXT")) { c.missing("vkCmdBindVertexBuffers2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, firstBinding, bindingCount, pBuffers, pOffsets, pSizes, pStrides);
 }
 
@@ -17011,9 +15614,7 @@ void shim_vkCmdSetDepthTestEnableEXT(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthTestEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthTestEnableEXT> fn; if (!fn.get("vkCmdSetDepthTestEnableEXT")) { c.missing("vkCmdSetDepthTestEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthTestEnable);
 }
 
@@ -17021,9 +15622,7 @@ void shim_vkCmdSetDepthWriteEnableEXT(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthWriteEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthWriteEnableEXT> fn; if (!fn.get("vkCmdSetDepthWriteEnableEXT")) { c.missing("vkCmdSetDepthWriteEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthWriteEnable);
 }
 
@@ -17031,9 +15630,7 @@ void shim_vkCmdSetDepthCompareOpEXT(Machine& m, const uint64_t* a, uint64_t& ret
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthCompareOp = (VkCompareOp)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthCompareOpEXT> fn; if (!fn.get("vkCmdSetDepthCompareOpEXT")) { c.missing("vkCmdSetDepthCompareOpEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthCompareOp);
 }
 
@@ -17041,9 +15638,7 @@ void shim_vkCmdSetDepthBoundsTestEnableEXT(Machine& m, const uint64_t* a, uint64
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthBoundsTestEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthBoundsTestEnableEXT> fn; if (!fn.get("vkCmdSetDepthBoundsTestEnableEXT")) { c.missing("vkCmdSetDepthBoundsTestEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthBoundsTestEnable);
 }
 
@@ -17051,9 +15646,7 @@ void shim_vkCmdSetStencilTestEnableEXT(Machine& m, const uint64_t* a, uint64_t& 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto stencilTestEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetStencilTestEnableEXT> fn; if (!fn.get("vkCmdSetStencilTestEnableEXT")) { c.missing("vkCmdSetStencilTestEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, stencilTestEnable);
 }
 
@@ -17065,9 +15658,7 @@ void shim_vkCmdSetStencilOpEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto passOp = (VkStencilOp)(uintptr_t)r.next_int();
     auto depthFailOp = (VkStencilOp)(uintptr_t)r.next_int();
     auto compareOp = (VkCompareOp)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetStencilOpEXT> fn; if (!fn.get("vkCmdSetStencilOpEXT")) { c.missing("vkCmdSetStencilOpEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, faceMask, failOp, passOp, depthFailOp, compareOp);
 }
 
@@ -17075,9 +15666,7 @@ void shim_vkCmdSetRasterizerDiscardEnableEXT(Machine& m, const uint64_t* a, uint
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto rasterizerDiscardEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetRasterizerDiscardEnableEXT> fn; if (!fn.get("vkCmdSetRasterizerDiscardEnableEXT")) { c.missing("vkCmdSetRasterizerDiscardEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, rasterizerDiscardEnable);
 }
 
@@ -17085,9 +15674,7 @@ void shim_vkCmdSetDepthBiasEnableEXT(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto depthBiasEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetDepthBiasEnableEXT> fn; if (!fn.get("vkCmdSetDepthBiasEnableEXT")) { c.missing("vkCmdSetDepthBiasEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, depthBiasEnable);
 }
 
@@ -17095,9 +15682,7 @@ void shim_vkCmdSetPrimitiveRestartEnableEXT(Machine& m, const uint64_t* a, uint6
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto primitiveRestartEnable = (VkBool32)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdSetPrimitiveRestartEnableEXT> fn; if (!fn.get("vkCmdSetPrimitiveRestartEnableEXT")) { c.missing("vkCmdSetPrimitiveRestartEnableEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, primitiveRestartEnable);
 }
 
@@ -17107,10 +15692,8 @@ void shim_vkCreatePrivateDataSlotEXT(Machine& m, const uint64_t* a, uint64_t& re
     auto pCreateInfo = static_cast<const VkPrivateDataSlotCreateInfo*>(host_ptr(m, r.next_int()));
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
     auto pPrivateDataSlot = static_cast<VkPrivateDataSlot*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCreateInfo) fix_VkPrivateDataSlotCreateInfo(c, const_cast<VkPrivateDataSlotCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreatePrivateDataSlotEXT> fn; if (!fn.get("vkCreatePrivateDataSlotEXT")) { c.missing("vkCreatePrivateDataSlotEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCreateInfo, pAllocator, pPrivateDataSlot)));
 }
 
@@ -17119,9 +15702,7 @@ void shim_vkDestroyPrivateDataSlotEXT(Machine& m, const uint64_t* a, uint64_t& r
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto privateDataSlot = (VkPrivateDataSlot)(uintptr_t)r.next_int();
     const VkAllocationCallbacks* pAllocator = nullptr; (void)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkDestroyPrivateDataSlotEXT> fn; if (!fn.get("vkDestroyPrivateDataSlotEXT")) { c.missing("vkDestroyPrivateDataSlotEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, privateDataSlot, pAllocator);
 }
 
@@ -17132,9 +15713,7 @@ void shim_vkSetPrivateDataEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto objectHandle = (uint64_t)(uintptr_t)r.next_int();
     auto privateDataSlot = (VkPrivateDataSlot)(uintptr_t)r.next_int();
     auto data = (uint64_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkSetPrivateDataEXT> fn; if (!fn.get("vkSetPrivateDataEXT")) { c.missing("vkSetPrivateDataEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, objectType, objectHandle, privateDataSlot, data)));
 }
 
@@ -17145,9 +15724,7 @@ void shim_vkGetPrivateDataEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto objectHandle = (uint64_t)(uintptr_t)r.next_int();
     auto privateDataSlot = (VkPrivateDataSlot)(uintptr_t)r.next_int();
     auto pData = static_cast<uint64_t*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkGetPrivateDataEXT> fn; if (!fn.get("vkGetPrivateDataEXT")) { c.missing("vkGetPrivateDataEXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, objectType, objectHandle, privateDataSlot, pData);
 }
 
@@ -17155,10 +15732,8 @@ void shim_vkCmdCopyBuffer2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyBufferInfo = static_cast<const VkCopyBufferInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyBufferInfo) fix_VkCopyBufferInfo2(c, const_cast<VkCopyBufferInfo2*>(pCopyBufferInfo));
     static VkProc<PFN_vkCmdCopyBuffer2KHR> fn; if (!fn.get("vkCmdCopyBuffer2KHR")) { c.missing("vkCmdCopyBuffer2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyBufferInfo);
 }
 
@@ -17166,10 +15741,8 @@ void shim_vkCmdCopyImage2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyImageInfo = static_cast<const VkCopyImageInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyImageInfo) fix_VkCopyImageInfo2(c, const_cast<VkCopyImageInfo2*>(pCopyImageInfo));
     static VkProc<PFN_vkCmdCopyImage2KHR> fn; if (!fn.get("vkCmdCopyImage2KHR")) { c.missing("vkCmdCopyImage2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyImageInfo);
 }
 
@@ -17177,10 +15750,8 @@ void shim_vkCmdBlitImage2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBlitImageInfo = static_cast<const VkBlitImageInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBlitImageInfo) fix_VkBlitImageInfo2(c, const_cast<VkBlitImageInfo2*>(pBlitImageInfo));
     static VkProc<PFN_vkCmdBlitImage2KHR> fn; if (!fn.get("vkCmdBlitImage2KHR")) { c.missing("vkCmdBlitImage2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBlitImageInfo);
 }
 
@@ -17188,10 +15759,8 @@ void shim_vkCmdCopyBufferToImage2KHR(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyBufferToImageInfo = static_cast<const VkCopyBufferToImageInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyBufferToImageInfo) fix_VkCopyBufferToImageInfo2(c, const_cast<VkCopyBufferToImageInfo2*>(pCopyBufferToImageInfo));
     static VkProc<PFN_vkCmdCopyBufferToImage2KHR> fn; if (!fn.get("vkCmdCopyBufferToImage2KHR")) { c.missing("vkCmdCopyBufferToImage2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyBufferToImageInfo);
 }
 
@@ -17199,10 +15768,8 @@ void shim_vkCmdCopyImageToBuffer2KHR(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pCopyImageToBufferInfo = static_cast<const VkCopyImageToBufferInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyImageToBufferInfo) fix_VkCopyImageToBufferInfo2(c, const_cast<VkCopyImageToBufferInfo2*>(pCopyImageToBufferInfo));
     static VkProc<PFN_vkCmdCopyImageToBuffer2KHR> fn; if (!fn.get("vkCmdCopyImageToBuffer2KHR")) { c.missing("vkCmdCopyImageToBuffer2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pCopyImageToBufferInfo);
 }
 
@@ -17210,10 +15777,8 @@ void shim_vkCmdResolveImage2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pResolveImageInfo = static_cast<const VkResolveImageInfo2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pResolveImageInfo) fix_VkResolveImageInfo2(c, const_cast<VkResolveImageInfo2*>(pResolveImageInfo));
     static VkProc<PFN_vkCmdResolveImage2KHR> fn; if (!fn.get("vkCmdResolveImage2KHR")) { c.missing("vkCmdResolveImage2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pResolveImageInfo);
 }
 
@@ -17222,10 +15787,8 @@ void shim_vkCmdSetEvent2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
     auto pDependencyInfo = static_cast<const VkDependencyInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDependencyInfo) fix_VkDependencyInfo(c, const_cast<VkDependencyInfo*>(pDependencyInfo));
     static VkProc<PFN_vkCmdSetEvent2KHR> fn; if (!fn.get("vkCmdSetEvent2KHR")) { c.missing("vkCmdSetEvent2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, event, pDependencyInfo);
 }
 
@@ -17234,9 +15797,7 @@ void shim_vkCmdResetEvent2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto event = (VkEvent)(uintptr_t)r.next_int();
     auto stageMask = (VkPipelineStageFlags2)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdResetEvent2KHR> fn; if (!fn.get("vkCmdResetEvent2KHR")) { c.missing("vkCmdResetEvent2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, event, stageMask);
 }
 
@@ -17246,10 +15807,8 @@ void shim_vkCmdWaitEvents2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto eventCount = (uint32_t)(uintptr_t)r.next_int();
     auto pEvents = static_cast<const VkEvent*>(host_ptr(m, r.next_int()));
     auto pDependencyInfos = static_cast<const VkDependencyInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDependencyInfos) for (uint32_t i = 0; i < (uint32_t)(eventCount); i++) fix_VkDependencyInfo(c, const_cast<VkDependencyInfo*>(&pDependencyInfos[i]));
     static VkProc<PFN_vkCmdWaitEvents2KHR> fn; if (!fn.get("vkCmdWaitEvents2KHR")) { c.missing("vkCmdWaitEvents2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, eventCount, pEvents, pDependencyInfos);
 }
 
@@ -17257,10 +15816,8 @@ void shim_vkCmdPipelineBarrier2KHR(Machine& m, const uint64_t* a, uint64_t& ret)
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pDependencyInfo = static_cast<const VkDependencyInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pDependencyInfo) fix_VkDependencyInfo(c, const_cast<VkDependencyInfo*>(pDependencyInfo));
     static VkProc<PFN_vkCmdPipelineBarrier2KHR> fn; if (!fn.get("vkCmdPipelineBarrier2KHR")) { c.missing("vkCmdPipelineBarrier2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pDependencyInfo);
 }
 
@@ -17270,10 +15827,8 @@ void shim_vkQueueSubmit2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     auto submitCount = (uint32_t)(uintptr_t)r.next_int();
     auto pSubmits = static_cast<const VkSubmitInfo2*>(host_ptr(m, r.next_int()));
     auto fence = (VkFence)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubmits) for (uint32_t i = 0; i < (uint32_t)(submitCount); i++) fix_VkSubmitInfo2(c, const_cast<VkSubmitInfo2*>(&pSubmits[i]));
     static VkProc<PFN_vkQueueSubmit2KHR> fn; if (!fn.get("vkQueueSubmit2KHR")) { c.missing("vkQueueSubmit2KHR"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(queue, submitCount, pSubmits, fence)));
 }
 
@@ -17283,9 +15838,7 @@ void shim_vkCmdWriteTimestamp2KHR(Machine& m, const uint64_t* a, uint64_t& ret) 
     auto stage = (VkPipelineStageFlags2)(uintptr_t)r.next_int();
     auto queryPool = (VkQueryPool)(uintptr_t)r.next_int();
     auto query = (uint32_t)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdWriteTimestamp2KHR> fn; if (!fn.get("vkCmdWriteTimestamp2KHR")) { c.missing("vkCmdWriteTimestamp2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, stage, queryPool, query);
 }
 
@@ -17293,10 +15846,8 @@ void shim_vkCopyMemoryToImageEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCopyMemoryToImageInfo = static_cast<const VkCopyMemoryToImageInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyMemoryToImageInfo) fix_VkCopyMemoryToImageInfo(c, const_cast<VkCopyMemoryToImageInfo*>(pCopyMemoryToImageInfo));
     static VkProc<PFN_vkCopyMemoryToImageEXT> fn; if (!fn.get("vkCopyMemoryToImageEXT")) { c.missing("vkCopyMemoryToImageEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCopyMemoryToImageInfo)));
 }
 
@@ -17304,10 +15855,8 @@ void shim_vkCopyImageToMemoryEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCopyImageToMemoryInfo = static_cast<const VkCopyImageToMemoryInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyImageToMemoryInfo) fix_VkCopyImageToMemoryInfo(c, const_cast<VkCopyImageToMemoryInfo*>(pCopyImageToMemoryInfo));
     static VkProc<PFN_vkCopyImageToMemoryEXT> fn; if (!fn.get("vkCopyImageToMemoryEXT")) { c.missing("vkCopyImageToMemoryEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCopyImageToMemoryInfo)));
 }
 
@@ -17315,10 +15864,8 @@ void shim_vkCopyImageToImageEXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pCopyImageToImageInfo = static_cast<const VkCopyImageToImageInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pCopyImageToImageInfo) fix_VkCopyImageToImageInfo(c, const_cast<VkCopyImageToImageInfo*>(pCopyImageToImageInfo));
     static VkProc<PFN_vkCopyImageToImageEXT> fn; if (!fn.get("vkCopyImageToImageEXT")) { c.missing("vkCopyImageToImageEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pCopyImageToImageInfo)));
 }
 
@@ -17327,10 +15874,8 @@ void shim_vkTransitionImageLayoutEXT(Machine& m, const uint64_t* a, uint64_t& re
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto transitionCount = (uint32_t)(uintptr_t)r.next_int();
     auto pTransitions = static_cast<const VkHostImageLayoutTransitionInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pTransitions) for (uint32_t i = 0; i < (uint32_t)(transitionCount); i++) fix_VkHostImageLayoutTransitionInfo(c, const_cast<VkHostImageLayoutTransitionInfo*>(&pTransitions[i]));
     static VkProc<PFN_vkTransitionImageLayoutEXT> fn; if (!fn.get("vkTransitionImageLayoutEXT")) { c.missing("vkTransitionImageLayoutEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, transitionCount, pTransitions)));
 }
 
@@ -17338,10 +15883,8 @@ void shim_vkCmdBeginRenderingKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pRenderingInfo = static_cast<const VkRenderingInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderingInfo) fix_VkRenderingInfo(c, const_cast<VkRenderingInfo*>(pRenderingInfo));
     static VkProc<PFN_vkCmdBeginRenderingKHR> fn; if (!fn.get("vkCmdBeginRenderingKHR")) { c.missing("vkCmdBeginRenderingKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRenderingInfo);
 }
 
@@ -17349,19 +15892,15 @@ void shim_vkCmdEndRendering2EXT(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pRenderingEndInfo = static_cast<const VkRenderingEndInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pRenderingEndInfo) fix_VkRenderingEndInfoKHR(c, const_cast<VkRenderingEndInfoKHR*>(pRenderingEndInfo));
     static VkProc<PFN_vkCmdEndRendering2EXT> fn; if (!fn.get("vkCmdEndRendering2EXT")) { c.missing("vkCmdEndRendering2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pRenderingEndInfo);
 }
 
 void shim_vkCmdEndRenderingKHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     static VkProc<PFN_vkCmdEndRenderingKHR> fn; if (!fn.get("vkCmdEndRenderingKHR")) { c.missing("vkCmdEndRenderingKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer);
 }
 
@@ -17371,11 +15910,9 @@ void shim_vkGetImageSubresourceLayout2KHR(Machine& m, const uint64_t* a, uint64_
     auto image = (VkImage)(uintptr_t)r.next_int();
     auto pSubresource = static_cast<const VkImageSubresource2*>(host_ptr(m, r.next_int()));
     auto pLayout = static_cast<VkSubresourceLayout2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubresource) fix_VkImageSubresource2(c, const_cast<VkImageSubresource2*>(pSubresource));
     if (pLayout) fix_VkSubresourceLayout2(c, const_cast<VkSubresourceLayout2*>(pLayout));
     static VkProc<PFN_vkGetImageSubresourceLayout2KHR> fn; if (!fn.get("vkGetImageSubresourceLayout2KHR")) { c.missing("vkGetImageSubresourceLayout2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, image, pSubresource, pLayout);
 }
 
@@ -17385,11 +15922,9 @@ void shim_vkGetImageSubresourceLayout2EXT(Machine& m, const uint64_t* a, uint64_
     auto image = (VkImage)(uintptr_t)r.next_int();
     auto pSubresource = static_cast<const VkImageSubresource2*>(host_ptr(m, r.next_int()));
     auto pLayout = static_cast<VkSubresourceLayout2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pSubresource) fix_VkImageSubresource2(c, const_cast<VkImageSubresource2*>(pSubresource));
     if (pLayout) fix_VkSubresourceLayout2(c, const_cast<VkSubresourceLayout2*>(pLayout));
     static VkProc<PFN_vkGetImageSubresourceLayout2EXT> fn; if (!fn.get("vkGetImageSubresourceLayout2EXT")) { c.missing("vkGetImageSubresourceLayout2EXT");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, image, pSubresource, pLayout);
 }
 
@@ -17397,10 +15932,8 @@ void shim_vkReleaseSwapchainImagesEXT(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pReleaseInfo = static_cast<const VkReleaseSwapchainImagesInfoKHR*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pReleaseInfo) fix_VkReleaseSwapchainImagesInfoKHR(c, const_cast<VkReleaseSwapchainImagesInfoKHR*>(pReleaseInfo));
     static VkProc<PFN_vkReleaseSwapchainImagesEXT> fn; if (!fn.get("vkReleaseSwapchainImagesEXT")) { c.missing("vkReleaseSwapchainImagesEXT"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(device, pReleaseInfo)));
 }
 
@@ -17409,11 +15942,9 @@ void shim_vkGetDeviceImageSubresourceLayoutKHR(Machine& m, const uint64_t* a, ui
     auto device = (VkDevice)(uintptr_t)r.next_int();
     auto pInfo = static_cast<const VkDeviceImageSubresourceInfo*>(host_ptr(m, r.next_int()));
     auto pLayout = static_cast<VkSubresourceLayout2*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInfo) fix_VkDeviceImageSubresourceInfo(c, const_cast<VkDeviceImageSubresourceInfo*>(pInfo));
     if (pLayout) fix_VkSubresourceLayout2(c, const_cast<VkSubresourceLayout2*>(pLayout));
     static VkProc<PFN_vkGetDeviceImageSubresourceLayoutKHR> fn; if (!fn.get("vkGetDeviceImageSubresourceLayoutKHR")) { c.missing("vkGetDeviceImageSubresourceLayoutKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(device, pInfo, pLayout);
 }
 
@@ -17421,10 +15952,8 @@ void shim_vkCmdBindDescriptorSets2KHR(Machine& m, const uint64_t* a, uint64_t& r
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pBindDescriptorSetsInfo = static_cast<const VkBindDescriptorSetsInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pBindDescriptorSetsInfo) fix_VkBindDescriptorSetsInfo(c, const_cast<VkBindDescriptorSetsInfo*>(pBindDescriptorSetsInfo));
     static VkProc<PFN_vkCmdBindDescriptorSets2KHR> fn; if (!fn.get("vkCmdBindDescriptorSets2KHR")) { c.missing("vkCmdBindDescriptorSets2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pBindDescriptorSetsInfo);
 }
 
@@ -17432,10 +15961,8 @@ void shim_vkCmdPushConstants2KHR(Machine& m, const uint64_t* a, uint64_t& ret) {
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPushConstantsInfo = static_cast<const VkPushConstantsInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPushConstantsInfo) fix_VkPushConstantsInfo(c, const_cast<VkPushConstantsInfo*>(pPushConstantsInfo));
     static VkProc<PFN_vkCmdPushConstants2KHR> fn; if (!fn.get("vkCmdPushConstants2KHR")) { c.missing("vkCmdPushConstants2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPushConstantsInfo);
 }
 
@@ -17443,10 +15970,8 @@ void shim_vkCmdPushDescriptorSet2KHR(Machine& m, const uint64_t* a, uint64_t& re
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPushDescriptorSetInfo = static_cast<const VkPushDescriptorSetInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPushDescriptorSetInfo) fix_VkPushDescriptorSetInfo(c, const_cast<VkPushDescriptorSetInfo*>(pPushDescriptorSetInfo));
     static VkProc<PFN_vkCmdPushDescriptorSet2KHR> fn; if (!fn.get("vkCmdPushDescriptorSet2KHR")) { c.missing("vkCmdPushDescriptorSet2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPushDescriptorSetInfo);
 }
 
@@ -17454,10 +15979,8 @@ void shim_vkCmdPushDescriptorSetWithTemplate2KHR(Machine& m, const uint64_t* a, 
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pPushDescriptorSetWithTemplateInfo = static_cast<const VkPushDescriptorSetWithTemplateInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pPushDescriptorSetWithTemplateInfo) fix_VkPushDescriptorSetWithTemplateInfo(c, const_cast<VkPushDescriptorSetWithTemplateInfo*>(pPushDescriptorSetWithTemplateInfo));
     static VkProc<PFN_vkCmdPushDescriptorSetWithTemplate2KHR> fn; if (!fn.get("vkCmdPushDescriptorSetWithTemplate2KHR")) { c.missing("vkCmdPushDescriptorSetWithTemplate2KHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pPushDescriptorSetWithTemplateInfo);
 }
 
@@ -17465,10 +15988,8 @@ void shim_vkCmdSetRenderingAttachmentLocationsKHR(Machine& m, const uint64_t* a,
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pLocationInfo = static_cast<const VkRenderingAttachmentLocationInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pLocationInfo) fix_VkRenderingAttachmentLocationInfo(c, const_cast<VkRenderingAttachmentLocationInfo*>(pLocationInfo));
     static VkProc<PFN_vkCmdSetRenderingAttachmentLocationsKHR> fn; if (!fn.get("vkCmdSetRenderingAttachmentLocationsKHR")) { c.missing("vkCmdSetRenderingAttachmentLocationsKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pLocationInfo);
 }
 
@@ -17476,10 +15997,8 @@ void shim_vkCmdSetRenderingInputAttachmentIndicesKHR(Machine& m, const uint64_t*
     (void)ret; ArgReader r(m, 0, a, 0); VkCtx c(m);
     auto commandBuffer = (VkCommandBuffer)(uintptr_t)r.next_int();
     auto pInputAttachmentIndexInfo = static_cast<const VkRenderingInputAttachmentIndexInfo*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pInputAttachmentIndexInfo) fix_VkRenderingInputAttachmentIndexInfo(c, const_cast<VkRenderingInputAttachmentIndexInfo*>(pInputAttachmentIndexInfo));
     static VkProc<PFN_vkCmdSetRenderingInputAttachmentIndicesKHR> fn; if (!fn.get("vkCmdSetRenderingInputAttachmentIndicesKHR")) { c.missing("vkCmdSetRenderingInputAttachmentIndicesKHR");  return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     fn.f(commandBuffer, pInputAttachmentIndexInfo);
 }
 
@@ -17488,757 +16007,755 @@ void shim_vkGetPhysicalDeviceCooperativeVectorPropertiesNV(Machine& m, const uin
     auto physicalDevice = (VkPhysicalDevice)(uintptr_t)r.next_int();
     auto pPropertyCount = static_cast<uint32_t*>(host_ptr(m, r.next_int()));
     auto pProperties = static_cast<VkCooperativeVectorPropertiesEXT*>(host_ptr(m, r.next_int()));
-    if (vk_trace_on()) vk_trace_pre("  arguments read");
     if (pProperties) for (uint32_t i = 0; i < (uint32_t)((*pPropertyCount)); i++) fix_VkCooperativeVectorPropertiesEXT(c, const_cast<VkCooperativeVectorPropertiesEXT*>(&pProperties[i]));
     static VkProc<PFN_vkGetPhysicalDeviceCooperativeVectorPropertiesNV> fn; if (!fn.get("vkGetPhysicalDeviceCooperativeVectorPropertiesNV")) { c.missing("vkGetPhysicalDeviceCooperativeVectorPropertiesNV"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
-    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pPropertyCount, pProperties)));
 }
 
 }  // namespace vkshim
 
 void install_vk_generated(Machine& M) {
-    M.add_shim("vkDestroyInstance", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyInstance"); vkshim::shim_vkDestroyInstance(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyInstance", ret, a); return ret; });
-    M.add_shim("vkEnumeratePhysicalDevices", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumeratePhysicalDevices"); vkshim::shim_vkEnumeratePhysicalDevices(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDevices", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceProperties"); vkshim::shim_vkGetPhysicalDeviceProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceProperties", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceQueueFamilyProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceQueueFamilyProperties"); vkshim::shim_vkGetPhysicalDeviceQueueFamilyProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyProperties", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceMemoryProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceMemoryProperties"); vkshim::shim_vkGetPhysicalDeviceMemoryProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceMemoryProperties", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceFeatures", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceFeatures"); vkshim::shim_vkGetPhysicalDeviceFeatures(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFeatures", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceFormatProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceFormatProperties"); vkshim::shim_vkGetPhysicalDeviceFormatProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFormatProperties", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceImageFormatProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceImageFormatProperties"); vkshim::shim_vkGetPhysicalDeviceImageFormatProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceImageFormatProperties", ret, a); return ret; });
-    M.add_shim("vkCreateDevice", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDevice"); vkshim::shim_vkCreateDevice(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDevice", ret, a); return ret; });
-    M.add_shim("vkDestroyDevice", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDevice"); vkshim::shim_vkDestroyDevice(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDevice", ret, a); return ret; });
-    M.add_shim("vkEnumerateInstanceVersion", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumerateInstanceVersion"); vkshim::shim_vkEnumerateInstanceVersion(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumerateInstanceVersion", ret, a); return ret; });
-    M.add_shim("vkEnumerateInstanceLayerProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumerateInstanceLayerProperties"); vkshim::shim_vkEnumerateInstanceLayerProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumerateInstanceLayerProperties", ret, a); return ret; });
-    M.add_shim("vkEnumerateDeviceLayerProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumerateDeviceLayerProperties"); vkshim::shim_vkEnumerateDeviceLayerProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumerateDeviceLayerProperties", ret, a); return ret; });
-    M.add_shim("vkGetDeviceQueue", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceQueue"); vkshim::shim_vkGetDeviceQueue(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceQueue", ret, a); return ret; });
-    M.add_shim("vkQueueSubmit", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueSubmit"); vkshim::shim_vkQueueSubmit(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSubmit", ret, a); return ret; });
-    M.add_shim("vkQueueWaitIdle", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueWaitIdle"); vkshim::shim_vkQueueWaitIdle(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueWaitIdle", ret, a); return ret; });
-    M.add_shim("vkDeviceWaitIdle", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDeviceWaitIdle"); vkshim::shim_vkDeviceWaitIdle(m, a, ret); if (vk_trace_on()) vk_trace("vkDeviceWaitIdle", ret, a); return ret; });
-    M.add_shim("vkAllocateMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAllocateMemory"); vkshim::shim_vkAllocateMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkAllocateMemory", ret, a); return ret; });
-    M.add_shim("vkFreeMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkFreeMemory"); vkshim::shim_vkFreeMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkFreeMemory", ret, a); return ret; });
-    M.add_shim("vkFlushMappedMemoryRanges", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkFlushMappedMemoryRanges"); vkshim::shim_vkFlushMappedMemoryRanges(m, a, ret); if (vk_trace_on()) vk_trace("vkFlushMappedMemoryRanges", ret, a); return ret; });
-    M.add_shim("vkInvalidateMappedMemoryRanges", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkInvalidateMappedMemoryRanges"); vkshim::shim_vkInvalidateMappedMemoryRanges(m, a, ret); if (vk_trace_on()) vk_trace("vkInvalidateMappedMemoryRanges", ret, a); return ret; });
-    M.add_shim("vkGetDeviceMemoryCommitment", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceMemoryCommitment"); vkshim::shim_vkGetDeviceMemoryCommitment(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceMemoryCommitment", ret, a); return ret; });
-    M.add_shim("vkGetBufferMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferMemoryRequirements"); vkshim::shim_vkGetBufferMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferMemoryRequirements", ret, a); return ret; });
-    M.add_shim("vkBindBufferMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindBufferMemory"); vkshim::shim_vkBindBufferMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkBindBufferMemory", ret, a); return ret; });
-    M.add_shim("vkGetImageMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageMemoryRequirements"); vkshim::shim_vkGetImageMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageMemoryRequirements", ret, a); return ret; });
-    M.add_shim("vkBindImageMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindImageMemory"); vkshim::shim_vkBindImageMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkBindImageMemory", ret, a); return ret; });
-    M.add_shim("vkGetImageSparseMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageSparseMemoryRequirements"); vkshim::shim_vkGetImageSparseMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSparseMemoryRequirements", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSparseImageFormatProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSparseImageFormatProperties"); vkshim::shim_vkGetPhysicalDeviceSparseImageFormatProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSparseImageFormatProperties", ret, a); return ret; });
-    M.add_shim("vkQueueBindSparse", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueBindSparse"); vkshim::shim_vkQueueBindSparse(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueBindSparse", ret, a); return ret; });
-    M.add_shim("vkCreateFence", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateFence"); vkshim::shim_vkCreateFence(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateFence", ret, a); return ret; });
-    M.add_shim("vkDestroyFence", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyFence"); vkshim::shim_vkDestroyFence(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyFence", ret, a); return ret; });
-    M.add_shim("vkResetFences", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkResetFences"); vkshim::shim_vkResetFences(m, a, ret); if (vk_trace_on()) vk_trace("vkResetFences", ret, a); return ret; });
-    M.add_shim("vkGetFenceStatus", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetFenceStatus"); vkshim::shim_vkGetFenceStatus(m, a, ret); if (vk_trace_on()) vk_trace("vkGetFenceStatus", ret, a); return ret; });
-    M.add_shim("vkWaitForFences", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkWaitForFences"); vkshim::shim_vkWaitForFences(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitForFences", ret, a); return ret; });
-    M.add_shim("vkCreateSemaphore", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateSemaphore"); vkshim::shim_vkCreateSemaphore(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSemaphore", ret, a); return ret; });
-    M.add_shim("vkDestroySemaphore", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroySemaphore"); vkshim::shim_vkDestroySemaphore(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySemaphore", ret, a); return ret; });
-    M.add_shim("vkCreateEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateEvent"); vkshim::shim_vkCreateEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateEvent", ret, a); return ret; });
-    M.add_shim("vkDestroyEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyEvent"); vkshim::shim_vkDestroyEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyEvent", ret, a); return ret; });
-    M.add_shim("vkGetEventStatus", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetEventStatus"); vkshim::shim_vkGetEventStatus(m, a, ret); if (vk_trace_on()) vk_trace("vkGetEventStatus", ret, a); return ret; });
-    M.add_shim("vkSetEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetEvent"); vkshim::shim_vkSetEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkSetEvent", ret, a); return ret; });
-    M.add_shim("vkResetEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkResetEvent"); vkshim::shim_vkResetEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkResetEvent", ret, a); return ret; });
-    M.add_shim("vkCreateQueryPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateQueryPool"); vkshim::shim_vkCreateQueryPool(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateQueryPool", ret, a); return ret; });
-    M.add_shim("vkDestroyQueryPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyQueryPool"); vkshim::shim_vkDestroyQueryPool(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyQueryPool", ret, a); return ret; });
-    M.add_shim("vkGetQueryPoolResults", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetQueryPoolResults"); vkshim::shim_vkGetQueryPoolResults(m, a, ret); if (vk_trace_on()) vk_trace("vkGetQueryPoolResults", ret, a); return ret; });
-    M.add_shim("vkResetQueryPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkResetQueryPool"); vkshim::shim_vkResetQueryPool(m, a, ret); if (vk_trace_on()) vk_trace("vkResetQueryPool", ret, a); return ret; });
-    M.add_shim("vkCreateBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateBuffer"); vkshim::shim_vkCreateBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateBuffer", ret, a); return ret; });
-    M.add_shim("vkDestroyBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyBuffer"); vkshim::shim_vkDestroyBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyBuffer", ret, a); return ret; });
-    M.add_shim("vkCreateBufferView", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateBufferView"); vkshim::shim_vkCreateBufferView(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateBufferView", ret, a); return ret; });
-    M.add_shim("vkDestroyBufferView", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyBufferView"); vkshim::shim_vkDestroyBufferView(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyBufferView", ret, a); return ret; });
-    M.add_shim("vkCreateImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateImage"); vkshim::shim_vkCreateImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateImage", ret, a); return ret; });
-    M.add_shim("vkDestroyImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyImage"); vkshim::shim_vkDestroyImage(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyImage", ret, a); return ret; });
-    M.add_shim("vkGetImageSubresourceLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageSubresourceLayout"); vkshim::shim_vkGetImageSubresourceLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSubresourceLayout", ret, a); return ret; });
-    M.add_shim("vkCreateImageView", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateImageView"); vkshim::shim_vkCreateImageView(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateImageView", ret, a); return ret; });
-    M.add_shim("vkDestroyImageView", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyImageView"); vkshim::shim_vkDestroyImageView(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyImageView", ret, a); return ret; });
-    M.add_shim("vkCreateShaderModule", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateShaderModule"); vkshim::shim_vkCreateShaderModule(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateShaderModule", ret, a); return ret; });
-    M.add_shim("vkDestroyShaderModule", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyShaderModule"); vkshim::shim_vkDestroyShaderModule(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyShaderModule", ret, a); return ret; });
-    M.add_shim("vkCreatePipelineCache", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreatePipelineCache"); vkshim::shim_vkCreatePipelineCache(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePipelineCache", ret, a); return ret; });
-    M.add_shim("vkDestroyPipelineCache", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyPipelineCache"); vkshim::shim_vkDestroyPipelineCache(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPipelineCache", ret, a); return ret; });
-    M.add_shim("vkGetPipelineCacheData", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPipelineCacheData"); vkshim::shim_vkGetPipelineCacheData(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineCacheData", ret, a); return ret; });
-    M.add_shim("vkMergePipelineCaches", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkMergePipelineCaches"); vkshim::shim_vkMergePipelineCaches(m, a, ret); if (vk_trace_on()) vk_trace("vkMergePipelineCaches", ret, a); return ret; });
-    M.add_shim("vkCreatePipelineBinariesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreatePipelineBinariesKHR"); vkshim::shim_vkCreatePipelineBinariesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePipelineBinariesKHR", ret, a); return ret; });
-    M.add_shim("vkDestroyPipelineBinaryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyPipelineBinaryKHR"); vkshim::shim_vkDestroyPipelineBinaryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPipelineBinaryKHR", ret, a); return ret; });
-    M.add_shim("vkGetPipelineKeyKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPipelineKeyKHR"); vkshim::shim_vkGetPipelineKeyKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineKeyKHR", ret, a); return ret; });
-    M.add_shim("vkGetPipelineBinaryDataKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPipelineBinaryDataKHR"); vkshim::shim_vkGetPipelineBinaryDataKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineBinaryDataKHR", ret, a); return ret; });
-    M.add_shim("vkReleaseCapturedPipelineDataKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkReleaseCapturedPipelineDataKHR"); vkshim::shim_vkReleaseCapturedPipelineDataKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseCapturedPipelineDataKHR", ret, a); return ret; });
-    M.add_shim("vkCreateGraphicsPipelines", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateGraphicsPipelines"); vkshim::shim_vkCreateGraphicsPipelines(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateGraphicsPipelines", ret, a); return ret; });
-    M.add_shim("vkCreateComputePipelines", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateComputePipelines"); vkshim::shim_vkCreateComputePipelines(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateComputePipelines", ret, a); return ret; });
-    M.add_shim("vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI"); vkshim::shim_vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI", ret, a); return ret; });
-    M.add_shim("vkDestroyPipeline", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyPipeline"); vkshim::shim_vkDestroyPipeline(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPipeline", ret, a); return ret; });
-    M.add_shim("vkCreatePipelineLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreatePipelineLayout"); vkshim::shim_vkCreatePipelineLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePipelineLayout", ret, a); return ret; });
-    M.add_shim("vkDestroyPipelineLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyPipelineLayout"); vkshim::shim_vkDestroyPipelineLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPipelineLayout", ret, a); return ret; });
-    M.add_shim("vkCreateSampler", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateSampler"); vkshim::shim_vkCreateSampler(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSampler", ret, a); return ret; });
-    M.add_shim("vkDestroySampler", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroySampler"); vkshim::shim_vkDestroySampler(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySampler", ret, a); return ret; });
-    M.add_shim("vkCreateDescriptorSetLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDescriptorSetLayout"); vkshim::shim_vkCreateDescriptorSetLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDescriptorSetLayout", ret, a); return ret; });
-    M.add_shim("vkDestroyDescriptorSetLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDescriptorSetLayout"); vkshim::shim_vkDestroyDescriptorSetLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDescriptorSetLayout", ret, a); return ret; });
-    M.add_shim("vkCreateDescriptorPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDescriptorPool"); vkshim::shim_vkCreateDescriptorPool(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDescriptorPool", ret, a); return ret; });
-    M.add_shim("vkDestroyDescriptorPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDescriptorPool"); vkshim::shim_vkDestroyDescriptorPool(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDescriptorPool", ret, a); return ret; });
-    M.add_shim("vkResetDescriptorPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkResetDescriptorPool"); vkshim::shim_vkResetDescriptorPool(m, a, ret); if (vk_trace_on()) vk_trace("vkResetDescriptorPool", ret, a); return ret; });
-    M.add_shim("vkAllocateDescriptorSets", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAllocateDescriptorSets"); vkshim::shim_vkAllocateDescriptorSets(m, a, ret); if (vk_trace_on()) vk_trace("vkAllocateDescriptorSets", ret, a); return ret; });
-    M.add_shim("vkFreeDescriptorSets", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkFreeDescriptorSets"); vkshim::shim_vkFreeDescriptorSets(m, a, ret); if (vk_trace_on()) vk_trace("vkFreeDescriptorSets", ret, a); return ret; });
-    M.add_shim("vkUpdateDescriptorSets", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkUpdateDescriptorSets"); vkshim::shim_vkUpdateDescriptorSets(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateDescriptorSets", ret, a); return ret; });
-    M.add_shim("vkCreateFramebuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateFramebuffer"); vkshim::shim_vkCreateFramebuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateFramebuffer", ret, a); return ret; });
-    M.add_shim("vkDestroyFramebuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyFramebuffer"); vkshim::shim_vkDestroyFramebuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyFramebuffer", ret, a); return ret; });
-    M.add_shim("vkCreateRenderPass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateRenderPass"); vkshim::shim_vkCreateRenderPass(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRenderPass", ret, a); return ret; });
-    M.add_shim("vkDestroyRenderPass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyRenderPass"); vkshim::shim_vkDestroyRenderPass(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyRenderPass", ret, a); return ret; });
-    M.add_shim("vkGetRenderAreaGranularity", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetRenderAreaGranularity"); vkshim::shim_vkGetRenderAreaGranularity(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRenderAreaGranularity", ret, a); return ret; });
-    M.add_shim("vkGetRenderingAreaGranularity", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetRenderingAreaGranularity"); vkshim::shim_vkGetRenderingAreaGranularity(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRenderingAreaGranularity", ret, a); return ret; });
-    M.add_shim("vkCreateCommandPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateCommandPool"); vkshim::shim_vkCreateCommandPool(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateCommandPool", ret, a); return ret; });
-    M.add_shim("vkDestroyCommandPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyCommandPool"); vkshim::shim_vkDestroyCommandPool(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyCommandPool", ret, a); return ret; });
-    M.add_shim("vkResetCommandPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkResetCommandPool"); vkshim::shim_vkResetCommandPool(m, a, ret); if (vk_trace_on()) vk_trace("vkResetCommandPool", ret, a); return ret; });
-    M.add_shim("vkAllocateCommandBuffers", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAllocateCommandBuffers"); vkshim::shim_vkAllocateCommandBuffers(m, a, ret); if (vk_trace_on()) vk_trace("vkAllocateCommandBuffers", ret, a); return ret; });
-    M.add_shim("vkFreeCommandBuffers", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkFreeCommandBuffers"); vkshim::shim_vkFreeCommandBuffers(m, a, ret); if (vk_trace_on()) vk_trace("vkFreeCommandBuffers", ret, a); return ret; });
-    M.add_shim("vkBeginCommandBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBeginCommandBuffer"); vkshim::shim_vkBeginCommandBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkBeginCommandBuffer", ret, a); return ret; });
-    M.add_shim("vkEndCommandBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEndCommandBuffer"); vkshim::shim_vkEndCommandBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkEndCommandBuffer", ret, a); return ret; });
-    M.add_shim("vkResetCommandBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkResetCommandBuffer"); vkshim::shim_vkResetCommandBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkResetCommandBuffer", ret, a); return ret; });
-    M.add_shim("vkCmdBindPipeline", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindPipeline"); vkshim::shim_vkCmdBindPipeline(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindPipeline", ret, a); return ret; });
-    M.add_shim("vkCmdSetPrimitiveRestartIndexEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPrimitiveRestartIndexEXT"); vkshim::shim_vkCmdSetPrimitiveRestartIndexEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveRestartIndexEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetAttachmentFeedbackLoopEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetAttachmentFeedbackLoopEnableEXT"); vkshim::shim_vkCmdSetAttachmentFeedbackLoopEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetAttachmentFeedbackLoopEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetViewport", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetViewport"); vkshim::shim_vkCmdSetViewport(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewport", ret, a); return ret; });
-    M.add_shim("vkCmdSetScissor", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetScissor"); vkshim::shim_vkCmdSetScissor(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetScissor", ret, a); return ret; });
-    M.add_shim("vkCmdSetLineWidth", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetLineWidth"); vkshim::shim_vkCmdSetLineWidth(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineWidth", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthBias", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthBias"); vkshim::shim_vkCmdSetDepthBias(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBias", ret, a); return ret; });
-    M.add_shim("vkCmdSetBlendConstants", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetBlendConstants"); vkshim::shim_vkCmdSetBlendConstants(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetBlendConstants", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthBounds", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthBounds"); vkshim::shim_vkCmdSetDepthBounds(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBounds", ret, a); return ret; });
-    M.add_shim("vkCmdSetStencilCompareMask", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetStencilCompareMask"); vkshim::shim_vkCmdSetStencilCompareMask(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilCompareMask", ret, a); return ret; });
-    M.add_shim("vkCmdSetStencilWriteMask", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetStencilWriteMask"); vkshim::shim_vkCmdSetStencilWriteMask(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilWriteMask", ret, a); return ret; });
-    M.add_shim("vkCmdSetStencilReference", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetStencilReference"); vkshim::shim_vkCmdSetStencilReference(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilReference", ret, a); return ret; });
-    M.add_shim("vkCmdBindDescriptorSets", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindDescriptorSets"); vkshim::shim_vkCmdBindDescriptorSets(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorSets", ret, a); return ret; });
-    M.add_shim("vkCmdBindIndexBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindIndexBuffer"); vkshim::shim_vkCmdBindIndexBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindIndexBuffer", ret, a); return ret; });
-    M.add_shim("vkCmdBindVertexBuffers", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindVertexBuffers"); vkshim::shim_vkCmdBindVertexBuffers(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindVertexBuffers", ret, a); return ret; });
-    M.add_shim("vkCmdDraw", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDraw"); vkshim::shim_vkCmdDraw(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDraw", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndexed", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndexed"); vkshim::shim_vkCmdDrawIndexed(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexed", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMultiEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMultiEXT"); vkshim::shim_vkCmdDrawMultiEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMultiEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMultiIndexedEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMultiIndexedEXT"); vkshim::shim_vkCmdDrawMultiIndexedEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMultiIndexedEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndirect", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndirect"); vkshim::shim_vkCmdDrawIndirect(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirect", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndexedIndirect", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndexedIndirect"); vkshim::shim_vkCmdDrawIndexedIndirect(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirect", ret, a); return ret; });
-    M.add_shim("vkCmdDispatch", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDispatch"); vkshim::shim_vkCmdDispatch(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatch", ret, a); return ret; });
-    M.add_shim("vkCmdDispatchIndirect", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDispatchIndirect"); vkshim::shim_vkCmdDispatchIndirect(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchIndirect", ret, a); return ret; });
-    M.add_shim("vkCmdSubpassShadingHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSubpassShadingHUAWEI"); vkshim::shim_vkCmdSubpassShadingHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSubpassShadingHUAWEI", ret, a); return ret; });
-    M.add_shim("vkCmdDrawClusterHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawClusterHUAWEI"); vkshim::shim_vkCmdDrawClusterHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawClusterHUAWEI", ret, a); return ret; });
-    M.add_shim("vkCmdDrawClusterIndirectHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawClusterIndirectHUAWEI"); vkshim::shim_vkCmdDrawClusterIndirectHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawClusterIndirectHUAWEI", ret, a); return ret; });
-    M.add_shim("vkCmdUpdatePipelineIndirectBufferNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdUpdatePipelineIndirectBufferNV"); vkshim::shim_vkCmdUpdatePipelineIndirectBufferNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdUpdatePipelineIndirectBufferNV", ret, a); return ret; });
-    M.add_shim("vkCmdCopyBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyBuffer"); vkshim::shim_vkCmdCopyBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBuffer", ret, a); return ret; });
-    M.add_shim("vkCmdCopyImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyImage"); vkshim::shim_vkCmdCopyImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImage", ret, a); return ret; });
-    M.add_shim("vkCmdBlitImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBlitImage"); vkshim::shim_vkCmdBlitImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBlitImage", ret, a); return ret; });
-    M.add_shim("vkCmdCopyBufferToImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyBufferToImage"); vkshim::shim_vkCmdCopyBufferToImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBufferToImage", ret, a); return ret; });
-    M.add_shim("vkCmdCopyImageToBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyImageToBuffer"); vkshim::shim_vkCmdCopyImageToBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImageToBuffer", ret, a); return ret; });
-    M.add_shim("vkCmdCopyMemoryIndirectNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyMemoryIndirectNV"); vkshim::shim_vkCmdCopyMemoryIndirectNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryIndirectNV", ret, a); return ret; });
-    M.add_shim("vkCmdCopyMemoryIndirectKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyMemoryIndirectKHR"); vkshim::shim_vkCmdCopyMemoryIndirectKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryIndirectKHR", ret, a); return ret; });
-    M.add_shim("vkCmdCopyMemoryToImageIndirectNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyMemoryToImageIndirectNV"); vkshim::shim_vkCmdCopyMemoryToImageIndirectNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryToImageIndirectNV", ret, a); return ret; });
-    M.add_shim("vkCmdCopyMemoryToImageIndirectKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyMemoryToImageIndirectKHR"); vkshim::shim_vkCmdCopyMemoryToImageIndirectKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryToImageIndirectKHR", ret, a); return ret; });
-    M.add_shim("vkCmdUpdateBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdUpdateBuffer"); vkshim::shim_vkCmdUpdateBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdUpdateBuffer", ret, a); return ret; });
-    M.add_shim("vkCmdFillBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdFillBuffer"); vkshim::shim_vkCmdFillBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdFillBuffer", ret, a); return ret; });
-    M.add_shim("vkCmdClearColorImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdClearColorImage"); vkshim::shim_vkCmdClearColorImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdClearColorImage", ret, a); return ret; });
-    M.add_shim("vkCmdClearDepthStencilImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdClearDepthStencilImage"); vkshim::shim_vkCmdClearDepthStencilImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdClearDepthStencilImage", ret, a); return ret; });
-    M.add_shim("vkCmdClearAttachments", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdClearAttachments"); vkshim::shim_vkCmdClearAttachments(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdClearAttachments", ret, a); return ret; });
-    M.add_shim("vkCmdResolveImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdResolveImage"); vkshim::shim_vkCmdResolveImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResolveImage", ret, a); return ret; });
-    M.add_shim("vkCmdSetEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetEvent"); vkshim::shim_vkCmdSetEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetEvent", ret, a); return ret; });
-    M.add_shim("vkCmdResetEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdResetEvent"); vkshim::shim_vkCmdResetEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResetEvent", ret, a); return ret; });
-    M.add_shim("vkCmdWaitEvents", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWaitEvents"); vkshim::shim_vkCmdWaitEvents(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWaitEvents", ret, a); return ret; });
-    M.add_shim("vkCmdPipelineBarrier", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPipelineBarrier"); vkshim::shim_vkCmdPipelineBarrier(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPipelineBarrier", ret, a); return ret; });
-    M.add_shim("vkCmdBeginQuery", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginQuery"); vkshim::shim_vkCmdBeginQuery(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginQuery", ret, a); return ret; });
-    M.add_shim("vkCmdEndQuery", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndQuery"); vkshim::shim_vkCmdEndQuery(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndQuery", ret, a); return ret; });
-    M.add_shim("vkCmdBeginConditionalRenderingEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginConditionalRenderingEXT"); vkshim::shim_vkCmdBeginConditionalRenderingEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginConditionalRenderingEXT", ret, a); return ret; });
-    M.add_shim("vkCmdEndConditionalRenderingEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndConditionalRenderingEXT"); vkshim::shim_vkCmdEndConditionalRenderingEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndConditionalRenderingEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBeginCustomResolveEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginCustomResolveEXT"); vkshim::shim_vkCmdBeginCustomResolveEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginCustomResolveEXT", ret, a); return ret; });
-    M.add_shim("vkCmdResetQueryPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdResetQueryPool"); vkshim::shim_vkCmdResetQueryPool(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResetQueryPool", ret, a); return ret; });
-    M.add_shim("vkCmdWriteTimestamp", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteTimestamp"); vkshim::shim_vkCmdWriteTimestamp(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteTimestamp", ret, a); return ret; });
-    M.add_shim("vkCmdCopyQueryPoolResults", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyQueryPoolResults"); vkshim::shim_vkCmdCopyQueryPoolResults(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyQueryPoolResults", ret, a); return ret; });
-    M.add_shim("vkCmdPushConstants", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushConstants"); vkshim::shim_vkCmdPushConstants(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushConstants", ret, a); return ret; });
-    M.add_shim("vkCmdBeginRenderPass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginRenderPass"); vkshim::shim_vkCmdBeginRenderPass(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRenderPass", ret, a); return ret; });
-    M.add_shim("vkCmdNextSubpass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdNextSubpass"); vkshim::shim_vkCmdNextSubpass(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdNextSubpass", ret, a); return ret; });
-    M.add_shim("vkCmdEndRenderPass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndRenderPass"); vkshim::shim_vkCmdEndRenderPass(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRenderPass", ret, a); return ret; });
-    M.add_shim("vkCmdExecuteCommands", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdExecuteCommands"); vkshim::shim_vkCmdExecuteCommands(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdExecuteCommands", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceDisplayPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceDisplayPropertiesKHR"); vkshim::shim_vkGetPhysicalDeviceDisplayPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDisplayPropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceDisplayPlanePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceDisplayPlanePropertiesKHR"); vkshim::shim_vkGetPhysicalDeviceDisplayPlanePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDisplayPlanePropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetDisplayPlaneSupportedDisplaysKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDisplayPlaneSupportedDisplaysKHR"); vkshim::shim_vkGetDisplayPlaneSupportedDisplaysKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayPlaneSupportedDisplaysKHR", ret, a); return ret; });
-    M.add_shim("vkGetDisplayModePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDisplayModePropertiesKHR"); vkshim::shim_vkGetDisplayModePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayModePropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkCreateDisplayModeKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDisplayModeKHR"); vkshim::shim_vkCreateDisplayModeKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDisplayModeKHR", ret, a); return ret; });
-    M.add_shim("vkGetDisplayPlaneCapabilitiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDisplayPlaneCapabilitiesKHR"); vkshim::shim_vkGetDisplayPlaneCapabilitiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayPlaneCapabilitiesKHR", ret, a); return ret; });
-    M.add_shim("vkCreateDisplayPlaneSurfaceKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDisplayPlaneSurfaceKHR"); vkshim::shim_vkCreateDisplayPlaneSurfaceKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDisplayPlaneSurfaceKHR", ret, a); return ret; });
-    M.add_shim("vkCreateSharedSwapchainsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateSharedSwapchainsKHR"); vkshim::shim_vkCreateSharedSwapchainsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSharedSwapchainsKHR", ret, a); return ret; });
-    M.add_shim("vkDestroySurfaceKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroySurfaceKHR"); vkshim::shim_vkDestroySurfaceKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySurfaceKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSurfaceSupportKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSurfaceSupportKHR"); vkshim::shim_vkGetPhysicalDeviceSurfaceSupportKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfaceSupportKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSurfaceFormatsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSurfaceFormatsKHR"); vkshim::shim_vkGetPhysicalDeviceSurfaceFormatsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfaceFormatsKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSurfacePresentModesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSurfacePresentModesKHR"); vkshim::shim_vkGetPhysicalDeviceSurfacePresentModesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfacePresentModesKHR", ret, a); return ret; });
-    M.add_shim("vkCreateSwapchainKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateSwapchainKHR"); vkshim::shim_vkCreateSwapchainKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSwapchainKHR", ret, a); return ret; });
-    M.add_shim("vkDestroySwapchainKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroySwapchainKHR"); vkshim::shim_vkDestroySwapchainKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySwapchainKHR", ret, a); return ret; });
-    M.add_shim("vkGetSwapchainImagesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSwapchainImagesKHR"); vkshim::shim_vkGetSwapchainImagesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainImagesKHR", ret, a); return ret; });
-    M.add_shim("vkAcquireNextImageKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAcquireNextImageKHR"); vkshim::shim_vkAcquireNextImageKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquireNextImageKHR", ret, a); return ret; });
-    M.add_shim("vkQueuePresentKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueuePresentKHR"); vkshim::shim_vkQueuePresentKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkQueuePresentKHR", ret, a); return ret; });
-    M.add_shim("vkCreateDebugReportCallbackEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDebugReportCallbackEXT"); vkshim::shim_vkCreateDebugReportCallbackEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDebugReportCallbackEXT", ret, a); return ret; });
-    M.add_shim("vkDestroyDebugReportCallbackEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDebugReportCallbackEXT"); vkshim::shim_vkDestroyDebugReportCallbackEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDebugReportCallbackEXT", ret, a); return ret; });
-    M.add_shim("vkDebugReportMessageEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDebugReportMessageEXT"); vkshim::shim_vkDebugReportMessageEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDebugReportMessageEXT", ret, a); return ret; });
-    M.add_shim("vkDebugMarkerSetObjectNameEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDebugMarkerSetObjectNameEXT"); vkshim::shim_vkDebugMarkerSetObjectNameEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDebugMarkerSetObjectNameEXT", ret, a); return ret; });
-    M.add_shim("vkDebugMarkerSetObjectTagEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDebugMarkerSetObjectTagEXT"); vkshim::shim_vkDebugMarkerSetObjectTagEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDebugMarkerSetObjectTagEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDebugMarkerBeginEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDebugMarkerBeginEXT"); vkshim::shim_vkCmdDebugMarkerBeginEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDebugMarkerBeginEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDebugMarkerEndEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDebugMarkerEndEXT"); vkshim::shim_vkCmdDebugMarkerEndEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDebugMarkerEndEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDebugMarkerInsertEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDebugMarkerInsertEXT"); vkshim::shim_vkCmdDebugMarkerInsertEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDebugMarkerInsertEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceExternalImageFormatPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceExternalImageFormatPropertiesNV"); vkshim::shim_vkGetPhysicalDeviceExternalImageFormatPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalImageFormatPropertiesNV", ret, a); return ret; });
-    M.add_shim("vkCmdExecuteGeneratedCommandsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdExecuteGeneratedCommandsNV"); vkshim::shim_vkCmdExecuteGeneratedCommandsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdExecuteGeneratedCommandsNV", ret, a); return ret; });
-    M.add_shim("vkCmdPreprocessGeneratedCommandsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPreprocessGeneratedCommandsNV"); vkshim::shim_vkCmdPreprocessGeneratedCommandsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPreprocessGeneratedCommandsNV", ret, a); return ret; });
-    M.add_shim("vkCmdBindPipelineShaderGroupNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindPipelineShaderGroupNV"); vkshim::shim_vkCmdBindPipelineShaderGroupNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindPipelineShaderGroupNV", ret, a); return ret; });
-    M.add_shim("vkGetGeneratedCommandsMemoryRequirementsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetGeneratedCommandsMemoryRequirementsNV"); vkshim::shim_vkGetGeneratedCommandsMemoryRequirementsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGeneratedCommandsMemoryRequirementsNV", ret, a); return ret; });
-    M.add_shim("vkCreateIndirectCommandsLayoutNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateIndirectCommandsLayoutNV"); vkshim::shim_vkCreateIndirectCommandsLayoutNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateIndirectCommandsLayoutNV", ret, a); return ret; });
-    M.add_shim("vkDestroyIndirectCommandsLayoutNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyIndirectCommandsLayoutNV"); vkshim::shim_vkDestroyIndirectCommandsLayoutNV(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyIndirectCommandsLayoutNV", ret, a); return ret; });
-    M.add_shim("vkCmdExecuteGeneratedCommandsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdExecuteGeneratedCommandsEXT"); vkshim::shim_vkCmdExecuteGeneratedCommandsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdExecuteGeneratedCommandsEXT", ret, a); return ret; });
-    M.add_shim("vkCmdPreprocessGeneratedCommandsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPreprocessGeneratedCommandsEXT"); vkshim::shim_vkCmdPreprocessGeneratedCommandsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPreprocessGeneratedCommandsEXT", ret, a); return ret; });
-    M.add_shim("vkGetGeneratedCommandsMemoryRequirementsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetGeneratedCommandsMemoryRequirementsEXT"); vkshim::shim_vkGetGeneratedCommandsMemoryRequirementsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGeneratedCommandsMemoryRequirementsEXT", ret, a); return ret; });
-    M.add_shim("vkDestroyIndirectCommandsLayoutEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyIndirectCommandsLayoutEXT"); vkshim::shim_vkDestroyIndirectCommandsLayoutEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyIndirectCommandsLayoutEXT", ret, a); return ret; });
-    M.add_shim("vkDestroyIndirectExecutionSetEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyIndirectExecutionSetEXT"); vkshim::shim_vkDestroyIndirectExecutionSetEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyIndirectExecutionSetEXT", ret, a); return ret; });
-    M.add_shim("vkUpdateIndirectExecutionSetPipelineEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkUpdateIndirectExecutionSetPipelineEXT"); vkshim::shim_vkUpdateIndirectExecutionSetPipelineEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateIndirectExecutionSetPipelineEXT", ret, a); return ret; });
-    M.add_shim("vkUpdateIndirectExecutionSetShaderEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkUpdateIndirectExecutionSetShaderEXT"); vkshim::shim_vkUpdateIndirectExecutionSetShaderEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateIndirectExecutionSetShaderEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceFeatures2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceFeatures2"); vkshim::shim_vkGetPhysicalDeviceFeatures2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFeatures2", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceProperties2"); vkshim::shim_vkGetPhysicalDeviceProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceProperties2", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceFormatProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceFormatProperties2"); vkshim::shim_vkGetPhysicalDeviceFormatProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFormatProperties2", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceImageFormatProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceImageFormatProperties2"); vkshim::shim_vkGetPhysicalDeviceImageFormatProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceImageFormatProperties2", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceQueueFamilyProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceQueueFamilyProperties2"); vkshim::shim_vkGetPhysicalDeviceQueueFamilyProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyProperties2", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceMemoryProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceMemoryProperties2"); vkshim::shim_vkGetPhysicalDeviceMemoryProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceMemoryProperties2", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSparseImageFormatProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSparseImageFormatProperties2"); vkshim::shim_vkGetPhysicalDeviceSparseImageFormatProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSparseImageFormatProperties2", ret, a); return ret; });
-    M.add_shim("vkCmdPushDescriptorSet", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDescriptorSet"); vkshim::shim_vkCmdPushDescriptorSet(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSet", ret, a); return ret; });
-    M.add_shim("vkTrimCommandPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkTrimCommandPool"); vkshim::shim_vkTrimCommandPool(m, a, ret); if (vk_trace_on()) vk_trace("vkTrimCommandPool", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceExternalBufferProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceExternalBufferProperties"); vkshim::shim_vkGetPhysicalDeviceExternalBufferProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalBufferProperties", ret, a); return ret; });
-    M.add_shim("vkGetMemoryFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetMemoryFdKHR"); vkshim::shim_vkGetMemoryFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetMemoryFdKHR", ret, a); return ret; });
-    M.add_shim("vkGetMemoryFdPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetMemoryFdPropertiesKHR"); vkshim::shim_vkGetMemoryFdPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetMemoryFdPropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetMemoryRemoteAddressNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetMemoryRemoteAddressNV"); vkshim::shim_vkGetMemoryRemoteAddressNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetMemoryRemoteAddressNV", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceExternalSemaphoreProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceExternalSemaphoreProperties"); vkshim::shim_vkGetPhysicalDeviceExternalSemaphoreProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalSemaphoreProperties", ret, a); return ret; });
-    M.add_shim("vkGetSemaphoreFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSemaphoreFdKHR"); vkshim::shim_vkGetSemaphoreFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSemaphoreFdKHR", ret, a); return ret; });
-    M.add_shim("vkImportSemaphoreFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkImportSemaphoreFdKHR"); vkshim::shim_vkImportSemaphoreFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkImportSemaphoreFdKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceExternalFenceProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceExternalFenceProperties"); vkshim::shim_vkGetPhysicalDeviceExternalFenceProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalFenceProperties", ret, a); return ret; });
-    M.add_shim("vkGetFenceFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetFenceFdKHR"); vkshim::shim_vkGetFenceFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetFenceFdKHR", ret, a); return ret; });
-    M.add_shim("vkImportFenceFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkImportFenceFdKHR"); vkshim::shim_vkImportFenceFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkImportFenceFdKHR", ret, a); return ret; });
-    M.add_shim("vkReleaseDisplayEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkReleaseDisplayEXT"); vkshim::shim_vkReleaseDisplayEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseDisplayEXT", ret, a); return ret; });
-    M.add_shim("vkDisplayPowerControlEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDisplayPowerControlEXT"); vkshim::shim_vkDisplayPowerControlEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDisplayPowerControlEXT", ret, a); return ret; });
-    M.add_shim("vkRegisterDeviceEventEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkRegisterDeviceEventEXT"); vkshim::shim_vkRegisterDeviceEventEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkRegisterDeviceEventEXT", ret, a); return ret; });
-    M.add_shim("vkRegisterDisplayEventEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkRegisterDisplayEventEXT"); vkshim::shim_vkRegisterDisplayEventEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkRegisterDisplayEventEXT", ret, a); return ret; });
-    M.add_shim("vkGetSwapchainCounterEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSwapchainCounterEXT"); vkshim::shim_vkGetSwapchainCounterEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainCounterEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSurfaceCapabilities2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSurfaceCapabilities2EXT"); vkshim::shim_vkGetPhysicalDeviceSurfaceCapabilities2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfaceCapabilities2EXT", ret, a); return ret; });
-    M.add_shim("vkEnumeratePhysicalDeviceGroups", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumeratePhysicalDeviceGroups"); vkshim::shim_vkEnumeratePhysicalDeviceGroups(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceGroups", ret, a); return ret; });
-    M.add_shim("vkGetDeviceGroupPeerMemoryFeatures", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceGroupPeerMemoryFeatures"); vkshim::shim_vkGetDeviceGroupPeerMemoryFeatures(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceGroupPeerMemoryFeatures", ret, a); return ret; });
-    M.add_shim("vkBindBufferMemory2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindBufferMemory2"); vkshim::shim_vkBindBufferMemory2(m, a, ret); if (vk_trace_on()) vk_trace("vkBindBufferMemory2", ret, a); return ret; });
-    M.add_shim("vkBindImageMemory2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindImageMemory2"); vkshim::shim_vkBindImageMemory2(m, a, ret); if (vk_trace_on()) vk_trace("vkBindImageMemory2", ret, a); return ret; });
-    M.add_shim("vkCmdSetDeviceMask", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDeviceMask"); vkshim::shim_vkCmdSetDeviceMask(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDeviceMask", ret, a); return ret; });
-    M.add_shim("vkGetDeviceGroupPresentCapabilitiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceGroupPresentCapabilitiesKHR"); vkshim::shim_vkGetDeviceGroupPresentCapabilitiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceGroupPresentCapabilitiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetDeviceGroupSurfacePresentModesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceGroupSurfacePresentModesKHR"); vkshim::shim_vkGetDeviceGroupSurfacePresentModesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceGroupSurfacePresentModesKHR", ret, a); return ret; });
-    M.add_shim("vkAcquireNextImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAcquireNextImage2KHR"); vkshim::shim_vkAcquireNextImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquireNextImage2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdDispatchBase", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDispatchBase"); vkshim::shim_vkCmdDispatchBase(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchBase", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDevicePresentRectanglesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDevicePresentRectanglesKHR"); vkshim::shim_vkGetPhysicalDevicePresentRectanglesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDevicePresentRectanglesKHR", ret, a); return ret; });
-    M.add_shim("vkCreateDescriptorUpdateTemplate", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDescriptorUpdateTemplate"); vkshim::shim_vkCreateDescriptorUpdateTemplate(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDescriptorUpdateTemplate", ret, a); return ret; });
-    M.add_shim("vkDestroyDescriptorUpdateTemplate", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDescriptorUpdateTemplate"); vkshim::shim_vkDestroyDescriptorUpdateTemplate(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDescriptorUpdateTemplate", ret, a); return ret; });
-    M.add_shim("vkUpdateDescriptorSetWithTemplate", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkUpdateDescriptorSetWithTemplate"); vkshim::shim_vkUpdateDescriptorSetWithTemplate(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateDescriptorSetWithTemplate", ret, a); return ret; });
-    M.add_shim("vkCmdPushDescriptorSetWithTemplate", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDescriptorSetWithTemplate"); vkshim::shim_vkCmdPushDescriptorSetWithTemplate(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetWithTemplate", ret, a); return ret; });
-    M.add_shim("vkSetHdrMetadataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetHdrMetadataEXT"); vkshim::shim_vkSetHdrMetadataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetHdrMetadataEXT", ret, a); return ret; });
-    M.add_shim("vkGetSwapchainStatusKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSwapchainStatusKHR"); vkshim::shim_vkGetSwapchainStatusKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainStatusKHR", ret, a); return ret; });
-    M.add_shim("vkGetRefreshCycleDurationGOOGLE", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetRefreshCycleDurationGOOGLE"); vkshim::shim_vkGetRefreshCycleDurationGOOGLE(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRefreshCycleDurationGOOGLE", ret, a); return ret; });
-    M.add_shim("vkGetPastPresentationTimingGOOGLE", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPastPresentationTimingGOOGLE"); vkshim::shim_vkGetPastPresentationTimingGOOGLE(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPastPresentationTimingGOOGLE", ret, a); return ret; });
-    M.add_shim("vkCmdSetViewportWScalingNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetViewportWScalingNV"); vkshim::shim_vkCmdSetViewportWScalingNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportWScalingNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetDiscardRectangleEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDiscardRectangleEXT"); vkshim::shim_vkCmdSetDiscardRectangleEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDiscardRectangleEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDiscardRectangleEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDiscardRectangleEnableEXT"); vkshim::shim_vkCmdSetDiscardRectangleEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDiscardRectangleEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDiscardRectangleModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDiscardRectangleModeEXT"); vkshim::shim_vkCmdSetDiscardRectangleModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDiscardRectangleModeEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetSampleLocationsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetSampleLocationsEXT"); vkshim::shim_vkCmdSetSampleLocationsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetSampleLocationsEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceMultisamplePropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceMultisamplePropertiesEXT"); vkshim::shim_vkGetPhysicalDeviceMultisamplePropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceMultisamplePropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSurfaceFormats2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSurfaceFormats2KHR"); vkshim::shim_vkGetPhysicalDeviceSurfaceFormats2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfaceFormats2KHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceDisplayProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceDisplayProperties2KHR"); vkshim::shim_vkGetPhysicalDeviceDisplayProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDisplayProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceDisplayPlaneProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceDisplayPlaneProperties2KHR"); vkshim::shim_vkGetPhysicalDeviceDisplayPlaneProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDisplayPlaneProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkGetDisplayModeProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDisplayModeProperties2KHR"); vkshim::shim_vkGetDisplayModeProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayModeProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkGetDisplayPlaneCapabilities2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDisplayPlaneCapabilities2KHR"); vkshim::shim_vkGetDisplayPlaneCapabilities2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayPlaneCapabilities2KHR", ret, a); return ret; });
-    M.add_shim("vkGetBufferMemoryRequirements2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferMemoryRequirements2"); vkshim::shim_vkGetBufferMemoryRequirements2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferMemoryRequirements2", ret, a); return ret; });
-    M.add_shim("vkGetImageMemoryRequirements2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageMemoryRequirements2"); vkshim::shim_vkGetImageMemoryRequirements2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageMemoryRequirements2", ret, a); return ret; });
-    M.add_shim("vkGetImageSparseMemoryRequirements2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageSparseMemoryRequirements2"); vkshim::shim_vkGetImageSparseMemoryRequirements2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSparseMemoryRequirements2", ret, a); return ret; });
-    M.add_shim("vkGetDeviceBufferMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceBufferMemoryRequirements"); vkshim::shim_vkGetDeviceBufferMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceBufferMemoryRequirements", ret, a); return ret; });
-    M.add_shim("vkGetDeviceImageMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceImageMemoryRequirements"); vkshim::shim_vkGetDeviceImageMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageMemoryRequirements", ret, a); return ret; });
-    M.add_shim("vkGetDeviceImageSparseMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceImageSparseMemoryRequirements"); vkshim::shim_vkGetDeviceImageSparseMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageSparseMemoryRequirements", ret, a); return ret; });
-    M.add_shim("vkCreateSamplerYcbcrConversion", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateSamplerYcbcrConversion"); vkshim::shim_vkCreateSamplerYcbcrConversion(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSamplerYcbcrConversion", ret, a); return ret; });
-    M.add_shim("vkDestroySamplerYcbcrConversion", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroySamplerYcbcrConversion"); vkshim::shim_vkDestroySamplerYcbcrConversion(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySamplerYcbcrConversion", ret, a); return ret; });
-    M.add_shim("vkGetDeviceQueue2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceQueue2"); vkshim::shim_vkGetDeviceQueue2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceQueue2", ret, a); return ret; });
-    M.add_shim("vkCreateValidationCacheEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateValidationCacheEXT"); vkshim::shim_vkCreateValidationCacheEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateValidationCacheEXT", ret, a); return ret; });
-    M.add_shim("vkDestroyValidationCacheEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyValidationCacheEXT"); vkshim::shim_vkDestroyValidationCacheEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyValidationCacheEXT", ret, a); return ret; });
-    M.add_shim("vkGetValidationCacheDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetValidationCacheDataEXT"); vkshim::shim_vkGetValidationCacheDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetValidationCacheDataEXT", ret, a); return ret; });
-    M.add_shim("vkMergeValidationCachesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkMergeValidationCachesEXT"); vkshim::shim_vkMergeValidationCachesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkMergeValidationCachesEXT", ret, a); return ret; });
-    M.add_shim("vkGetApplicationDriverStateDataNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetApplicationDriverStateDataNV"); vkshim::shim_vkGetApplicationDriverStateDataNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetApplicationDriverStateDataNV", ret, a); return ret; });
-    M.add_shim("vkRestoreApplicationDriverStateNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkRestoreApplicationDriverStateNV"); vkshim::shim_vkRestoreApplicationDriverStateNV(m, a, ret); if (vk_trace_on()) vk_trace("vkRestoreApplicationDriverStateNV", ret, a); return ret; });
-    M.add_shim("vkGetDescriptorSetLayoutSupport", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDescriptorSetLayoutSupport"); vkshim::shim_vkGetDescriptorSetLayoutSupport(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutSupport", ret, a); return ret; });
-    M.add_shim("vkGetShaderInfoAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetShaderInfoAMD"); vkshim::shim_vkGetShaderInfoAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderInfoAMD", ret, a); return ret; });
-    M.add_shim("vkSetLocalDimmingAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetLocalDimmingAMD"); vkshim::shim_vkSetLocalDimmingAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLocalDimmingAMD", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceCalibrateableTimeDomainsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceCalibrateableTimeDomainsKHR"); vkshim::shim_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCalibrateableTimeDomainsKHR", ret, a); return ret; });
-    M.add_shim("vkGetCalibratedTimestampsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetCalibratedTimestampsKHR"); vkshim::shim_vkGetCalibratedTimestampsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetCalibratedTimestampsKHR", ret, a); return ret; });
-    M.add_shim("vkSetDebugUtilsObjectNameEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetDebugUtilsObjectNameEXT"); vkshim::shim_vkSetDebugUtilsObjectNameEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetDebugUtilsObjectNameEXT", ret, a); return ret; });
-    M.add_shim("vkSetDebugUtilsObjectTagEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetDebugUtilsObjectTagEXT"); vkshim::shim_vkSetDebugUtilsObjectTagEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetDebugUtilsObjectTagEXT", ret, a); return ret; });
-    M.add_shim("vkQueueBeginDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueBeginDebugUtilsLabelEXT"); vkshim::shim_vkQueueBeginDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueBeginDebugUtilsLabelEXT", ret, a); return ret; });
-    M.add_shim("vkQueueEndDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueEndDebugUtilsLabelEXT"); vkshim::shim_vkQueueEndDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueEndDebugUtilsLabelEXT", ret, a); return ret; });
-    M.add_shim("vkQueueInsertDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueInsertDebugUtilsLabelEXT"); vkshim::shim_vkQueueInsertDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueInsertDebugUtilsLabelEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBeginDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginDebugUtilsLabelEXT"); vkshim::shim_vkCmdBeginDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginDebugUtilsLabelEXT", ret, a); return ret; });
-    M.add_shim("vkCmdEndDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndDebugUtilsLabelEXT"); vkshim::shim_vkCmdEndDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndDebugUtilsLabelEXT", ret, a); return ret; });
-    M.add_shim("vkCmdInsertDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdInsertDebugUtilsLabelEXT"); vkshim::shim_vkCmdInsertDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdInsertDebugUtilsLabelEXT", ret, a); return ret; });
-    M.add_shim("vkCreateDebugUtilsMessengerEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDebugUtilsMessengerEXT"); vkshim::shim_vkCreateDebugUtilsMessengerEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDebugUtilsMessengerEXT", ret, a); return ret; });
-    M.add_shim("vkDestroyDebugUtilsMessengerEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDebugUtilsMessengerEXT"); vkshim::shim_vkDestroyDebugUtilsMessengerEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDebugUtilsMessengerEXT", ret, a); return ret; });
-    M.add_shim("vkSubmitDebugUtilsMessageEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSubmitDebugUtilsMessageEXT"); vkshim::shim_vkSubmitDebugUtilsMessageEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSubmitDebugUtilsMessageEXT", ret, a); return ret; });
-    M.add_shim("vkGetMemoryHostPointerPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetMemoryHostPointerPropertiesEXT"); vkshim::shim_vkGetMemoryHostPointerPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetMemoryHostPointerPropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkCmdWriteBufferMarkerAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteBufferMarkerAMD"); vkshim::shim_vkCmdWriteBufferMarkerAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteBufferMarkerAMD", ret, a); return ret; });
-    M.add_shim("vkCreateRenderPass2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateRenderPass2"); vkshim::shim_vkCreateRenderPass2(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRenderPass2", ret, a); return ret; });
-    M.add_shim("vkCmdBeginRenderPass2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginRenderPass2"); vkshim::shim_vkCmdBeginRenderPass2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRenderPass2", ret, a); return ret; });
-    M.add_shim("vkCmdNextSubpass2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdNextSubpass2"); vkshim::shim_vkCmdNextSubpass2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdNextSubpass2", ret, a); return ret; });
-    M.add_shim("vkCmdEndRenderPass2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndRenderPass2"); vkshim::shim_vkCmdEndRenderPass2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRenderPass2", ret, a); return ret; });
-    M.add_shim("vkGetSemaphoreCounterValue", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSemaphoreCounterValue"); vkshim::shim_vkGetSemaphoreCounterValue(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSemaphoreCounterValue", ret, a); return ret; });
-    M.add_shim("vkWaitSemaphores", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkWaitSemaphores"); vkshim::shim_vkWaitSemaphores(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitSemaphores", ret, a); return ret; });
-    M.add_shim("vkSignalSemaphore", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSignalSemaphore"); vkshim::shim_vkSignalSemaphore(m, a, ret); if (vk_trace_on()) vk_trace("vkSignalSemaphore", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndirectCount", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndirectCount"); vkshim::shim_vkCmdDrawIndirectCount(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectCount", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndexedIndirectCount", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndexedIndirectCount"); vkshim::shim_vkCmdDrawIndexedIndirectCount(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirectCount", ret, a); return ret; });
-    M.add_shim("vkCmdSetCheckpointNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCheckpointNV"); vkshim::shim_vkCmdSetCheckpointNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCheckpointNV", ret, a); return ret; });
-    M.add_shim("vkGetQueueCheckpointDataNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetQueueCheckpointDataNV"); vkshim::shim_vkGetQueueCheckpointDataNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetQueueCheckpointDataNV", ret, a); return ret; });
-    M.add_shim("vkCmdBindTransformFeedbackBuffersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindTransformFeedbackBuffersEXT"); vkshim::shim_vkCmdBindTransformFeedbackBuffersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindTransformFeedbackBuffersEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBeginTransformFeedbackEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginTransformFeedbackEXT"); vkshim::shim_vkCmdBeginTransformFeedbackEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginTransformFeedbackEXT", ret, a); return ret; });
-    M.add_shim("vkCmdEndTransformFeedbackEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndTransformFeedbackEXT"); vkshim::shim_vkCmdEndTransformFeedbackEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndTransformFeedbackEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBeginQueryIndexedEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginQueryIndexedEXT"); vkshim::shim_vkCmdBeginQueryIndexedEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginQueryIndexedEXT", ret, a); return ret; });
-    M.add_shim("vkCmdEndQueryIndexedEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndQueryIndexedEXT"); vkshim::shim_vkCmdEndQueryIndexedEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndQueryIndexedEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndirectByteCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndirectByteCountEXT"); vkshim::shim_vkCmdDrawIndirectByteCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectByteCountEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetExclusiveScissorNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetExclusiveScissorNV"); vkshim::shim_vkCmdSetExclusiveScissorNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetExclusiveScissorNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetExclusiveScissorEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetExclusiveScissorEnableNV"); vkshim::shim_vkCmdSetExclusiveScissorEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetExclusiveScissorEnableNV", ret, a); return ret; });
-    M.add_shim("vkCmdBindShadingRateImageNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindShadingRateImageNV"); vkshim::shim_vkCmdBindShadingRateImageNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindShadingRateImageNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetViewportShadingRatePaletteNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetViewportShadingRatePaletteNV"); vkshim::shim_vkCmdSetViewportShadingRatePaletteNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportShadingRatePaletteNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetCoarseSampleOrderNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCoarseSampleOrderNV"); vkshim::shim_vkCmdSetCoarseSampleOrderNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoarseSampleOrderNV", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMeshTasksNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMeshTasksNV"); vkshim::shim_vkCmdDrawMeshTasksNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksNV", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMeshTasksIndirectNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMeshTasksIndirectNV"); vkshim::shim_vkCmdDrawMeshTasksIndirectNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectNV", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMeshTasksIndirectCountNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMeshTasksIndirectCountNV"); vkshim::shim_vkCmdDrawMeshTasksIndirectCountNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectCountNV", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMeshTasksEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMeshTasksEXT"); vkshim::shim_vkCmdDrawMeshTasksEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMeshTasksIndirectEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMeshTasksIndirectEXT"); vkshim::shim_vkCmdDrawMeshTasksIndirectEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMeshTasksIndirectCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMeshTasksIndirectCountEXT"); vkshim::shim_vkCmdDrawMeshTasksIndirectCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectCountEXT", ret, a); return ret; });
-    M.add_shim("vkCompileDeferredNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCompileDeferredNV"); vkshim::shim_vkCompileDeferredNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCompileDeferredNV", ret, a); return ret; });
-    M.add_shim("vkCreateAccelerationStructureNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateAccelerationStructureNV"); vkshim::shim_vkCreateAccelerationStructureNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateAccelerationStructureNV", ret, a); return ret; });
-    M.add_shim("vkCmdBindInvocationMaskHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindInvocationMaskHUAWEI"); vkshim::shim_vkCmdBindInvocationMaskHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindInvocationMaskHUAWEI", ret, a); return ret; });
-    M.add_shim("vkDestroyAccelerationStructureKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyAccelerationStructureKHR"); vkshim::shim_vkDestroyAccelerationStructureKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyAccelerationStructureKHR", ret, a); return ret; });
-    M.add_shim("vkDestroyAccelerationStructureNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyAccelerationStructureNV"); vkshim::shim_vkDestroyAccelerationStructureNV(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyAccelerationStructureNV", ret, a); return ret; });
-    M.add_shim("vkGetAccelerationStructureMemoryRequirementsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetAccelerationStructureMemoryRequirementsNV"); vkshim::shim_vkGetAccelerationStructureMemoryRequirementsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetAccelerationStructureMemoryRequirementsNV", ret, a); return ret; });
-    M.add_shim("vkBindAccelerationStructureMemoryNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindAccelerationStructureMemoryNV"); vkshim::shim_vkBindAccelerationStructureMemoryNV(m, a, ret); if (vk_trace_on()) vk_trace("vkBindAccelerationStructureMemoryNV", ret, a); return ret; });
-    M.add_shim("vkCmdCopyAccelerationStructureNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyAccelerationStructureNV"); vkshim::shim_vkCmdCopyAccelerationStructureNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyAccelerationStructureNV", ret, a); return ret; });
-    M.add_shim("vkCmdCopyAccelerationStructureKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyAccelerationStructureKHR"); vkshim::shim_vkCmdCopyAccelerationStructureKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyAccelerationStructureKHR", ret, a); return ret; });
-    M.add_shim("vkCopyAccelerationStructureKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCopyAccelerationStructureKHR"); vkshim::shim_vkCopyAccelerationStructureKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyAccelerationStructureKHR", ret, a); return ret; });
-    M.add_shim("vkCmdWriteAccelerationStructuresPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteAccelerationStructuresPropertiesKHR"); vkshim::shim_vkCmdWriteAccelerationStructuresPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteAccelerationStructuresPropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkCmdWriteAccelerationStructuresPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteAccelerationStructuresPropertiesNV"); vkshim::shim_vkCmdWriteAccelerationStructuresPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteAccelerationStructuresPropertiesNV", ret, a); return ret; });
-    M.add_shim("vkCmdBuildAccelerationStructureNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBuildAccelerationStructureNV"); vkshim::shim_vkCmdBuildAccelerationStructureNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBuildAccelerationStructureNV", ret, a); return ret; });
-    M.add_shim("vkWriteAccelerationStructuresPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkWriteAccelerationStructuresPropertiesKHR"); vkshim::shim_vkWriteAccelerationStructuresPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkWriteAccelerationStructuresPropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkCmdTraceRaysKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdTraceRaysKHR"); vkshim::shim_vkCmdTraceRaysKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdTraceRaysKHR", ret, a); return ret; });
-    M.add_shim("vkCmdTraceRaysNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdTraceRaysNV"); vkshim::shim_vkCmdTraceRaysNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdTraceRaysNV", ret, a); return ret; });
-    M.add_shim("vkGetRayTracingShaderGroupHandlesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetRayTracingShaderGroupHandlesKHR"); vkshim::shim_vkGetRayTracingShaderGroupHandlesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRayTracingShaderGroupHandlesKHR", ret, a); return ret; });
-    M.add_shim("vkGetRayTracingCaptureReplayShaderGroupHandlesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetRayTracingCaptureReplayShaderGroupHandlesKHR"); vkshim::shim_vkGetRayTracingCaptureReplayShaderGroupHandlesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRayTracingCaptureReplayShaderGroupHandlesKHR", ret, a); return ret; });
-    M.add_shim("vkGetAccelerationStructureHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetAccelerationStructureHandleNV"); vkshim::shim_vkGetAccelerationStructureHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetAccelerationStructureHandleNV", ret, a); return ret; });
-    M.add_shim("vkCreateRayTracingPipelinesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateRayTracingPipelinesNV"); vkshim::shim_vkCreateRayTracingPipelinesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRayTracingPipelinesNV", ret, a); return ret; });
-    M.add_shim("vkCreateRayTracingPipelinesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateRayTracingPipelinesKHR"); vkshim::shim_vkCreateRayTracingPipelinesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRayTracingPipelinesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV"); vkshim::shim_vkGetPhysicalDeviceCooperativeMatrixPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV", ret, a); return ret; });
-    M.add_shim("vkCmdTraceRaysIndirectKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdTraceRaysIndirectKHR"); vkshim::shim_vkCmdTraceRaysIndirectKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdTraceRaysIndirectKHR", ret, a); return ret; });
-    M.add_shim("vkCmdTraceRaysIndirect2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdTraceRaysIndirect2KHR"); vkshim::shim_vkCmdTraceRaysIndirect2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdTraceRaysIndirect2KHR", ret, a); return ret; });
-    M.add_shim("vkGetDeviceAccelerationStructureCompatibilityKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceAccelerationStructureCompatibilityKHR"); vkshim::shim_vkGetDeviceAccelerationStructureCompatibilityKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceAccelerationStructureCompatibilityKHR", ret, a); return ret; });
-    M.add_shim("vkGetRayTracingShaderGroupStackSizeKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetRayTracingShaderGroupStackSizeKHR"); vkshim::shim_vkGetRayTracingShaderGroupStackSizeKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRayTracingShaderGroupStackSizeKHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetRayTracingPipelineStackSizeKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRayTracingPipelineStackSizeKHR"); vkshim::shim_vkCmdSetRayTracingPipelineStackSizeKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRayTracingPipelineStackSizeKHR", ret, a); return ret; });
-    M.add_shim("vkGetImageViewHandleNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageViewHandleNVX"); vkshim::shim_vkGetImageViewHandleNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageViewHandleNVX", ret, a); return ret; });
-    M.add_shim("vkGetImageViewHandle64NVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageViewHandle64NVX"); vkshim::shim_vkGetImageViewHandle64NVX(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageViewHandle64NVX", ret, a); return ret; });
-    M.add_shim("vkGetImageViewAddressNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageViewAddressNVX"); vkshim::shim_vkGetImageViewAddressNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageViewAddressNVX", ret, a); return ret; });
-    M.add_shim("vkGetDeviceCombinedImageSamplerIndexNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceCombinedImageSamplerIndexNVX"); vkshim::shim_vkGetDeviceCombinedImageSamplerIndexNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceCombinedImageSamplerIndexNVX", ret, a); return ret; });
-    M.add_shim("vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR"); vkshim::shim_vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR"); vkshim::shim_vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR", ret, a); return ret; });
-    M.add_shim("vkAcquireProfilingLockKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAcquireProfilingLockKHR"); vkshim::shim_vkAcquireProfilingLockKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquireProfilingLockKHR", ret, a); return ret; });
-    M.add_shim("vkReleaseProfilingLockKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkReleaseProfilingLockKHR"); vkshim::shim_vkReleaseProfilingLockKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseProfilingLockKHR", ret, a); return ret; });
-    M.add_shim("vkGetImageDrmFormatModifierPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageDrmFormatModifierPropertiesEXT"); vkshim::shim_vkGetImageDrmFormatModifierPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageDrmFormatModifierPropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkGetBufferOpaqueCaptureAddress", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferOpaqueCaptureAddress"); vkshim::shim_vkGetBufferOpaqueCaptureAddress(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferOpaqueCaptureAddress", ret, a); return ret; });
-    M.add_shim("vkGetBufferDeviceAddress", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferDeviceAddress"); vkshim::shim_vkGetBufferDeviceAddress(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferDeviceAddress", ret, a); return ret; });
-    M.add_shim("vkCreateHeadlessSurfaceEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateHeadlessSurfaceEXT"); vkshim::shim_vkCreateHeadlessSurfaceEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateHeadlessSurfaceEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV"); vkshim::shim_vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV", ret, a); return ret; });
-    M.add_shim("vkInitializePerformanceApiINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkInitializePerformanceApiINTEL"); vkshim::shim_vkInitializePerformanceApiINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkInitializePerformanceApiINTEL", ret, a); return ret; });
-    M.add_shim("vkUninitializePerformanceApiINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkUninitializePerformanceApiINTEL"); vkshim::shim_vkUninitializePerformanceApiINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkUninitializePerformanceApiINTEL", ret, a); return ret; });
-    M.add_shim("vkCmdSetPerformanceMarkerINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPerformanceMarkerINTEL"); vkshim::shim_vkCmdSetPerformanceMarkerINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPerformanceMarkerINTEL", ret, a); return ret; });
-    M.add_shim("vkCmdSetPerformanceStreamMarkerINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPerformanceStreamMarkerINTEL"); vkshim::shim_vkCmdSetPerformanceStreamMarkerINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPerformanceStreamMarkerINTEL", ret, a); return ret; });
-    M.add_shim("vkCmdSetPerformanceOverrideINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPerformanceOverrideINTEL"); vkshim::shim_vkCmdSetPerformanceOverrideINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPerformanceOverrideINTEL", ret, a); return ret; });
-    M.add_shim("vkAcquirePerformanceConfigurationINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAcquirePerformanceConfigurationINTEL"); vkshim::shim_vkAcquirePerformanceConfigurationINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquirePerformanceConfigurationINTEL", ret, a); return ret; });
-    M.add_shim("vkReleasePerformanceConfigurationINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkReleasePerformanceConfigurationINTEL"); vkshim::shim_vkReleasePerformanceConfigurationINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkReleasePerformanceConfigurationINTEL", ret, a); return ret; });
-    M.add_shim("vkQueueSetPerformanceConfigurationINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueSetPerformanceConfigurationINTEL"); vkshim::shim_vkQueueSetPerformanceConfigurationINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSetPerformanceConfigurationINTEL", ret, a); return ret; });
-    M.add_shim("vkGetDeviceMemoryOpaqueCaptureAddress", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceMemoryOpaqueCaptureAddress"); vkshim::shim_vkGetDeviceMemoryOpaqueCaptureAddress(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceMemoryOpaqueCaptureAddress", ret, a); return ret; });
-    M.add_shim("vkGetPipelineExecutablePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPipelineExecutablePropertiesKHR"); vkshim::shim_vkGetPipelineExecutablePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineExecutablePropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPipelineExecutableStatisticsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPipelineExecutableStatisticsKHR"); vkshim::shim_vkGetPipelineExecutableStatisticsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineExecutableStatisticsKHR", ret, a); return ret; });
-    M.add_shim("vkGetPipelineExecutableInternalRepresentationsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPipelineExecutableInternalRepresentationsKHR"); vkshim::shim_vkGetPipelineExecutableInternalRepresentationsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineExecutableInternalRepresentationsKHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetLineStipple", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetLineStipple"); vkshim::shim_vkCmdSetLineStipple(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineStipple", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceToolProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceToolProperties"); vkshim::shim_vkGetPhysicalDeviceToolProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceToolProperties", ret, a); return ret; });
-    M.add_shim("vkCreateAccelerationStructureKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateAccelerationStructureKHR"); vkshim::shim_vkCreateAccelerationStructureKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateAccelerationStructureKHR", ret, a); return ret; });
-    M.add_shim("vkGetAccelerationStructureDeviceAddressKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetAccelerationStructureDeviceAddressKHR"); vkshim::shim_vkGetAccelerationStructureDeviceAddressKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetAccelerationStructureDeviceAddressKHR", ret, a); return ret; });
-    M.add_shim("vkCreateDeferredOperationKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDeferredOperationKHR"); vkshim::shim_vkCreateDeferredOperationKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDeferredOperationKHR", ret, a); return ret; });
-    M.add_shim("vkDestroyDeferredOperationKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDeferredOperationKHR"); vkshim::shim_vkDestroyDeferredOperationKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDeferredOperationKHR", ret, a); return ret; });
-    M.add_shim("vkGetDeferredOperationMaxConcurrencyKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeferredOperationMaxConcurrencyKHR"); vkshim::shim_vkGetDeferredOperationMaxConcurrencyKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeferredOperationMaxConcurrencyKHR", ret, a); return ret; });
-    M.add_shim("vkGetDeferredOperationResultKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeferredOperationResultKHR"); vkshim::shim_vkGetDeferredOperationResultKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeferredOperationResultKHR", ret, a); return ret; });
-    M.add_shim("vkDeferredOperationJoinKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDeferredOperationJoinKHR"); vkshim::shim_vkDeferredOperationJoinKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDeferredOperationJoinKHR", ret, a); return ret; });
-    M.add_shim("vkGetPipelineIndirectMemoryRequirementsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPipelineIndirectMemoryRequirementsNV"); vkshim::shim_vkGetPipelineIndirectMemoryRequirementsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineIndirectMemoryRequirementsNV", ret, a); return ret; });
-    M.add_shim("vkGetPipelineIndirectDeviceAddressNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPipelineIndirectDeviceAddressNV"); vkshim::shim_vkGetPipelineIndirectDeviceAddressNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineIndirectDeviceAddressNV", ret, a); return ret; });
-    M.add_shim("vkAntiLagUpdateAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAntiLagUpdateAMD"); vkshim::shim_vkAntiLagUpdateAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkAntiLagUpdateAMD", ret, a); return ret; });
-    M.add_shim("vkCmdSetCullMode", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCullMode"); vkshim::shim_vkCmdSetCullMode(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCullMode", ret, a); return ret; });
-    M.add_shim("vkCmdSetFrontFace", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetFrontFace"); vkshim::shim_vkCmdSetFrontFace(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetFrontFace", ret, a); return ret; });
-    M.add_shim("vkCmdSetPrimitiveTopology", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPrimitiveTopology"); vkshim::shim_vkCmdSetPrimitiveTopology(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveTopology", ret, a); return ret; });
-    M.add_shim("vkCmdSetViewportWithCount", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetViewportWithCount"); vkshim::shim_vkCmdSetViewportWithCount(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportWithCount", ret, a); return ret; });
-    M.add_shim("vkCmdSetScissorWithCount", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetScissorWithCount"); vkshim::shim_vkCmdSetScissorWithCount(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetScissorWithCount", ret, a); return ret; });
-    M.add_shim("vkCmdBindIndexBuffer2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindIndexBuffer2"); vkshim::shim_vkCmdBindIndexBuffer2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindIndexBuffer2", ret, a); return ret; });
-    M.add_shim("vkCmdBindVertexBuffers2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindVertexBuffers2"); vkshim::shim_vkCmdBindVertexBuffers2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindVertexBuffers2", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthTestEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthTestEnable"); vkshim::shim_vkCmdSetDepthTestEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthTestEnable", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthWriteEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthWriteEnable"); vkshim::shim_vkCmdSetDepthWriteEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthWriteEnable", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthCompareOp", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthCompareOp"); vkshim::shim_vkCmdSetDepthCompareOp(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthCompareOp", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthBoundsTestEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthBoundsTestEnable"); vkshim::shim_vkCmdSetDepthBoundsTestEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBoundsTestEnable", ret, a); return ret; });
-    M.add_shim("vkCmdSetStencilTestEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetStencilTestEnable"); vkshim::shim_vkCmdSetStencilTestEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilTestEnable", ret, a); return ret; });
-    M.add_shim("vkCmdSetStencilOp", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetStencilOp"); vkshim::shim_vkCmdSetStencilOp(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilOp", ret, a); return ret; });
-    M.add_shim("vkCmdSetPatchControlPointsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPatchControlPointsEXT"); vkshim::shim_vkCmdSetPatchControlPointsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPatchControlPointsEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetRasterizerDiscardEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRasterizerDiscardEnable"); vkshim::shim_vkCmdSetRasterizerDiscardEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRasterizerDiscardEnable", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthBiasEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthBiasEnable"); vkshim::shim_vkCmdSetDepthBiasEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBiasEnable", ret, a); return ret; });
-    M.add_shim("vkCmdSetLogicOpEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetLogicOpEXT"); vkshim::shim_vkCmdSetLogicOpEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLogicOpEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetPrimitiveRestartEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPrimitiveRestartEnable"); vkshim::shim_vkCmdSetPrimitiveRestartEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveRestartEnable", ret, a); return ret; });
-    M.add_shim("vkCmdSetTessellationDomainOriginEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetTessellationDomainOriginEXT"); vkshim::shim_vkCmdSetTessellationDomainOriginEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetTessellationDomainOriginEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthClampEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthClampEnableEXT"); vkshim::shim_vkCmdSetDepthClampEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthClampEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetPolygonModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPolygonModeEXT"); vkshim::shim_vkCmdSetPolygonModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPolygonModeEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetRasterizationSamplesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRasterizationSamplesEXT"); vkshim::shim_vkCmdSetRasterizationSamplesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRasterizationSamplesEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetSampleMaskEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetSampleMaskEXT"); vkshim::shim_vkCmdSetSampleMaskEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetSampleMaskEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetAlphaToCoverageEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetAlphaToCoverageEnableEXT"); vkshim::shim_vkCmdSetAlphaToCoverageEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetAlphaToCoverageEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetAlphaToOneEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetAlphaToOneEnableEXT"); vkshim::shim_vkCmdSetAlphaToOneEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetAlphaToOneEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetLogicOpEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetLogicOpEnableEXT"); vkshim::shim_vkCmdSetLogicOpEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLogicOpEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetColorBlendEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetColorBlendEnableEXT"); vkshim::shim_vkCmdSetColorBlendEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorBlendEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetColorBlendEquationEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetColorBlendEquationEXT"); vkshim::shim_vkCmdSetColorBlendEquationEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorBlendEquationEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetColorWriteMaskEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetColorWriteMaskEXT"); vkshim::shim_vkCmdSetColorWriteMaskEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorWriteMaskEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetRasterizationStreamEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRasterizationStreamEXT"); vkshim::shim_vkCmdSetRasterizationStreamEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRasterizationStreamEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetConservativeRasterizationModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetConservativeRasterizationModeEXT"); vkshim::shim_vkCmdSetConservativeRasterizationModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetConservativeRasterizationModeEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetExtraPrimitiveOverestimationSizeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetExtraPrimitiveOverestimationSizeEXT"); vkshim::shim_vkCmdSetExtraPrimitiveOverestimationSizeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetExtraPrimitiveOverestimationSizeEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthClipEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthClipEnableEXT"); vkshim::shim_vkCmdSetDepthClipEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthClipEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetSampleLocationsEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetSampleLocationsEnableEXT"); vkshim::shim_vkCmdSetSampleLocationsEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetSampleLocationsEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetColorBlendAdvancedEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetColorBlendAdvancedEXT"); vkshim::shim_vkCmdSetColorBlendAdvancedEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorBlendAdvancedEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetProvokingVertexModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetProvokingVertexModeEXT"); vkshim::shim_vkCmdSetProvokingVertexModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetProvokingVertexModeEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetLineRasterizationModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetLineRasterizationModeEXT"); vkshim::shim_vkCmdSetLineRasterizationModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineRasterizationModeEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetLineStippleEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetLineStippleEnableEXT"); vkshim::shim_vkCmdSetLineStippleEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineStippleEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthClipNegativeOneToOneEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthClipNegativeOneToOneEXT"); vkshim::shim_vkCmdSetDepthClipNegativeOneToOneEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthClipNegativeOneToOneEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetViewportWScalingEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetViewportWScalingEnableNV"); vkshim::shim_vkCmdSetViewportWScalingEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportWScalingEnableNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetViewportSwizzleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetViewportSwizzleNV"); vkshim::shim_vkCmdSetViewportSwizzleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportSwizzleNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetCoverageToColorEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCoverageToColorEnableNV"); vkshim::shim_vkCmdSetCoverageToColorEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageToColorEnableNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetCoverageToColorLocationNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCoverageToColorLocationNV"); vkshim::shim_vkCmdSetCoverageToColorLocationNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageToColorLocationNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetCoverageModulationModeNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCoverageModulationModeNV"); vkshim::shim_vkCmdSetCoverageModulationModeNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageModulationModeNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetCoverageModulationTableEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCoverageModulationTableEnableNV"); vkshim::shim_vkCmdSetCoverageModulationTableEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageModulationTableEnableNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetCoverageModulationTableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCoverageModulationTableNV"); vkshim::shim_vkCmdSetCoverageModulationTableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageModulationTableNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetShadingRateImageEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetShadingRateImageEnableNV"); vkshim::shim_vkCmdSetShadingRateImageEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetShadingRateImageEnableNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetCoverageReductionModeNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCoverageReductionModeNV"); vkshim::shim_vkCmdSetCoverageReductionModeNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageReductionModeNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetRepresentativeFragmentTestEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRepresentativeFragmentTestEnableNV"); vkshim::shim_vkCmdSetRepresentativeFragmentTestEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRepresentativeFragmentTestEnableNV", ret, a); return ret; });
-    M.add_shim("vkCreatePrivateDataSlot", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreatePrivateDataSlot"); vkshim::shim_vkCreatePrivateDataSlot(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePrivateDataSlot", ret, a); return ret; });
-    M.add_shim("vkDestroyPrivateDataSlot", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyPrivateDataSlot"); vkshim::shim_vkDestroyPrivateDataSlot(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPrivateDataSlot", ret, a); return ret; });
-    M.add_shim("vkSetPrivateData", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetPrivateData"); vkshim::shim_vkSetPrivateData(m, a, ret); if (vk_trace_on()) vk_trace("vkSetPrivateData", ret, a); return ret; });
-    M.add_shim("vkGetPrivateData", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPrivateData"); vkshim::shim_vkGetPrivateData(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPrivateData", ret, a); return ret; });
-    M.add_shim("vkCmdCopyBuffer2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyBuffer2"); vkshim::shim_vkCmdCopyBuffer2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBuffer2", ret, a); return ret; });
-    M.add_shim("vkCmdCopyImage2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyImage2"); vkshim::shim_vkCmdCopyImage2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImage2", ret, a); return ret; });
-    M.add_shim("vkCmdBlitImage2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBlitImage2"); vkshim::shim_vkCmdBlitImage2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBlitImage2", ret, a); return ret; });
-    M.add_shim("vkCmdCopyBufferToImage2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyBufferToImage2"); vkshim::shim_vkCmdCopyBufferToImage2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBufferToImage2", ret, a); return ret; });
-    M.add_shim("vkCmdCopyImageToBuffer2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyImageToBuffer2"); vkshim::shim_vkCmdCopyImageToBuffer2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImageToBuffer2", ret, a); return ret; });
-    M.add_shim("vkCmdResolveImage2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdResolveImage2"); vkshim::shim_vkCmdResolveImage2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResolveImage2", ret, a); return ret; });
-    M.add_shim("vkCmdSetFragmentShadingRateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetFragmentShadingRateKHR"); vkshim::shim_vkCmdSetFragmentShadingRateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetFragmentShadingRateKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceFragmentShadingRatesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceFragmentShadingRatesKHR"); vkshim::shim_vkGetPhysicalDeviceFragmentShadingRatesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFragmentShadingRatesKHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetFragmentShadingRateEnumNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetFragmentShadingRateEnumNV"); vkshim::shim_vkCmdSetFragmentShadingRateEnumNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetFragmentShadingRateEnumNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetVertexInputEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetVertexInputEXT"); vkshim::shim_vkCmdSetVertexInputEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetVertexInputEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetColorWriteEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetColorWriteEnableEXT"); vkshim::shim_vkCmdSetColorWriteEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorWriteEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetEvent2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetEvent2"); vkshim::shim_vkCmdSetEvent2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetEvent2", ret, a); return ret; });
-    M.add_shim("vkCmdResetEvent2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdResetEvent2"); vkshim::shim_vkCmdResetEvent2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResetEvent2", ret, a); return ret; });
-    M.add_shim("vkCmdWaitEvents2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWaitEvents2"); vkshim::shim_vkCmdWaitEvents2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWaitEvents2", ret, a); return ret; });
-    M.add_shim("vkCmdPipelineBarrier2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPipelineBarrier2"); vkshim::shim_vkCmdPipelineBarrier2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPipelineBarrier2", ret, a); return ret; });
-    M.add_shim("vkQueueSubmit2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueSubmit2"); vkshim::shim_vkQueueSubmit2(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSubmit2", ret, a); return ret; });
-    M.add_shim("vkCmdWriteTimestamp2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteTimestamp2"); vkshim::shim_vkCmdWriteTimestamp2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteTimestamp2", ret, a); return ret; });
-    M.add_shim("vkCmdWriteBufferMarker2AMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteBufferMarker2AMD"); vkshim::shim_vkCmdWriteBufferMarker2AMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteBufferMarker2AMD", ret, a); return ret; });
-    M.add_shim("vkGetQueueCheckpointData2NV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetQueueCheckpointData2NV"); vkshim::shim_vkGetQueueCheckpointData2NV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetQueueCheckpointData2NV", ret, a); return ret; });
-    M.add_shim("vkCopyMemoryToImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCopyMemoryToImage"); vkshim::shim_vkCopyMemoryToImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyMemoryToImage", ret, a); return ret; });
-    M.add_shim("vkCopyImageToMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCopyImageToMemory"); vkshim::shim_vkCopyImageToMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyImageToMemory", ret, a); return ret; });
-    M.add_shim("vkCopyImageToImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCopyImageToImage"); vkshim::shim_vkCopyImageToImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyImageToImage", ret, a); return ret; });
-    M.add_shim("vkTransitionImageLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkTransitionImageLayout"); vkshim::shim_vkTransitionImageLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkTransitionImageLayout", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceVideoCapabilitiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceVideoCapabilitiesKHR"); vkshim::shim_vkGetPhysicalDeviceVideoCapabilitiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceVideoCapabilitiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceVideoFormatPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceVideoFormatPropertiesKHR"); vkshim::shim_vkGetPhysicalDeviceVideoFormatPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceVideoFormatPropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR"); vkshim::shim_vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkCreateVideoSessionKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateVideoSessionKHR"); vkshim::shim_vkCreateVideoSessionKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateVideoSessionKHR", ret, a); return ret; });
-    M.add_shim("vkDestroyVideoSessionKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyVideoSessionKHR"); vkshim::shim_vkDestroyVideoSessionKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyVideoSessionKHR", ret, a); return ret; });
-    M.add_shim("vkCreateVideoSessionParametersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateVideoSessionParametersKHR"); vkshim::shim_vkCreateVideoSessionParametersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateVideoSessionParametersKHR", ret, a); return ret; });
-    M.add_shim("vkUpdateVideoSessionParametersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkUpdateVideoSessionParametersKHR"); vkshim::shim_vkUpdateVideoSessionParametersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateVideoSessionParametersKHR", ret, a); return ret; });
-    M.add_shim("vkGetEncodedVideoSessionParametersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetEncodedVideoSessionParametersKHR"); vkshim::shim_vkGetEncodedVideoSessionParametersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetEncodedVideoSessionParametersKHR", ret, a); return ret; });
-    M.add_shim("vkDestroyVideoSessionParametersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyVideoSessionParametersKHR"); vkshim::shim_vkDestroyVideoSessionParametersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyVideoSessionParametersKHR", ret, a); return ret; });
-    M.add_shim("vkGetVideoSessionMemoryRequirementsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetVideoSessionMemoryRequirementsKHR"); vkshim::shim_vkGetVideoSessionMemoryRequirementsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetVideoSessionMemoryRequirementsKHR", ret, a); return ret; });
-    M.add_shim("vkBindVideoSessionMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindVideoSessionMemoryKHR"); vkshim::shim_vkBindVideoSessionMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkBindVideoSessionMemoryKHR", ret, a); return ret; });
-    M.add_shim("vkCmdDecodeVideoKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDecodeVideoKHR"); vkshim::shim_vkCmdDecodeVideoKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecodeVideoKHR", ret, a); return ret; });
-    M.add_shim("vkCmdBeginVideoCodingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginVideoCodingKHR"); vkshim::shim_vkCmdBeginVideoCodingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginVideoCodingKHR", ret, a); return ret; });
-    M.add_shim("vkCmdControlVideoCodingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdControlVideoCodingKHR"); vkshim::shim_vkCmdControlVideoCodingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdControlVideoCodingKHR", ret, a); return ret; });
-    M.add_shim("vkCmdEndVideoCodingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndVideoCodingKHR"); vkshim::shim_vkCmdEndVideoCodingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndVideoCodingKHR", ret, a); return ret; });
-    M.add_shim("vkCmdEncodeVideoKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEncodeVideoKHR"); vkshim::shim_vkCmdEncodeVideoKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEncodeVideoKHR", ret, a); return ret; });
-    M.add_shim("vkCmdDecompressMemoryNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDecompressMemoryNV"); vkshim::shim_vkCmdDecompressMemoryNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecompressMemoryNV", ret, a); return ret; });
-    M.add_shim("vkCmdDecompressMemoryIndirectCountNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDecompressMemoryIndirectCountNV"); vkshim::shim_vkCmdDecompressMemoryIndirectCountNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecompressMemoryIndirectCountNV", ret, a); return ret; });
-    M.add_shim("vkGetPartitionedAccelerationStructuresBuildSizesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPartitionedAccelerationStructuresBuildSizesNV"); vkshim::shim_vkGetPartitionedAccelerationStructuresBuildSizesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPartitionedAccelerationStructuresBuildSizesNV", ret, a); return ret; });
-    M.add_shim("vkCmdBuildPartitionedAccelerationStructuresNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBuildPartitionedAccelerationStructuresNV"); vkshim::shim_vkCmdBuildPartitionedAccelerationStructuresNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBuildPartitionedAccelerationStructuresNV", ret, a); return ret; });
-    M.add_shim("vkCmdDecompressMemoryEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDecompressMemoryEXT"); vkshim::shim_vkCmdDecompressMemoryEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecompressMemoryEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDecompressMemoryIndirectCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDecompressMemoryIndirectCountEXT"); vkshim::shim_vkCmdDecompressMemoryIndirectCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecompressMemoryIndirectCountEXT", ret, a); return ret; });
-    M.add_shim("vkCreateCuModuleNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateCuModuleNVX"); vkshim::shim_vkCreateCuModuleNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateCuModuleNVX", ret, a); return ret; });
-    M.add_shim("vkCreateCuFunctionNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateCuFunctionNVX"); vkshim::shim_vkCreateCuFunctionNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateCuFunctionNVX", ret, a); return ret; });
-    M.add_shim("vkDestroyCuModuleNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyCuModuleNVX"); vkshim::shim_vkDestroyCuModuleNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyCuModuleNVX", ret, a); return ret; });
-    M.add_shim("vkDestroyCuFunctionNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyCuFunctionNVX"); vkshim::shim_vkDestroyCuFunctionNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyCuFunctionNVX", ret, a); return ret; });
-    M.add_shim("vkGetDescriptorSetLayoutSizeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDescriptorSetLayoutSizeEXT"); vkshim::shim_vkGetDescriptorSetLayoutSizeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutSizeEXT", ret, a); return ret; });
-    M.add_shim("vkGetDescriptorSetLayoutBindingOffsetEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDescriptorSetLayoutBindingOffsetEXT"); vkshim::shim_vkGetDescriptorSetLayoutBindingOffsetEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutBindingOffsetEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBindDescriptorBuffersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindDescriptorBuffersEXT"); vkshim::shim_vkCmdBindDescriptorBuffersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorBuffersEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDescriptorBufferOffsetsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDescriptorBufferOffsetsEXT"); vkshim::shim_vkCmdSetDescriptorBufferOffsetsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDescriptorBufferOffsetsEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBindDescriptorBufferEmbeddedSamplersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindDescriptorBufferEmbeddedSamplersEXT"); vkshim::shim_vkCmdBindDescriptorBufferEmbeddedSamplersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorBufferEmbeddedSamplersEXT", ret, a); return ret; });
-    M.add_shim("vkGetBufferOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferOpaqueCaptureDescriptorDataEXT"); vkshim::shim_vkGetBufferOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
-    M.add_shim("vkGetImageOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageOpaqueCaptureDescriptorDataEXT"); vkshim::shim_vkGetImageOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
-    M.add_shim("vkGetImageViewOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageViewOpaqueCaptureDescriptorDataEXT"); vkshim::shim_vkGetImageViewOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageViewOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
-    M.add_shim("vkGetSamplerOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSamplerOpaqueCaptureDescriptorDataEXT"); vkshim::shim_vkGetSamplerOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSamplerOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
-    M.add_shim("vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT"); vkshim::shim_vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
-    M.add_shim("vkSetDeviceMemoryPriorityEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetDeviceMemoryPriorityEXT"); vkshim::shim_vkSetDeviceMemoryPriorityEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetDeviceMemoryPriorityEXT", ret, a); return ret; });
-    M.add_shim("vkAcquireDrmDisplayEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkAcquireDrmDisplayEXT"); vkshim::shim_vkAcquireDrmDisplayEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquireDrmDisplayEXT", ret, a); return ret; });
-    M.add_shim("vkGetDrmDisplayEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDrmDisplayEXT"); vkshim::shim_vkGetDrmDisplayEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDrmDisplayEXT", ret, a); return ret; });
-    M.add_shim("vkWaitForPresent2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkWaitForPresent2KHR"); vkshim::shim_vkWaitForPresent2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitForPresent2KHR", ret, a); return ret; });
-    M.add_shim("vkWaitForPresentKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkWaitForPresentKHR"); vkshim::shim_vkWaitForPresentKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitForPresentKHR", ret, a); return ret; });
-    M.add_shim("vkCmdBeginRendering", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginRendering"); vkshim::shim_vkCmdBeginRendering(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRendering", ret, a); return ret; });
-    M.add_shim("vkCmdEndRendering", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndRendering"); vkshim::shim_vkCmdEndRendering(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRendering", ret, a); return ret; });
-    M.add_shim("vkCmdEndRendering2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndRendering2KHR"); vkshim::shim_vkCmdEndRendering2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRendering2KHR", ret, a); return ret; });
-    M.add_shim("vkGetDescriptorSetLayoutHostMappingInfoVALVE", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDescriptorSetLayoutHostMappingInfoVALVE"); vkshim::shim_vkGetDescriptorSetLayoutHostMappingInfoVALVE(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutHostMappingInfoVALVE", ret, a); return ret; });
-    M.add_shim("vkCreateMicromapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateMicromapEXT"); vkshim::shim_vkCreateMicromapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateMicromapEXT", ret, a); return ret; });
-    M.add_shim("vkDestroyMicromapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyMicromapEXT"); vkshim::shim_vkDestroyMicromapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyMicromapEXT", ret, a); return ret; });
-    M.add_shim("vkCmdCopyMicromapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyMicromapEXT"); vkshim::shim_vkCmdCopyMicromapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMicromapEXT", ret, a); return ret; });
-    M.add_shim("vkCopyMicromapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCopyMicromapEXT"); vkshim::shim_vkCopyMicromapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyMicromapEXT", ret, a); return ret; });
-    M.add_shim("vkCmdWriteMicromapsPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteMicromapsPropertiesEXT"); vkshim::shim_vkCmdWriteMicromapsPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteMicromapsPropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkWriteMicromapsPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkWriteMicromapsPropertiesEXT"); vkshim::shim_vkWriteMicromapsPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkWriteMicromapsPropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkGetDeviceMicromapCompatibilityEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceMicromapCompatibilityEXT"); vkshim::shim_vkGetDeviceMicromapCompatibilityEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceMicromapCompatibilityEXT", ret, a); return ret; });
-    M.add_shim("vkGetShaderModuleIdentifierEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetShaderModuleIdentifierEXT"); vkshim::shim_vkGetShaderModuleIdentifierEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderModuleIdentifierEXT", ret, a); return ret; });
-    M.add_shim("vkGetShaderModuleCreateInfoIdentifierEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetShaderModuleCreateInfoIdentifierEXT"); vkshim::shim_vkGetShaderModuleCreateInfoIdentifierEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderModuleCreateInfoIdentifierEXT", ret, a); return ret; });
-    M.add_shim("vkGetImageSubresourceLayout2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageSubresourceLayout2"); vkshim::shim_vkGetImageSubresourceLayout2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSubresourceLayout2", ret, a); return ret; });
-    M.add_shim("vkCmdBindTileMemoryQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindTileMemoryQCOM"); vkshim::shim_vkCmdBindTileMemoryQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindTileMemoryQCOM", ret, a); return ret; });
-    M.add_shim("vkGetFramebufferTilePropertiesQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetFramebufferTilePropertiesQCOM"); vkshim::shim_vkGetFramebufferTilePropertiesQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetFramebufferTilePropertiesQCOM", ret, a); return ret; });
-    M.add_shim("vkGetDynamicRenderingTilePropertiesQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDynamicRenderingTilePropertiesQCOM"); vkshim::shim_vkGetDynamicRenderingTilePropertiesQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDynamicRenderingTilePropertiesQCOM", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceOpticalFlowImageFormatsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceOpticalFlowImageFormatsNV"); vkshim::shim_vkGetPhysicalDeviceOpticalFlowImageFormatsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceOpticalFlowImageFormatsNV", ret, a); return ret; });
-    M.add_shim("vkCreateOpticalFlowSessionNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateOpticalFlowSessionNV"); vkshim::shim_vkCreateOpticalFlowSessionNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateOpticalFlowSessionNV", ret, a); return ret; });
-    M.add_shim("vkDestroyOpticalFlowSessionNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyOpticalFlowSessionNV"); vkshim::shim_vkDestroyOpticalFlowSessionNV(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyOpticalFlowSessionNV", ret, a); return ret; });
-    M.add_shim("vkBindOpticalFlowSessionImageNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindOpticalFlowSessionImageNV"); vkshim::shim_vkBindOpticalFlowSessionImageNV(m, a, ret); if (vk_trace_on()) vk_trace("vkBindOpticalFlowSessionImageNV", ret, a); return ret; });
-    M.add_shim("vkCmdOpticalFlowExecuteNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdOpticalFlowExecuteNV"); vkshim::shim_vkCmdOpticalFlowExecuteNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdOpticalFlowExecuteNV", ret, a); return ret; });
-    M.add_shim("vkGetDeviceFaultInfoEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceFaultInfoEXT"); vkshim::shim_vkGetDeviceFaultInfoEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceFaultInfoEXT", ret, a); return ret; });
-    M.add_shim("vkGetDeviceFaultReportsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceFaultReportsKHR"); vkshim::shim_vkGetDeviceFaultReportsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceFaultReportsKHR", ret, a); return ret; });
-    M.add_shim("vkGetDeviceFaultDebugInfoKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceFaultDebugInfoKHR"); vkshim::shim_vkGetDeviceFaultDebugInfoKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceFaultDebugInfoKHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthBias2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthBias2EXT"); vkshim::shim_vkCmdSetDepthBias2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBias2EXT", ret, a); return ret; });
-    M.add_shim("vkReleaseSwapchainImagesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkReleaseSwapchainImagesKHR"); vkshim::shim_vkReleaseSwapchainImagesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseSwapchainImagesKHR", ret, a); return ret; });
-    M.add_shim("vkGetDeviceImageSubresourceLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceImageSubresourceLayout"); vkshim::shim_vkGetDeviceImageSubresourceLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageSubresourceLayout", ret, a); return ret; });
-    M.add_shim("vkCreateShadersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateShadersEXT"); vkshim::shim_vkCreateShadersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateShadersEXT", ret, a); return ret; });
-    M.add_shim("vkDestroyShaderEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyShaderEXT"); vkshim::shim_vkDestroyShaderEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyShaderEXT", ret, a); return ret; });
-    M.add_shim("vkGetShaderBinaryDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetShaderBinaryDataEXT"); vkshim::shim_vkGetShaderBinaryDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderBinaryDataEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBindShadersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindShadersEXT"); vkshim::shim_vkCmdBindShadersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindShadersEXT", ret, a); return ret; });
-    M.add_shim("vkSetSwapchainPresentTimingQueueSizeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetSwapchainPresentTimingQueueSizeEXT"); vkshim::shim_vkSetSwapchainPresentTimingQueueSizeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetSwapchainPresentTimingQueueSizeEXT", ret, a); return ret; });
-    M.add_shim("vkGetSwapchainTimingPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSwapchainTimingPropertiesEXT"); vkshim::shim_vkGetSwapchainTimingPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainTimingPropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkGetSwapchainTimeDomainPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSwapchainTimeDomainPropertiesEXT"); vkshim::shim_vkGetSwapchainTimeDomainPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainTimeDomainPropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkGetPastPresentationTimingEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPastPresentationTimingEXT"); vkshim::shim_vkGetPastPresentationTimingEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPastPresentationTimingEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR"); vkshim::shim_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceCooperativeMatrixProperties2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceCooperativeMatrixProperties2EXT"); vkshim::shim_vkGetPhysicalDeviceCooperativeMatrixProperties2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeMatrixProperties2EXT", ret, a); return ret; });
-    M.add_shim("vkCreateGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateGpaSessionAMD"); vkshim::shim_vkCreateGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateGpaSessionAMD", ret, a); return ret; });
-    M.add_shim("vkDestroyGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyGpaSessionAMD"); vkshim::shim_vkDestroyGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyGpaSessionAMD", ret, a); return ret; });
-    M.add_shim("vkSetGpaDeviceClockModeAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetGpaDeviceClockModeAMD"); vkshim::shim_vkSetGpaDeviceClockModeAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkSetGpaDeviceClockModeAMD", ret, a); return ret; });
-    M.add_shim("vkGetGpaDeviceClockInfoAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetGpaDeviceClockInfoAMD"); vkshim::shim_vkGetGpaDeviceClockInfoAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGpaDeviceClockInfoAMD", ret, a); return ret; });
-    M.add_shim("vkCmdBeginGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginGpaSessionAMD"); vkshim::shim_vkCmdBeginGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginGpaSessionAMD", ret, a); return ret; });
-    M.add_shim("vkCmdEndGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndGpaSessionAMD"); vkshim::shim_vkCmdEndGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndGpaSessionAMD", ret, a); return ret; });
-    M.add_shim("vkCmdBeginGpaSampleAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginGpaSampleAMD"); vkshim::shim_vkCmdBeginGpaSampleAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginGpaSampleAMD", ret, a); return ret; });
-    M.add_shim("vkCmdEndGpaSampleAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndGpaSampleAMD"); vkshim::shim_vkCmdEndGpaSampleAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndGpaSampleAMD", ret, a); return ret; });
-    M.add_shim("vkGetGpaSessionStatusAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetGpaSessionStatusAMD"); vkshim::shim_vkGetGpaSessionStatusAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGpaSessionStatusAMD", ret, a); return ret; });
-    M.add_shim("vkGetGpaSessionResultsAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetGpaSessionResultsAMD"); vkshim::shim_vkGetGpaSessionResultsAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGpaSessionResultsAMD", ret, a); return ret; });
-    M.add_shim("vkResetGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkResetGpaSessionAMD"); vkshim::shim_vkResetGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkResetGpaSessionAMD", ret, a); return ret; });
-    M.add_shim("vkCmdCopyGpaSessionResultsAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyGpaSessionResultsAMD"); vkshim::shim_vkCmdCopyGpaSessionResultsAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyGpaSessionResultsAMD", ret, a); return ret; });
-    M.add_shim("vkCmdBindDescriptorSets2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindDescriptorSets2"); vkshim::shim_vkCmdBindDescriptorSets2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorSets2", ret, a); return ret; });
-    M.add_shim("vkCmdPushConstants2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushConstants2"); vkshim::shim_vkCmdPushConstants2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushConstants2", ret, a); return ret; });
-    M.add_shim("vkCmdPushDescriptorSet2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDescriptorSet2"); vkshim::shim_vkCmdPushDescriptorSet2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSet2", ret, a); return ret; });
-    M.add_shim("vkCmdPushDescriptorSetWithTemplate2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDescriptorSetWithTemplate2"); vkshim::shim_vkCmdPushDescriptorSetWithTemplate2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetWithTemplate2", ret, a); return ret; });
-    M.add_shim("vkCmdSetDescriptorBufferOffsets2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDescriptorBufferOffsets2EXT"); vkshim::shim_vkCmdSetDescriptorBufferOffsets2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDescriptorBufferOffsets2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdBindDescriptorBufferEmbeddedSamplers2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindDescriptorBufferEmbeddedSamplers2EXT"); vkshim::shim_vkCmdBindDescriptorBufferEmbeddedSamplers2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorBufferEmbeddedSamplers2EXT", ret, a); return ret; });
-    M.add_shim("vkSetLatencySleepModeNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetLatencySleepModeNV"); vkshim::shim_vkSetLatencySleepModeNV(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLatencySleepModeNV", ret, a); return ret; });
-    M.add_shim("vkLatencySleepNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkLatencySleepNV"); vkshim::shim_vkLatencySleepNV(m, a, ret); if (vk_trace_on()) vk_trace("vkLatencySleepNV", ret, a); return ret; });
-    M.add_shim("vkSetLatencyMarkerNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetLatencyMarkerNV"); vkshim::shim_vkSetLatencyMarkerNV(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLatencyMarkerNV", ret, a); return ret; });
-    M.add_shim("vkGetLatencyTimingsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetLatencyTimingsNV"); vkshim::shim_vkGetLatencyTimingsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetLatencyTimingsNV", ret, a); return ret; });
-    M.add_shim("vkQueueNotifyOutOfBandNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueNotifyOutOfBandNV"); vkshim::shim_vkQueueNotifyOutOfBandNV(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueNotifyOutOfBandNV", ret, a); return ret; });
-    M.add_shim("vkSetLatencySleepModeLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetLatencySleepModeLegacyNV"); vkshim::shim_vkSetLatencySleepModeLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLatencySleepModeLegacyNV", ret, a); return ret; });
-    M.add_shim("vkLatencySleepLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkLatencySleepLegacyNV"); vkshim::shim_vkLatencySleepLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkLatencySleepLegacyNV", ret, a); return ret; });
-    M.add_shim("vkSetLatencyMarkerLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetLatencyMarkerLegacyNV"); vkshim::shim_vkSetLatencyMarkerLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLatencyMarkerLegacyNV", ret, a); return ret; });
-    M.add_shim("vkGetLatencyTimingsLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetLatencyTimingsLegacyNV"); vkshim::shim_vkGetLatencyTimingsLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetLatencyTimingsLegacyNV", ret, a); return ret; });
-    M.add_shim("vkQueueNotifyOutOfBandLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueNotifyOutOfBandLegacyNV"); vkshim::shim_vkQueueNotifyOutOfBandLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueNotifyOutOfBandLegacyNV", ret, a); return ret; });
-    M.add_shim("vkGetSleepStatusLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSleepStatusLegacyNV"); vkshim::shim_vkGetSleepStatusLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSleepStatusLegacyNV", ret, a); return ret; });
-    M.add_shim("vkShutdownLatencyDeviceLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkShutdownLatencyDeviceLegacyNV"); vkshim::shim_vkShutdownLatencyDeviceLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkShutdownLatencyDeviceLegacyNV", ret, a); return ret; });
-    M.add_shim("vkCmdSetRenderingAttachmentLocations", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRenderingAttachmentLocations"); vkshim::shim_vkCmdSetRenderingAttachmentLocations(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRenderingAttachmentLocations", ret, a); return ret; });
-    M.add_shim("vkCmdSetRenderingInputAttachmentIndices", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRenderingInputAttachmentIndices"); vkshim::shim_vkCmdSetRenderingInputAttachmentIndices(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRenderingInputAttachmentIndices", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthClampRangeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthClampRangeEXT"); vkshim::shim_vkCmdSetDepthClampRangeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthClampRangeEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV"); vkshim::shim_vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceCooperativeVectorPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceCooperativeVectorPropertiesEXT"); vkshim::shim_vkGetPhysicalDeviceCooperativeVectorPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeVectorPropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkCmdDispatchTileQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDispatchTileQCOM"); vkshim::shim_vkCmdDispatchTileQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchTileQCOM", ret, a); return ret; });
-    M.add_shim("vkCmdBeginPerTileExecutionQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginPerTileExecutionQCOM"); vkshim::shim_vkCmdBeginPerTileExecutionQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginPerTileExecutionQCOM", ret, a); return ret; });
-    M.add_shim("vkCmdEndPerTileExecutionQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndPerTileExecutionQCOM"); vkshim::shim_vkCmdEndPerTileExecutionQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndPerTileExecutionQCOM", ret, a); return ret; });
-    M.add_shim("vkCreateExternalComputeQueueNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateExternalComputeQueueNV"); vkshim::shim_vkCreateExternalComputeQueueNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateExternalComputeQueueNV", ret, a); return ret; });
-    M.add_shim("vkDestroyExternalComputeQueueNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyExternalComputeQueueNV"); vkshim::shim_vkDestroyExternalComputeQueueNV(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyExternalComputeQueueNV", ret, a); return ret; });
-    M.add_shim("vkGetExternalComputeQueueDataNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetExternalComputeQueueDataNV"); vkshim::shim_vkGetExternalComputeQueueDataNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetExternalComputeQueueDataNV", ret, a); return ret; });
-    M.add_shim("vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM"); vkshim::shim_vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM", ret, a); return ret; });
-    M.add_shim("vkCreateShaderInstrumentationARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateShaderInstrumentationARM"); vkshim::shim_vkCreateShaderInstrumentationARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateShaderInstrumentationARM", ret, a); return ret; });
-    M.add_shim("vkDestroyShaderInstrumentationARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyShaderInstrumentationARM"); vkshim::shim_vkDestroyShaderInstrumentationARM(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyShaderInstrumentationARM", ret, a); return ret; });
-    M.add_shim("vkCmdBeginShaderInstrumentationARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginShaderInstrumentationARM"); vkshim::shim_vkCmdBeginShaderInstrumentationARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginShaderInstrumentationARM", ret, a); return ret; });
-    M.add_shim("vkCmdEndShaderInstrumentationARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndShaderInstrumentationARM"); vkshim::shim_vkCmdEndShaderInstrumentationARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndShaderInstrumentationARM", ret, a); return ret; });
-    M.add_shim("vkGetShaderInstrumentationValuesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetShaderInstrumentationValuesARM"); vkshim::shim_vkGetShaderInstrumentationValuesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderInstrumentationValuesARM", ret, a); return ret; });
-    M.add_shim("vkClearShaderInstrumentationMetricsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkClearShaderInstrumentationMetricsARM"); vkshim::shim_vkClearShaderInstrumentationMetricsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkClearShaderInstrumentationMetricsARM", ret, a); return ret; });
-    M.add_shim("vkCreateTensorARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateTensorARM"); vkshim::shim_vkCreateTensorARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateTensorARM", ret, a); return ret; });
-    M.add_shim("vkDestroyTensorARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyTensorARM"); vkshim::shim_vkDestroyTensorARM(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyTensorARM", ret, a); return ret; });
-    M.add_shim("vkCreateTensorViewARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateTensorViewARM"); vkshim::shim_vkCreateTensorViewARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateTensorViewARM", ret, a); return ret; });
-    M.add_shim("vkDestroyTensorViewARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyTensorViewARM"); vkshim::shim_vkDestroyTensorViewARM(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyTensorViewARM", ret, a); return ret; });
-    M.add_shim("vkGetTensorMemoryRequirementsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetTensorMemoryRequirementsARM"); vkshim::shim_vkGetTensorMemoryRequirementsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetTensorMemoryRequirementsARM", ret, a); return ret; });
-    M.add_shim("vkBindTensorMemoryARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindTensorMemoryARM"); vkshim::shim_vkBindTensorMemoryARM(m, a, ret); if (vk_trace_on()) vk_trace("vkBindTensorMemoryARM", ret, a); return ret; });
-    M.add_shim("vkGetDeviceTensorMemoryRequirementsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceTensorMemoryRequirementsARM"); vkshim::shim_vkGetDeviceTensorMemoryRequirementsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceTensorMemoryRequirementsARM", ret, a); return ret; });
-    M.add_shim("vkCmdCopyTensorARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyTensorARM"); vkshim::shim_vkCmdCopyTensorARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyTensorARM", ret, a); return ret; });
-    M.add_shim("vkGetTensorOpaqueCaptureDescriptorDataARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetTensorOpaqueCaptureDescriptorDataARM"); vkshim::shim_vkGetTensorOpaqueCaptureDescriptorDataARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetTensorOpaqueCaptureDescriptorDataARM", ret, a); return ret; });
-    M.add_shim("vkGetTensorViewOpaqueCaptureDescriptorDataARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetTensorViewOpaqueCaptureDescriptorDataARM"); vkshim::shim_vkGetTensorViewOpaqueCaptureDescriptorDataARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetTensorViewOpaqueCaptureDescriptorDataARM", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceExternalTensorPropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceExternalTensorPropertiesARM"); vkshim::shim_vkGetPhysicalDeviceExternalTensorPropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalTensorPropertiesARM", ret, a); return ret; });
-    M.add_shim("vkCreateDataGraphPipelinesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDataGraphPipelinesARM"); vkshim::shim_vkCreateDataGraphPipelinesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDataGraphPipelinesARM", ret, a); return ret; });
-    M.add_shim("vkCreateDataGraphPipelineSessionARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDataGraphPipelineSessionARM"); vkshim::shim_vkCreateDataGraphPipelineSessionARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDataGraphPipelineSessionARM", ret, a); return ret; });
-    M.add_shim("vkGetDataGraphPipelineSessionBindPointRequirementsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDataGraphPipelineSessionBindPointRequirementsARM"); vkshim::shim_vkGetDataGraphPipelineSessionBindPointRequirementsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDataGraphPipelineSessionBindPointRequirementsARM", ret, a); return ret; });
-    M.add_shim("vkGetDataGraphPipelineSessionMemoryRequirementsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDataGraphPipelineSessionMemoryRequirementsARM"); vkshim::shim_vkGetDataGraphPipelineSessionMemoryRequirementsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDataGraphPipelineSessionMemoryRequirementsARM", ret, a); return ret; });
-    M.add_shim("vkBindDataGraphPipelineSessionMemoryARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindDataGraphPipelineSessionMemoryARM"); vkshim::shim_vkBindDataGraphPipelineSessionMemoryARM(m, a, ret); if (vk_trace_on()) vk_trace("vkBindDataGraphPipelineSessionMemoryARM", ret, a); return ret; });
-    M.add_shim("vkDestroyDataGraphPipelineSessionARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDataGraphPipelineSessionARM"); vkshim::shim_vkDestroyDataGraphPipelineSessionARM(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDataGraphPipelineSessionARM", ret, a); return ret; });
-    M.add_shim("vkCmdDispatchDataGraphARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDispatchDataGraphARM"); vkshim::shim_vkCmdDispatchDataGraphARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchDataGraphARM", ret, a); return ret; });
-    M.add_shim("vkGetDataGraphPipelineAvailablePropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDataGraphPipelineAvailablePropertiesARM"); vkshim::shim_vkGetDataGraphPipelineAvailablePropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDataGraphPipelineAvailablePropertiesARM", ret, a); return ret; });
-    M.add_shim("vkGetDataGraphPipelinePropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDataGraphPipelinePropertiesARM"); vkshim::shim_vkGetDataGraphPipelinePropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDataGraphPipelinePropertiesARM", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM"); vkshim::shim_vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM"); vkshim::shim_vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM", ret, a); return ret; });
-    M.add_shim("vkQueueSetPerfHintQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueSetPerfHintQCOM"); vkshim::shim_vkQueueSetPerfHintQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSetPerfHintQCOM", ret, a); return ret; });
-    M.add_shim("vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM"); vkshim::shim_vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM", ret, a); return ret; });
-    M.add_shim("vkCmdSetComputeOccupancyPriorityNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetComputeOccupancyPriorityNV"); vkshim::shim_vkCmdSetComputeOccupancyPriorityNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetComputeOccupancyPriorityNV", ret, a); return ret; });
-    M.add_shim("vkWriteSamplerDescriptorsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkWriteSamplerDescriptorsEXT"); vkshim::shim_vkWriteSamplerDescriptorsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkWriteSamplerDescriptorsEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBindSamplerHeapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindSamplerHeapEXT"); vkshim::shim_vkCmdBindSamplerHeapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindSamplerHeapEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBindResourceHeapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindResourceHeapEXT"); vkshim::shim_vkCmdBindResourceHeapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindResourceHeapEXT", ret, a); return ret; });
-    M.add_shim("vkCmdPushDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDataEXT"); vkshim::shim_vkCmdPushDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDataEXT", ret, a); return ret; });
-    M.add_shim("vkRegisterCustomBorderColorEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkRegisterCustomBorderColorEXT"); vkshim::shim_vkRegisterCustomBorderColorEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkRegisterCustomBorderColorEXT", ret, a); return ret; });
-    M.add_shim("vkUnregisterCustomBorderColorEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkUnregisterCustomBorderColorEXT"); vkshim::shim_vkUnregisterCustomBorderColorEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkUnregisterCustomBorderColorEXT", ret, a); return ret; });
-    M.add_shim("vkGetImageOpaqueCaptureDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageOpaqueCaptureDataEXT"); vkshim::shim_vkGetImageOpaqueCaptureDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageOpaqueCaptureDataEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceDescriptorSizeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceDescriptorSizeEXT"); vkshim::shim_vkGetPhysicalDeviceDescriptorSizeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDescriptorSizeEXT", ret, a); return ret; });
-    M.add_shim("vkGetTensorOpaqueCaptureDataARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetTensorOpaqueCaptureDataARM"); vkshim::shim_vkGetTensorOpaqueCaptureDataARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetTensorOpaqueCaptureDataARM", ret, a); return ret; });
-    M.add_shim("vkCmdCopyMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyMemoryKHR"); vkshim::shim_vkCmdCopyMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryKHR", ret, a); return ret; });
-    M.add_shim("vkCmdCopyMemoryToImageKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyMemoryToImageKHR"); vkshim::shim_vkCmdCopyMemoryToImageKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryToImageKHR", ret, a); return ret; });
-    M.add_shim("vkCmdCopyImageToMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyImageToMemoryKHR"); vkshim::shim_vkCmdCopyImageToMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImageToMemoryKHR", ret, a); return ret; });
-    M.add_shim("vkCmdUpdateMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdUpdateMemoryKHR"); vkshim::shim_vkCmdUpdateMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdUpdateMemoryKHR", ret, a); return ret; });
-    M.add_shim("vkCmdFillMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdFillMemoryKHR"); vkshim::shim_vkCmdFillMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdFillMemoryKHR", ret, a); return ret; });
-    M.add_shim("vkCmdCopyQueryPoolResultsToMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyQueryPoolResultsToMemoryKHR"); vkshim::shim_vkCmdCopyQueryPoolResultsToMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyQueryPoolResultsToMemoryKHR", ret, a); return ret; });
-    M.add_shim("vkCmdBeginConditionalRendering2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginConditionalRendering2EXT"); vkshim::shim_vkCmdBeginConditionalRendering2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginConditionalRendering2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdBindTransformFeedbackBuffers2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindTransformFeedbackBuffers2EXT"); vkshim::shim_vkCmdBindTransformFeedbackBuffers2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindTransformFeedbackBuffers2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdBeginTransformFeedback2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginTransformFeedback2EXT"); vkshim::shim_vkCmdBeginTransformFeedback2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginTransformFeedback2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdEndTransformFeedback2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndTransformFeedback2EXT"); vkshim::shim_vkCmdEndTransformFeedback2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndTransformFeedback2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndirectByteCount2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndirectByteCount2EXT"); vkshim::shim_vkCmdDrawIndirectByteCount2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectByteCount2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdWriteMarkerToMemoryAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteMarkerToMemoryAMD"); vkshim::shim_vkCmdWriteMarkerToMemoryAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteMarkerToMemoryAMD", ret, a); return ret; });
-    M.add_shim("vkCmdBindIndexBuffer3KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindIndexBuffer3KHR"); vkshim::shim_vkCmdBindIndexBuffer3KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindIndexBuffer3KHR", ret, a); return ret; });
-    M.add_shim("vkCmdBindVertexBuffers3KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindVertexBuffers3KHR"); vkshim::shim_vkCmdBindVertexBuffers3KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindVertexBuffers3KHR", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndirect2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndirect2KHR"); vkshim::shim_vkCmdDrawIndirect2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirect2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndexedIndirect2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndexedIndirect2KHR"); vkshim::shim_vkCmdDrawIndexedIndirect2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirect2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndirectCount2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndirectCount2KHR"); vkshim::shim_vkCmdDrawIndirectCount2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectCount2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndexedIndirectCount2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndexedIndirectCount2KHR"); vkshim::shim_vkCmdDrawIndexedIndirectCount2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirectCount2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMeshTasksIndirect2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMeshTasksIndirect2EXT"); vkshim::shim_vkCmdDrawMeshTasksIndirect2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirect2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdDrawMeshTasksIndirectCount2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawMeshTasksIndirectCount2EXT"); vkshim::shim_vkCmdDrawMeshTasksIndirectCount2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectCount2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdDispatchIndirect2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDispatchIndirect2KHR"); vkshim::shim_vkCmdDispatchIndirect2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchIndirect2KHR", ret, a); return ret; });
-    M.add_shim("vkCreateAccelerationStructure2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateAccelerationStructure2KHR"); vkshim::shim_vkCreateAccelerationStructure2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateAccelerationStructure2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetDispatchParametersARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDispatchParametersARM"); vkshim::shim_vkCmdSetDispatchParametersARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDispatchParametersARM", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM"); vkshim::shim_vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceInternalHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceInternalHandleNV"); vkshim::shim_vkGetPhysicalDeviceInternalHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceInternalHandleNV", ret, a); return ret; });
-    M.add_shim("vkGetDeviceInternalHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceInternalHandleNV"); vkshim::shim_vkGetDeviceInternalHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceInternalHandleNV", ret, a); return ret; });
-    M.add_shim("vkGetQueueInternalHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetQueueInternalHandleNV"); vkshim::shim_vkGetQueueInternalHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetQueueInternalHandleNV", ret, a); return ret; });
-    M.add_shim("vkGetCommandBufferInternalHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetCommandBufferInternalHandleNV"); vkshim::shim_vkGetCommandBufferInternalHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetCommandBufferInternalHandleNV", ret, a); return ret; });
-    M.add_shim("vkResetQueryPoolEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkResetQueryPoolEXT"); vkshim::shim_vkResetQueryPoolEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkResetQueryPoolEXT", ret, a); return ret; });
-    M.add_shim("vkGetRenderingAreaGranularityKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetRenderingAreaGranularityKHR"); vkshim::shim_vkGetRenderingAreaGranularityKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRenderingAreaGranularityKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceFeatures2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceFeatures2KHR"); vkshim::shim_vkGetPhysicalDeviceFeatures2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFeatures2KHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceProperties2KHR"); vkshim::shim_vkGetPhysicalDeviceProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceFormatProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceFormatProperties2KHR"); vkshim::shim_vkGetPhysicalDeviceFormatProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFormatProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceImageFormatProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceImageFormatProperties2KHR"); vkshim::shim_vkGetPhysicalDeviceImageFormatProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceImageFormatProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceQueueFamilyProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceQueueFamilyProperties2KHR"); vkshim::shim_vkGetPhysicalDeviceQueueFamilyProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceMemoryProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceMemoryProperties2KHR"); vkshim::shim_vkGetPhysicalDeviceMemoryProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceMemoryProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceSparseImageFormatProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceSparseImageFormatProperties2KHR"); vkshim::shim_vkGetPhysicalDeviceSparseImageFormatProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSparseImageFormatProperties2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdPushDescriptorSetKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDescriptorSetKHR"); vkshim::shim_vkCmdPushDescriptorSetKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetKHR", ret, a); return ret; });
-    M.add_shim("vkTrimCommandPoolKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkTrimCommandPoolKHR"); vkshim::shim_vkTrimCommandPoolKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkTrimCommandPoolKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceExternalBufferPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceExternalBufferPropertiesKHR"); vkshim::shim_vkGetPhysicalDeviceExternalBufferPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalBufferPropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceExternalSemaphorePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceExternalSemaphorePropertiesKHR"); vkshim::shim_vkGetPhysicalDeviceExternalSemaphorePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalSemaphorePropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceExternalFencePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceExternalFencePropertiesKHR"); vkshim::shim_vkGetPhysicalDeviceExternalFencePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalFencePropertiesKHR", ret, a); return ret; });
-    M.add_shim("vkEnumeratePhysicalDeviceGroupsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkEnumeratePhysicalDeviceGroupsKHR"); vkshim::shim_vkEnumeratePhysicalDeviceGroupsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceGroupsKHR", ret, a); return ret; });
-    M.add_shim("vkGetDeviceGroupPeerMemoryFeaturesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceGroupPeerMemoryFeaturesKHR"); vkshim::shim_vkGetDeviceGroupPeerMemoryFeaturesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceGroupPeerMemoryFeaturesKHR", ret, a); return ret; });
-    M.add_shim("vkBindBufferMemory2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindBufferMemory2KHR"); vkshim::shim_vkBindBufferMemory2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkBindBufferMemory2KHR", ret, a); return ret; });
-    M.add_shim("vkBindImageMemory2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkBindImageMemory2KHR"); vkshim::shim_vkBindImageMemory2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkBindImageMemory2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetDeviceMaskKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDeviceMaskKHR"); vkshim::shim_vkCmdSetDeviceMaskKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDeviceMaskKHR", ret, a); return ret; });
-    M.add_shim("vkCmdDispatchBaseKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDispatchBaseKHR"); vkshim::shim_vkCmdDispatchBaseKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchBaseKHR", ret, a); return ret; });
-    M.add_shim("vkCreateDescriptorUpdateTemplateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateDescriptorUpdateTemplateKHR"); vkshim::shim_vkCreateDescriptorUpdateTemplateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDescriptorUpdateTemplateKHR", ret, a); return ret; });
-    M.add_shim("vkDestroyDescriptorUpdateTemplateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyDescriptorUpdateTemplateKHR"); vkshim::shim_vkDestroyDescriptorUpdateTemplateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDescriptorUpdateTemplateKHR", ret, a); return ret; });
-    M.add_shim("vkUpdateDescriptorSetWithTemplateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkUpdateDescriptorSetWithTemplateKHR"); vkshim::shim_vkUpdateDescriptorSetWithTemplateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateDescriptorSetWithTemplateKHR", ret, a); return ret; });
-    M.add_shim("vkCmdPushDescriptorSetWithTemplateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDescriptorSetWithTemplateKHR"); vkshim::shim_vkCmdPushDescriptorSetWithTemplateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetWithTemplateKHR", ret, a); return ret; });
-    M.add_shim("vkGetBufferMemoryRequirements2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferMemoryRequirements2KHR"); vkshim::shim_vkGetBufferMemoryRequirements2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferMemoryRequirements2KHR", ret, a); return ret; });
-    M.add_shim("vkGetImageMemoryRequirements2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageMemoryRequirements2KHR"); vkshim::shim_vkGetImageMemoryRequirements2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageMemoryRequirements2KHR", ret, a); return ret; });
-    M.add_shim("vkGetImageSparseMemoryRequirements2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageSparseMemoryRequirements2KHR"); vkshim::shim_vkGetImageSparseMemoryRequirements2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSparseMemoryRequirements2KHR", ret, a); return ret; });
-    M.add_shim("vkGetDeviceBufferMemoryRequirementsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceBufferMemoryRequirementsKHR"); vkshim::shim_vkGetDeviceBufferMemoryRequirementsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceBufferMemoryRequirementsKHR", ret, a); return ret; });
-    M.add_shim("vkGetDeviceImageMemoryRequirementsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceImageMemoryRequirementsKHR"); vkshim::shim_vkGetDeviceImageMemoryRequirementsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageMemoryRequirementsKHR", ret, a); return ret; });
-    M.add_shim("vkGetDeviceImageSparseMemoryRequirementsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceImageSparseMemoryRequirementsKHR"); vkshim::shim_vkGetDeviceImageSparseMemoryRequirementsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageSparseMemoryRequirementsKHR", ret, a); return ret; });
-    M.add_shim("vkCreateSamplerYcbcrConversionKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateSamplerYcbcrConversionKHR"); vkshim::shim_vkCreateSamplerYcbcrConversionKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSamplerYcbcrConversionKHR", ret, a); return ret; });
-    M.add_shim("vkDestroySamplerYcbcrConversionKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroySamplerYcbcrConversionKHR"); vkshim::shim_vkDestroySamplerYcbcrConversionKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySamplerYcbcrConversionKHR", ret, a); return ret; });
-    M.add_shim("vkGetDescriptorSetLayoutSupportKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDescriptorSetLayoutSupportKHR"); vkshim::shim_vkGetDescriptorSetLayoutSupportKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutSupportKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceCalibrateableTimeDomainsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceCalibrateableTimeDomainsEXT"); vkshim::shim_vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCalibrateableTimeDomainsEXT", ret, a); return ret; });
-    M.add_shim("vkGetCalibratedTimestampsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetCalibratedTimestampsEXT"); vkshim::shim_vkGetCalibratedTimestampsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetCalibratedTimestampsEXT", ret, a); return ret; });
-    M.add_shim("vkCreateRenderPass2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreateRenderPass2KHR"); vkshim::shim_vkCreateRenderPass2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRenderPass2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdBeginRenderPass2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginRenderPass2KHR"); vkshim::shim_vkCmdBeginRenderPass2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRenderPass2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdNextSubpass2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdNextSubpass2KHR"); vkshim::shim_vkCmdNextSubpass2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdNextSubpass2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdEndRenderPass2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndRenderPass2KHR"); vkshim::shim_vkCmdEndRenderPass2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRenderPass2KHR", ret, a); return ret; });
-    M.add_shim("vkGetSemaphoreCounterValueKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetSemaphoreCounterValueKHR"); vkshim::shim_vkGetSemaphoreCounterValueKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSemaphoreCounterValueKHR", ret, a); return ret; });
-    M.add_shim("vkWaitSemaphoresKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkWaitSemaphoresKHR"); vkshim::shim_vkWaitSemaphoresKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitSemaphoresKHR", ret, a); return ret; });
-    M.add_shim("vkSignalSemaphoreKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSignalSemaphoreKHR"); vkshim::shim_vkSignalSemaphoreKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkSignalSemaphoreKHR", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndirectCountKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndirectCountKHR"); vkshim::shim_vkCmdDrawIndirectCountKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectCountKHR", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndirectCountAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndirectCountAMD"); vkshim::shim_vkCmdDrawIndirectCountAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectCountAMD", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndexedIndirectCountKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndexedIndirectCountKHR"); vkshim::shim_vkCmdDrawIndexedIndirectCountKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirectCountKHR", ret, a); return ret; });
-    M.add_shim("vkCmdDrawIndexedIndirectCountAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdDrawIndexedIndirectCountAMD"); vkshim::shim_vkCmdDrawIndexedIndirectCountAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirectCountAMD", ret, a); return ret; });
-    M.add_shim("vkGetRayTracingShaderGroupHandlesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetRayTracingShaderGroupHandlesNV"); vkshim::shim_vkGetRayTracingShaderGroupHandlesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRayTracingShaderGroupHandlesNV", ret, a); return ret; });
-    M.add_shim("vkGetBufferOpaqueCaptureAddressKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferOpaqueCaptureAddressKHR"); vkshim::shim_vkGetBufferOpaqueCaptureAddressKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferOpaqueCaptureAddressKHR", ret, a); return ret; });
-    M.add_shim("vkGetBufferDeviceAddressKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferDeviceAddressKHR"); vkshim::shim_vkGetBufferDeviceAddressKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferDeviceAddressKHR", ret, a); return ret; });
-    M.add_shim("vkGetBufferDeviceAddressEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetBufferDeviceAddressEXT"); vkshim::shim_vkGetBufferDeviceAddressEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferDeviceAddressEXT", ret, a); return ret; });
-    M.add_shim("vkGetDeviceMemoryOpaqueCaptureAddressKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceMemoryOpaqueCaptureAddressKHR"); vkshim::shim_vkGetDeviceMemoryOpaqueCaptureAddressKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceMemoryOpaqueCaptureAddressKHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetLineStippleKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetLineStippleKHR"); vkshim::shim_vkCmdSetLineStippleKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineStippleKHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetLineStippleEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetLineStippleEXT"); vkshim::shim_vkCmdSetLineStippleEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineStippleEXT", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceToolPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceToolPropertiesEXT"); vkshim::shim_vkGetPhysicalDeviceToolPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceToolPropertiesEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetCullModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetCullModeEXT"); vkshim::shim_vkCmdSetCullModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCullModeEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetFrontFaceEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetFrontFaceEXT"); vkshim::shim_vkCmdSetFrontFaceEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetFrontFaceEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetPrimitiveTopologyEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPrimitiveTopologyEXT"); vkshim::shim_vkCmdSetPrimitiveTopologyEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveTopologyEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetViewportWithCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetViewportWithCountEXT"); vkshim::shim_vkCmdSetViewportWithCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportWithCountEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetScissorWithCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetScissorWithCountEXT"); vkshim::shim_vkCmdSetScissorWithCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetScissorWithCountEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBindIndexBuffer2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindIndexBuffer2KHR"); vkshim::shim_vkCmdBindIndexBuffer2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindIndexBuffer2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdBindVertexBuffers2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindVertexBuffers2EXT"); vkshim::shim_vkCmdBindVertexBuffers2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindVertexBuffers2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthTestEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthTestEnableEXT"); vkshim::shim_vkCmdSetDepthTestEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthTestEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthWriteEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthWriteEnableEXT"); vkshim::shim_vkCmdSetDepthWriteEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthWriteEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthCompareOpEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthCompareOpEXT"); vkshim::shim_vkCmdSetDepthCompareOpEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthCompareOpEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthBoundsTestEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthBoundsTestEnableEXT"); vkshim::shim_vkCmdSetDepthBoundsTestEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBoundsTestEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetStencilTestEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetStencilTestEnableEXT"); vkshim::shim_vkCmdSetStencilTestEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilTestEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetStencilOpEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetStencilOpEXT"); vkshim::shim_vkCmdSetStencilOpEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilOpEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetRasterizerDiscardEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRasterizerDiscardEnableEXT"); vkshim::shim_vkCmdSetRasterizerDiscardEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRasterizerDiscardEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetDepthBiasEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetDepthBiasEnableEXT"); vkshim::shim_vkCmdSetDepthBiasEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBiasEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCmdSetPrimitiveRestartEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetPrimitiveRestartEnableEXT"); vkshim::shim_vkCmdSetPrimitiveRestartEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveRestartEnableEXT", ret, a); return ret; });
-    M.add_shim("vkCreatePrivateDataSlotEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCreatePrivateDataSlotEXT"); vkshim::shim_vkCreatePrivateDataSlotEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePrivateDataSlotEXT", ret, a); return ret; });
-    M.add_shim("vkDestroyPrivateDataSlotEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkDestroyPrivateDataSlotEXT"); vkshim::shim_vkDestroyPrivateDataSlotEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPrivateDataSlotEXT", ret, a); return ret; });
-    M.add_shim("vkSetPrivateDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkSetPrivateDataEXT"); vkshim::shim_vkSetPrivateDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetPrivateDataEXT", ret, a); return ret; });
-    M.add_shim("vkGetPrivateDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPrivateDataEXT"); vkshim::shim_vkGetPrivateDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPrivateDataEXT", ret, a); return ret; });
-    M.add_shim("vkCmdCopyBuffer2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyBuffer2KHR"); vkshim::shim_vkCmdCopyBuffer2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBuffer2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdCopyImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyImage2KHR"); vkshim::shim_vkCmdCopyImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImage2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdBlitImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBlitImage2KHR"); vkshim::shim_vkCmdBlitImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBlitImage2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdCopyBufferToImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyBufferToImage2KHR"); vkshim::shim_vkCmdCopyBufferToImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBufferToImage2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdCopyImageToBuffer2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdCopyImageToBuffer2KHR"); vkshim::shim_vkCmdCopyImageToBuffer2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImageToBuffer2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdResolveImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdResolveImage2KHR"); vkshim::shim_vkCmdResolveImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResolveImage2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetEvent2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetEvent2KHR"); vkshim::shim_vkCmdSetEvent2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetEvent2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdResetEvent2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdResetEvent2KHR"); vkshim::shim_vkCmdResetEvent2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResetEvent2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdWaitEvents2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWaitEvents2KHR"); vkshim::shim_vkCmdWaitEvents2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWaitEvents2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdPipelineBarrier2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPipelineBarrier2KHR"); vkshim::shim_vkCmdPipelineBarrier2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPipelineBarrier2KHR", ret, a); return ret; });
-    M.add_shim("vkQueueSubmit2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkQueueSubmit2KHR"); vkshim::shim_vkQueueSubmit2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSubmit2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdWriteTimestamp2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdWriteTimestamp2KHR"); vkshim::shim_vkCmdWriteTimestamp2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteTimestamp2KHR", ret, a); return ret; });
-    M.add_shim("vkCopyMemoryToImageEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCopyMemoryToImageEXT"); vkshim::shim_vkCopyMemoryToImageEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyMemoryToImageEXT", ret, a); return ret; });
-    M.add_shim("vkCopyImageToMemoryEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCopyImageToMemoryEXT"); vkshim::shim_vkCopyImageToMemoryEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyImageToMemoryEXT", ret, a); return ret; });
-    M.add_shim("vkCopyImageToImageEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCopyImageToImageEXT"); vkshim::shim_vkCopyImageToImageEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyImageToImageEXT", ret, a); return ret; });
-    M.add_shim("vkTransitionImageLayoutEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkTransitionImageLayoutEXT"); vkshim::shim_vkTransitionImageLayoutEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkTransitionImageLayoutEXT", ret, a); return ret; });
-    M.add_shim("vkCmdBeginRenderingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBeginRenderingKHR"); vkshim::shim_vkCmdBeginRenderingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRenderingKHR", ret, a); return ret; });
-    M.add_shim("vkCmdEndRendering2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndRendering2EXT"); vkshim::shim_vkCmdEndRendering2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRendering2EXT", ret, a); return ret; });
-    M.add_shim("vkCmdEndRenderingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdEndRenderingKHR"); vkshim::shim_vkCmdEndRenderingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRenderingKHR", ret, a); return ret; });
-    M.add_shim("vkGetImageSubresourceLayout2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageSubresourceLayout2KHR"); vkshim::shim_vkGetImageSubresourceLayout2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSubresourceLayout2KHR", ret, a); return ret; });
-    M.add_shim("vkGetImageSubresourceLayout2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetImageSubresourceLayout2EXT"); vkshim::shim_vkGetImageSubresourceLayout2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSubresourceLayout2EXT", ret, a); return ret; });
-    M.add_shim("vkReleaseSwapchainImagesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkReleaseSwapchainImagesEXT"); vkshim::shim_vkReleaseSwapchainImagesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseSwapchainImagesEXT", ret, a); return ret; });
-    M.add_shim("vkGetDeviceImageSubresourceLayoutKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetDeviceImageSubresourceLayoutKHR"); vkshim::shim_vkGetDeviceImageSubresourceLayoutKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageSubresourceLayoutKHR", ret, a); return ret; });
-    M.add_shim("vkCmdBindDescriptorSets2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdBindDescriptorSets2KHR"); vkshim::shim_vkCmdBindDescriptorSets2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorSets2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdPushConstants2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushConstants2KHR"); vkshim::shim_vkCmdPushConstants2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushConstants2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdPushDescriptorSet2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDescriptorSet2KHR"); vkshim::shim_vkCmdPushDescriptorSet2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSet2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdPushDescriptorSetWithTemplate2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdPushDescriptorSetWithTemplate2KHR"); vkshim::shim_vkCmdPushDescriptorSetWithTemplate2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetWithTemplate2KHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetRenderingAttachmentLocationsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRenderingAttachmentLocationsKHR"); vkshim::shim_vkCmdSetRenderingAttachmentLocationsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRenderingAttachmentLocationsKHR", ret, a); return ret; });
-    M.add_shim("vkCmdSetRenderingInputAttachmentIndicesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkCmdSetRenderingInputAttachmentIndicesKHR"); vkshim::shim_vkCmdSetRenderingInputAttachmentIndicesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRenderingInputAttachmentIndicesKHR", ret, a); return ret; });
-    M.add_shim("vkGetPhysicalDeviceCooperativeVectorPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("vkGetPhysicalDeviceCooperativeVectorPropertiesNV"); vkshim::shim_vkGetPhysicalDeviceCooperativeVectorPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeVectorPropertiesNV", ret, a); return ret; });
+    M.add_shim("vkDestroyInstance", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyInstance(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyInstance", ret, a); return ret; });
+    M.add_shim("vkEnumeratePhysicalDevices", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumeratePhysicalDevices(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDevices", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceProperties", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceQueueFamilyProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceQueueFamilyProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyProperties", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceMemoryProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceMemoryProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceMemoryProperties", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceFeatures", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceFeatures(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFeatures", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceFormatProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceFormatProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFormatProperties", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceImageFormatProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceImageFormatProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceImageFormatProperties", ret, a); return ret; });
+    M.add_shim("vkCreateDevice", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDevice(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDevice", ret, a); return ret; });
+    M.add_shim("vkDestroyDevice", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDevice(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDevice", ret, a); return ret; });
+    M.add_shim("vkEnumerateInstanceVersion", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumerateInstanceVersion(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumerateInstanceVersion", ret, a); return ret; });
+    M.add_shim("vkEnumerateInstanceLayerProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumerateInstanceLayerProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumerateInstanceLayerProperties", ret, a); return ret; });
+    M.add_shim("vkEnumerateDeviceLayerProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumerateDeviceLayerProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumerateDeviceLayerProperties", ret, a); return ret; });
+    M.add_shim("vkGetDeviceQueue", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceQueue(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceQueue", ret, a); return ret; });
+    M.add_shim("vkQueueSubmit", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueSubmit(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSubmit", ret, a); return ret; });
+    M.add_shim("vkQueueWaitIdle", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueWaitIdle(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueWaitIdle", ret, a); return ret; });
+    M.add_shim("vkDeviceWaitIdle", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDeviceWaitIdle(m, a, ret); if (vk_trace_on()) vk_trace("vkDeviceWaitIdle", ret, a); return ret; });
+    M.add_shim("vkAllocateMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAllocateMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkAllocateMemory", ret, a); return ret; });
+    M.add_shim("vkFreeMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkFreeMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkFreeMemory", ret, a); return ret; });
+    M.add_shim("vkFlushMappedMemoryRanges", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkFlushMappedMemoryRanges(m, a, ret); if (vk_trace_on()) vk_trace("vkFlushMappedMemoryRanges", ret, a); return ret; });
+    M.add_shim("vkInvalidateMappedMemoryRanges", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkInvalidateMappedMemoryRanges(m, a, ret); if (vk_trace_on()) vk_trace("vkInvalidateMappedMemoryRanges", ret, a); return ret; });
+    M.add_shim("vkGetDeviceMemoryCommitment", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceMemoryCommitment(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceMemoryCommitment", ret, a); return ret; });
+    M.add_shim("vkGetBufferMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferMemoryRequirements", ret, a); return ret; });
+    M.add_shim("vkBindBufferMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindBufferMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkBindBufferMemory", ret, a); return ret; });
+    M.add_shim("vkGetImageMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageMemoryRequirements", ret, a); return ret; });
+    M.add_shim("vkBindImageMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindImageMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkBindImageMemory", ret, a); return ret; });
+    M.add_shim("vkGetImageSparseMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageSparseMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSparseMemoryRequirements", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSparseImageFormatProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSparseImageFormatProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSparseImageFormatProperties", ret, a); return ret; });
+    M.add_shim("vkQueueBindSparse", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueBindSparse(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueBindSparse", ret, a); return ret; });
+    M.add_shim("vkCreateFence", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateFence(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateFence", ret, a); return ret; });
+    M.add_shim("vkDestroyFence", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyFence(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyFence", ret, a); return ret; });
+    M.add_shim("vkResetFences", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkResetFences(m, a, ret); if (vk_trace_on()) vk_trace("vkResetFences", ret, a); return ret; });
+    M.add_shim("vkGetFenceStatus", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetFenceStatus(m, a, ret); if (vk_trace_on()) vk_trace("vkGetFenceStatus", ret, a); return ret; });
+    M.add_shim("vkWaitForFences", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkWaitForFences(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitForFences", ret, a); return ret; });
+    M.add_shim("vkCreateSemaphore", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateSemaphore(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSemaphore", ret, a); return ret; });
+    M.add_shim("vkDestroySemaphore", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroySemaphore(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySemaphore", ret, a); return ret; });
+    M.add_shim("vkCreateEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateEvent", ret, a); return ret; });
+    M.add_shim("vkDestroyEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyEvent", ret, a); return ret; });
+    M.add_shim("vkGetEventStatus", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetEventStatus(m, a, ret); if (vk_trace_on()) vk_trace("vkGetEventStatus", ret, a); return ret; });
+    M.add_shim("vkSetEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkSetEvent", ret, a); return ret; });
+    M.add_shim("vkResetEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkResetEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkResetEvent", ret, a); return ret; });
+    M.add_shim("vkCreateQueryPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateQueryPool(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateQueryPool", ret, a); return ret; });
+    M.add_shim("vkDestroyQueryPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyQueryPool(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyQueryPool", ret, a); return ret; });
+    M.add_shim("vkGetQueryPoolResults", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetQueryPoolResults(m, a, ret); if (vk_trace_on()) vk_trace("vkGetQueryPoolResults", ret, a); return ret; });
+    M.add_shim("vkResetQueryPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkResetQueryPool(m, a, ret); if (vk_trace_on()) vk_trace("vkResetQueryPool", ret, a); return ret; });
+    M.add_shim("vkCreateBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateBuffer", ret, a); return ret; });
+    M.add_shim("vkDestroyBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyBuffer", ret, a); return ret; });
+    M.add_shim("vkCreateBufferView", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateBufferView(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateBufferView", ret, a); return ret; });
+    M.add_shim("vkDestroyBufferView", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyBufferView(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyBufferView", ret, a); return ret; });
+    M.add_shim("vkCreateImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateImage", ret, a); return ret; });
+    M.add_shim("vkDestroyImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyImage(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyImage", ret, a); return ret; });
+    M.add_shim("vkGetImageSubresourceLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageSubresourceLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSubresourceLayout", ret, a); return ret; });
+    M.add_shim("vkCreateImageView", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateImageView(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateImageView", ret, a); return ret; });
+    M.add_shim("vkDestroyImageView", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyImageView(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyImageView", ret, a); return ret; });
+    M.add_shim("vkCreateShaderModule", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateShaderModule(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateShaderModule", ret, a); return ret; });
+    M.add_shim("vkDestroyShaderModule", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyShaderModule(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyShaderModule", ret, a); return ret; });
+    M.add_shim("vkCreatePipelineCache", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreatePipelineCache(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePipelineCache", ret, a); return ret; });
+    M.add_shim("vkDestroyPipelineCache", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyPipelineCache(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPipelineCache", ret, a); return ret; });
+    M.add_shim("vkGetPipelineCacheData", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPipelineCacheData(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineCacheData", ret, a); return ret; });
+    M.add_shim("vkMergePipelineCaches", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkMergePipelineCaches(m, a, ret); if (vk_trace_on()) vk_trace("vkMergePipelineCaches", ret, a); return ret; });
+    M.add_shim("vkCreatePipelineBinariesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreatePipelineBinariesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePipelineBinariesKHR", ret, a); return ret; });
+    M.add_shim("vkDestroyPipelineBinaryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyPipelineBinaryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPipelineBinaryKHR", ret, a); return ret; });
+    M.add_shim("vkGetPipelineKeyKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPipelineKeyKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineKeyKHR", ret, a); return ret; });
+    M.add_shim("vkGetPipelineBinaryDataKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPipelineBinaryDataKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineBinaryDataKHR", ret, a); return ret; });
+    M.add_shim("vkReleaseCapturedPipelineDataKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkReleaseCapturedPipelineDataKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseCapturedPipelineDataKHR", ret, a); return ret; });
+    M.add_shim("vkCreateGraphicsPipelines", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateGraphicsPipelines(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateGraphicsPipelines", ret, a); return ret; });
+    M.add_shim("vkCreateComputePipelines", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateComputePipelines(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateComputePipelines", ret, a); return ret; });
+    M.add_shim("vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceSubpassShadingMaxWorkgroupSizeHUAWEI", ret, a); return ret; });
+    M.add_shim("vkDestroyPipeline", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyPipeline(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPipeline", ret, a); return ret; });
+    M.add_shim("vkCreatePipelineLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreatePipelineLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePipelineLayout", ret, a); return ret; });
+    M.add_shim("vkDestroyPipelineLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyPipelineLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPipelineLayout", ret, a); return ret; });
+    M.add_shim("vkCreateSampler", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateSampler(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSampler", ret, a); return ret; });
+    M.add_shim("vkDestroySampler", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroySampler(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySampler", ret, a); return ret; });
+    M.add_shim("vkCreateDescriptorSetLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDescriptorSetLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDescriptorSetLayout", ret, a); return ret; });
+    M.add_shim("vkDestroyDescriptorSetLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDescriptorSetLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDescriptorSetLayout", ret, a); return ret; });
+    M.add_shim("vkCreateDescriptorPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDescriptorPool(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDescriptorPool", ret, a); return ret; });
+    M.add_shim("vkDestroyDescriptorPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDescriptorPool(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDescriptorPool", ret, a); return ret; });
+    M.add_shim("vkResetDescriptorPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkResetDescriptorPool(m, a, ret); if (vk_trace_on()) vk_trace("vkResetDescriptorPool", ret, a); return ret; });
+    M.add_shim("vkAllocateDescriptorSets", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAllocateDescriptorSets(m, a, ret); if (vk_trace_on()) vk_trace("vkAllocateDescriptorSets", ret, a); return ret; });
+    M.add_shim("vkFreeDescriptorSets", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkFreeDescriptorSets(m, a, ret); if (vk_trace_on()) vk_trace("vkFreeDescriptorSets", ret, a); return ret; });
+    M.add_shim("vkUpdateDescriptorSets", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkUpdateDescriptorSets(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateDescriptorSets", ret, a); return ret; });
+    M.add_shim("vkCreateFramebuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateFramebuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateFramebuffer", ret, a); return ret; });
+    M.add_shim("vkDestroyFramebuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyFramebuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyFramebuffer", ret, a); return ret; });
+    M.add_shim("vkCreateRenderPass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateRenderPass(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRenderPass", ret, a); return ret; });
+    M.add_shim("vkDestroyRenderPass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyRenderPass(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyRenderPass", ret, a); return ret; });
+    M.add_shim("vkGetRenderAreaGranularity", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetRenderAreaGranularity(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRenderAreaGranularity", ret, a); return ret; });
+    M.add_shim("vkGetRenderingAreaGranularity", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetRenderingAreaGranularity(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRenderingAreaGranularity", ret, a); return ret; });
+    M.add_shim("vkCreateCommandPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateCommandPool(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateCommandPool", ret, a); return ret; });
+    M.add_shim("vkDestroyCommandPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyCommandPool(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyCommandPool", ret, a); return ret; });
+    M.add_shim("vkResetCommandPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkResetCommandPool(m, a, ret); if (vk_trace_on()) vk_trace("vkResetCommandPool", ret, a); return ret; });
+    M.add_shim("vkAllocateCommandBuffers", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAllocateCommandBuffers(m, a, ret); if (vk_trace_on()) vk_trace("vkAllocateCommandBuffers", ret, a); return ret; });
+    M.add_shim("vkFreeCommandBuffers", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkFreeCommandBuffers(m, a, ret); if (vk_trace_on()) vk_trace("vkFreeCommandBuffers", ret, a); return ret; });
+    M.add_shim("vkBeginCommandBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBeginCommandBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkBeginCommandBuffer", ret, a); return ret; });
+    M.add_shim("vkEndCommandBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEndCommandBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkEndCommandBuffer", ret, a); return ret; });
+    M.add_shim("vkResetCommandBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkResetCommandBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkResetCommandBuffer", ret, a); return ret; });
+    M.add_shim("vkCmdBindPipeline", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindPipeline(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindPipeline", ret, a); return ret; });
+    M.add_shim("vkCmdSetPrimitiveRestartIndexEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPrimitiveRestartIndexEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveRestartIndexEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetAttachmentFeedbackLoopEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetAttachmentFeedbackLoopEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetAttachmentFeedbackLoopEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetViewport", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetViewport(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewport", ret, a); return ret; });
+    M.add_shim("vkCmdSetScissor", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetScissor(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetScissor", ret, a); return ret; });
+    M.add_shim("vkCmdSetLineWidth", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetLineWidth(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineWidth", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthBias", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthBias(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBias", ret, a); return ret; });
+    M.add_shim("vkCmdSetBlendConstants", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetBlendConstants(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetBlendConstants", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthBounds", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthBounds(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBounds", ret, a); return ret; });
+    M.add_shim("vkCmdSetStencilCompareMask", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetStencilCompareMask(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilCompareMask", ret, a); return ret; });
+    M.add_shim("vkCmdSetStencilWriteMask", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetStencilWriteMask(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilWriteMask", ret, a); return ret; });
+    M.add_shim("vkCmdSetStencilReference", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetStencilReference(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilReference", ret, a); return ret; });
+    M.add_shim("vkCmdBindDescriptorSets", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindDescriptorSets(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorSets", ret, a); return ret; });
+    M.add_shim("vkCmdBindIndexBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindIndexBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindIndexBuffer", ret, a); return ret; });
+    M.add_shim("vkCmdBindVertexBuffers", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindVertexBuffers(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindVertexBuffers", ret, a); return ret; });
+    M.add_shim("vkCmdDraw", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDraw(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDraw", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndexed", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndexed(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexed", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMultiEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMultiEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMultiEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMultiIndexedEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMultiIndexedEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMultiIndexedEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndirect", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndirect(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirect", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndexedIndirect", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndexedIndirect(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirect", ret, a); return ret; });
+    M.add_shim("vkCmdDispatch", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDispatch(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatch", ret, a); return ret; });
+    M.add_shim("vkCmdDispatchIndirect", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDispatchIndirect(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchIndirect", ret, a); return ret; });
+    M.add_shim("vkCmdSubpassShadingHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSubpassShadingHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSubpassShadingHUAWEI", ret, a); return ret; });
+    M.add_shim("vkCmdDrawClusterHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawClusterHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawClusterHUAWEI", ret, a); return ret; });
+    M.add_shim("vkCmdDrawClusterIndirectHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawClusterIndirectHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawClusterIndirectHUAWEI", ret, a); return ret; });
+    M.add_shim("vkCmdUpdatePipelineIndirectBufferNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdUpdatePipelineIndirectBufferNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdUpdatePipelineIndirectBufferNV", ret, a); return ret; });
+    M.add_shim("vkCmdCopyBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBuffer", ret, a); return ret; });
+    M.add_shim("vkCmdCopyImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImage", ret, a); return ret; });
+    M.add_shim("vkCmdBlitImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBlitImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBlitImage", ret, a); return ret; });
+    M.add_shim("vkCmdCopyBufferToImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyBufferToImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBufferToImage", ret, a); return ret; });
+    M.add_shim("vkCmdCopyImageToBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyImageToBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImageToBuffer", ret, a); return ret; });
+    M.add_shim("vkCmdCopyMemoryIndirectNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyMemoryIndirectNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryIndirectNV", ret, a); return ret; });
+    M.add_shim("vkCmdCopyMemoryIndirectKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyMemoryIndirectKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryIndirectKHR", ret, a); return ret; });
+    M.add_shim("vkCmdCopyMemoryToImageIndirectNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyMemoryToImageIndirectNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryToImageIndirectNV", ret, a); return ret; });
+    M.add_shim("vkCmdCopyMemoryToImageIndirectKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyMemoryToImageIndirectKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryToImageIndirectKHR", ret, a); return ret; });
+    M.add_shim("vkCmdUpdateBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdUpdateBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdUpdateBuffer", ret, a); return ret; });
+    M.add_shim("vkCmdFillBuffer", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdFillBuffer(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdFillBuffer", ret, a); return ret; });
+    M.add_shim("vkCmdClearColorImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdClearColorImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdClearColorImage", ret, a); return ret; });
+    M.add_shim("vkCmdClearDepthStencilImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdClearDepthStencilImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdClearDepthStencilImage", ret, a); return ret; });
+    M.add_shim("vkCmdClearAttachments", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdClearAttachments(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdClearAttachments", ret, a); return ret; });
+    M.add_shim("vkCmdResolveImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdResolveImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResolveImage", ret, a); return ret; });
+    M.add_shim("vkCmdSetEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetEvent", ret, a); return ret; });
+    M.add_shim("vkCmdResetEvent", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdResetEvent(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResetEvent", ret, a); return ret; });
+    M.add_shim("vkCmdWaitEvents", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWaitEvents(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWaitEvents", ret, a); return ret; });
+    M.add_shim("vkCmdPipelineBarrier", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPipelineBarrier(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPipelineBarrier", ret, a); return ret; });
+    M.add_shim("vkCmdBeginQuery", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginQuery(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginQuery", ret, a); return ret; });
+    M.add_shim("vkCmdEndQuery", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndQuery(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndQuery", ret, a); return ret; });
+    M.add_shim("vkCmdBeginConditionalRenderingEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginConditionalRenderingEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginConditionalRenderingEXT", ret, a); return ret; });
+    M.add_shim("vkCmdEndConditionalRenderingEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndConditionalRenderingEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndConditionalRenderingEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBeginCustomResolveEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginCustomResolveEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginCustomResolveEXT", ret, a); return ret; });
+    M.add_shim("vkCmdResetQueryPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdResetQueryPool(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResetQueryPool", ret, a); return ret; });
+    M.add_shim("vkCmdWriteTimestamp", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteTimestamp(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteTimestamp", ret, a); return ret; });
+    M.add_shim("vkCmdCopyQueryPoolResults", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyQueryPoolResults(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyQueryPoolResults", ret, a); return ret; });
+    M.add_shim("vkCmdPushConstants", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushConstants(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushConstants", ret, a); return ret; });
+    M.add_shim("vkCmdBeginRenderPass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginRenderPass(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRenderPass", ret, a); return ret; });
+    M.add_shim("vkCmdNextSubpass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdNextSubpass(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdNextSubpass", ret, a); return ret; });
+    M.add_shim("vkCmdEndRenderPass", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndRenderPass(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRenderPass", ret, a); return ret; });
+    M.add_shim("vkCmdExecuteCommands", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdExecuteCommands(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdExecuteCommands", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceDisplayPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceDisplayPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDisplayPropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceDisplayPlanePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceDisplayPlanePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDisplayPlanePropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetDisplayPlaneSupportedDisplaysKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDisplayPlaneSupportedDisplaysKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayPlaneSupportedDisplaysKHR", ret, a); return ret; });
+    M.add_shim("vkGetDisplayModePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDisplayModePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayModePropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkCreateDisplayModeKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDisplayModeKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDisplayModeKHR", ret, a); return ret; });
+    M.add_shim("vkGetDisplayPlaneCapabilitiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDisplayPlaneCapabilitiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayPlaneCapabilitiesKHR", ret, a); return ret; });
+    M.add_shim("vkCreateDisplayPlaneSurfaceKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDisplayPlaneSurfaceKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDisplayPlaneSurfaceKHR", ret, a); return ret; });
+    M.add_shim("vkCreateSharedSwapchainsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateSharedSwapchainsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSharedSwapchainsKHR", ret, a); return ret; });
+    M.add_shim("vkDestroySurfaceKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroySurfaceKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySurfaceKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSurfaceSupportKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSurfaceSupportKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfaceSupportKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSurfaceFormatsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSurfaceFormatsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfaceFormatsKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSurfacePresentModesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSurfacePresentModesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfacePresentModesKHR", ret, a); return ret; });
+    M.add_shim("vkCreateSwapchainKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateSwapchainKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSwapchainKHR", ret, a); return ret; });
+    M.add_shim("vkDestroySwapchainKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroySwapchainKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySwapchainKHR", ret, a); return ret; });
+    M.add_shim("vkGetSwapchainImagesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSwapchainImagesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainImagesKHR", ret, a); return ret; });
+    M.add_shim("vkAcquireNextImageKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAcquireNextImageKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquireNextImageKHR", ret, a); return ret; });
+    M.add_shim("vkQueuePresentKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueuePresentKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkQueuePresentKHR", ret, a); return ret; });
+    M.add_shim("vkCreateDebugReportCallbackEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDebugReportCallbackEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDebugReportCallbackEXT", ret, a); return ret; });
+    M.add_shim("vkDestroyDebugReportCallbackEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDebugReportCallbackEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDebugReportCallbackEXT", ret, a); return ret; });
+    M.add_shim("vkDebugReportMessageEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDebugReportMessageEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDebugReportMessageEXT", ret, a); return ret; });
+    M.add_shim("vkDebugMarkerSetObjectNameEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDebugMarkerSetObjectNameEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDebugMarkerSetObjectNameEXT", ret, a); return ret; });
+    M.add_shim("vkDebugMarkerSetObjectTagEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDebugMarkerSetObjectTagEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDebugMarkerSetObjectTagEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDebugMarkerBeginEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDebugMarkerBeginEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDebugMarkerBeginEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDebugMarkerEndEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDebugMarkerEndEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDebugMarkerEndEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDebugMarkerInsertEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDebugMarkerInsertEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDebugMarkerInsertEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceExternalImageFormatPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceExternalImageFormatPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalImageFormatPropertiesNV", ret, a); return ret; });
+    M.add_shim("vkCmdExecuteGeneratedCommandsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdExecuteGeneratedCommandsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdExecuteGeneratedCommandsNV", ret, a); return ret; });
+    M.add_shim("vkCmdPreprocessGeneratedCommandsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPreprocessGeneratedCommandsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPreprocessGeneratedCommandsNV", ret, a); return ret; });
+    M.add_shim("vkCmdBindPipelineShaderGroupNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindPipelineShaderGroupNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindPipelineShaderGroupNV", ret, a); return ret; });
+    M.add_shim("vkGetGeneratedCommandsMemoryRequirementsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetGeneratedCommandsMemoryRequirementsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGeneratedCommandsMemoryRequirementsNV", ret, a); return ret; });
+    M.add_shim("vkCreateIndirectCommandsLayoutNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateIndirectCommandsLayoutNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateIndirectCommandsLayoutNV", ret, a); return ret; });
+    M.add_shim("vkDestroyIndirectCommandsLayoutNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyIndirectCommandsLayoutNV(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyIndirectCommandsLayoutNV", ret, a); return ret; });
+    M.add_shim("vkCmdExecuteGeneratedCommandsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdExecuteGeneratedCommandsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdExecuteGeneratedCommandsEXT", ret, a); return ret; });
+    M.add_shim("vkCmdPreprocessGeneratedCommandsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPreprocessGeneratedCommandsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPreprocessGeneratedCommandsEXT", ret, a); return ret; });
+    M.add_shim("vkGetGeneratedCommandsMemoryRequirementsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetGeneratedCommandsMemoryRequirementsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGeneratedCommandsMemoryRequirementsEXT", ret, a); return ret; });
+    M.add_shim("vkDestroyIndirectCommandsLayoutEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyIndirectCommandsLayoutEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyIndirectCommandsLayoutEXT", ret, a); return ret; });
+    M.add_shim("vkDestroyIndirectExecutionSetEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyIndirectExecutionSetEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyIndirectExecutionSetEXT", ret, a); return ret; });
+    M.add_shim("vkUpdateIndirectExecutionSetPipelineEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkUpdateIndirectExecutionSetPipelineEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateIndirectExecutionSetPipelineEXT", ret, a); return ret; });
+    M.add_shim("vkUpdateIndirectExecutionSetShaderEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkUpdateIndirectExecutionSetShaderEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateIndirectExecutionSetShaderEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceFeatures2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceFeatures2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFeatures2", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceProperties2", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceFormatProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceFormatProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFormatProperties2", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceImageFormatProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceImageFormatProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceImageFormatProperties2", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceQueueFamilyProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceQueueFamilyProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyProperties2", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceMemoryProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceMemoryProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceMemoryProperties2", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSparseImageFormatProperties2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSparseImageFormatProperties2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSparseImageFormatProperties2", ret, a); return ret; });
+    M.add_shim("vkCmdPushDescriptorSet", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDescriptorSet(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSet", ret, a); return ret; });
+    M.add_shim("vkTrimCommandPool", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkTrimCommandPool(m, a, ret); if (vk_trace_on()) vk_trace("vkTrimCommandPool", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceExternalBufferProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceExternalBufferProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalBufferProperties", ret, a); return ret; });
+    M.add_shim("vkGetMemoryFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetMemoryFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetMemoryFdKHR", ret, a); return ret; });
+    M.add_shim("vkGetMemoryFdPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetMemoryFdPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetMemoryFdPropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetMemoryRemoteAddressNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetMemoryRemoteAddressNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetMemoryRemoteAddressNV", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceExternalSemaphoreProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceExternalSemaphoreProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalSemaphoreProperties", ret, a); return ret; });
+    M.add_shim("vkGetSemaphoreFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSemaphoreFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSemaphoreFdKHR", ret, a); return ret; });
+    M.add_shim("vkImportSemaphoreFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkImportSemaphoreFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkImportSemaphoreFdKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceExternalFenceProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceExternalFenceProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalFenceProperties", ret, a); return ret; });
+    M.add_shim("vkGetFenceFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetFenceFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetFenceFdKHR", ret, a); return ret; });
+    M.add_shim("vkImportFenceFdKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkImportFenceFdKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkImportFenceFdKHR", ret, a); return ret; });
+    M.add_shim("vkReleaseDisplayEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkReleaseDisplayEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseDisplayEXT", ret, a); return ret; });
+    M.add_shim("vkDisplayPowerControlEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDisplayPowerControlEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDisplayPowerControlEXT", ret, a); return ret; });
+    M.add_shim("vkRegisterDeviceEventEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkRegisterDeviceEventEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkRegisterDeviceEventEXT", ret, a); return ret; });
+    M.add_shim("vkRegisterDisplayEventEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkRegisterDisplayEventEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkRegisterDisplayEventEXT", ret, a); return ret; });
+    M.add_shim("vkGetSwapchainCounterEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSwapchainCounterEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainCounterEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSurfaceCapabilities2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSurfaceCapabilities2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfaceCapabilities2EXT", ret, a); return ret; });
+    M.add_shim("vkEnumeratePhysicalDeviceGroups", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumeratePhysicalDeviceGroups(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceGroups", ret, a); return ret; });
+    M.add_shim("vkGetDeviceGroupPeerMemoryFeatures", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceGroupPeerMemoryFeatures(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceGroupPeerMemoryFeatures", ret, a); return ret; });
+    M.add_shim("vkBindBufferMemory2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindBufferMemory2(m, a, ret); if (vk_trace_on()) vk_trace("vkBindBufferMemory2", ret, a); return ret; });
+    M.add_shim("vkBindImageMemory2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindImageMemory2(m, a, ret); if (vk_trace_on()) vk_trace("vkBindImageMemory2", ret, a); return ret; });
+    M.add_shim("vkCmdSetDeviceMask", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDeviceMask(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDeviceMask", ret, a); return ret; });
+    M.add_shim("vkGetDeviceGroupPresentCapabilitiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceGroupPresentCapabilitiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceGroupPresentCapabilitiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetDeviceGroupSurfacePresentModesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceGroupSurfacePresentModesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceGroupSurfacePresentModesKHR", ret, a); return ret; });
+    M.add_shim("vkAcquireNextImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAcquireNextImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquireNextImage2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdDispatchBase", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDispatchBase(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchBase", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDevicePresentRectanglesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDevicePresentRectanglesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDevicePresentRectanglesKHR", ret, a); return ret; });
+    M.add_shim("vkCreateDescriptorUpdateTemplate", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDescriptorUpdateTemplate(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDescriptorUpdateTemplate", ret, a); return ret; });
+    M.add_shim("vkDestroyDescriptorUpdateTemplate", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDescriptorUpdateTemplate(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDescriptorUpdateTemplate", ret, a); return ret; });
+    M.add_shim("vkUpdateDescriptorSetWithTemplate", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkUpdateDescriptorSetWithTemplate(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateDescriptorSetWithTemplate", ret, a); return ret; });
+    M.add_shim("vkCmdPushDescriptorSetWithTemplate", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDescriptorSetWithTemplate(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetWithTemplate", ret, a); return ret; });
+    M.add_shim("vkSetHdrMetadataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetHdrMetadataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetHdrMetadataEXT", ret, a); return ret; });
+    M.add_shim("vkGetSwapchainStatusKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSwapchainStatusKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainStatusKHR", ret, a); return ret; });
+    M.add_shim("vkGetRefreshCycleDurationGOOGLE", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetRefreshCycleDurationGOOGLE(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRefreshCycleDurationGOOGLE", ret, a); return ret; });
+    M.add_shim("vkGetPastPresentationTimingGOOGLE", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPastPresentationTimingGOOGLE(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPastPresentationTimingGOOGLE", ret, a); return ret; });
+    M.add_shim("vkCmdSetViewportWScalingNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetViewportWScalingNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportWScalingNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetDiscardRectangleEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDiscardRectangleEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDiscardRectangleEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDiscardRectangleEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDiscardRectangleEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDiscardRectangleEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDiscardRectangleModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDiscardRectangleModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDiscardRectangleModeEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetSampleLocationsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetSampleLocationsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetSampleLocationsEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceMultisamplePropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceMultisamplePropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceMultisamplePropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSurfaceFormats2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSurfaceFormats2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSurfaceFormats2KHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceDisplayProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceDisplayProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDisplayProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceDisplayPlaneProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceDisplayPlaneProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDisplayPlaneProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkGetDisplayModeProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDisplayModeProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayModeProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkGetDisplayPlaneCapabilities2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDisplayPlaneCapabilities2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDisplayPlaneCapabilities2KHR", ret, a); return ret; });
+    M.add_shim("vkGetBufferMemoryRequirements2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferMemoryRequirements2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferMemoryRequirements2", ret, a); return ret; });
+    M.add_shim("vkGetImageMemoryRequirements2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageMemoryRequirements2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageMemoryRequirements2", ret, a); return ret; });
+    M.add_shim("vkGetImageSparseMemoryRequirements2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageSparseMemoryRequirements2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSparseMemoryRequirements2", ret, a); return ret; });
+    M.add_shim("vkGetDeviceBufferMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceBufferMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceBufferMemoryRequirements", ret, a); return ret; });
+    M.add_shim("vkGetDeviceImageMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceImageMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageMemoryRequirements", ret, a); return ret; });
+    M.add_shim("vkGetDeviceImageSparseMemoryRequirements", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceImageSparseMemoryRequirements(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageSparseMemoryRequirements", ret, a); return ret; });
+    M.add_shim("vkCreateSamplerYcbcrConversion", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateSamplerYcbcrConversion(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSamplerYcbcrConversion", ret, a); return ret; });
+    M.add_shim("vkDestroySamplerYcbcrConversion", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroySamplerYcbcrConversion(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySamplerYcbcrConversion", ret, a); return ret; });
+    M.add_shim("vkGetDeviceQueue2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceQueue2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceQueue2", ret, a); return ret; });
+    M.add_shim("vkCreateValidationCacheEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateValidationCacheEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateValidationCacheEXT", ret, a); return ret; });
+    M.add_shim("vkDestroyValidationCacheEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyValidationCacheEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyValidationCacheEXT", ret, a); return ret; });
+    M.add_shim("vkGetValidationCacheDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetValidationCacheDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetValidationCacheDataEXT", ret, a); return ret; });
+    M.add_shim("vkMergeValidationCachesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkMergeValidationCachesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkMergeValidationCachesEXT", ret, a); return ret; });
+    M.add_shim("vkGetApplicationDriverStateDataNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetApplicationDriverStateDataNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetApplicationDriverStateDataNV", ret, a); return ret; });
+    M.add_shim("vkRestoreApplicationDriverStateNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkRestoreApplicationDriverStateNV(m, a, ret); if (vk_trace_on()) vk_trace("vkRestoreApplicationDriverStateNV", ret, a); return ret; });
+    M.add_shim("vkGetDescriptorSetLayoutSupport", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDescriptorSetLayoutSupport(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutSupport", ret, a); return ret; });
+    M.add_shim("vkGetShaderInfoAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetShaderInfoAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderInfoAMD", ret, a); return ret; });
+    M.add_shim("vkSetLocalDimmingAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetLocalDimmingAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLocalDimmingAMD", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceCalibrateableTimeDomainsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCalibrateableTimeDomainsKHR", ret, a); return ret; });
+    M.add_shim("vkGetCalibratedTimestampsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetCalibratedTimestampsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetCalibratedTimestampsKHR", ret, a); return ret; });
+    M.add_shim("vkSetDebugUtilsObjectNameEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetDebugUtilsObjectNameEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetDebugUtilsObjectNameEXT", ret, a); return ret; });
+    M.add_shim("vkSetDebugUtilsObjectTagEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetDebugUtilsObjectTagEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetDebugUtilsObjectTagEXT", ret, a); return ret; });
+    M.add_shim("vkQueueBeginDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueBeginDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueBeginDebugUtilsLabelEXT", ret, a); return ret; });
+    M.add_shim("vkQueueEndDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueEndDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueEndDebugUtilsLabelEXT", ret, a); return ret; });
+    M.add_shim("vkQueueInsertDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueInsertDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueInsertDebugUtilsLabelEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBeginDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginDebugUtilsLabelEXT", ret, a); return ret; });
+    M.add_shim("vkCmdEndDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndDebugUtilsLabelEXT", ret, a); return ret; });
+    M.add_shim("vkCmdInsertDebugUtilsLabelEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdInsertDebugUtilsLabelEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdInsertDebugUtilsLabelEXT", ret, a); return ret; });
+    M.add_shim("vkCreateDebugUtilsMessengerEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDebugUtilsMessengerEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDebugUtilsMessengerEXT", ret, a); return ret; });
+    M.add_shim("vkDestroyDebugUtilsMessengerEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDebugUtilsMessengerEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDebugUtilsMessengerEXT", ret, a); return ret; });
+    M.add_shim("vkSubmitDebugUtilsMessageEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSubmitDebugUtilsMessageEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSubmitDebugUtilsMessageEXT", ret, a); return ret; });
+    M.add_shim("vkGetMemoryHostPointerPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetMemoryHostPointerPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetMemoryHostPointerPropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkCmdWriteBufferMarkerAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteBufferMarkerAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteBufferMarkerAMD", ret, a); return ret; });
+    M.add_shim("vkCreateRenderPass2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateRenderPass2(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRenderPass2", ret, a); return ret; });
+    M.add_shim("vkCmdBeginRenderPass2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginRenderPass2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRenderPass2", ret, a); return ret; });
+    M.add_shim("vkCmdNextSubpass2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdNextSubpass2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdNextSubpass2", ret, a); return ret; });
+    M.add_shim("vkCmdEndRenderPass2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndRenderPass2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRenderPass2", ret, a); return ret; });
+    M.add_shim("vkGetSemaphoreCounterValue", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSemaphoreCounterValue(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSemaphoreCounterValue", ret, a); return ret; });
+    M.add_shim("vkWaitSemaphores", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkWaitSemaphores(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitSemaphores", ret, a); return ret; });
+    M.add_shim("vkSignalSemaphore", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSignalSemaphore(m, a, ret); if (vk_trace_on()) vk_trace("vkSignalSemaphore", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndirectCount", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndirectCount(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectCount", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndexedIndirectCount", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndexedIndirectCount(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirectCount", ret, a); return ret; });
+    M.add_shim("vkCmdSetCheckpointNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCheckpointNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCheckpointNV", ret, a); return ret; });
+    M.add_shim("vkGetQueueCheckpointDataNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetQueueCheckpointDataNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetQueueCheckpointDataNV", ret, a); return ret; });
+    M.add_shim("vkCmdBindTransformFeedbackBuffersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindTransformFeedbackBuffersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindTransformFeedbackBuffersEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBeginTransformFeedbackEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginTransformFeedbackEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginTransformFeedbackEXT", ret, a); return ret; });
+    M.add_shim("vkCmdEndTransformFeedbackEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndTransformFeedbackEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndTransformFeedbackEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBeginQueryIndexedEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginQueryIndexedEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginQueryIndexedEXT", ret, a); return ret; });
+    M.add_shim("vkCmdEndQueryIndexedEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndQueryIndexedEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndQueryIndexedEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndirectByteCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndirectByteCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectByteCountEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetExclusiveScissorNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetExclusiveScissorNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetExclusiveScissorNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetExclusiveScissorEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetExclusiveScissorEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetExclusiveScissorEnableNV", ret, a); return ret; });
+    M.add_shim("vkCmdBindShadingRateImageNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindShadingRateImageNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindShadingRateImageNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetViewportShadingRatePaletteNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetViewportShadingRatePaletteNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportShadingRatePaletteNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetCoarseSampleOrderNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCoarseSampleOrderNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoarseSampleOrderNV", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMeshTasksNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMeshTasksNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksNV", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMeshTasksIndirectNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMeshTasksIndirectNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectNV", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMeshTasksIndirectCountNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMeshTasksIndirectCountNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectCountNV", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMeshTasksEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMeshTasksEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMeshTasksIndirectEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMeshTasksIndirectEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMeshTasksIndirectCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMeshTasksIndirectCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectCountEXT", ret, a); return ret; });
+    M.add_shim("vkCompileDeferredNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCompileDeferredNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCompileDeferredNV", ret, a); return ret; });
+    M.add_shim("vkCreateAccelerationStructureNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateAccelerationStructureNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateAccelerationStructureNV", ret, a); return ret; });
+    M.add_shim("vkCmdBindInvocationMaskHUAWEI", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindInvocationMaskHUAWEI(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindInvocationMaskHUAWEI", ret, a); return ret; });
+    M.add_shim("vkDestroyAccelerationStructureKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyAccelerationStructureKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyAccelerationStructureKHR", ret, a); return ret; });
+    M.add_shim("vkDestroyAccelerationStructureNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyAccelerationStructureNV(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyAccelerationStructureNV", ret, a); return ret; });
+    M.add_shim("vkGetAccelerationStructureMemoryRequirementsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetAccelerationStructureMemoryRequirementsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetAccelerationStructureMemoryRequirementsNV", ret, a); return ret; });
+    M.add_shim("vkBindAccelerationStructureMemoryNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindAccelerationStructureMemoryNV(m, a, ret); if (vk_trace_on()) vk_trace("vkBindAccelerationStructureMemoryNV", ret, a); return ret; });
+    M.add_shim("vkCmdCopyAccelerationStructureNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyAccelerationStructureNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyAccelerationStructureNV", ret, a); return ret; });
+    M.add_shim("vkCmdCopyAccelerationStructureKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyAccelerationStructureKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyAccelerationStructureKHR", ret, a); return ret; });
+    M.add_shim("vkCopyAccelerationStructureKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCopyAccelerationStructureKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyAccelerationStructureKHR", ret, a); return ret; });
+    M.add_shim("vkCmdWriteAccelerationStructuresPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteAccelerationStructuresPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteAccelerationStructuresPropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkCmdWriteAccelerationStructuresPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteAccelerationStructuresPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteAccelerationStructuresPropertiesNV", ret, a); return ret; });
+    M.add_shim("vkCmdBuildAccelerationStructureNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBuildAccelerationStructureNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBuildAccelerationStructureNV", ret, a); return ret; });
+    M.add_shim("vkWriteAccelerationStructuresPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkWriteAccelerationStructuresPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkWriteAccelerationStructuresPropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkCmdTraceRaysKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdTraceRaysKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdTraceRaysKHR", ret, a); return ret; });
+    M.add_shim("vkCmdTraceRaysNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdTraceRaysNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdTraceRaysNV", ret, a); return ret; });
+    M.add_shim("vkGetRayTracingShaderGroupHandlesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetRayTracingShaderGroupHandlesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRayTracingShaderGroupHandlesKHR", ret, a); return ret; });
+    M.add_shim("vkGetRayTracingCaptureReplayShaderGroupHandlesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetRayTracingCaptureReplayShaderGroupHandlesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRayTracingCaptureReplayShaderGroupHandlesKHR", ret, a); return ret; });
+    M.add_shim("vkGetAccelerationStructureHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetAccelerationStructureHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetAccelerationStructureHandleNV", ret, a); return ret; });
+    M.add_shim("vkCreateRayTracingPipelinesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateRayTracingPipelinesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRayTracingPipelinesNV", ret, a); return ret; });
+    M.add_shim("vkCreateRayTracingPipelinesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateRayTracingPipelinesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRayTracingPipelinesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceCooperativeMatrixPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeMatrixPropertiesNV", ret, a); return ret; });
+    M.add_shim("vkCmdTraceRaysIndirectKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdTraceRaysIndirectKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdTraceRaysIndirectKHR", ret, a); return ret; });
+    M.add_shim("vkCmdTraceRaysIndirect2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdTraceRaysIndirect2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdTraceRaysIndirect2KHR", ret, a); return ret; });
+    M.add_shim("vkGetDeviceAccelerationStructureCompatibilityKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceAccelerationStructureCompatibilityKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceAccelerationStructureCompatibilityKHR", ret, a); return ret; });
+    M.add_shim("vkGetRayTracingShaderGroupStackSizeKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetRayTracingShaderGroupStackSizeKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRayTracingShaderGroupStackSizeKHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetRayTracingPipelineStackSizeKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRayTracingPipelineStackSizeKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRayTracingPipelineStackSizeKHR", ret, a); return ret; });
+    M.add_shim("vkGetImageViewHandleNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageViewHandleNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageViewHandleNVX", ret, a); return ret; });
+    M.add_shim("vkGetImageViewHandle64NVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageViewHandle64NVX(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageViewHandle64NVX", ret, a); return ret; });
+    M.add_shim("vkGetImageViewAddressNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageViewAddressNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageViewAddressNVX", ret, a); return ret; });
+    M.add_shim("vkGetDeviceCombinedImageSamplerIndexNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceCombinedImageSamplerIndexNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceCombinedImageSamplerIndexNVX", ret, a); return ret; });
+    M.add_shim("vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR", ret, a); return ret; });
+    M.add_shim("vkAcquireProfilingLockKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAcquireProfilingLockKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquireProfilingLockKHR", ret, a); return ret; });
+    M.add_shim("vkReleaseProfilingLockKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkReleaseProfilingLockKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseProfilingLockKHR", ret, a); return ret; });
+    M.add_shim("vkGetImageDrmFormatModifierPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageDrmFormatModifierPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageDrmFormatModifierPropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkGetBufferOpaqueCaptureAddress", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferOpaqueCaptureAddress(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferOpaqueCaptureAddress", ret, a); return ret; });
+    M.add_shim("vkGetBufferDeviceAddress", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferDeviceAddress(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferDeviceAddress", ret, a); return ret; });
+    M.add_shim("vkCreateHeadlessSurfaceEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateHeadlessSurfaceEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateHeadlessSurfaceEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSupportedFramebufferMixedSamplesCombinationsNV", ret, a); return ret; });
+    M.add_shim("vkInitializePerformanceApiINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkInitializePerformanceApiINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkInitializePerformanceApiINTEL", ret, a); return ret; });
+    M.add_shim("vkUninitializePerformanceApiINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkUninitializePerformanceApiINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkUninitializePerformanceApiINTEL", ret, a); return ret; });
+    M.add_shim("vkCmdSetPerformanceMarkerINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPerformanceMarkerINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPerformanceMarkerINTEL", ret, a); return ret; });
+    M.add_shim("vkCmdSetPerformanceStreamMarkerINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPerformanceStreamMarkerINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPerformanceStreamMarkerINTEL", ret, a); return ret; });
+    M.add_shim("vkCmdSetPerformanceOverrideINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPerformanceOverrideINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPerformanceOverrideINTEL", ret, a); return ret; });
+    M.add_shim("vkAcquirePerformanceConfigurationINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAcquirePerformanceConfigurationINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquirePerformanceConfigurationINTEL", ret, a); return ret; });
+    M.add_shim("vkReleasePerformanceConfigurationINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkReleasePerformanceConfigurationINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkReleasePerformanceConfigurationINTEL", ret, a); return ret; });
+    M.add_shim("vkQueueSetPerformanceConfigurationINTEL", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueSetPerformanceConfigurationINTEL(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSetPerformanceConfigurationINTEL", ret, a); return ret; });
+    M.add_shim("vkGetDeviceMemoryOpaqueCaptureAddress", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceMemoryOpaqueCaptureAddress(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceMemoryOpaqueCaptureAddress", ret, a); return ret; });
+    M.add_shim("vkGetPipelineExecutablePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPipelineExecutablePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineExecutablePropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPipelineExecutableStatisticsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPipelineExecutableStatisticsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineExecutableStatisticsKHR", ret, a); return ret; });
+    M.add_shim("vkGetPipelineExecutableInternalRepresentationsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPipelineExecutableInternalRepresentationsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineExecutableInternalRepresentationsKHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetLineStipple", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetLineStipple(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineStipple", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceToolProperties", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceToolProperties(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceToolProperties", ret, a); return ret; });
+    M.add_shim("vkCreateAccelerationStructureKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateAccelerationStructureKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateAccelerationStructureKHR", ret, a); return ret; });
+    M.add_shim("vkGetAccelerationStructureDeviceAddressKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetAccelerationStructureDeviceAddressKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetAccelerationStructureDeviceAddressKHR", ret, a); return ret; });
+    M.add_shim("vkCreateDeferredOperationKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDeferredOperationKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDeferredOperationKHR", ret, a); return ret; });
+    M.add_shim("vkDestroyDeferredOperationKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDeferredOperationKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDeferredOperationKHR", ret, a); return ret; });
+    M.add_shim("vkGetDeferredOperationMaxConcurrencyKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeferredOperationMaxConcurrencyKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeferredOperationMaxConcurrencyKHR", ret, a); return ret; });
+    M.add_shim("vkGetDeferredOperationResultKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeferredOperationResultKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeferredOperationResultKHR", ret, a); return ret; });
+    M.add_shim("vkDeferredOperationJoinKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDeferredOperationJoinKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDeferredOperationJoinKHR", ret, a); return ret; });
+    M.add_shim("vkGetPipelineIndirectMemoryRequirementsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPipelineIndirectMemoryRequirementsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineIndirectMemoryRequirementsNV", ret, a); return ret; });
+    M.add_shim("vkGetPipelineIndirectDeviceAddressNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPipelineIndirectDeviceAddressNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPipelineIndirectDeviceAddressNV", ret, a); return ret; });
+    M.add_shim("vkAntiLagUpdateAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAntiLagUpdateAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkAntiLagUpdateAMD", ret, a); return ret; });
+    M.add_shim("vkCmdSetCullMode", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCullMode(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCullMode", ret, a); return ret; });
+    M.add_shim("vkCmdSetFrontFace", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetFrontFace(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetFrontFace", ret, a); return ret; });
+    M.add_shim("vkCmdSetPrimitiveTopology", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPrimitiveTopology(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveTopology", ret, a); return ret; });
+    M.add_shim("vkCmdSetViewportWithCount", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetViewportWithCount(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportWithCount", ret, a); return ret; });
+    M.add_shim("vkCmdSetScissorWithCount", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetScissorWithCount(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetScissorWithCount", ret, a); return ret; });
+    M.add_shim("vkCmdBindIndexBuffer2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindIndexBuffer2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindIndexBuffer2", ret, a); return ret; });
+    M.add_shim("vkCmdBindVertexBuffers2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindVertexBuffers2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindVertexBuffers2", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthTestEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthTestEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthTestEnable", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthWriteEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthWriteEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthWriteEnable", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthCompareOp", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthCompareOp(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthCompareOp", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthBoundsTestEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthBoundsTestEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBoundsTestEnable", ret, a); return ret; });
+    M.add_shim("vkCmdSetStencilTestEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetStencilTestEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilTestEnable", ret, a); return ret; });
+    M.add_shim("vkCmdSetStencilOp", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetStencilOp(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilOp", ret, a); return ret; });
+    M.add_shim("vkCmdSetPatchControlPointsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPatchControlPointsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPatchControlPointsEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetRasterizerDiscardEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRasterizerDiscardEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRasterizerDiscardEnable", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthBiasEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthBiasEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBiasEnable", ret, a); return ret; });
+    M.add_shim("vkCmdSetLogicOpEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetLogicOpEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLogicOpEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetPrimitiveRestartEnable", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPrimitiveRestartEnable(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveRestartEnable", ret, a); return ret; });
+    M.add_shim("vkCmdSetTessellationDomainOriginEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetTessellationDomainOriginEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetTessellationDomainOriginEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthClampEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthClampEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthClampEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetPolygonModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPolygonModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPolygonModeEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetRasterizationSamplesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRasterizationSamplesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRasterizationSamplesEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetSampleMaskEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetSampleMaskEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetSampleMaskEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetAlphaToCoverageEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetAlphaToCoverageEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetAlphaToCoverageEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetAlphaToOneEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetAlphaToOneEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetAlphaToOneEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetLogicOpEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetLogicOpEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLogicOpEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetColorBlendEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetColorBlendEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorBlendEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetColorBlendEquationEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetColorBlendEquationEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorBlendEquationEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetColorWriteMaskEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetColorWriteMaskEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorWriteMaskEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetRasterizationStreamEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRasterizationStreamEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRasterizationStreamEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetConservativeRasterizationModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetConservativeRasterizationModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetConservativeRasterizationModeEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetExtraPrimitiveOverestimationSizeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetExtraPrimitiveOverestimationSizeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetExtraPrimitiveOverestimationSizeEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthClipEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthClipEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthClipEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetSampleLocationsEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetSampleLocationsEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetSampleLocationsEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetColorBlendAdvancedEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetColorBlendAdvancedEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorBlendAdvancedEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetProvokingVertexModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetProvokingVertexModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetProvokingVertexModeEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetLineRasterizationModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetLineRasterizationModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineRasterizationModeEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetLineStippleEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetLineStippleEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineStippleEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthClipNegativeOneToOneEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthClipNegativeOneToOneEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthClipNegativeOneToOneEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetViewportWScalingEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetViewportWScalingEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportWScalingEnableNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetViewportSwizzleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetViewportSwizzleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportSwizzleNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetCoverageToColorEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCoverageToColorEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageToColorEnableNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetCoverageToColorLocationNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCoverageToColorLocationNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageToColorLocationNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetCoverageModulationModeNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCoverageModulationModeNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageModulationModeNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetCoverageModulationTableEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCoverageModulationTableEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageModulationTableEnableNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetCoverageModulationTableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCoverageModulationTableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageModulationTableNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetShadingRateImageEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetShadingRateImageEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetShadingRateImageEnableNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetCoverageReductionModeNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCoverageReductionModeNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCoverageReductionModeNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetRepresentativeFragmentTestEnableNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRepresentativeFragmentTestEnableNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRepresentativeFragmentTestEnableNV", ret, a); return ret; });
+    M.add_shim("vkCreatePrivateDataSlot", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreatePrivateDataSlot(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePrivateDataSlot", ret, a); return ret; });
+    M.add_shim("vkDestroyPrivateDataSlot", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyPrivateDataSlot(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPrivateDataSlot", ret, a); return ret; });
+    M.add_shim("vkSetPrivateData", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetPrivateData(m, a, ret); if (vk_trace_on()) vk_trace("vkSetPrivateData", ret, a); return ret; });
+    M.add_shim("vkGetPrivateData", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPrivateData(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPrivateData", ret, a); return ret; });
+    M.add_shim("vkCmdCopyBuffer2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyBuffer2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBuffer2", ret, a); return ret; });
+    M.add_shim("vkCmdCopyImage2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyImage2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImage2", ret, a); return ret; });
+    M.add_shim("vkCmdBlitImage2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBlitImage2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBlitImage2", ret, a); return ret; });
+    M.add_shim("vkCmdCopyBufferToImage2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyBufferToImage2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBufferToImage2", ret, a); return ret; });
+    M.add_shim("vkCmdCopyImageToBuffer2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyImageToBuffer2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImageToBuffer2", ret, a); return ret; });
+    M.add_shim("vkCmdResolveImage2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdResolveImage2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResolveImage2", ret, a); return ret; });
+    M.add_shim("vkCmdSetFragmentShadingRateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetFragmentShadingRateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetFragmentShadingRateKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceFragmentShadingRatesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceFragmentShadingRatesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFragmentShadingRatesKHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetFragmentShadingRateEnumNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetFragmentShadingRateEnumNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetFragmentShadingRateEnumNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetVertexInputEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetVertexInputEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetVertexInputEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetColorWriteEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetColorWriteEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetColorWriteEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetEvent2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetEvent2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetEvent2", ret, a); return ret; });
+    M.add_shim("vkCmdResetEvent2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdResetEvent2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResetEvent2", ret, a); return ret; });
+    M.add_shim("vkCmdWaitEvents2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWaitEvents2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWaitEvents2", ret, a); return ret; });
+    M.add_shim("vkCmdPipelineBarrier2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPipelineBarrier2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPipelineBarrier2", ret, a); return ret; });
+    M.add_shim("vkQueueSubmit2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueSubmit2(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSubmit2", ret, a); return ret; });
+    M.add_shim("vkCmdWriteTimestamp2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteTimestamp2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteTimestamp2", ret, a); return ret; });
+    M.add_shim("vkCmdWriteBufferMarker2AMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteBufferMarker2AMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteBufferMarker2AMD", ret, a); return ret; });
+    M.add_shim("vkGetQueueCheckpointData2NV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetQueueCheckpointData2NV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetQueueCheckpointData2NV", ret, a); return ret; });
+    M.add_shim("vkCopyMemoryToImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCopyMemoryToImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyMemoryToImage", ret, a); return ret; });
+    M.add_shim("vkCopyImageToMemory", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCopyImageToMemory(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyImageToMemory", ret, a); return ret; });
+    M.add_shim("vkCopyImageToImage", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCopyImageToImage(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyImageToImage", ret, a); return ret; });
+    M.add_shim("vkTransitionImageLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkTransitionImageLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkTransitionImageLayout", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceVideoCapabilitiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceVideoCapabilitiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceVideoCapabilitiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceVideoFormatPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceVideoFormatPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceVideoFormatPropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceVideoEncodeQualityLevelPropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkCreateVideoSessionKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateVideoSessionKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateVideoSessionKHR", ret, a); return ret; });
+    M.add_shim("vkDestroyVideoSessionKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyVideoSessionKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyVideoSessionKHR", ret, a); return ret; });
+    M.add_shim("vkCreateVideoSessionParametersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateVideoSessionParametersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateVideoSessionParametersKHR", ret, a); return ret; });
+    M.add_shim("vkUpdateVideoSessionParametersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkUpdateVideoSessionParametersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateVideoSessionParametersKHR", ret, a); return ret; });
+    M.add_shim("vkGetEncodedVideoSessionParametersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetEncodedVideoSessionParametersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetEncodedVideoSessionParametersKHR", ret, a); return ret; });
+    M.add_shim("vkDestroyVideoSessionParametersKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyVideoSessionParametersKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyVideoSessionParametersKHR", ret, a); return ret; });
+    M.add_shim("vkGetVideoSessionMemoryRequirementsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetVideoSessionMemoryRequirementsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetVideoSessionMemoryRequirementsKHR", ret, a); return ret; });
+    M.add_shim("vkBindVideoSessionMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindVideoSessionMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkBindVideoSessionMemoryKHR", ret, a); return ret; });
+    M.add_shim("vkCmdDecodeVideoKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDecodeVideoKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecodeVideoKHR", ret, a); return ret; });
+    M.add_shim("vkCmdBeginVideoCodingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginVideoCodingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginVideoCodingKHR", ret, a); return ret; });
+    M.add_shim("vkCmdControlVideoCodingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdControlVideoCodingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdControlVideoCodingKHR", ret, a); return ret; });
+    M.add_shim("vkCmdEndVideoCodingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndVideoCodingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndVideoCodingKHR", ret, a); return ret; });
+    M.add_shim("vkCmdEncodeVideoKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEncodeVideoKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEncodeVideoKHR", ret, a); return ret; });
+    M.add_shim("vkCmdDecompressMemoryNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDecompressMemoryNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecompressMemoryNV", ret, a); return ret; });
+    M.add_shim("vkCmdDecompressMemoryIndirectCountNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDecompressMemoryIndirectCountNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecompressMemoryIndirectCountNV", ret, a); return ret; });
+    M.add_shim("vkGetPartitionedAccelerationStructuresBuildSizesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPartitionedAccelerationStructuresBuildSizesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPartitionedAccelerationStructuresBuildSizesNV", ret, a); return ret; });
+    M.add_shim("vkCmdBuildPartitionedAccelerationStructuresNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBuildPartitionedAccelerationStructuresNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBuildPartitionedAccelerationStructuresNV", ret, a); return ret; });
+    M.add_shim("vkCmdDecompressMemoryEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDecompressMemoryEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecompressMemoryEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDecompressMemoryIndirectCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDecompressMemoryIndirectCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDecompressMemoryIndirectCountEXT", ret, a); return ret; });
+    M.add_shim("vkCreateCuModuleNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateCuModuleNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateCuModuleNVX", ret, a); return ret; });
+    M.add_shim("vkCreateCuFunctionNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateCuFunctionNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateCuFunctionNVX", ret, a); return ret; });
+    M.add_shim("vkDestroyCuModuleNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyCuModuleNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyCuModuleNVX", ret, a); return ret; });
+    M.add_shim("vkDestroyCuFunctionNVX", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyCuFunctionNVX(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyCuFunctionNVX", ret, a); return ret; });
+    M.add_shim("vkGetDescriptorSetLayoutSizeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDescriptorSetLayoutSizeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutSizeEXT", ret, a); return ret; });
+    M.add_shim("vkGetDescriptorSetLayoutBindingOffsetEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDescriptorSetLayoutBindingOffsetEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutBindingOffsetEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBindDescriptorBuffersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindDescriptorBuffersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorBuffersEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDescriptorBufferOffsetsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDescriptorBufferOffsetsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDescriptorBufferOffsetsEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBindDescriptorBufferEmbeddedSamplersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindDescriptorBufferEmbeddedSamplersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorBufferEmbeddedSamplersEXT", ret, a); return ret; });
+    M.add_shim("vkGetBufferOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
+    M.add_shim("vkGetImageOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
+    M.add_shim("vkGetImageViewOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageViewOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageViewOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
+    M.add_shim("vkGetSamplerOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSamplerOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSamplerOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
+    M.add_shim("vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetAccelerationStructureOpaqueCaptureDescriptorDataEXT", ret, a); return ret; });
+    M.add_shim("vkSetDeviceMemoryPriorityEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetDeviceMemoryPriorityEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetDeviceMemoryPriorityEXT", ret, a); return ret; });
+    M.add_shim("vkAcquireDrmDisplayEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkAcquireDrmDisplayEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkAcquireDrmDisplayEXT", ret, a); return ret; });
+    M.add_shim("vkGetDrmDisplayEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDrmDisplayEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDrmDisplayEXT", ret, a); return ret; });
+    M.add_shim("vkWaitForPresent2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkWaitForPresent2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitForPresent2KHR", ret, a); return ret; });
+    M.add_shim("vkWaitForPresentKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkWaitForPresentKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitForPresentKHR", ret, a); return ret; });
+    M.add_shim("vkCmdBeginRendering", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginRendering(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRendering", ret, a); return ret; });
+    M.add_shim("vkCmdEndRendering", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndRendering(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRendering", ret, a); return ret; });
+    M.add_shim("vkCmdEndRendering2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndRendering2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRendering2KHR", ret, a); return ret; });
+    M.add_shim("vkGetDescriptorSetLayoutHostMappingInfoVALVE", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDescriptorSetLayoutHostMappingInfoVALVE(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutHostMappingInfoVALVE", ret, a); return ret; });
+    M.add_shim("vkCreateMicromapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateMicromapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateMicromapEXT", ret, a); return ret; });
+    M.add_shim("vkDestroyMicromapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyMicromapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyMicromapEXT", ret, a); return ret; });
+    M.add_shim("vkCmdCopyMicromapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyMicromapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMicromapEXT", ret, a); return ret; });
+    M.add_shim("vkCopyMicromapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCopyMicromapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyMicromapEXT", ret, a); return ret; });
+    M.add_shim("vkCmdWriteMicromapsPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteMicromapsPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteMicromapsPropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkWriteMicromapsPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkWriteMicromapsPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkWriteMicromapsPropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkGetDeviceMicromapCompatibilityEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceMicromapCompatibilityEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceMicromapCompatibilityEXT", ret, a); return ret; });
+    M.add_shim("vkGetShaderModuleIdentifierEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetShaderModuleIdentifierEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderModuleIdentifierEXT", ret, a); return ret; });
+    M.add_shim("vkGetShaderModuleCreateInfoIdentifierEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetShaderModuleCreateInfoIdentifierEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderModuleCreateInfoIdentifierEXT", ret, a); return ret; });
+    M.add_shim("vkGetImageSubresourceLayout2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageSubresourceLayout2(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSubresourceLayout2", ret, a); return ret; });
+    M.add_shim("vkCmdBindTileMemoryQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindTileMemoryQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindTileMemoryQCOM", ret, a); return ret; });
+    M.add_shim("vkGetFramebufferTilePropertiesQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetFramebufferTilePropertiesQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetFramebufferTilePropertiesQCOM", ret, a); return ret; });
+    M.add_shim("vkGetDynamicRenderingTilePropertiesQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDynamicRenderingTilePropertiesQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDynamicRenderingTilePropertiesQCOM", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceOpticalFlowImageFormatsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceOpticalFlowImageFormatsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceOpticalFlowImageFormatsNV", ret, a); return ret; });
+    M.add_shim("vkCreateOpticalFlowSessionNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateOpticalFlowSessionNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateOpticalFlowSessionNV", ret, a); return ret; });
+    M.add_shim("vkDestroyOpticalFlowSessionNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyOpticalFlowSessionNV(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyOpticalFlowSessionNV", ret, a); return ret; });
+    M.add_shim("vkBindOpticalFlowSessionImageNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindOpticalFlowSessionImageNV(m, a, ret); if (vk_trace_on()) vk_trace("vkBindOpticalFlowSessionImageNV", ret, a); return ret; });
+    M.add_shim("vkCmdOpticalFlowExecuteNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdOpticalFlowExecuteNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdOpticalFlowExecuteNV", ret, a); return ret; });
+    M.add_shim("vkGetDeviceFaultInfoEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceFaultInfoEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceFaultInfoEXT", ret, a); return ret; });
+    M.add_shim("vkGetDeviceFaultReportsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceFaultReportsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceFaultReportsKHR", ret, a); return ret; });
+    M.add_shim("vkGetDeviceFaultDebugInfoKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceFaultDebugInfoKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceFaultDebugInfoKHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthBias2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthBias2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBias2EXT", ret, a); return ret; });
+    M.add_shim("vkReleaseSwapchainImagesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkReleaseSwapchainImagesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseSwapchainImagesKHR", ret, a); return ret; });
+    M.add_shim("vkGetDeviceImageSubresourceLayout", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceImageSubresourceLayout(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageSubresourceLayout", ret, a); return ret; });
+    M.add_shim("vkCreateShadersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateShadersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateShadersEXT", ret, a); return ret; });
+    M.add_shim("vkDestroyShaderEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyShaderEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyShaderEXT", ret, a); return ret; });
+    M.add_shim("vkGetShaderBinaryDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetShaderBinaryDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderBinaryDataEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBindShadersEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindShadersEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindShadersEXT", ret, a); return ret; });
+    M.add_shim("vkSetSwapchainPresentTimingQueueSizeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetSwapchainPresentTimingQueueSizeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetSwapchainPresentTimingQueueSizeEXT", ret, a); return ret; });
+    M.add_shim("vkGetSwapchainTimingPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSwapchainTimingPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainTimingPropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkGetSwapchainTimeDomainPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSwapchainTimeDomainPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSwapchainTimeDomainPropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkGetPastPresentationTimingEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPastPresentationTimingEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPastPresentationTimingEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceCooperativeMatrixProperties2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceCooperativeMatrixProperties2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeMatrixProperties2EXT", ret, a); return ret; });
+    M.add_shim("vkCreateGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateGpaSessionAMD", ret, a); return ret; });
+    M.add_shim("vkDestroyGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyGpaSessionAMD", ret, a); return ret; });
+    M.add_shim("vkSetGpaDeviceClockModeAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetGpaDeviceClockModeAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkSetGpaDeviceClockModeAMD", ret, a); return ret; });
+    M.add_shim("vkGetGpaDeviceClockInfoAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetGpaDeviceClockInfoAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGpaDeviceClockInfoAMD", ret, a); return ret; });
+    M.add_shim("vkCmdBeginGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginGpaSessionAMD", ret, a); return ret; });
+    M.add_shim("vkCmdEndGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndGpaSessionAMD", ret, a); return ret; });
+    M.add_shim("vkCmdBeginGpaSampleAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginGpaSampleAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginGpaSampleAMD", ret, a); return ret; });
+    M.add_shim("vkCmdEndGpaSampleAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndGpaSampleAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndGpaSampleAMD", ret, a); return ret; });
+    M.add_shim("vkGetGpaSessionStatusAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetGpaSessionStatusAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGpaSessionStatusAMD", ret, a); return ret; });
+    M.add_shim("vkGetGpaSessionResultsAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetGpaSessionResultsAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkGetGpaSessionResultsAMD", ret, a); return ret; });
+    M.add_shim("vkResetGpaSessionAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkResetGpaSessionAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkResetGpaSessionAMD", ret, a); return ret; });
+    M.add_shim("vkCmdCopyGpaSessionResultsAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyGpaSessionResultsAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyGpaSessionResultsAMD", ret, a); return ret; });
+    M.add_shim("vkCmdBindDescriptorSets2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindDescriptorSets2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorSets2", ret, a); return ret; });
+    M.add_shim("vkCmdPushConstants2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushConstants2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushConstants2", ret, a); return ret; });
+    M.add_shim("vkCmdPushDescriptorSet2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDescriptorSet2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSet2", ret, a); return ret; });
+    M.add_shim("vkCmdPushDescriptorSetWithTemplate2", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDescriptorSetWithTemplate2(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetWithTemplate2", ret, a); return ret; });
+    M.add_shim("vkCmdSetDescriptorBufferOffsets2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDescriptorBufferOffsets2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDescriptorBufferOffsets2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdBindDescriptorBufferEmbeddedSamplers2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindDescriptorBufferEmbeddedSamplers2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorBufferEmbeddedSamplers2EXT", ret, a); return ret; });
+    M.add_shim("vkSetLatencySleepModeNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetLatencySleepModeNV(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLatencySleepModeNV", ret, a); return ret; });
+    M.add_shim("vkLatencySleepNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkLatencySleepNV(m, a, ret); if (vk_trace_on()) vk_trace("vkLatencySleepNV", ret, a); return ret; });
+    M.add_shim("vkSetLatencyMarkerNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetLatencyMarkerNV(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLatencyMarkerNV", ret, a); return ret; });
+    M.add_shim("vkGetLatencyTimingsNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetLatencyTimingsNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetLatencyTimingsNV", ret, a); return ret; });
+    M.add_shim("vkQueueNotifyOutOfBandNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueNotifyOutOfBandNV(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueNotifyOutOfBandNV", ret, a); return ret; });
+    M.add_shim("vkSetLatencySleepModeLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetLatencySleepModeLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLatencySleepModeLegacyNV", ret, a); return ret; });
+    M.add_shim("vkLatencySleepLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkLatencySleepLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkLatencySleepLegacyNV", ret, a); return ret; });
+    M.add_shim("vkSetLatencyMarkerLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetLatencyMarkerLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkSetLatencyMarkerLegacyNV", ret, a); return ret; });
+    M.add_shim("vkGetLatencyTimingsLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetLatencyTimingsLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetLatencyTimingsLegacyNV", ret, a); return ret; });
+    M.add_shim("vkQueueNotifyOutOfBandLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueNotifyOutOfBandLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueNotifyOutOfBandLegacyNV", ret, a); return ret; });
+    M.add_shim("vkGetSleepStatusLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSleepStatusLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSleepStatusLegacyNV", ret, a); return ret; });
+    M.add_shim("vkShutdownLatencyDeviceLegacyNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkShutdownLatencyDeviceLegacyNV(m, a, ret); if (vk_trace_on()) vk_trace("vkShutdownLatencyDeviceLegacyNV", ret, a); return ret; });
+    M.add_shim("vkCmdSetRenderingAttachmentLocations", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRenderingAttachmentLocations(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRenderingAttachmentLocations", ret, a); return ret; });
+    M.add_shim("vkCmdSetRenderingInputAttachmentIndices", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRenderingInputAttachmentIndices(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRenderingInputAttachmentIndices", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthClampRangeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthClampRangeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthClampRangeEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeMatrixFlexibleDimensionsPropertiesNV", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceCooperativeVectorPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceCooperativeVectorPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeVectorPropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkCmdDispatchTileQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDispatchTileQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchTileQCOM", ret, a); return ret; });
+    M.add_shim("vkCmdBeginPerTileExecutionQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginPerTileExecutionQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginPerTileExecutionQCOM", ret, a); return ret; });
+    M.add_shim("vkCmdEndPerTileExecutionQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndPerTileExecutionQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndPerTileExecutionQCOM", ret, a); return ret; });
+    M.add_shim("vkCreateExternalComputeQueueNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateExternalComputeQueueNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateExternalComputeQueueNV", ret, a); return ret; });
+    M.add_shim("vkDestroyExternalComputeQueueNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyExternalComputeQueueNV(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyExternalComputeQueueNV", ret, a); return ret; });
+    M.add_shim("vkGetExternalComputeQueueDataNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetExternalComputeQueueDataNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetExternalComputeQueueDataNV", ret, a); return ret; });
+    M.add_shim("vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceShaderInstrumentationMetricsARM", ret, a); return ret; });
+    M.add_shim("vkCreateShaderInstrumentationARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateShaderInstrumentationARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateShaderInstrumentationARM", ret, a); return ret; });
+    M.add_shim("vkDestroyShaderInstrumentationARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyShaderInstrumentationARM(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyShaderInstrumentationARM", ret, a); return ret; });
+    M.add_shim("vkCmdBeginShaderInstrumentationARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginShaderInstrumentationARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginShaderInstrumentationARM", ret, a); return ret; });
+    M.add_shim("vkCmdEndShaderInstrumentationARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndShaderInstrumentationARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndShaderInstrumentationARM", ret, a); return ret; });
+    M.add_shim("vkGetShaderInstrumentationValuesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetShaderInstrumentationValuesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetShaderInstrumentationValuesARM", ret, a); return ret; });
+    M.add_shim("vkClearShaderInstrumentationMetricsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkClearShaderInstrumentationMetricsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkClearShaderInstrumentationMetricsARM", ret, a); return ret; });
+    M.add_shim("vkCreateTensorARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateTensorARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateTensorARM", ret, a); return ret; });
+    M.add_shim("vkDestroyTensorARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyTensorARM(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyTensorARM", ret, a); return ret; });
+    M.add_shim("vkCreateTensorViewARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateTensorViewARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateTensorViewARM", ret, a); return ret; });
+    M.add_shim("vkDestroyTensorViewARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyTensorViewARM(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyTensorViewARM", ret, a); return ret; });
+    M.add_shim("vkGetTensorMemoryRequirementsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetTensorMemoryRequirementsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetTensorMemoryRequirementsARM", ret, a); return ret; });
+    M.add_shim("vkBindTensorMemoryARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindTensorMemoryARM(m, a, ret); if (vk_trace_on()) vk_trace("vkBindTensorMemoryARM", ret, a); return ret; });
+    M.add_shim("vkGetDeviceTensorMemoryRequirementsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceTensorMemoryRequirementsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceTensorMemoryRequirementsARM", ret, a); return ret; });
+    M.add_shim("vkCmdCopyTensorARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyTensorARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyTensorARM", ret, a); return ret; });
+    M.add_shim("vkGetTensorOpaqueCaptureDescriptorDataARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetTensorOpaqueCaptureDescriptorDataARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetTensorOpaqueCaptureDescriptorDataARM", ret, a); return ret; });
+    M.add_shim("vkGetTensorViewOpaqueCaptureDescriptorDataARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetTensorViewOpaqueCaptureDescriptorDataARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetTensorViewOpaqueCaptureDescriptorDataARM", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceExternalTensorPropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceExternalTensorPropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalTensorPropertiesARM", ret, a); return ret; });
+    M.add_shim("vkCreateDataGraphPipelinesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDataGraphPipelinesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDataGraphPipelinesARM", ret, a); return ret; });
+    M.add_shim("vkCreateDataGraphPipelineSessionARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDataGraphPipelineSessionARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDataGraphPipelineSessionARM", ret, a); return ret; });
+    M.add_shim("vkGetDataGraphPipelineSessionBindPointRequirementsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDataGraphPipelineSessionBindPointRequirementsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDataGraphPipelineSessionBindPointRequirementsARM", ret, a); return ret; });
+    M.add_shim("vkGetDataGraphPipelineSessionMemoryRequirementsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDataGraphPipelineSessionMemoryRequirementsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDataGraphPipelineSessionMemoryRequirementsARM", ret, a); return ret; });
+    M.add_shim("vkBindDataGraphPipelineSessionMemoryARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindDataGraphPipelineSessionMemoryARM(m, a, ret); if (vk_trace_on()) vk_trace("vkBindDataGraphPipelineSessionMemoryARM", ret, a); return ret; });
+    M.add_shim("vkDestroyDataGraphPipelineSessionARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDataGraphPipelineSessionARM(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDataGraphPipelineSessionARM", ret, a); return ret; });
+    M.add_shim("vkCmdDispatchDataGraphARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDispatchDataGraphARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchDataGraphARM", ret, a); return ret; });
+    M.add_shim("vkGetDataGraphPipelineAvailablePropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDataGraphPipelineAvailablePropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDataGraphPipelineAvailablePropertiesARM", ret, a); return ret; });
+    M.add_shim("vkGetDataGraphPipelinePropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDataGraphPipelinePropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDataGraphPipelinePropertiesARM", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyDataGraphPropertiesARM", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyDataGraphProcessingEnginePropertiesARM", ret, a); return ret; });
+    M.add_shim("vkQueueSetPerfHintQCOM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueSetPerfHintQCOM(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSetPerfHintQCOM", ret, a); return ret; });
+    M.add_shim("vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceQueueFamilyPerformanceCountersByRegionARM", ret, a); return ret; });
+    M.add_shim("vkCmdSetComputeOccupancyPriorityNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetComputeOccupancyPriorityNV(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetComputeOccupancyPriorityNV", ret, a); return ret; });
+    M.add_shim("vkWriteSamplerDescriptorsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkWriteSamplerDescriptorsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkWriteSamplerDescriptorsEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBindSamplerHeapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindSamplerHeapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindSamplerHeapEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBindResourceHeapEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindResourceHeapEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindResourceHeapEXT", ret, a); return ret; });
+    M.add_shim("vkCmdPushDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDataEXT", ret, a); return ret; });
+    M.add_shim("vkRegisterCustomBorderColorEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkRegisterCustomBorderColorEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkRegisterCustomBorderColorEXT", ret, a); return ret; });
+    M.add_shim("vkUnregisterCustomBorderColorEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkUnregisterCustomBorderColorEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkUnregisterCustomBorderColorEXT", ret, a); return ret; });
+    M.add_shim("vkGetImageOpaqueCaptureDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageOpaqueCaptureDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageOpaqueCaptureDataEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceDescriptorSizeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceDescriptorSizeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceDescriptorSizeEXT", ret, a); return ret; });
+    M.add_shim("vkGetTensorOpaqueCaptureDataARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetTensorOpaqueCaptureDataARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetTensorOpaqueCaptureDataARM", ret, a); return ret; });
+    M.add_shim("vkCmdCopyMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryKHR", ret, a); return ret; });
+    M.add_shim("vkCmdCopyMemoryToImageKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyMemoryToImageKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyMemoryToImageKHR", ret, a); return ret; });
+    M.add_shim("vkCmdCopyImageToMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyImageToMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImageToMemoryKHR", ret, a); return ret; });
+    M.add_shim("vkCmdUpdateMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdUpdateMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdUpdateMemoryKHR", ret, a); return ret; });
+    M.add_shim("vkCmdFillMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdFillMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdFillMemoryKHR", ret, a); return ret; });
+    M.add_shim("vkCmdCopyQueryPoolResultsToMemoryKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyQueryPoolResultsToMemoryKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyQueryPoolResultsToMemoryKHR", ret, a); return ret; });
+    M.add_shim("vkCmdBeginConditionalRendering2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginConditionalRendering2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginConditionalRendering2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdBindTransformFeedbackBuffers2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindTransformFeedbackBuffers2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindTransformFeedbackBuffers2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdBeginTransformFeedback2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginTransformFeedback2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginTransformFeedback2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdEndTransformFeedback2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndTransformFeedback2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndTransformFeedback2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndirectByteCount2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndirectByteCount2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectByteCount2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdWriteMarkerToMemoryAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteMarkerToMemoryAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteMarkerToMemoryAMD", ret, a); return ret; });
+    M.add_shim("vkCmdBindIndexBuffer3KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindIndexBuffer3KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindIndexBuffer3KHR", ret, a); return ret; });
+    M.add_shim("vkCmdBindVertexBuffers3KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindVertexBuffers3KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindVertexBuffers3KHR", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndirect2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndirect2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirect2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndexedIndirect2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndexedIndirect2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirect2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndirectCount2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndirectCount2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectCount2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndexedIndirectCount2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndexedIndirectCount2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirectCount2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMeshTasksIndirect2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMeshTasksIndirect2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirect2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdDrawMeshTasksIndirectCount2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawMeshTasksIndirectCount2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawMeshTasksIndirectCount2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdDispatchIndirect2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDispatchIndirect2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchIndirect2KHR", ret, a); return ret; });
+    M.add_shim("vkCreateAccelerationStructure2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateAccelerationStructure2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateAccelerationStructure2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetDispatchParametersARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDispatchParametersARM(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDispatchParametersARM", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyDataGraphOpticalFlowImageFormatsARM", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceInternalHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceInternalHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceInternalHandleNV", ret, a); return ret; });
+    M.add_shim("vkGetDeviceInternalHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceInternalHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceInternalHandleNV", ret, a); return ret; });
+    M.add_shim("vkGetQueueInternalHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetQueueInternalHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetQueueInternalHandleNV", ret, a); return ret; });
+    M.add_shim("vkGetCommandBufferInternalHandleNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetCommandBufferInternalHandleNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetCommandBufferInternalHandleNV", ret, a); return ret; });
+    M.add_shim("vkResetQueryPoolEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkResetQueryPoolEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkResetQueryPoolEXT", ret, a); return ret; });
+    M.add_shim("vkGetRenderingAreaGranularityKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetRenderingAreaGranularityKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRenderingAreaGranularityKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceFeatures2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceFeatures2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFeatures2KHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceFormatProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceFormatProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceFormatProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceImageFormatProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceImageFormatProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceImageFormatProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceQueueFamilyProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceQueueFamilyProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceQueueFamilyProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceMemoryProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceMemoryProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceMemoryProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceSparseImageFormatProperties2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceSparseImageFormatProperties2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceSparseImageFormatProperties2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdPushDescriptorSetKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDescriptorSetKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetKHR", ret, a); return ret; });
+    M.add_shim("vkTrimCommandPoolKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkTrimCommandPoolKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkTrimCommandPoolKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceExternalBufferPropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceExternalBufferPropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalBufferPropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceExternalSemaphorePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceExternalSemaphorePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalSemaphorePropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceExternalFencePropertiesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceExternalFencePropertiesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceExternalFencePropertiesKHR", ret, a); return ret; });
+    M.add_shim("vkEnumeratePhysicalDeviceGroupsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkEnumeratePhysicalDeviceGroupsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkEnumeratePhysicalDeviceGroupsKHR", ret, a); return ret; });
+    M.add_shim("vkGetDeviceGroupPeerMemoryFeaturesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceGroupPeerMemoryFeaturesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceGroupPeerMemoryFeaturesKHR", ret, a); return ret; });
+    M.add_shim("vkBindBufferMemory2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindBufferMemory2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkBindBufferMemory2KHR", ret, a); return ret; });
+    M.add_shim("vkBindImageMemory2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkBindImageMemory2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkBindImageMemory2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetDeviceMaskKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDeviceMaskKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDeviceMaskKHR", ret, a); return ret; });
+    M.add_shim("vkCmdDispatchBaseKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDispatchBaseKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDispatchBaseKHR", ret, a); return ret; });
+    M.add_shim("vkCreateDescriptorUpdateTemplateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateDescriptorUpdateTemplateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateDescriptorUpdateTemplateKHR", ret, a); return ret; });
+    M.add_shim("vkDestroyDescriptorUpdateTemplateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyDescriptorUpdateTemplateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyDescriptorUpdateTemplateKHR", ret, a); return ret; });
+    M.add_shim("vkUpdateDescriptorSetWithTemplateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkUpdateDescriptorSetWithTemplateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkUpdateDescriptorSetWithTemplateKHR", ret, a); return ret; });
+    M.add_shim("vkCmdPushDescriptorSetWithTemplateKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDescriptorSetWithTemplateKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetWithTemplateKHR", ret, a); return ret; });
+    M.add_shim("vkGetBufferMemoryRequirements2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferMemoryRequirements2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferMemoryRequirements2KHR", ret, a); return ret; });
+    M.add_shim("vkGetImageMemoryRequirements2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageMemoryRequirements2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageMemoryRequirements2KHR", ret, a); return ret; });
+    M.add_shim("vkGetImageSparseMemoryRequirements2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageSparseMemoryRequirements2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSparseMemoryRequirements2KHR", ret, a); return ret; });
+    M.add_shim("vkGetDeviceBufferMemoryRequirementsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceBufferMemoryRequirementsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceBufferMemoryRequirementsKHR", ret, a); return ret; });
+    M.add_shim("vkGetDeviceImageMemoryRequirementsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceImageMemoryRequirementsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageMemoryRequirementsKHR", ret, a); return ret; });
+    M.add_shim("vkGetDeviceImageSparseMemoryRequirementsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceImageSparseMemoryRequirementsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageSparseMemoryRequirementsKHR", ret, a); return ret; });
+    M.add_shim("vkCreateSamplerYcbcrConversionKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateSamplerYcbcrConversionKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateSamplerYcbcrConversionKHR", ret, a); return ret; });
+    M.add_shim("vkDestroySamplerYcbcrConversionKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroySamplerYcbcrConversionKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroySamplerYcbcrConversionKHR", ret, a); return ret; });
+    M.add_shim("vkGetDescriptorSetLayoutSupportKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDescriptorSetLayoutSupportKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDescriptorSetLayoutSupportKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceCalibrateableTimeDomainsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceCalibrateableTimeDomainsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCalibrateableTimeDomainsEXT", ret, a); return ret; });
+    M.add_shim("vkGetCalibratedTimestampsEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetCalibratedTimestampsEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetCalibratedTimestampsEXT", ret, a); return ret; });
+    M.add_shim("vkCreateRenderPass2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreateRenderPass2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCreateRenderPass2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdBeginRenderPass2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginRenderPass2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRenderPass2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdNextSubpass2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdNextSubpass2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdNextSubpass2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdEndRenderPass2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndRenderPass2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRenderPass2KHR", ret, a); return ret; });
+    M.add_shim("vkGetSemaphoreCounterValueKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetSemaphoreCounterValueKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetSemaphoreCounterValueKHR", ret, a); return ret; });
+    M.add_shim("vkWaitSemaphoresKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkWaitSemaphoresKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkWaitSemaphoresKHR", ret, a); return ret; });
+    M.add_shim("vkSignalSemaphoreKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSignalSemaphoreKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkSignalSemaphoreKHR", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndirectCountKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndirectCountKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectCountKHR", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndirectCountAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndirectCountAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndirectCountAMD", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndexedIndirectCountKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndexedIndirectCountKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirectCountKHR", ret, a); return ret; });
+    M.add_shim("vkCmdDrawIndexedIndirectCountAMD", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdDrawIndexedIndirectCountAMD(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdDrawIndexedIndirectCountAMD", ret, a); return ret; });
+    M.add_shim("vkGetRayTracingShaderGroupHandlesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetRayTracingShaderGroupHandlesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetRayTracingShaderGroupHandlesNV", ret, a); return ret; });
+    M.add_shim("vkGetBufferOpaqueCaptureAddressKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferOpaqueCaptureAddressKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferOpaqueCaptureAddressKHR", ret, a); return ret; });
+    M.add_shim("vkGetBufferDeviceAddressKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferDeviceAddressKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferDeviceAddressKHR", ret, a); return ret; });
+    M.add_shim("vkGetBufferDeviceAddressEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetBufferDeviceAddressEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetBufferDeviceAddressEXT", ret, a); return ret; });
+    M.add_shim("vkGetDeviceMemoryOpaqueCaptureAddressKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceMemoryOpaqueCaptureAddressKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceMemoryOpaqueCaptureAddressKHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetLineStippleKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetLineStippleKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineStippleKHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetLineStippleEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetLineStippleEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetLineStippleEXT", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceToolPropertiesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceToolPropertiesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceToolPropertiesEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetCullModeEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetCullModeEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetCullModeEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetFrontFaceEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetFrontFaceEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetFrontFaceEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetPrimitiveTopologyEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPrimitiveTopologyEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveTopologyEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetViewportWithCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetViewportWithCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetViewportWithCountEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetScissorWithCountEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetScissorWithCountEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetScissorWithCountEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBindIndexBuffer2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindIndexBuffer2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindIndexBuffer2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdBindVertexBuffers2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindVertexBuffers2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindVertexBuffers2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthTestEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthTestEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthTestEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthWriteEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthWriteEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthWriteEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthCompareOpEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthCompareOpEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthCompareOpEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthBoundsTestEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthBoundsTestEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBoundsTestEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetStencilTestEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetStencilTestEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilTestEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetStencilOpEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetStencilOpEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetStencilOpEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetRasterizerDiscardEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRasterizerDiscardEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRasterizerDiscardEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetDepthBiasEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetDepthBiasEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetDepthBiasEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCmdSetPrimitiveRestartEnableEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetPrimitiveRestartEnableEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetPrimitiveRestartEnableEXT", ret, a); return ret; });
+    M.add_shim("vkCreatePrivateDataSlotEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCreatePrivateDataSlotEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCreatePrivateDataSlotEXT", ret, a); return ret; });
+    M.add_shim("vkDestroyPrivateDataSlotEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkDestroyPrivateDataSlotEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkDestroyPrivateDataSlotEXT", ret, a); return ret; });
+    M.add_shim("vkSetPrivateDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkSetPrivateDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkSetPrivateDataEXT", ret, a); return ret; });
+    M.add_shim("vkGetPrivateDataEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPrivateDataEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPrivateDataEXT", ret, a); return ret; });
+    M.add_shim("vkCmdCopyBuffer2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyBuffer2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBuffer2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdCopyImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImage2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdBlitImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBlitImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBlitImage2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdCopyBufferToImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyBufferToImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyBufferToImage2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdCopyImageToBuffer2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdCopyImageToBuffer2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdCopyImageToBuffer2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdResolveImage2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdResolveImage2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResolveImage2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetEvent2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetEvent2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetEvent2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdResetEvent2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdResetEvent2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdResetEvent2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdWaitEvents2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWaitEvents2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWaitEvents2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdPipelineBarrier2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPipelineBarrier2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPipelineBarrier2KHR", ret, a); return ret; });
+    M.add_shim("vkQueueSubmit2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkQueueSubmit2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkQueueSubmit2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdWriteTimestamp2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdWriteTimestamp2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdWriteTimestamp2KHR", ret, a); return ret; });
+    M.add_shim("vkCopyMemoryToImageEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCopyMemoryToImageEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyMemoryToImageEXT", ret, a); return ret; });
+    M.add_shim("vkCopyImageToMemoryEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCopyImageToMemoryEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyImageToMemoryEXT", ret, a); return ret; });
+    M.add_shim("vkCopyImageToImageEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCopyImageToImageEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCopyImageToImageEXT", ret, a); return ret; });
+    M.add_shim("vkTransitionImageLayoutEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkTransitionImageLayoutEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkTransitionImageLayoutEXT", ret, a); return ret; });
+    M.add_shim("vkCmdBeginRenderingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBeginRenderingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBeginRenderingKHR", ret, a); return ret; });
+    M.add_shim("vkCmdEndRendering2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndRendering2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRendering2EXT", ret, a); return ret; });
+    M.add_shim("vkCmdEndRenderingKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdEndRenderingKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdEndRenderingKHR", ret, a); return ret; });
+    M.add_shim("vkGetImageSubresourceLayout2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageSubresourceLayout2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSubresourceLayout2KHR", ret, a); return ret; });
+    M.add_shim("vkGetImageSubresourceLayout2EXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetImageSubresourceLayout2EXT(m, a, ret); if (vk_trace_on()) vk_trace("vkGetImageSubresourceLayout2EXT", ret, a); return ret; });
+    M.add_shim("vkReleaseSwapchainImagesEXT", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkReleaseSwapchainImagesEXT(m, a, ret); if (vk_trace_on()) vk_trace("vkReleaseSwapchainImagesEXT", ret, a); return ret; });
+    M.add_shim("vkGetDeviceImageSubresourceLayoutKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetDeviceImageSubresourceLayoutKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkGetDeviceImageSubresourceLayoutKHR", ret, a); return ret; });
+    M.add_shim("vkCmdBindDescriptorSets2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdBindDescriptorSets2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdBindDescriptorSets2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdPushConstants2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushConstants2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushConstants2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdPushDescriptorSet2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDescriptorSet2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSet2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdPushDescriptorSetWithTemplate2KHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdPushDescriptorSetWithTemplate2KHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdPushDescriptorSetWithTemplate2KHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetRenderingAttachmentLocationsKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRenderingAttachmentLocationsKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRenderingAttachmentLocationsKHR", ret, a); return ret; });
+    M.add_shim("vkCmdSetRenderingInputAttachmentIndicesKHR", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkCmdSetRenderingInputAttachmentIndicesKHR(m, a, ret); if (vk_trace_on()) vk_trace("vkCmdSetRenderingInputAttachmentIndicesKHR", ret, a); return ret; });
+    M.add_shim("vkGetPhysicalDeviceCooperativeVectorPropertiesNV", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_vkGetPhysicalDeviceCooperativeVectorPropertiesNV(m, a, ret); if (vk_trace_on()) vk_trace("vkGetPhysicalDeviceCooperativeVectorPropertiesNV", ret, a); return ret; });
 }
 
 }  // namespace gru
