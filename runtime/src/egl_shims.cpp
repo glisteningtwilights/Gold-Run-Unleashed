@@ -122,7 +122,7 @@ void install_egl_shims(Machine& M, GlHost& host) {
         using P = EGLDisplay (*)(EGLenum, void*, const EGLint*); using D = EGLDisplay (*)(EGLNativeDisplayType);
 #ifdef _WIN32
         if (auto p = reinterpret_cast<P>(fn("eglGetPlatformDisplayEXT"))) {   // ANGLE: pick the API it drives
-            EGLint type = g_backend == "vulkan" ? 0x3450 : g_backend == "opengl" ? 0x320D : 0x3208;
+            EGLint type = g_backend == "opengl" ? 0x320D : 0x3208;
             EGLint at[] = {0x3203 /*EGL_PLATFORM_ANGLE_TYPE_ANGLE*/, type, EGL_NONE};
             if (auto d = p(0x3202 /*EGL_PLATFORM_ANGLE_ANGLE*/, EGL_DEFAULT_DISPLAY, at)) return reinterpret_cast<uint64_t>(d);
         }

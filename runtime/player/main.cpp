@@ -42,7 +42,7 @@ bool parse(int argc, char** argv, Args& a) {
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
-        std::fprintf(stderr, "usage: gru_player --libs <dir> --data <dir> --user <dir> --apk <file> [--backend d3d11|vulkan|opengl] [--headless <frames>] [--no-audio]\n"); return false; }
+        std::fprintf(stderr, "usage: gru_player --libs <dir> --data <dir> --user <dir> --apk <file> [--backend d3d11|opengl|native-vulkan] [--headless <frames>] [--no-audio]\n"); return false; }
     return true;
 }
 
