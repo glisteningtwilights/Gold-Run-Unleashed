@@ -187,6 +187,7 @@ int main(int argc, char** argv) {
     Args a; if (!parse(argc, argv, a)) return 2;
     start_logging(a);
     std::fprintf(stderr, "Gold Run: Unleashed player, backend %s, window %dx%d\n", a.backend.c_str(), a.opt.width, a.opt.height);
+    std::fprintf(stderr, "player built %s %s\n", __DATE__, __TIME__);
     std::setvbuf(stderr, nullptr, _IONBF, 0);
 #ifdef _WIN32
     SetUnhandledExceptionFilter(crash); AddVectoredExceptionHandler(1, first_chance);
