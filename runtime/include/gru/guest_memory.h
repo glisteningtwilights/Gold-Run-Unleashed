@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <algorithm>
 #include <string>
 #include <cstdio>
 #ifdef _WIN32
@@ -34,7 +35,7 @@ public:
             if (pg >> kTableBits == 0) if (auto p = ptr(pg, 0x1000)) table_[pg >> 12] = p;
     }
     // Host memory the driver owns (a mapped Vulkan allocation) shown at a guest address. It wins over whatever else is mapped there until removed.
-    void overlay(uint64_t base, uint8_t* host, uint64_t size) { overlays_++; regions_.insert(regions_.begin(), {base, size, host}); expose(base, size); }
+    void overlay(uint64_t base, uint8_t* host, uint64_t size) { overlays_++; regions_.insert(regions_.begin(), {base, size, host, true}); expose(base, size); }
     void remove_overlay(uint64_t base) {
         for (auto it = regions_.begin(); it != regions_.end(); ++it) if (it->base == base && it->host && overlays_ > 0) {
             uint64_t size = it->size; regions_.erase(it);
@@ -69,12 +70,16 @@ public:
     }
     void commit(uint64_t addr, uint64_t size) {
 #ifdef _WIN32
-        if (auto* p = ptr(addr, 1)) VirtualAlloc(p, size, MEM_COMMIT, PAGE_READWRITE);
+        // commit the reserved memory itself, never a driver mapping that happens to be shown at the same guest address
+        for (const auto& r : regions_) if (!r.overlay && addr >= r.base && addr < r.base + r.size) {
+            uint64_t n = std::min<uint64_t>(size, r.base + r.size - addr);
+            if (!VirtualAlloc(r.host + (addr - r.base), n, MEM_COMMIT, PAGE_READWRITE)) { std::fprintf(stderr, "[mem] could not commit 0x%llx bytes at guest 0x%llx (error %lu)\n", (unsigned long long)n, (unsigned long long)addr, GetLastError()); return; }
+            break; }
 #endif
         expose(addr, size);
     }
 private:
-    struct Region { uint64_t base, size; uint8_t* host; };
+    struct Region { uint64_t base, size; uint8_t* host; bool overlay = false; };
     std::vector<Region> regions_;
     void** table_ = nullptr;
     bool lazy_ = false; int overlays_ = 0;

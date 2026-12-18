@@ -196,6 +196,7 @@ LONG WINAPI first_chance(EXCEPTION_POINTERS* e) {
             if (seen.fetch_add(1) < 8 && gru::Machine::current) {
                 auto* m = gru::Machine::current; const void* addr = reinterpret_cast<void*>(e->ExceptionRecord->ExceptionInformation[1]); const std::string* sh = m->in_shim.load();
                 std::fprintf(stderr, "[crash] translated code faulted: %s of host %p (%s); guest thread %d, host call in progress '%s'\n", e->ExceptionRecord->ExceptionInformation[0] ? "write" : "read", addr, m->mem().describe_host(addr).c_str(), m->cur_tid(), sh ? sh->c_str() : "-");
+                MEMORY_BASIC_INFORMATION mbi{}; if (VirtualQuery(addr, &mbi, sizeof mbi)) std::fprintf(stderr, "[crash] that host page is %s (protect 0x%lx, type 0x%lx, allocation base %p)\n", mbi.State == MEM_COMMIT ? "committed" : mbi.State == MEM_RESERVE ? "reserved only" : "free", (unsigned long)mbi.Protect, (unsigned long)mbi.Type, mbi.AllocationBase);
                 std::fflush(stderr); }
         }
         return EXCEPTION_CONTINUE_SEARCH; }
