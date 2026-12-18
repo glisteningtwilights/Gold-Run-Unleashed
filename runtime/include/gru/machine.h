@@ -85,6 +85,7 @@ public:
     static int64_t wall_ns();                // virtual wall-clock time since the Unix epoch
     std::function<void(GThread&)> cond_timeout_hook;   // set by the sync shims: timed-out cond waiters must retake their mutex
 
+    uint64_t run_shim(const Shim& fn, uint64_t* a, const std::string& n);
     void add_shim(const std::string& name, Shim fn) { shims_[name] = std::move(fn); }
     Shim shim(const std::string& name) const { auto it = shims_.find(name); return it == shims_.end() ? Shim{} : it->second; }   // the current implementation, for wrapping
     std::map<std::string, int> unimplemented;   // import name -> times called

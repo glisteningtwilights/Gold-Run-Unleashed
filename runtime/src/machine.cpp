@@ -1,6 +1,8 @@
 #ifdef _WIN32
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
+#include <exception>
+#include <typeinfo>
 #include <windows.h>
 #endif
 #include <atomic>
@@ -108,6 +110,16 @@ void Machine::advance_to(int64_t t) {
 }
 int64_t Machine::wall_ns() { return g_virtual ? g_wall0 + (g_vt.load() - g_vt0) : real_wall(); }
 
+// A C++ exception cannot travel back through the translated code, so one thrown inside a host call would end the process
+// with no explanation. Name the call and the error first.
+template <class F> static uint64_t run_shim_guarded(F& fn, Machine& m, uint64_t* a, const std::string& n) {
+    try { return fn(m, a); }
+    catch (const std::exception& e) { std::fprintf(stderr, "[crash] the host call '%s' threw %s: %s\n", n.c_str(), typeid(e).name(), e.what()); }
+    catch (...) { std::fprintf(stderr, "[crash] the host call '%s' threw something that is not a std::exception\n", n.c_str()); }
+    std::fflush(stderr); std::abort();
+}
+uint64_t Machine::run_shim(const Shim& fn, uint64_t* a, const std::string& n) { return run_shim_guarded(fn, *this, a, n); }
+
 void Machine::handle_svc(Cpu& c, uint32_t idx) {
     if (idx == 0xFFFF) { halt_ = Halt::Sentinel; c.halt(); return; }
     if (idx == 0xFFFD) { halt_ = Halt::SigReturn; c.halt(); return; }
@@ -121,12 +133,12 @@ void Machine::handle_svc(Cpu& c, uint32_t idx) {
     struct Leave { std::atomic<const std::string*>& p; ~Leave() { p.store(nullptr, std::memory_order_release); } } leave{in_shim};
     if (g_prof.on) {
         const auto t0 = std::chrono::steady_clock::now();
-        if (it != shims_.end()) r = it->second(*this, a); else unimplemented[n]++;
+        if (it != shims_.end()) r = run_shim(it->second, a, n); else unimplemented[n]++;
         const int64_t d = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
         (n.compare(0, 2, "gl") == 0 || n.compare(0, 3, "egl") == 0 ? g_prof.gl_ns : g_prof.other_ns) += d;
         if (g_prof.by_stub.size() <= idx) g_prof.by_stub.resize(stub_names_.size() + 64);
         g_prof.by_stub[idx] += d;
-    } else if (it != shims_.end()) r = it->second(*this, a); else unimplemented[n]++;
+    } else if (it != shims_.end()) r = run_shim(it->second, a, n); else unimplemented[n]++;
     if (trace && ((trace_shims && it != shims_.end()) || (it == shims_.end() && unimplemented[n] == 1))) std::fprintf(stderr, "[shim t%d] %s(0x%llx, 0x%llx, 0x%llx)%s\n", cur_, n.c_str(), (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], it == shims_.end() ? " (unimplemented)" : "");
     c.set_reg(0, r);
 }
