@@ -263,7 +263,7 @@ int main(int argc, char** argv) {
     HINSTANCE inst = GetModuleHandleW(nullptr);
     WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedWindow"; wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));  wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&wc);
     // The game draws at render_scale times the window size (the art is made for about 1080 pixels wide, so a 540-pixel window needs 2x to stay sharp) and the surface is shrunk to the window.
-    const int win_w = a.opt.width, win_h = a.opt.height; { float rs = a.backend == "native-vulkan" ? 1.0f : std::min(std::max(a.render_scale, 1.0f), 4.0f);   // the Vulkan renderer draws at the window's size (no off-screen scaling yet)
+    const int win_w = a.opt.width, win_h = a.opt.height; { float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); gru::set_vulkan_render_scale(a.backend == "native-vulkan" ? rs : 1.0f);   // Vulkan draws at rs times the window and shrinks it itself (vk_scale.cpp)
        a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
       std::fprintf(stderr, "window %dx%d, rendering at %dx%d\n", win_w, win_h, a.opt.width, a.opt.height); }
     g_debug = a.debug;
@@ -360,6 +360,7 @@ int main(int argc, char** argv) {
     g_quit = true; game.join(); DestroyWindow(hwnd);
     if (g_failed) MessageBoxW(nullptr, L"The game could not start. Details are in logs\\player.log.", L"Gold Run: Unleashed", MB_ICONERROR);
 #else
+    if (a.backend == "native-vulkan") { const float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); gru::set_vulkan_render_scale(rs); a.opt.width = int(a.opt.width * rs + 0.5f); a.opt.height = int(a.opt.height * rs + 0.5f); }   // same as the Windows window code above
     gru::Session session; std::string err;
     if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); return 1; }
     auto next = Clock::now();

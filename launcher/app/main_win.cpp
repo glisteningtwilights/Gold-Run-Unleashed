@@ -312,7 +312,7 @@ void check_for_update(std::string channel) {
 
 void sync_api_controls() {   // render quality and anti-aliasing do nothing on the native Vulkan path yet, so they are greyed out there
     const bool native = g_gfx.api == "native-vulkan";
-    for (int id : {kRender, kAA}) if (HWND c = GetDlgItem(g_win, id)) EnableWindow(c, !native);
+    if (HWND c = GetDlgItem(g_win, kAA)) EnableWindow(c, !native);   // FXAA is a GL-side filter; on native Vulkan render quality does the smoothing (the game draws larger and the picture is shrunk)
 }
 void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
     static const char* apis[] = {"d3d11", "opengl", "native-vulkan"}; static const char* themes[] = {"dark", "light", "system"};

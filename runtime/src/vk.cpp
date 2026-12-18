@@ -322,6 +322,7 @@ void install_vulkan(Machine& M) {
     }
 
     install_vk_astc(M);
+    install_vk_scale(M, g_child_window != nullptr);
 
     // ---- presenting: until the game shows something, frames are not worth showing; the first real one lifts the launcher's loading screen
     auto present = M.shim("vkQueuePresentKHR");

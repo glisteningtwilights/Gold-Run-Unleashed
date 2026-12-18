@@ -56,6 +56,8 @@ void vk_fix_chain(VkCtx& c, const void* const* slot);   // rewrites the struct a
 const uint8_t* vk_mapped_buffer_data(uint64_t buffer, uint64_t offset);   // host pointer to byte `offset` of a buffer whose memory is mapped, else null
 VkDevice vk_device();
 VkPhysicalDevice vk_physical_device();
+void install_vk_scale(Machine& M, bool has_window);   // render quality: the game draws larger and the host shrinks it (vk_scale.cpp)
+void set_vulkan_render_scale(float scale);   // 1 = off; before the Vulkan shims are installed
 void install_vk_astc(Machine& M);   // ASTC textures decoded on the host (vk_astc.cpp)
 void install_vk_generated(Machine& M);   // generated from vk.xml
 void install_vulkan(Machine& M);         // generated shims plus the hand-written ones (instance, surface, mapped memory)
