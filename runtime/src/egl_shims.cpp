@@ -216,7 +216,7 @@ void install_egl_shims(Machine& M, GlHost& host) {
     M.add_shim("eglMakeCurrent", [fn, &host](Machine&, const uint64_t* a) {
         using F = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface, EGLContext); auto f = reinterpret_cast<F>(fn("eglMakeCurrent"));
         uint64_t r = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]), reinterpret_cast<EGLSurface>(a[2]), reinterpret_cast<EGLContext>(a[3]))) : uint64_t(0);
-        if (r) gl_debug_attach(host);
+        if (r) { gl_debug_attach(host); if (host.desktop()) gl_desktop_context_current(host, reinterpret_cast<const void*>(a[3])); }
         return r; });
     M.add_shim("eglSwapBuffers", [fn, &host](Machine&, const uint64_t* a) {
         const bool test_present = !g_window && std::getenv("GRU_TEST_PRESENT");

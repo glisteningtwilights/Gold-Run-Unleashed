@@ -93,6 +93,7 @@ void install_graphics(Machine& M, int width, int height) {
     if (!host.ok()) std::fprintf(stderr, "[gru] %s\n", host.error.c_str());
     install_gles_generated(M, host);
     install_gles_manual(M, host);
+    install_gl_desktop(M, host);
     install_egl_shims(M, host);
     if (vulkan_wanted()) install_vulkan(M);
     install_gl_diagnostics(M, host);

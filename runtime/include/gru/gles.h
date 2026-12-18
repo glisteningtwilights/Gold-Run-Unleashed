@@ -48,6 +48,8 @@ void set_gl_debug(bool on);
 void install_gl_diagnostics(Machine& M, GlHost& host);   // logs failed shader builds; GRU_GLLOG=1 also lists texture formats
 void install_gles_generated(Machine& M, GlHost& host);
 void install_gles_manual(Machine& M, GlHost& host);
+void install_gl_desktop(Machine& M, GlHost& host);   // native OpenGL only: ES to desktop translation (gl_desktop.cpp)
+void gl_desktop_context_current(GlHost& host, const void* context);
 void install_egl_shims(Machine& M, GlHost& host);
 GlHost& gl_host();
 void install_graphics(Machine& M, int width, int height);
