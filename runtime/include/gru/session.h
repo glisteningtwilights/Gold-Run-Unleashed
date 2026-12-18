@@ -34,6 +34,8 @@ public:
     bool toggle_pause();                          // Esc: the game's own pause / resume (returns false if nothing to do)
     void canvas_probe();
     void safer_area_kick();
+    void widescreen(bool on);   // lets the game use the whole window when it is wider than the game's own limit
+    void wide_probe();
     void ui_probe();
     void yield_to_background();
     void print_java_calls(const char* filter);   // development aid: which Java methods the engine has called
@@ -45,6 +47,7 @@ public:
     Machine& machine() { return *machine_; }
     Jvm& jvm() { return *jvm_; }
 private:
+    bool wide_ = false;
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;

@@ -45,13 +45,13 @@ Graphics load_graphics(const Layout& l) {
     g.aspect = aspect_from_name(j.value("aspect", std::string(aspect_name(g.aspect)))); g.scale = j.value("scale", g.scale);
     g.render_scale = std::clamp(j.value("render_scale", g.render_scale), 1.0, 4.0);
     g.anti_aliasing = j.value("anti_aliasing", g.anti_aliasing); if (g.anti_aliasing != "fxaa") g.anti_aliasing = "off";
-    g.vsync = j.value("vsync", g.vsync); g.frame_limit = j.value("frame_limit", g.frame_limit);
+    g.vsync = j.value("vsync", g.vsync); g.widescreen = j.value("widescreen", g.widescreen); g.frame_limit = j.value("frame_limit", g.frame_limit);
     if (g.api != "d3d11" && g.api != "opengl" && g.api != "native-vulkan") g.api = "d3d11";   // "vulkan" (through ANGLE) was removed and falls back to Direct3D 11
     return g;
 }
 bool save_graphics(const Layout& l, const Graphics& g, std::string& error) {
     json j = {{"api", g.api}, {"compat_layer", g.compat_layer}, {"window_mode", g.window_mode}, {"aspect", aspect_name(g.aspect)}, {"scale", g.scale}, {"render_scale", g.render_scale},
-              {"anti_aliasing", g.anti_aliasing}, {"vsync", g.vsync}, {"frame_limit", g.frame_limit}};
+              {"anti_aliasing", g.anti_aliasing}, {"vsync", g.vsync}, {"widescreen", g.widescreen}, {"frame_limit", g.frame_limit}};
     return write(l.settings() / "graphics.json", j, error);
 }
 LauncherSettings load_launcher(const Layout& l) {

@@ -107,7 +107,8 @@ void Session::resize(int width, int height) {
     if (width < 2 || height < 2) return;
     set_display_size(width, height); set_native_size(width, height); set_surface_size(width, height); set_vulkan_window_size(width, height);
     std::fprintf(stderr, "[gru] window resized to %dx%d\n", width, height);
-    if (recreate_) machine_->call(recreate_, {jvm_->env(), player_, 0, jvm_->new_instance("android/view/Surface")});   // the engine reads the new size and rebuilds its screen-sized resources
+    if (recreate_) machine_->call(recreate_, {jvm_->env(), player_, 0, jvm_->new_instance("android/view/Surface")});
+    if (wide_) widescreen(true);   // the cameras work their shape out again for the new window
 }
 
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
@@ -205,6 +206,28 @@ void Session::canvas_probe() {
     each(canvas, [&](uint64_t c) { if (!in(c, "get_isRootCanvas") && false) return;
         uint64_t rd = br.call_method(c, "get_renderingDisplaySize"); uint64_t rp = rd ? br.unbox(rd) : 0;
         std::fprintf(stderr, "[canvas] %-28s mode=%d scale=%.3f order=%d display=%.0fx%.0f\n", str(br.call_method(c, "get_name")).c_str(), in(c, "get_renderMode"), fl(c, "get_scaleFactor"), in(c, "get_sortingOrder"), rp ? mem.read<float>(rp) : -1.f, rp ? mem.read<float>(rp + 4) : -1.f); });
+}
+void Session::wide_probe() {
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem(); const char* ns = "Outfit7.Util.CameraUtil"; const char* cls = "CameraAspectRatioFix";
+    auto f = [&](const char* n) { uint64_t o = br.call_static(ns, cls, n); uint64_t p = o ? br.unbox(o) : 0; return p ? mem.read<float>(p) : -1.0f; };
+    auto b = [&](const char* n) { uint64_t o = br.call_static(ns, cls, n); uint64_t p = o ? br.unbox(o) : 0; return p ? int(mem.read<uint8_t>(p)) : -1; };
+    std::fprintf(stderr, "[wide] aspect=%.4f min_supported=%.4f can_clip=%d debug_disable=%d\n", f("get_AspectRatio"), f("get_MinSupportedAspectRatio"), b("get_CanClipCanvas"), b("get_DebugDisableClipCanvas"));
+}
+void Session::widescreen(bool on) {
+    wide_ = on;
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem(); uint64_t v = machine_->alloc(8); mem.write<uint64_t>(v, on ? 1 : 0);
+    br.call_static("Outfit7.Util.CameraUtil", "CameraAspectRatioFix", "set_DebugDisableClipCanvas", {v});
+    uint64_t obj = br.klass("UnityEngine", "Object"); uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find) return;
+    int n_total = 0;
+    auto each = [&](const char* ns2, const char* cls2, const char* m1, const char* m2) {   // ask every such component in the scene to work its size out again
+        uint64_t k = br.klass(ns2, cls2); if (!k) { std::fprintf(stderr, "[wide] class %s not found\n", cls2); return; }
+        uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+        for (int j = 0; j < n && j < 40; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); bool f1 = false, f2 = false; br.call_method(c, m1, {}, &f1); if (m2) br.call_method(c, m2, {}, &f2); n_total++;
+            std::fprintf(stderr, "[wide] %s #%d: %s %s\n", cls2, j, f1 ? "ok" : "no method", m2 ? (f2 ? "ok" : "no method") : ""); }
+    };
+    each("Outfit7.Util.CameraUtil", "CameraAspectRatioFix", "Recalculate", nullptr);
+    each("Outfit7.TalkingTomGoldRun.Utils.CameraUtils", "CameraAspectRatioViewportRect", "SetCorrectSize", "OnViewportChanged");
+    each("Outfit7.TalkingTomGoldRun.Utils.CameraUtils", "O7CameraAspectRatio", "SetCorrectSize", "OnViewportChanged");
 }
 void Session::safer_area_kick() {
     Il2cppBridge br(*machine_);
