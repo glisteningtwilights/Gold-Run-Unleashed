@@ -44,7 +44,7 @@ Graphics load_graphics(const Layout& l) {
     g.api = j.value("api", g.api); g.compat_layer = j.value("compat_layer", g.compat_layer); g.window_mode = j.value("window_mode", g.window_mode);
     g.aspect = aspect_from_name(j.value("aspect", std::string(aspect_name(g.aspect)))); g.scale = j.value("scale", g.scale);
     g.render_scale = std::clamp(j.value("render_scale", g.render_scale), 1.0, 4.0);
-    g.anti_aliasing = j.value("anti_aliasing", g.anti_aliasing); if (g.anti_aliasing != "fxaa" && g.anti_aliasing != "lite") g.anti_aliasing = "off";
+    g.anti_aliasing = j.value("anti_aliasing", g.anti_aliasing); if (g.anti_aliasing != "fxaa" && g.anti_aliasing != "lite" && g.anti_aliasing != "smaa") g.anti_aliasing = "off";
     g.vsync = j.value("vsync", g.vsync); g.widescreen = j.value("widescreen", g.widescreen); g.frame_limit = j.value("frame_limit", g.frame_limit);
     if (g.api != "d3d11" && g.api != "opengl" && g.api != "native-vulkan") g.api = "d3d11";   // "vulkan" (through ANGLE) was removed and falls back to Direct3D 11
     return g;

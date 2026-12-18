@@ -6,5 +6,12 @@ require('@webgpu/glslang/dist/node-devel/glslang.js')().then(gl => {
         const spv = gl.compileGLSL(fs.readFileSync(path.join(__dirname, file), 'utf8'), stage, false);
         out += `inline const uint32_t ${name}[] = {${Array.from(spv).map(v => '0x' + v.toString(16)).join(',')}};\n`;
     }
+    // SMAA: the reference shader (third_party/SMAA.hlsl) wrapped as GLSL; the frame size arrives as a push constant.
+    const smaa = fs.readFileSync(path.join(__dirname, 'third_party/SMAA.hlsl'), 'utf8');
+    for (const [name, file, stage, vs] of [['kSmaaEdgeVert', 'smaa_edge.vert', 'vertex', 1], ['kSmaaEdgeFrag', 'smaa_edge.frag', 'fragment', 0], ['kSmaaBlendVert', 'smaa_blend.vert', 'vertex', 1], ['kSmaaBlendFrag', 'smaa_blend.frag', 'fragment', 0], ['kSmaaNeighVert', 'smaa_neigh.vert', 'vertex', 1], ['kSmaaNeighFrag', 'smaa_neigh.frag', 'fragment', 0]]) {
+        const src = '#version 450\n#define SMAA_GLSL_4 1\n#define SMAA_PRESET_HIGH 1\n#define SMAA_INCLUDE_VS ' + vs + '\n#define SMAA_INCLUDE_PS ' + (1 - vs) + '\nlayout(push_constant) uniform SmaaParams { vec4 metrics; } pc;\n#define SMAA_RT_METRICS pc.metrics\n' + smaa + '\n' + fs.readFileSync(path.join(__dirname, file), 'utf8');
+        let spv; try { spv = gl.compileGLSL(src, stage, false); } catch (e) { console.error(file + ': ' + e); process.exit(1); }
+        out += `inline const uint32_t ${name}[] = {${Array.from(spv).map(v => '0x' + v.toString(16)).join(',')}};\n`;
+    }
     fs.writeFileSync(path.join(__dirname, '../src/vk_shaders.h'), out + '}  // namespace gru\n');
 });

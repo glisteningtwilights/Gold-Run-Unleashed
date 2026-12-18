@@ -14,7 +14,7 @@ struct Graphics {
     Aspect aspect = Aspect::Phone;
     double scale = 1.0;                 // window size multiplier for the chosen ratio
     double render_scale = 2.0;          // the game draws at this multiple of the window size and is shrunk to fit (its art is made for ~1080 px wide)
-    std::string anti_aliasing = "off";  // "off", "lite" or "fxaa"
+    std::string anti_aliasing = "off";  // "off", "lite", "fxaa" or "smaa"
     bool vsync = true;
     bool widescreen = true;             // wide windows show more of the scene instead of black bars at the sides
     int frame_limit = 60;               // 0 = unlimited
