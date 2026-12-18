@@ -3,6 +3,7 @@
 #include <algorithm>
 #include "gru/audio.h"
 #include "gru/gles.h"
+#include "gru/vk.h"
 #include "gru/il2cpp_bridge.h"
 #include <chrono>
 #include <cstdio>
@@ -96,9 +97,17 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
     if (!render_) { err = "the engine has no render entry point"; return false; }
     step("Loading game data", 0.85);
     set_focus(true);
-    if (auto f = pn(".nativeRecreateGfxState(ILandroid/view/Surface;)V")) m.call(f, {jvm_->env(), player_, 0, jvm_->new_instance("android/view/Surface")});
+    recreate_ = pn(".nativeRecreateGfxState(ILandroid/view/Surface;)V");
+    if (recreate_) m.call(recreate_, {jvm_->env(), player_, 0, jvm_->new_instance("android/view/Surface")});
     if (auto f = pn(".nativeResume()V")) m.call(f, {jvm_->env(), player_});
     return true;
+}
+
+void Session::resize(int width, int height) {
+    if (width < 2 || height < 2) return;
+    set_display_size(width, height); set_native_size(width, height); set_surface_size(width, height); set_vulkan_window_size(width, height);
+    std::fprintf(stderr, "[gru] window resized to %dx%d\n", width, height);
+    if (recreate_) machine_->call(recreate_, {jvm_->env(), player_, 0, jvm_->new_instance("android/view/Surface")});   // the engine reads the new size and rebuilds its screen-sized resources
 }
 
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }

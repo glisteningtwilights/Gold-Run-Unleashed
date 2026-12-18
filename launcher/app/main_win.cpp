@@ -315,13 +315,13 @@ void sync_api_controls() {   // render quality and anti-aliasing do nothing on t
     for (int id : {kRender, kAA}) if (HWND c = GetDlgItem(g_win, id)) EnableWindow(c, !native);
 }
 void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
-    static const char* apis[] = {"d3d11", "opengl", "native-vulkan"}; static const char* modes[] = {"windowed", "borderless", "fullscreen"}; static const char* themes[] = {"dark", "light", "system"};
+    static const char* apis[] = {"d3d11", "opengl", "native-vulkan"}; static const char* themes[] = {"dark", "light", "system"};
     static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const double renders[] = {1.0, 1.5, 2.0, 3.0}; static const char* aas[] = {"off", "fxaa"};
     auto has = [](int id) { return GetDlgItem(g_win, id) != nullptr; };
     if (has(kApi)) g_gfx.api = apis[std::clamp(sel(kApi), 0, 2)];
     sync_api_controls();
     if (has(kRatio)) g_gfx.aspect = Aspect(std::max(0, sel(kRatio)));
-    if (has(kMode)) g_gfx.window_mode = modes[std::max(0, sel(kMode))];
+    if (has(kMode)) g_gfx.window_mode = sel(kMode) > 0 ? "borderless" : "windowed";
     if (has(kScale)) g_gfx.scale = scales[std::max(0, sel(kScale))];
     if (has(kRender)) g_gfx.render_scale = renders[std::clamp(sel(kRender), 0, 3)];
     if (has(kAA)) g_gfx.anti_aliasing = aas[std::clamp(sel(kAA), 0, 1)];
@@ -367,7 +367,7 @@ void play() {
     read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
-        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
+        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
@@ -583,15 +583,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     const int lx = M, rx = M + 318, cb = 108, cwid = 166;
     heading(1, L"GRAPHICS", lx, y, 270); int gy = y + 26;
     label(1, L"Graphics API", lx, gy, 104); combo(1, kApi, lx + cb, gy, cwid, {L"Direct3D 11 (ANGLE)", L"OpenGL (ANGLE)", L"Vulkan (native)"}, find(g_gfx.api, {"d3d11", "opengl", "native-vulkan"})); gy += 34;
-    label(1, L"Window ratio", lx, gy, 104); combo(1, kRatio, lx + cb, gy, cwid, {L"Phone  9:16", L"Tablet  3:4", L"Desktop  16:9"}, std::min(int(g_gfx.aspect), 2)); gy += 34;
+    label(1, L"Window ratio", lx, gy, 104); combo(1, kRatio, lx + cb, gy, cwid, {L"Phone  9:16", L"Tablet  3:4", L"Desktop  16:9", L"Free  (any shape)"}, std::min(int(g_gfx.aspect), 3)); gy += 34;
     label(1, L"Window size", lx, gy, 104); int si = g_gfx.scale < 0.9 ? 0 : g_gfx.scale < 1.1 ? 1 : g_gfx.scale < 1.4 ? 2 : g_gfx.scale < 1.8 ? 3 : 4;
     combo(1, kScale, lx + cb, gy, cwid, {L"75%", L"100%", L"125%", L"150%", L"200%"}, si); gy += 34;
+    label(1, L"Window mode", lx, gy, 104); combo(1, kMode, lx + cb, gy, cwid, {L"Windowed", L"Fullscreen (borderless)"}, g_gfx.window_mode == "windowed" ? 0 : 1); gy += 34;
     label(1, L"Render quality", lx, gy, 104); combo(1, kRender, lx + cb, gy, cwid, {L"Standard  1x", L"Good  1.5x", L"Sharp  2x", L"Ultra  3x"}, g_gfx.render_scale < 1.25 ? 0 : g_gfx.render_scale < 1.75 ? 1 : g_gfx.render_scale < 2.5 ? 2 : 3); gy += 34;
     label(1, L"Anti-aliasing", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"Off", L"FXAA (smooth edges)"}, g_gfx.anti_aliasing == "fxaa" ? 1 : 0); gy += 40; sync_api_controls();
     check(1, L"Debug console while playing", lx, gy, 270, kDebug, g_set.debug_console);
     int oy = y;
     if (kShowUnfinished) {
-        label(1, L"Window mode", lx, y + 128, 104); combo(1, kMode, lx + cb, y + 128, cwid, {L"Windowed", L"Borderless", L"Fullscreen"}, find(g_gfx.window_mode, {"windowed", "borderless", "fullscreen"}));
         check(1, L"Vertical sync", lx, y + 230, 270, kVsync, g_gfx.vsync);
         heading(1, L"GAME", rx, oy, 270); oy += 26;
         check(1, L"Show what I'm playing on Discord", rx, oy, 280, kDiscord, g_set.discord_presence); oy += 30;

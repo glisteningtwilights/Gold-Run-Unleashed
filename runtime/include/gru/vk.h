@@ -60,6 +60,7 @@ void install_vk_astc(Machine& M);   // ASTC textures decoded on the host (vk_ast
 void install_vk_generated(Machine& M);   // generated from vk.xml
 void install_vulkan(Machine& M);         // generated shims plus the hand-written ones (instance, surface, mapped memory)
 bool vulkan_wanted();                    // true when the Vulkan renderer was chosen (GRU_GRAPHICS=vulkan)
+void set_vulkan_window_size(int width, int height);   // the window was resized
 void set_vulkan_window(void* hwnd, int width, int height);   // Windows: the launcher's window; headless otherwise
 
 }  // namespace gru

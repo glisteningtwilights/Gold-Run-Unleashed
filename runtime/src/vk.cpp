@@ -184,6 +184,7 @@ bool vulkan_wanted() {
     static const bool want = graphics_backend() == "native-vulkan" || (std::getenv("GRU_GRAPHICS") && std::string(std::getenv("GRU_GRAPHICS")) == "vulkan");
     return want;
 }
+void set_vulkan_window_size(int width, int height) { g_win_w = width; g_win_h = height; }
 void set_vulkan_window(void* hwnd, int width, int height) { g_child_window = hwnd; g_win_w = width; g_win_h = height; }
 
 void install_vulkan(Machine& M) {

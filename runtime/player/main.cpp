@@ -31,7 +31,7 @@
 namespace {
 std::atomic<bool> g_quit{false};
 struct Args {
-    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log, cache; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon; float render_scale = 1.0f;
+    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log, cache; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon; float render_scale = 1.0f; std::string window_mode = "windowed"; bool free_window = false;
 };
 
 bool parse(int argc, char** argv, Args& a) {
@@ -39,6 +39,7 @@ bool parse(int argc, char** argv, Args& a) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
         else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--icon") a.icon = val(); else if (k == "--cache") a.opt.cache_dir = val(); else if (k == "--render-scale") a.render_scale = float(std::atof(val().c_str())); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
+        else if (k == "--window-mode") a.window_mode = val(); else if (k == "--free") a.free_window = true;
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
@@ -96,7 +97,34 @@ void pace(Clock::time_point& next) {   // 60 frames per second (not while the ga
 struct Input { int kind; float x, y; };   // kind: touch action, or -1 focus lost / -2 focus gained
 std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_failed{false};
 void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu); g_inputs.push_back({k, x, y}); }
-bool g_mouse_down = false; int g_w = 540, g_h = 960;
+bool g_mouse_down = false; std::atomic<int> g_w{540}, g_h{960};   // g_w, g_h: the size the game draws at (input is mapped onto it)
+HWND g_hwnd = nullptr, g_backdrop = nullptr; bool g_free = false, g_fullscreen = false; double g_ratio = 0.5625; float g_rs = 1.0f;   // g_ratio: width / height when the shape is locked
+WINDOWPLACEMENT g_saved_place{}; std::atomic<int> g_cur_cw{0}, g_cur_ch{0}; std::atomic<int> g_want_w{0}, g_want_h{0}; std::atomic<ULONGLONG> g_want_tick{0};
+DWORD windowed_style() { return WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_THICKFRAME | (g_free ? WS_MAXIMIZEBOX : 0); }   // a locked shape can be resized but not maximized
+void game_size(int cw, int ch, int& gw, int& gh) {   // the window's client size -> what the game draws at (render quality multiplies it, within what a GPU can hold)
+    float rs = g_rs; while (rs > 1.0f && (cw * rs > 4096.0f || ch * rs > 4096.0f)) rs -= 0.25f; rs = std::max(rs, 1.0f);
+    gw = std::max(2, int(cw * rs + 0.5f)); gh = std::max(2, int(ch * rs + 0.5f));
+}
+void set_fullscreen(bool fs) {
+    if (!g_hwnd || fs == g_fullscreen) return;
+    if (fs) {
+        g_saved_place.length = sizeof g_saved_place; GetWindowPlacement(g_hwnd, &g_saved_place);
+        MONITORINFO mi{sizeof mi}; GetMonitorInfoW(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTONEAREST), &mi);
+        const RECT m = mi.rcMonitor; int w = m.right - m.left, h = m.bottom - m.top, x = m.left, y = m.top;
+        if (!g_free) {   // a locked shape fills as much of the screen as it can, with black around it
+            if (w > h * g_ratio) { int nw = int(h * g_ratio + 0.5); x += (w - nw) / 2; w = nw; } else { int nh = int(w / g_ratio + 0.5); y += (h - nh) / 2; h = nh; }
+            if (g_backdrop) { SetWindowPos(g_backdrop, HWND_TOP, m.left, m.top, m.right - m.left, m.bottom - m.top, SWP_NOACTIVATE | SWP_SHOWWINDOW); }
+        }
+        g_fullscreen = true; ShowWindow(g_hwnd, SW_RESTORE);
+        SetWindowLongPtrW(g_hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+        SetWindowPos(g_hwnd, HWND_TOP, x, y, w, h, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    } else {
+        g_fullscreen = false; if (g_backdrop) ShowWindow(g_backdrop, SW_HIDE);
+        SetWindowLongPtrW(g_hwnd, GWL_STYLE, windowed_style() | WS_VISIBLE);
+        if (g_saved_place.length) SetWindowPlacement(g_hwnd, &g_saved_place);
+        SetWindowPos(g_hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+    }
+}
 std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
 std::string g_capture_dir; bool g_debug = false;
 gru_player::Splash g_splash; HWND g_vk_child = nullptr;
@@ -178,11 +206,23 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(gru::kActionUp, x, y); } return 0;
         case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys swipe: left, right, up (jump), down (slide)
             if (lp & (1 << 30)) return 0;   // ignore key repeat
-            if (wp == VK_ESCAPE) { push(110); return 0; }
             if (wp == VK_F12) { push(111); return 0; }
-            if (wp == VK_F11) { push(112); return 0; }
+            if (wp == VK_F9) { push(112); return 0; }
+            if (wp == VK_F11 || (wp == VK_RETURN && (GetKeyState(VK_MENU) & 0x8000))) { set_fullscreen(!g_fullscreen); return 0; }
+            if (wp == VK_ESCAPE) { push(110); return 0; }
             switch (wp) { case 'A': case VK_LEFT: push(100); break; case 'D': case VK_RIGHT: push(101); break; case 'W': case VK_UP: case VK_SPACE: push(102); break; case 'S': case VK_DOWN: push(103); break; }
             return 0; }
+        case WM_GETMINMAXINFO: { auto* mm = reinterpret_cast<MINMAXINFO*>(lp); RECT fr{0, 0, 320, int(320 / (g_free ? 1.0 : g_ratio) * (g_free ? 0.5625 : 1.0))}; if (g_free) fr.bottom = 180; AdjustWindowRect(&fr, windowed_style(), FALSE); mm->ptMinTrackSize.x = fr.right - fr.left; mm->ptMinTrackSize.y = fr.bottom - fr.top; return 0; }
+        case WM_SIZING: {   // a locked shape keeps its ratio while the edge is dragged
+            if (g_free || g_fullscreen) break;
+            RECT* r = reinterpret_cast<RECT*>(lp); RECT fr{0, 0, 0, 0}; AdjustWindowRect(&fr, windowed_style(), FALSE); const int fw = fr.right - fr.left, fh = fr.bottom - fr.top;
+            int cw = (r->right - r->left) - fw, ch = (r->bottom - r->top) - fh;
+            const bool horiz = wp == WMSZ_LEFT || wp == WMSZ_RIGHT, top = wp == WMSZ_TOP || wp == WMSZ_TOPLEFT || wp == WMSZ_TOPRIGHT, left = wp == WMSZ_LEFT || wp == WMSZ_TOPLEFT || wp == WMSZ_BOTTOMLEFT;
+            if (wp == WMSZ_TOP || wp == WMSZ_BOTTOM) { cw = int(ch * g_ratio + 0.5); if (left) r->left = r->right - cw - fw; else r->right = r->left + cw + fw; }
+            else { ch = int(cw / g_ratio + 0.5); if (top) r->top = r->bottom - ch - fh; else r->bottom = r->top + ch + fh; }
+            (void)horiz; return TRUE;
+        }
+        case WM_SIZE: if (wp != SIZE_MINIMIZED) { int cw = LOWORD(lp), ch = HIWORD(lp); if (cw > 0 && ch > 0) { g_want_w = cw; g_want_h = ch; g_want_tick = GetTickCount64(); } } return 0;
         case WM_SETFOCUS: push(-2); return 0;
         case WM_KILLFOCUS: push(-1); return 0;
         case WM_ERASEBKGND: return 1;
@@ -220,9 +260,13 @@ int main(int argc, char** argv) {
     g_debug = a.debug;
     { std::string l = a.log; size_t sl = l.find_last_of("/\\"); g_capture_dir = (sl == std::string::npos ? std::string(".") : l.substr(0, sl)) + "/capture"; }
     g_splash = gru_player::load_splash(a.opt.apk_path); g_loading = gru_player::load_loading_screen(a.opt.apk_path); g_started = GetTickCount64(); if (!g_splash.sound.empty()) gru::play_clip(g_splash.sound); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
-    RECT r{0, 0, win_w, win_h}; DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; AdjustWindowRect(&r, style, FALSE);
+    g_free = a.free_window; g_ratio = double(win_w) / std::max(1, win_h); g_rs = win_w > 0 ? float(a.opt.width) / win_w : 1.0f;
+    RECT r{0, 0, win_w, win_h}; DWORD style = windowed_style(); AdjustWindowRect(&r, style, FALSE);
     HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
+    g_hwnd = hwnd; g_saved_place.length = sizeof g_saved_place; GetWindowPlacement(hwnd, &g_saved_place);
+    { WNDCLASSW bw{}; bw.lpfnWndProc = DefWindowProcW; bw.hInstance = inst; bw.lpszClassName = L"GoldRunUnleashedBackdrop"; bw.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&bw);
+      g_backdrop = CreateWindowExW(WS_EX_NOACTIVATE, bw.lpszClassName, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, inst, nullptr); }
     if (!a.icon.empty()) {   // the game's own icon, read from the player's APK by the launcher; wrapped as a PNG-in-ICO so Windows can use it directly
         std::ifstream f(a.icon, std::ios::binary); std::vector<unsigned char> png((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
         if (png.size() > 24) for (int sz : {32, 16}) {
@@ -230,7 +274,9 @@ int main(int argc, char** argv) {
             if (ic) SendMessageW(hwnd, WM_SETICON, sz == 32 ? ICON_BIG : ICON_SMALL, reinterpret_cast<LPARAM>(ic));
         }
     }
-    g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW); UpdateWindow(hwnd); start_console(a); SetForegroundWindow(hwnd);
+    ShowWindow(hwnd, SW_SHOW); UpdateWindow(hwnd); if (a.window_mode != "windowed") set_fullscreen(true);
+    { RECT c0; GetClientRect(hwnd, &c0); g_cur_cw = c0.right; g_cur_ch = c0.bottom; int gw, gh; game_size(c0.right, c0.bottom, gw, gh); a.opt.width = gw; a.opt.height = gh; g_w = gw; g_h = gh; }   // the game starts at the size the window really has
+    start_console(a); SetForegroundWindow(hwnd);
     gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd); SetTimer(hwnd, 1, 33, nullptr);
     if (a.backend == "native-vulkan") {   // Vulkan presents into a child window of its own, kept hidden until the game has something to show, so the launcher's loading screen is not painted over by black frames
         WNDCLASSW cw{}; cw.lpfnWndProc = [](HWND h, UINT m, WPARAM w, LPARAM l) -> LRESULT { return m == WM_NCHITTEST ? HTTRANSPARENT : DefWindowProcW(h, m, w, l); };
@@ -256,10 +302,15 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "game started\n");
         auto next = Clock::now(); auto t0 = next; long frames = 0, hidden_at = -1; long long work_us = 0, wait_us = 0;
         std::vector<int> swipes; int swipe_step = -1, swipe_dir = 0;   // a key press becomes a short touch swipe over six frames
-        const float cx = a.opt.width * 0.5f, cy = a.opt.height * 0.55f, dist = a.opt.height * 0.18f;
         while (!g_quit) {
             if (frames % 300 == 0) { std::fprintf(stderr, "frame %ld after %lld s, per frame: game %.1f ms, wait %.1f ms\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()), work_us / 300000.0, wait_us / 300000.0); work_us = wait_us = 0; }
             frames++;
+            if (const int ww = g_want_w, wh = g_want_h; ww > 0 && (ww != g_cur_cw || wh != g_cur_ch) && GetTickCount64() - g_want_tick >= 150) {   // the window changed size and has stopped changing: the game follows
+                int gw, gh; game_size(ww, wh, gw, gh); g_cur_cw = ww; g_cur_ch = wh;
+                if (g_vk_child) SetWindowPos(g_vk_child, nullptr, 0, 0, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
+                g_w = gw; g_h = gh; session.resize(gw, gh);
+            }
+            const float cx = g_w * 0.5f, cy = g_h * 0.55f, dist = g_h * 0.18f;
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
             for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { if (e.kind < 104 && session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
             if (swipe_step < 0 && !swipes.empty()) { swipe_dir = swipes.front(); swipes.erase(swipes.begin()); swipe_step = 0; }
@@ -310,6 +361,7 @@ int main(int argc, char** argv) {
             else if (st.what == "swipe") {   // code: 0 left, 1 right, 2 up, 3 down
                 static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; int k = i - st.frame; if (k >= 0 && k <= 5) { float t = k <= 4 ? k * 0.25f : 1.0f, d = a.opt.height * 0.18f;
                     session.touch(k == 0 ? gru::kActionDown : k == 5 ? gru::kActionUp : gru::kActionMove, 1, a.opt.width * 0.5f + dx[st.code & 3] * d * t, a.opt.height * 0.55f + dy[st.code & 3] * d * t); } }
+            else if (st.what == "resize") { if (i == st.frame) session.resize(int(st.x), int(st.y)); }
             else if (st.what == "quality") { if (i == st.frame) session.quality(st.code != 0); }
             else if (st.what == "capture") { if (i == st.frame) gru::request_capture(st.code ? st.code : 30, "/tmp/capture_test"); }
             else if (st.what == "move") { if (i == st.frame) std::fprintf(stderr, "[move %d] -> %d\n", st.code, session.move_character(st.code)); }

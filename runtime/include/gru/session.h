@@ -41,13 +41,14 @@ public:
     void mouse(int action, float x, float y, int buttons, int action_button = 0, float vscroll = 0, float hscroll = 0);   // a real mouse: hover, buttons, wheel
     void touch(int action, int pointer_id, float x, float y);               // kActionDown / kActionMove / kActionUp
     void set_focus(bool focused);
+    void resize(int width, int height);   // the window changed size: tell the engine, as Android does when its surface changes
     Machine& machine() { return *machine_; }
     Jvm& jvm() { return *jvm_; }
 private:
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;
-    uint64_t player_ = 0, render_ = 0, inject_ = 0, focus_ = 0;
+    uint64_t player_ = 0, render_ = 0, inject_ = 0, focus_ = 0, recreate_ = 0;
     std::vector<TouchPointer> down_; int64_t down_ns_ = 0, key_down_ns_ = 0, mouse_down_ns_ = 0;
 };
 

@@ -30,7 +30,8 @@ void set_fixed_surface(bool on);   // render at the engine's size and let the ho
 extern std::atomic<bool> g_content_seen;   // set once a presented frame holds something other than black
 
 // Windows: the launcher's window. When set, the game's window surface is a real EGL window surface on it instead of an off-screen buffer.
-void set_native_size(int width, int height);   // size of the surface the game draws to
+void set_native_size(int width, int height);
+void set_surface_size(int width, int height);   // what the engine is told the window size is (ANativeWindow_getWidth / _getHeight)   // size of the surface the game draws to
 void set_native_window(void* handle, int width, int height);
 // Windows: which API ANGLE drives ("d3d11" or "opengl"; default "d3d11").
 void set_graphics_backend(const std::string& name);

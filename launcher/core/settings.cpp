@@ -19,7 +19,7 @@ WindowSize window_size(const Graphics& g) {
         case Aspect::Phone: w = 540; h = 960; break;
         case Aspect::Tablet: w = 720; h = 960; break;
         case Aspect::Desktop: w = 1280; h = 720; break;
-        case Aspect::Unlocked: w = std::max(g.unlocked_width, 320); h = std::max(g.unlocked_height, 240); s = 1.0; break;
+        case Aspect::Unlocked: w = 1280; h = 720; break;   // free mode: starts landscape, then the window is resized any way the player likes
     }
     return {int(w * s + 0.5), int(h * s + 0.5)};
 }
@@ -43,7 +43,6 @@ Graphics load_graphics(const Layout& l) {
     Graphics g; json j = read(l.settings() / "graphics.json");
     g.api = j.value("api", g.api); g.compat_layer = j.value("compat_layer", g.compat_layer); g.window_mode = j.value("window_mode", g.window_mode);
     g.aspect = aspect_from_name(j.value("aspect", std::string(aspect_name(g.aspect)))); g.scale = j.value("scale", g.scale);
-    g.unlocked_width = j.value("unlocked_width", g.unlocked_width); g.unlocked_height = j.value("unlocked_height", g.unlocked_height);
     g.render_scale = std::clamp(j.value("render_scale", g.render_scale), 1.0, 4.0);
     g.anti_aliasing = j.value("anti_aliasing", g.anti_aliasing); if (g.anti_aliasing != "fxaa") g.anti_aliasing = "off";
     g.vsync = j.value("vsync", g.vsync); g.frame_limit = j.value("frame_limit", g.frame_limit);
@@ -52,7 +51,7 @@ Graphics load_graphics(const Layout& l) {
 }
 bool save_graphics(const Layout& l, const Graphics& g, std::string& error) {
     json j = {{"api", g.api}, {"compat_layer", g.compat_layer}, {"window_mode", g.window_mode}, {"aspect", aspect_name(g.aspect)}, {"scale", g.scale}, {"render_scale", g.render_scale},
-              {"unlocked_width", g.unlocked_width}, {"unlocked_height", g.unlocked_height}, {"anti_aliasing", g.anti_aliasing}, {"vsync", g.vsync}, {"frame_limit", g.frame_limit}};
+              {"anti_aliasing", g.anti_aliasing}, {"vsync", g.vsync}, {"frame_limit", g.frame_limit}};
     return write(l.settings() / "graphics.json", j, error);
 }
 LauncherSettings load_launcher(const Layout& l) {

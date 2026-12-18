@@ -80,8 +80,11 @@ void* host_ptr(Machine& m, uint64_t g) {
 
 GlHost& gl_host() { static GlHost h; return h; }
 
+static int w = 540, h = 960;   // the size ANativeWindow_getWidth and _getHeight report
+void set_surface_size(int width, int height) { w = width; h = height; }
+
 void install_graphics(Machine& M, int width, int height) {
-    static int w, h; w = width; h = height;
+    w = width; h = height;
     GlHost& host = gl_host();
     if (!host.ok()) std::fprintf(stderr, "[gru] %s\n", host.error.c_str());
     install_gles_generated(M, host);

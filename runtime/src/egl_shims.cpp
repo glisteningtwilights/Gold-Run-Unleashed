@@ -29,7 +29,7 @@ std::map<std::string, uint64_t> g_egl_strings;
 int g_w = 540, g_h = 960;
 void* g_window = nullptr;
 bool g_offscreen = false;   // the game draws into an off-screen surface that is shrunk into the window (see present_offscreen)
-void* g_game_cfg = nullptr; uint64_t g_game_surface = 0; int g_interval = 1;
+void* g_game_cfg = nullptr; uint64_t g_game_surface = 0; int g_game_w = 0, g_game_h = 0; int g_interval = 1;
 std::string g_backend = "d3d11";
 }  // namespace
 
@@ -179,8 +179,11 @@ void install_egl_shims(Machine& M, GlHost& host) {
     M.add_shim("eglCreateWindowSurface", [fn, pbuffer](Machine& m, const uint64_t* a) {
         if (!g_window) return pbuffer(m, a);
         if (!std::getenv("GRU_OLD_PRESENT")) {   // the game gets an off-screen surface of its own size; the window itself is only drawn to at the end of each frame
-            if (g_game_surface) return g_game_surface;
-            if (uint64_t s = pbuffer(m, a)) { g_game_surface = s; g_offscreen = true; return s; }
+            if (g_game_surface && g_game_w == g_w && g_game_h == g_h) return g_game_surface;
+            if (g_game_surface) {   // the window changed size: the game gets a new off-screen surface of the new size (the old one goes once nothing draws to it)
+                using D = EGLBoolean (*)(EGLDisplay, EGLSurface); if (auto d = reinterpret_cast<D>(fn("eglDestroySurface"))) d(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(g_game_surface));
+                g_game_surface = 0; }
+            if (uint64_t s = pbuffer(m, a)) { g_game_surface = s; g_game_w = g_w; g_game_h = g_h; g_offscreen = true; return s; }
             std::fprintf(stderr, "[gru] could not make an off-screen surface; drawing straight into the window\n");
         }
         // A window can only have one swap chain. The engine drops and recreates its surface when the app pauses or resumes,

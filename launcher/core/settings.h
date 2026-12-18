@@ -13,7 +13,6 @@ struct Graphics {
     std::string window_mode = "windowed";   // "windowed", "borderless" or "fullscreen"
     Aspect aspect = Aspect::Phone;
     double scale = 1.0;                 // window size multiplier for the chosen ratio
-    int unlocked_width = 540, unlocked_height = 960;   // used when aspect is Unlocked
     double render_scale = 2.0;          // the game draws at this multiple of the window size and is shrunk to fit (its art is made for ~1080 px wide)
     std::string anti_aliasing = "off";  // "off" or "fxaa"
     bool vsync = true;
@@ -37,7 +36,7 @@ struct WindowSize { int width, height; };
 
 const char* aspect_name(Aspect a);
 Aspect aspect_from_name(const std::string& s);
-// Client size of the game window for a ratio and scale. Phone 9:16, Tablet 3:4, Desktop 16:9 (landscape); Unlocked uses the stored size.
+// Client size of the game window for a ratio and scale. Phone 9:16, Tablet 3:4, Desktop 16:9 (landscape); Unlocked (free) starts at 16:9 and is then resizable to any shape.
 WindowSize window_size(const Graphics& g);
 
 Graphics load_graphics(const Layout& l);
