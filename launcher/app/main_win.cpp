@@ -311,11 +311,10 @@ void check_for_update(std::string channel) {
 }
 
 void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
-    static const char* apis[] = {"d3d11", "opengl", "native-vulkan"}; static const char* themes[] = {"dark", "light", "system"};
+    static const char* apis[] = {"d3d11", "native-opengl", "native-vulkan"}; static const char* themes[] = {"dark", "light", "system"};
     static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const double renders[] = {1.0, 1.5, 2.0, 3.0}; static const char* aas[] = {"off", "lite", "fxaa", "smaa"};
     auto has = [](int id) { return GetDlgItem(g_win, id) != nullptr; };
-    static bool test_api = g_gfx.api == "native-opengl";   // an unfinished backend kept in the settings file only: the list shows Direct3D 11, which must not overwrite it until the user picks something else
-    if (has(kApi)) { const int picked = std::clamp(sel(kApi), 0, 2); if (picked != 0) test_api = false; if (!test_api) g_gfx.api = apis[picked]; }
+    if (has(kApi)) g_gfx.api = apis[std::clamp(sel(kApi), 0, 2)];
     if (has(kRatio)) g_gfx.aspect = Aspect(std::max(0, sel(kRatio)));
     if (has(kMode)) g_gfx.window_mode = sel(kMode) > 0 ? "borderless" : "windowed";
     if (has(kScale)) g_gfx.scale = scales[std::max(0, sel(kScale))];
@@ -579,7 +578,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     auto find = [](const std::string& v, std::initializer_list<const char*> l) { int i = 0; for (auto* s : l) { if (v == s) return i; i++; } return 0; };
     const int lx = M, rx = M + 318, cb = 108, cwid = 166;
     heading(1, L"GRAPHICS", lx, y, 270); int gy = y + 26;
-    label(1, L"Graphics API", lx, gy, 104); combo(1, kApi, lx + cb, gy, cwid, {L"Direct3D 11 (ANGLE)", L"OpenGL (ANGLE)", L"Vulkan (native)"}, find(g_gfx.api, {"d3d11", "opengl", "native-vulkan"})); gy += 34;
+    label(1, L"Graphics API", lx, gy, 104); combo(1, kApi, lx + cb, gy, cwid, {L"Direct3D 11 (ANGLE)", L"OpenGL (native)", L"Vulkan (native)"}, find(g_gfx.api, {"d3d11", "native-opengl", "native-vulkan"})); gy += 34;
     label(1, L"Window ratio", lx, gy, 104); combo(1, kRatio, lx + cb, gy, cwid, {L"Phone  9:16", L"Tablet  3:4", L"Desktop  16:9", L"Free  (any shape)"}, std::min(int(g_gfx.aspect), 3)); gy += 34;
     label(1, L"Window size", lx, gy, 104); int si = g_gfx.scale < 0.9 ? 0 : g_gfx.scale < 1.1 ? 1 : g_gfx.scale < 1.4 ? 2 : g_gfx.scale < 1.8 ? 3 : 4;
     combo(1, kScale, lx + cb, gy, cwid, {L"75%", L"100%", L"125%", L"150%", L"200%"}, si); gy += 34;

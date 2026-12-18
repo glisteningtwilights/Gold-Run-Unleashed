@@ -8,7 +8,7 @@ namespace gru_launcher {
 enum class Aspect { Phone, Tablet, Desktop, Unlocked };
 
 struct Graphics {
-    std::string api = "d3d11";          // "d3d11" or "opengl" (both through ANGLE), or "native-vulkan" (the engine's Vulkan calls go to the real Vulkan driver)
+    std::string api = "d3d11";          // "d3d11" (through ANGLE), "native-opengl" or "native-vulkan" (the engine's OpenGL ES / Vulkan calls go to the real driver)
     bool compat_layer = false;          // the optional mobile-graphics translation mode
     std::string window_mode = "windowed";   // "windowed", "borderless" or "fullscreen"
     Aspect aspect = Aspect::Phone;
