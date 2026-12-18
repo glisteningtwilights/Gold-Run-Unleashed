@@ -251,6 +251,8 @@ void install_egl_shims(Machine& M, GlHost& host) {
         return r; });
     M.add_shim("eglSwapBuffers", [fn, &host](Machine&, const uint64_t* a) {
         const bool test_present = !g_window && std::getenv("GRU_TEST_PRESENT");
+        static const bool finish_each = std::getenv("GRU_GL_FINISH") != nullptr;   // debugging aid: wait for the GPU to finish every frame before it is shown
+        if (finish_each) { using Fin = void (*)(); static auto fin = reinterpret_cast<Fin>(host.proc("glFinish")); if (fin) fin(); }
         if (!g_offscreen && !test_present) aa_before_swap(host, reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]));
         g_swaps++; if (g_content_seen) capture_after_draw(host);
         static int black_frames = 0; if (!g_content_seen && ++black_frames > 4000) g_content_seen = true;
