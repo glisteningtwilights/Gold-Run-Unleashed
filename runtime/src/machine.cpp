@@ -229,7 +229,7 @@ bool Machine::schedule_next() {
             int id = (cur_ + k) % n;
             if (threads_[id].state == GThread::Runnable) { cur_ = id; cur_cpu_->restore(threads_[id].st); return true; }
         }
-        static int64_t last_report = 0; if (trace && now - last_report > 10'000'000'000ll) { last_report = now;
+        static int64_t last_report = 0; if ((trace && now - last_report > 10'000'000'000ll) || (report_idle && (earliest < 0 || earliest - now > 800'000'000ll) && now - last_report > 3'000'000'000ll)) { last_report = now;
             if (const char* d = std::getenv("GRU_DUMP")) { std::string spec = d; size_t i = 0; while (i < spec.size()) { size_t j = spec.find(',', i); if (j == std::string::npos) j = spec.size(); uint64_t a = std::strtoull(spec.substr(i, j - i).c_str(), nullptr, 16);
                 std::fprintf(stderr, "[gru] mem 0x%llx:", (unsigned long long)a); for (int w = 0; w < 48; w++) { if (w % 8 == 0) std::fprintf(stderr, "\n   +%03x:", w * 4); std::fprintf(stderr, " %08x", mem_.read<uint32_t>(a + w * 4)); } std::fprintf(stderr, "\n"); i = j + 1; } }
             std::fprintf(stderr, "[gru] all guest threads are waiting: (counter@0x214240d8=%llu, thread0 x19=%llu)\n", (unsigned long long)mem_.read<uint64_t>(0x214240d8), (unsigned long long)threads_[0].st.x[19]);

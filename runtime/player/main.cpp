@@ -234,7 +234,7 @@ int main(int argc, char** argv) {
     std::thread game([&] {
         gru::Session session; std::string err;
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
-        if (const char* pf = std::getenv("GRU_PROFILE")) { const int secs = std::max(1, std::atoi(pf)); std::thread([&session, secs] { int n = 0; for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); session.machine().request_sample(); if (++n % (secs * 50) == 0) session.machine().request_sample_print();
+        if (const char* pf = std::getenv("GRU_PROFILE")) { const int secs = std::max(1, std::atoi(pf)); session.machine().report_idle = true; std::thread([&session, secs] { int n = 0; for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); session.machine().request_sample(); if (++n % (secs * 50) == 0) session.machine().request_sample_print();
             if (n % 50 == 0) { auto& m = session.machine(); const std::string* name = m.in_shim.load(std::memory_order_acquire); const int64_t since = m.in_shim_since.load(); const int th = m.in_shim_thread.load();
                 const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
                 if (name && now - since > 2000) std::fprintf(stderr, "[gru] the game has been inside the host call '%s' (thread %d) for %lld s\n", name->c_str(), th, (long long)((now - since) / 1000)); } } }).detach(); }   // development aid: sample where the game spends its time, print the table every N seconds

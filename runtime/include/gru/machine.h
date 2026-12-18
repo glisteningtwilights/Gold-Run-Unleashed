@@ -58,6 +58,7 @@ public:
     void signal_return();
     std::atomic<bool> dump_request{false};   // set from a watchdog thread: print where each guest thread is, then carry on
     void request_dump() { dump_request = true; cur_cpu_->halt(); }
+    bool report_idle = false;   // GRU_PROFILE: say what every guest thread is waiting for when nothing can run for a while
     std::atomic<bool> sample_request{false}, sample_print{false};   // GRU_PROFILE: a watchdog thread asks for a sample of the running thread, and now and then for the table
     void request_sample() { sample_request = true; cur_cpu_->halt(); }
     void request_sample_print() { sample_print = true; cur_cpu_->halt(); }
