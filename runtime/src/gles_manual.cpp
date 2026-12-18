@@ -6,7 +6,7 @@
 
 namespace gru {
 namespace {
-struct Mapping { uint64_t guest = 0, capacity = 0; void* host = nullptr; uint64_t length = 0; GLbitfield access = 0; bool active = false; };
+struct Mapping { uint64_t guest = 0, capacity = 0; void* host = nullptr; uint64_t length = 0; GLbitfield access = 0; bool active = false; std::vector<uint8_t> orig; bool have_orig = false; };
 std::map<GLuint, Mapping> g_maps;   // keyed by buffer object: games rebind a target while another buffer on it is still mapped
 
 // The buffer currently bound to `target`, found through the matching *_BINDING query.
@@ -78,6 +78,8 @@ void install_gles_manual(Machine& M, GlHost& host) {
         }
         void* h = f(target, off, len, access); if (!h) return 0;
         if (keep_old && (access & GL_MAP_READ_BIT)) std::memcpy(m.mem().ptr(mp.guest, len), h, len);
+        mp.have_orig = keep_old && (access & GL_MAP_WRITE_BIT);
+        if (mp.have_orig) { const uint8_t* g = static_cast<const uint8_t*>(m.mem().ptr(mp.guest, size_t(len))); mp.orig.assign(g, g + size_t(len)); }
         mp.host = h; mp.length = uint64_t(len); mp.access = access; mp.active = true; return mp.guest; };
     M.add_shim("glMapBufferRange", [map_range](Machine& m, const uint64_t* a) { return map_range(m, GLenum(a[0]), GLintptr(a[1]), GLsizeiptr(a[2]), GLbitfield(a[3])); });
     auto map_whole = [&host, map_range](Machine& m, const uint64_t* a) {
@@ -89,7 +91,20 @@ void install_gles_manual(Machine& M, GlHost& host) {
         using F = GLboolean (*)(GLenum); static F f = reinterpret_cast<F>(host.proc("glUnmapBuffer")); if (!f) return uint64_t(0);
         auto it = g_maps.find(bound_buffer(host, GLenum(a[0])));
         if (it != g_maps.end() && it->second.active) {
-            auto& mp = it->second; if (mp.access & GL_MAP_WRITE_BIT) std::memcpy(mp.host, m.mem().ptr(mp.guest, mp.length), mp.length); mp.active = false; }
+            auto& mp = it->second;
+            if (mp.access & GL_MAP_WRITE_BIT) {
+                const uint8_t* g = static_cast<const uint8_t*>(m.mem().ptr(mp.guest, mp.length)); uint8_t* d = static_cast<uint8_t*>(mp.host);
+                if (!mp.have_orig) std::memcpy(d, g, mp.length);
+                else {   // only the bytes the game changed go back: another thread may have updated other parts of this buffer while it was mapped
+                    const uint8_t* o = mp.orig.data(); const size_t n = size_t(mp.length);
+                    for (size_t i = 0; i < n;) {
+                        if (g[i] == o[i]) { i++; continue; }
+                        size_t j = i + 1, last = i; while (j < n && j - last <= 32) { if (g[j] != o[j]) last = j; j++; }
+                        std::memcpy(d + i, g + i, last - i + 1); i = last + 1;
+                    }
+                }
+            }
+            mp.active = false; mp.have_orig = false; mp.orig.clear(); }
         return uint64_t(f(GLenum(a[0]))); };
     M.add_shim("glUnmapBuffer", unmap); M.add_shim("glUnmapBufferOES", unmap);
     M.add_shim("glFlushMappedBufferRange", [](Machine&, const uint64_t*) { return uint64_t(0); });
