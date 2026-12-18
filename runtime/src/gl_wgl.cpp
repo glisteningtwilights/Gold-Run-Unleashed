@@ -167,6 +167,23 @@ EGLBoolean egl_destroy_context(EGLDisplay, EGLContext) { return EGL_TRUE; }
 bool gl_draw_is_default() { return t_ctx && t_ctx->draw_def; }
 bool gl_read_is_default() { return t_ctx && t_ctx->read_def; }
 
+bool native_gl_probe(std::string& info) {
+    std::lock_guard<std::mutex> l(g_mu);
+    if (!init()) { info = "the OpenGL driver could not be set up (opengl32.dll, the helper window or wglCreateContextAttribsARB is missing)"; return false; }
+    using Del = BOOL (WINAPI*)(HGLRC); using Gs = const unsigned char* (WINAPI*)(unsigned); auto del = reinterpret_cast<Del>(GetProcAddress(g_gl, "wglDeleteContext")); auto gs = reinterpret_cast<Gs>(GetProcAddress(g_gl, "glGetString"));
+    for (int minor : {5, 3}) {
+        int at[] = {0x2091, 4, 0x2092, minor, 0x9126, 1, 0x2094, 0, 0};
+        HGLRC rc = w_attribs(g_dummy_dc, nullptr, at); if (!rc) continue;
+        if (w_make(g_dummy_dc, rc)) { const char* r = gs ? reinterpret_cast<const char*>(gs(0x1F01)) : nullptr; const char* v = gs ? reinterpret_cast<const char*>(gs(0x1F02)) : nullptr;
+            info = std::string(r ? r : "?") + ", OpenGL " + (v ? v : "?"); w_make(nullptr, nullptr); if (del) del(rc); return true; }
+        if (del) del(rc);
+    }
+    HGLRC legacy = w_create(g_dummy_dc); std::string name = "no usable driver";   // what the PC does offer, to put in the log
+    if (legacy && w_make(g_dummy_dc, legacy)) { const char* r = gs ? reinterpret_cast<const char*>(gs(0x1F01)) : nullptr; const char* v = gs ? reinterpret_cast<const char*>(gs(0x1F02)) : nullptr; name = std::string(r ? r : "?") + ", OpenGL " + (v ? v : "?"); w_make(nullptr, nullptr); }
+    if (legacy && del) del(legacy);
+    info = "this PC's OpenGL driver cannot provide an OpenGL 4.3 core context (it reports: " + name + ")"; return false;
+}
+
 void* wgl_proc(const char* name) {
     static const std::map<std::string, void*> egl = {
         {"eglGetPlatformDisplayEXT", reinterpret_cast<void*>(egl_get_display)}, {"eglGetDisplay", reinterpret_cast<void*>(egl_get_display)}, {"eglInitialize", reinterpret_cast<void*>(egl_initialize)},
@@ -187,5 +204,6 @@ void* wgl_proc(const char* name) {
 
 }  // namespace gru
 #else
-namespace gru { bool gl_draw_is_default() { return false; } bool gl_read_is_default() { return false; } void* wgl_proc(const char*) { return nullptr; } }
+#include <string>
+namespace gru { bool native_gl_probe(std::string&) { return true; } bool gl_draw_is_default() { return false; } bool gl_read_is_default() { return false; } void* wgl_proc(const char*) { return nullptr; } }
 #endif

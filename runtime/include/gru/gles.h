@@ -38,6 +38,8 @@ void set_native_window(void* handle, int width, int height);
 void set_graphics_backend(const std::string& name);
 const std::string& graphics_backend();   // "native-vulkan" selects the Vulkan pass-through (see vk.h)
 void native_window_info(void*& handle, int& w, int& h);
+// Windows: can this PC give native OpenGL a 4.3 core context? `info` is the driver's name when it can and the reason when it cannot (gl_wgl.cpp).
+bool native_gl_probe(std::string& info);
 
 // Anti-aliasing: "off" or "fxaa" (more modes later). Debug: the host's GL driver reports problems to the log.
 void set_context_minor(int minor);   // the ES 3.x minor version the game's context got

@@ -246,11 +246,19 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 #endif
 }  // namespace
 
+static bool g_fallback = false;   // the graphics API the user picked could not be used
+
 int main(int argc, char** argv) {
     Args a; if (!parse(argc, argv, a)) return 2;
     start_logging(a);
+    // Native OpenGL needs a 4.3 core context. When the PC cannot give one the game starts on Direct3D 11 instead; the log says so, and so does the window title.
+    std::string fallback_note;
+    if (a.backend == "native-opengl") { std::string info; if (std::getenv("GRU_TEST_GL_FALLBACK")) info = "(test: GRU_TEST_GL_FALLBACK is set)"; else if (gru::native_gl_probe(info)) { std::fprintf(stderr, "[gru] native OpenGL: %s\n", info.c_str()); info.clear(); }
+        if (!info.empty()) { fallback_note = info; a.backend = "d3d11"; } }
     std::fprintf(stderr, "Gold Run: Unleashed player, backend %s, window %dx%d\n", a.backend.c_str(), a.opt.width, a.opt.height);
     std::fprintf(stderr, "player built %s %s\n", __DATE__, __TIME__);
+    if (!fallback_note.empty()) std::fprintf(stderr, "[gru] FALLBACK: OpenGL (native) was selected but is not available: %s. Running on Direct3D 11 (ANGLE) instead.\n", fallback_note.c_str());
+    g_fallback = !fallback_note.empty();
     std::setvbuf(stderr, nullptr, _IONBF, 0);
 #ifdef _WIN32
     SetUnhandledExceptionFilter(crash); AddVectoredExceptionHandler(1, first_chance);
@@ -271,7 +279,7 @@ int main(int argc, char** argv) {
     g_splash = gru_player::load_splash(a.opt.apk_path); g_loading = gru_player::load_loading_screen(a.opt.apk_path); g_started = GetTickCount64(); if (!g_splash.sound.empty()) gru::play_clip(g_splash.sound); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
     g_free = a.free_window; g_ratio = double(win_w) / std::max(1, win_h); g_rs = win_w > 0 ? float(a.opt.width) / win_w : 1.0f;
     RECT r{0, 0, win_w, win_h}; DWORD style = windowed_style(); AdjustWindowRect(&r, style, FALSE);
-    HWND hwnd = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
+    HWND hwnd = CreateWindowW(wc.lpszClassName, g_fallback ? L"Gold Run: Unleashed (Direct3D 11 - OpenGL was not available)" : L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
     g_hwnd = hwnd; g_saved_place.length = sizeof g_saved_place; GetWindowPlacement(hwnd, &g_saved_place);
     { WNDCLASSW bw{}; bw.lpfnWndProc = DefWindowProcW; bw.hInstance = inst; bw.lpszClassName = L"GoldRunUnleashedBackdrop"; bw.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&bw);
