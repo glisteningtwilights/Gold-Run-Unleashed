@@ -29,6 +29,7 @@ public:
     bool move_character(int direction);           // arrow keys / WASD: the game's own lane-change and jump/slide handling
     // Menus by keyboard: the game's own controller navigation. command is its ControllerInputCommand: 1 up, 2 down, 3 left, 4 right, 5 submit, 6 back, 7 right trigger, 8 buy head start, 9 hit robber, 10 left trigger.
     bool nav_command(int command);
+    void highlight_tick();    // before each frame: keep the highlighted button enlarged, and say if the game keeps undoing it
     void clear_highlight();   // the mouse took over: nothing is highlighted by the keyboard any more
     bool in_run();
     bool run_paused();   // true while the game's run is paused (its pause dialog is up): keys then drive the menu instead of moving the character

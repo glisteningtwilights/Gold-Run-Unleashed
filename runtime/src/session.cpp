@@ -6,6 +6,7 @@
 #include "gru/vk.h"
 #include "gru/il2cpp_bridge.h"
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <algorithm>
@@ -306,6 +307,17 @@ void Session::clear_highlight() {
     if (tr) { uint64_t v = machine_->alloc(16); machine_->mem().write<float>(v, hl_scale_[0]); machine_->mem().write<float>(v + 4, hl_scale_[1]); machine_->mem().write<float>(v + 8, hl_scale_[2]); br.call_method(tr, "set_localScale", {v}); }
     br.call_raw("il2cpp_gchandle_free", {hl_handle_}); hl_handle_ = 0;
 }
+void Session::highlight_tick() {
+    if (!hl_handle_) return;
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t btn = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}); uint64_t tr = btn ? br.call_method(btn, "get_transform") : 0; if (!tr) return;
+    uint64_t sc = br.call_method(tr, "get_localScale"); uint64_t sp = sc ? br.unbox(sc) : 0; if (!sp) return;
+    bool same = true; for (int i = 0; i < 3; i++) if (std::fabs(mem.read<float>(sp + 4 * i) - hl_scale_[i] * 1.12f) > 0.002f) same = false;
+    if (same) return;
+    static int said = 0; if (said < 6) { said++; std::fprintf(stderr, "[input] highlight: the game changed the button's scale to %.3f (wanted %.3f), putting it back\n", mem.read<float>(sp), hl_scale_[0] * 1.12f); }
+    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * 1.12f);
+    br.call_method(tr, "set_localScale", {v});
+}
 void Session::highlight_focused() {
     // The game's focus cursor is switched off, so the button its navigation has focused is drawn a little larger. (The buttons' own highlighted state is not used: most of them
     // have none, and the ones that do draw nothing for it.) Works for every button type.
@@ -324,7 +336,9 @@ void Session::highlight_focused() {
     uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * 1.12f);
     br.call_method(tr, "set_localScale", {v});
     hl_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {btn, 0}));
-    if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s enlarged (scale %.2f)\n", br.class_name(btn).c_str(), hl_scale_[0] * 1.12f); }
+    if (say) {   // read it back: this says whether the game accepted the new size, and whether the button is on screen at all
+        logged++; uint64_t rb = br.call_method(tr, "get_localScale"), rp = rb ? br.unbox(rb) : 0; uint64_t en = br.call_method(btn, "get_isActiveAndEnabled"), ep = en ? br.unbox(en) : 0;
+        std::fprintf(stderr, "[input] highlight: %s scale %.3f -> %.3f (reads back %.3f), active %d\n", br.class_name(btn).c_str(), hl_scale_[0], hl_scale_[0] * 1.12f, rp ? mem.read<float>(rp) : -1.f, ep ? int(mem.read<uint8_t>(ep)) : -1); }
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);
