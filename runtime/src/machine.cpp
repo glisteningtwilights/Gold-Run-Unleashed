@@ -179,7 +179,8 @@ uint64_t Machine::nested_call(uint64_t fn, std::initializer_list<uint64_t> args)
     Cpu& c = cpu_at(++depth_); cur_cpu_ = &c;
     CpuState st; st.tls = outer->save().tls; st.pc = fn; st.sp = (sp - 0x400) & ~15ull; st.x[30] = kSentinel;
     int i = 0; for (auto v : args) st.x[i++] = v;
-    c.restore(st); c.run();
+    c.restore(st); halt_ = Halt::None;
+    do { c.run(); } while (halt_ == Halt::None);   // a stop requested from outside (watchdog, profiler) is not the end of this call
     uint64_t r = c.reg(0); --depth_; cur_cpu_ = outer; halt_ = saved; return r;
 }
 
@@ -268,7 +269,7 @@ uint64_t Machine::call_on_thread(int tid, uint64_t fn, std::initializer_list<uin
     cur_ = tid; Cpu& c = cpu_at(++depth_); cur_cpu_ = &c;
     CpuState st; st.tls = t.tls; st.pc = fn; st.sp = (t.stack_base + t.stack_size - 0x100) & ~15ull; if (on_saved_stack) st.sp = (t.st.sp - 0x800) & ~15ull; st.x[30] = kSentinel;
     int i = 0; for (auto v : args) st.x[i++] = v;
-    CpuState keep = t.st; c.restore(st); halt_ = Halt::None; c.run(); t.st = keep; uint64_t r = c.reg(0);
+    CpuState keep = t.st; c.restore(st); halt_ = Halt::None; do { c.run(); } while (halt_ == Halt::None);   /* a stop from outside is not the end of this call */ t.st = keep; uint64_t r = c.reg(0);
     if (halt_ == Halt::Switch || halt_ == Halt::ThreadExit) std::fprintf(stderr, "[gru] a host-driven callback tried to block or exit\n");
     --depth_; cur_cpu_ = outer; halt_ = saved_halt; cur_ = saved_cur; if (!on_saved_stack) { t.state = GThread::Blocked; t.key = ~0ull; } return r;
 }
