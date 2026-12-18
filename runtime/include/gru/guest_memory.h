@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <string>
+#include <cstdio>
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -46,6 +48,13 @@ public:
     }
     template <class T> T read(uint64_t addr) const { T v{}; if (auto p = ptr(addr, sizeof(T))) std::memcpy(&v, p, sizeof(T)); return v; }
     template <class T> void write(uint64_t addr, T v) const { if (auto p = ptr(addr, sizeof(T))) std::memcpy(p, &v, sizeof(T)); }
+    // Where a host address sits in the guest's address space (for crash logs): "guest 0x... in the region 0x...+0x..., kind".
+    std::string describe_host(const void* host) const {
+        const uint8_t* h = static_cast<const uint8_t*>(host); char b[200];
+        for (const auto& r : regions_) if (h >= r.host && h < r.host + r.size) {
+            std::snprintf(b, sizeof b, "guest 0x%llx, in the region 0x%llx+0x%llx", (unsigned long long)(r.base + uint64_t(h - r.host)), (unsigned long long)r.base, (unsigned long long)r.size); return b; }
+        return "not inside any guest region";
+    }
     // Large sparse address range for the engine's own mmap/mprotect use (reserve now, commit on demand).
     // Linux: lazily backed by the OS. Windows: reserved with VirtualAlloc and committed per range.
     uint8_t* reserve(uint64_t base, uint64_t size) {

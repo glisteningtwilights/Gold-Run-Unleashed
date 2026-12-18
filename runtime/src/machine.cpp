@@ -23,13 +23,14 @@
 
 namespace gru {
 
-Machine::~Machine() { preempt_stop = true; if (preempt_thread.joinable()) preempt_thread.join(); }
+Machine::~Machine() { if (current == this) current = nullptr; preempt_stop = true; if (preempt_thread.joinable()) preempt_thread.join(); }
 void Machine::start_preemption() {
     if (std::getenv("GRU_NO_PREEMPT") || preempt_thread.joinable()) return;
     preempt_thread = std::thread([this] { while (!preempt_stop) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); preempt_request = true; if (cur_cpu_) cur_cpu_->halt(); } });
 }
 
 Machine::Machine() {
+    current = this;
     stub_mem_.assign(0x100000, 0); data_mem_.assign(0x100000, 0); sentinel_mem_.assign(0x1000, 0);
     tls_mem_.assign(0x10000, 0); heap_mem_.assign(kHeapSize, 0); stack_mem_.assign(kStackSize, 0);
     mem_.map(kStubBase, stub_mem_.data(), stub_mem_.size());

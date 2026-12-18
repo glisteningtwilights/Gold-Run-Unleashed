@@ -279,6 +279,8 @@ void install_vulkan(Machine& M) {
         uint64_t r = alloc(m, a);
         if (uint32_t(r) == VK_SUCCESS) { uint64_t size = m.mem().read<uint64_t>(a[1] + 16); uint64_t h = m.mem().read<uint64_t>(a[3]); mem_infos()[h].size = size; }
         return r; });
+    { auto destroy = M.shim("vkDestroyDevice");   // destroying the device frees everything it still holds, so no guest page may keep pointing at its mapped memory
+      M.add_shim("vkDestroyDevice", [destroy](Machine& m, const uint64_t* a) -> uint64_t { for (auto& kv : mem_infos()) drop_mapping(m, kv.first); return destroy ? destroy(m, a) : 0; }); }
     M.add_shim("vkFreeMemory", [freeMem](Machine& m, const uint64_t* a) -> uint64_t { drop_mapping(m, a[1]); mem_infos().erase(a[1]); return freeMem(m, a); });
     M.add_shim("vkMapMemory", [](Machine& m, const uint64_t* a) -> uint64_t {   // device, memory, offset, size, flags, ppData
         VkProc<PFN_vkMapMemory> f; if (!f.get("vkMapMemory")) return ret32(VK_ERROR_EXTENSION_NOT_PRESENT);

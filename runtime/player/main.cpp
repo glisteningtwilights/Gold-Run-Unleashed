@@ -190,7 +190,15 @@ LONG WINAPI first_chance(EXCEPTION_POINTERS* e) {
     }   // the translated game code faults on purpose, so only faults inside real modules (the exe, the graphics driver, system DLLs) are written down
     const DWORD code = e->ExceptionRecord->ExceptionCode;
     if (code != 0xC0000005 && code != 0xC00000FD && code != 0xC0000409 && code != 0xC0000374 && code != 0xC000001D && code != 0xC0000094) return EXCEPTION_CONTINUE_SEARCH;
-    HMODULE mod = nullptr; if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(e->ExceptionRecord->ExceptionAddress), &mod) || !mod) return EXCEPTION_CONTINUE_SEARCH;
+    HMODULE mod = nullptr; if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(e->ExceptionRecord->ExceptionAddress), &mod) || !mod) {
+        if (code == 0xC0000005 && e->ExceptionRecord->NumberParameters > 1) {   // translated code touched memory the host refuses: write down which guest memory that was
+            static std::atomic<int> seen{0};
+            if (seen.fetch_add(1) < 8 && gru::Machine::current) {
+                auto* m = gru::Machine::current; const void* addr = reinterpret_cast<void*>(e->ExceptionRecord->ExceptionInformation[1]); const std::string* sh = m->in_shim.load();
+                std::fprintf(stderr, "[crash] translated code faulted: %s of host %p (%s); guest thread %d, host call in progress '%s'\n", e->ExceptionRecord->ExceptionInformation[0] ? "write" : "read", addr, m->mem().describe_host(addr).c_str(), m->cur_tid(), sh ? sh->c_str() : "-");
+                std::fflush(stderr); }
+        }
+        return EXCEPTION_CONTINUE_SEARCH; }
     wchar_t name[MAX_PATH] = L"?"; GetModuleFileNameW(mod, name, MAX_PATH);
     std::fprintf(stderr, "[crash] first-chance exception %08lx at %p in %ls +%llx (access %llu address %p)\n", code, e->ExceptionRecord->ExceptionAddress, name,
         static_cast<unsigned long long>(reinterpret_cast<char*>(e->ExceptionRecord->ExceptionAddress) - reinterpret_cast<char*>(mod)),

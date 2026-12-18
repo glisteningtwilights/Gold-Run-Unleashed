@@ -30,6 +30,7 @@ public:
     using Shim = std::function<uint64_t(Machine&, const uint64_t* args)>;   // args = x0..x7
     Machine();
     ~Machine();
+    static inline Machine* current = nullptr;   // the one running game (for crash logs)
 
     bool load_library(const std::string& path, uint64_t base, std::string& error);
     uint64_t call(uint64_t fn, std::initializer_list<uint64_t> args = {});         // top level: runs the scheduler until fn returns
