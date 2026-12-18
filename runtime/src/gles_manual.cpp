@@ -81,7 +81,8 @@ void install_gles_manual(Machine& M, GlHost& host) {
         // forwarded (the whole mapping is copied in at unmap), so the driver is asked to treat the entire mapping as written when it is unmapped.
         void* h = f(target, off, len, access & ~GLbitfield(0x0010)); if (!h) return 0;
         if (keep_old && (access & GL_MAP_READ_BIT)) std::memcpy(m.mem().ptr(mp.guest, len), h, len);
-        mp.have_orig = keep_old && (access & GL_MAP_WRITE_BIT);
+        // With GL_MAP_INVALIDATE_RANGE_BIT the driver may hand out fresh storage, so bytes the game did not touch are lost unless the whole range is written back.
+        mp.have_orig = keep_old && (access & GL_MAP_WRITE_BIT) && !(access & 0x0004);
         if (mp.have_orig) { const uint8_t* g = static_cast<const uint8_t*>(m.mem().ptr(mp.guest, size_t(len))); mp.orig.assign(g, g + size_t(len)); }
         mp.offset = int64_t(off); mp.host = h; mp.length = uint64_t(len); mp.access = access; mp.active = true; return mp.guest; };
     M.add_shim("glMapBufferRange", [map_range](Machine& m, const uint64_t* a) { return map_range(m, GLenum(a[0]), GLintptr(a[1]), GLsizeiptr(a[2]), GLbitfield(a[3])); });
