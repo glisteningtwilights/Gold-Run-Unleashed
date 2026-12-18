@@ -312,6 +312,15 @@ void install_vulkan(Machine& M) {
         for (auto& e : names) ptrs.push_back(e.c_str());
         VkPhysicalDeviceFeatures feats{}; bool has_feats = m.mem().read<uint64_t>(g + 64) != 0; if (has_feats) std::memcpy(&feats, m.mem().ptr(m.mem().read<uint64_t>(g + 64), sizeof feats), sizeof feats);
         VkDeviceCreateInfo d = {}; d.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO; d.queueCreateInfoCount = uint32_t(qs.size()); d.pQueueCreateInfos = qs.data(); d.enabledExtensionCount = ne; d.ppEnabledExtensionNames = ptrs.data(); d.pEnabledFeatures = has_feats ? &feats : nullptr;
+#ifdef _WIN32
+        {   // D on a thread with a 16 MB stack: tells whether the small stack of this thread is the problem
+            struct Arg { decltype(run)* run; VkDeviceCreateInfo* d; } arg{&run, &d};
+            HANDLE h = CreateThread(nullptr, 16u << 20, [](LPVOID p) -> DWORD { auto* a = static_cast<Arg*>(p); (*a->run)("D-big: same request on a 16 MB stack thread", *a->d); return 0; }, &arg, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
+            if (h) { WaitForSingleObject(h, INFINITE); CloseHandle(h); } }
+#endif
+        { VkDeviceCreateInfo e = d; e.enabledExtensionCount = 0; e.ppEnabledExtensionNames = nullptr; e.pEnabledFeatures = nullptr; run("D1: the engine's queues only", e); e.pEnabledFeatures = d.pEnabledFeatures; run("D2: + the engine's features", e); }
+        for (uint32_t i = 0; i < ne; i++) {   // each extension on its own; the last name printed before a crash is the culprit
+            std::string title = "D-ext " + std::to_string(i) + " " + names[i]; VkDeviceCreateInfo e = d; e.enabledExtensionCount = 1; e.ppEnabledExtensionNames = &ptrs[i]; e.pEnabledFeatures = nullptr; run(title.c_str(), e); }
         run("D: the engine's queues, extensions and features, no feature chain", d);
         std::fprintf(stderr, "[devtest] all steps passed; the real request follows\n"); std::fflush(stderr); };
     auto create_device = M.shim("vkCreateDevice");   // physicalDevice, pCreateInfo, pAllocator, pDevice
