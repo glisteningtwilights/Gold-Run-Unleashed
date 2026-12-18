@@ -314,7 +314,8 @@ void read_controls() {   // only controls that are on screen are read; everythin
     static const char* apis[] = {"d3d11", "opengl", "native-vulkan"}; static const char* themes[] = {"dark", "light", "system"};
     static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const double renders[] = {1.0, 1.5, 2.0, 3.0}; static const char* aas[] = {"off", "lite", "fxaa", "smaa"};
     auto has = [](int id) { return GetDlgItem(g_win, id) != nullptr; };
-    if (has(kApi)) g_gfx.api = apis[std::clamp(sel(kApi), 0, 2)];
+    static bool test_api = g_gfx.api == "native-opengl";   // an unfinished backend kept in the settings file only: the list shows Direct3D 11, which must not overwrite it until the user picks something else
+    if (has(kApi)) { const int picked = std::clamp(sel(kApi), 0, 2); if (picked != 0) test_api = false; if (!test_api) g_gfx.api = apis[picked]; }
     if (has(kRatio)) g_gfx.aspect = Aspect(std::max(0, sel(kRatio)));
     if (has(kMode)) g_gfx.window_mode = sel(kMode) > 0 ? "borderless" : "windowed";
     if (has(kScale)) g_gfx.scale = scales[std::max(0, sel(kScale))];

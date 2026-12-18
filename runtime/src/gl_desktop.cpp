@@ -11,7 +11,11 @@
 #include <vector>
 
 namespace gru {
+unsigned gl_emulated_default_fbo();   // gl_wgl.cpp: on Windows an off-screen surface's framebuffer stands in for framebuffer 0
+unsigned gl_emulated_read_fbo();
 namespace {
+
+thread_local bool t_draw_default = false, t_read_default = false;   // the framebuffer bound for drawing / reading is the emulated "framebuffer 0"
 
 // ES shader text -> desktop GLSL. The engine writes "#version 300 es" (or 310/320 es); desktop 4.5 core accepts the same code with a different version line.
 std::string convert_shader(const std::string& src) {
@@ -84,9 +88,32 @@ void install_gl_desktop(Machine& M, GlHost& host) {
             case 0x0D52: case 0x0D53: case 0x0D54: case 0x0D55: v = 8; break;   // colour bits of the default framebuffer (core profile has no such query)
             case 0x0D56: v = 24; break; case 0x0D57: v = 8; break;               // depth, stencil
             case 0x821B: v = 3; break; case 0x821C: v = 2; break;                // GL_MAJOR_VERSION, GL_MINOR_VERSION as ES 3.2
-            case 0x821D: v = kExtensionCount; break; }                            // GL_NUM_EXTENSIONS
+            case 0x821D: v = kExtensionCount; break; }
+        if (v < 0 && (unsigned(a[0]) == 0x8CA6 || unsigned(a[0]) == 0x8CAA || unsigned(a[0]) == 0x8CA9 || unsigned(a[0]) == 0x8CA8)) {   // the emulated framebuffer 0 reports as 0
+            const bool read = unsigned(a[0]) == 0x8CAA || unsigned(a[0]) == 0x8CA8; if (read ? t_read_default : t_draw_default) { m.mem().write<int32_t>(a[1], 0); return uint64_t(0); } }                            // GL_NUM_EXTENSIONS
         if (v >= 0) { m.mem().write<int32_t>(a[1], v); return uint64_t(0); }
         return gi(m, a); });
+    // Off-screen surfaces draw into an emulated framebuffer 0 (Windows): the calls that treat framebuffer 0 specially are translated.
+    M.add_shim("glBindFramebuffer", [&host](Machine&, const uint64_t* a) {
+        using F = void (*)(unsigned, unsigned); static F f = reinterpret_cast<F>(host.proc("glBindFramebuffer")); if (!f) return uint64_t(0);
+        const unsigned target = unsigned(a[0]); unsigned id = unsigned(a[1]); const bool draw = target == 0x8D40 || target == 0x8CA9, read = target == 0x8D40 || target == 0x8CA8;
+        if (!id) { const unsigned d = draw ? gl_emulated_default_fbo() : 0, r = read ? gl_emulated_read_fbo() : 0; if (draw) t_draw_default = d != 0; if (read) t_read_default = r != 0;
+                   id = draw ? d : r; if (target == 0x8D40 && d != r) { f(0x8CA9, d); f(0x8CA8, r); return uint64_t(0); } }
+        else { if (draw) t_draw_default = false; if (read) t_read_default = false; }
+        f(target, id); return uint64_t(0); });
+    M.add_shim("glDrawBuffers", [&host, g = M.shim("glDrawBuffers")](Machine& m, const uint64_t* a) {   // on the emulated framebuffer 0 the colour buffer is attachment 0, not GL_BACK
+        if (!t_draw_default || !a[0] || a[1] == 0) return g(m, a);
+        uint64_t b[2] = {a[0], a[1]}; std::vector<unsigned> v(a[0]); for (uint64_t i = 0; i < a[0]; i++) { unsigned x = m.mem().read<uint32_t>(a[1] + 4 * i); v[i] = x == 0x0405 ? 0x8CE0 : x; }
+        using F = void (*)(int, const unsigned*); static F f = reinterpret_cast<F>(host.proc("glDrawBuffers")); (void)b; if (f) f(int(a[0]), v.data()); return uint64_t(0); });
+    M.add_shim("glReadBuffer", [&host, g = M.shim("glReadBuffer")](Machine& m, const uint64_t* a) {
+        if (!t_read_default || unsigned(a[0]) != 0x0405) return g(m, a);
+        using F = void (*)(unsigned); static F f = reinterpret_cast<F>(host.proc("glReadBuffer")); if (f) f(0x8CE0); return uint64_t(0); });
+    for (const char* name : {"glInvalidateFramebuffer", "glDiscardFramebufferEXT"}) {   // attachments GL_COLOR/GL_DEPTH/GL_STENCIL name the default framebuffer's buffers
+        M.add_shim(name, [&host, g = M.shim(name)](Machine& m, const uint64_t* a) {
+            if (!t_draw_default || !a[2]) return g ? g(m, a) : uint64_t(0);
+            std::vector<unsigned> v(a[1]); for (uint64_t i = 0; i < a[1]; i++) { unsigned x = m.mem().read<uint32_t>(a[2] + 4 * i); v[i] = x == 0x1800 ? 0x8CE0 : x == 0x1801 ? 0x8D00 : x == 0x1802 ? 0x8D20 : x; }
+            using F = void (*)(unsigned, int, const unsigned*); static F f = reinterpret_cast<F>(host.proc("glInvalidateFramebuffer")); if (f) f(unsigned(a[0]), int(a[1]), v.data()); return uint64_t(0); });
+    }
     // VAO 0 does not exist in core profile: the context's own default stands in for it.
     M.add_shim("glBindVertexArray", [&host](Machine&, const uint64_t* a) {
         using F = void (*)(unsigned); static F f = reinterpret_cast<F>(host.proc("glBindVertexArray")); if (!f) return uint64_t(0);

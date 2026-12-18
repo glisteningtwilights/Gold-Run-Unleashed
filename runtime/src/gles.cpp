@@ -34,6 +34,8 @@ void* sym(void* lib, const char* name) {
 
 GlHost::GlHost() {
 #ifdef _WIN32
+    desktop_ = graphics_backend() == "native-opengl";   // our own OpenGL path: a small EGL look-alike over WGL (gl_wgl.cpp), the engine's GLES calls go to the desktop driver
+    if (desktop_) { egl_ = gles_ = reinterpret_cast<void*>(1); return; }
     egl_ = open_lib("libEGL.dll"); gles_ = open_lib("libGLESv2.dll");
 #else
     desktop_ = graphics_backend() == "native-opengl";   // our own OpenGL path: the engine's GLES calls go to the desktop driver (see native-opengl plan)
@@ -57,8 +59,12 @@ static const char* es32_suffix(const std::string& n) {
     return nullptr;
 }
 
+void* wgl_proc(const char* name);
 void* GlHost::proc(const char* name) {
     if (!ok()) return nullptr;
+#ifdef _WIN32
+    if (desktop_) return wgl_proc(name);
+#endif
     if (!desktop_ && context_minor() < 2) if (const char* suf = es32_suffix(name)) {
         // The context is OpenGL ES 3.1 (ANGLE on D3D11): the core 3.2 entry points are rejected there, but the extension forms work.
         std::string alt = std::string(name) + suf;
