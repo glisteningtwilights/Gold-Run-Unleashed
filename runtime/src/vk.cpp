@@ -188,9 +188,6 @@ bool vulkan_wanted() {
 void set_vulkan_window(void* hwnd, int width, int height) { g_child_window = hwnd; g_win_w = width; g_win_h = height; }
 
 void install_vulkan(Machine& M) {
-#ifdef _WIN32
-    if (!std::getenv("GRU_VK_KEEP_LAYERS")) _putenv("DISABLE_VULKAN_OBS_CAPTURE=1");   // OBS's capture layer crashes inside vkCreateDevice here (graphics-hook64.dll); this switch is read by that layer when the instance is created
-#endif
     if (!load_host()) return;
     std::fprintf(stderr, "[vk] Vulkan pass-through: the engine's Vulkan calls go to the host driver\n");
     install_vk_generated(M);
@@ -208,6 +205,12 @@ void install_vulkan(Machine& M) {
 
     // ---- instance: Android's surface extension becomes the host's, layers are dropped, and the handle is remembered for command lookup
     M.add_shim("vkCreateInstance", [](Machine& m, const uint64_t* a) -> uint64_t {
+#ifdef _WIN32
+        {   // OBS's capture layer (graphics-hook64.dll) crashed in vkCreateDevice after the engine's first, throwaway instance was destroyed. The first instance is made without the layer so later ones start clean and can still be captured. GRU_VK_NO_OBS=1 switches the layer off for every instance.
+            static int instances = 0; static const bool user_set = std::getenv("DISABLE_VULKAN_OBS_CAPTURE") != nullptr;   // a value the user set stays as it is
+            if (!user_set) { const bool off = std::getenv("GRU_VK_NO_OBS") || (instances == 0 && !std::getenv("GRU_VK_KEEP_LAYERS")); _putenv(off ? "DISABLE_VULKAN_OBS_CAPTURE=1" : "DISABLE_VULKAN_OBS_CAPTURE="); }
+            instances++; }
+#endif
         VkCtx c(m); const void* slot = reinterpret_cast<const void*>(a[0]); vk_fix_chain(c, &slot);
         auto* ci = const_cast<VkInstanceCreateInfo*>(static_cast<const VkInstanceCreateInfo*>(slot)); auto* out = static_cast<VkInstance*>(host_ptr(m, a[2]));
         if (!ci || !out) return ret32(VK_ERROR_INITIALIZATION_FAILED);
