@@ -32,15 +32,21 @@ public:
     void expose(uint64_t addr, uint64_t size) {
         if (!table_) return;
         for (uint64_t pg = addr & ~0xFFFull; pg < addr + size; pg += 0x1000)
-            if (pg >> kTableBits == 0) if (auto p = ptr(pg, 0x1000)) table_[pg >> 12] = p;
+            if (pg >> kTableBits == 0) table_[pg >> 12] = page_host(pg);
     }
     // Host memory the driver owns (a mapped Vulkan allocation) shown at a guest address. It wins over whatever else is mapped there until removed.
     void overlay(uint64_t base, uint8_t* host, uint64_t size) { overlays_++; regions_.insert(regions_.begin(), {base, size, host, true}); expose(base, size); }
     void remove_overlay(uint64_t base) {
         for (auto it = regions_.begin(); it != regions_.end(); ++it) if (it->base == base && it->host && overlays_ > 0) {
             uint64_t size = it->size; regions_.erase(it);
-            if (table_) for (uint64_t pg = base & ~0xFFFull; pg < base + size; pg += 0x1000) if (pg >> kTableBits == 0) table_[pg >> 12] = nullptr;   // the range under an overlay was only ever reserved (never committed on Windows), so pointing back at it would fault in translated code
+            if (table_) for (uint64_t pg = base & ~0xFFFull; pg < base + size; pg += 0x1000) if (pg >> kTableBits == 0) table_[pg >> 12] = nullptr;   // what lay under the overlay was only reserved, never committed
             return; }
+    }
+    // The host page behind a whole guest page for the CPU's direct path: the topmost region touching the page must cover all of it
+    // (a mapping that ends mid-page must not let the reserved memory below it answer for that page; those accesses take the callbacks instead).
+    uint8_t* page_host(uint64_t pg) const {
+        for (const auto& r : regions_) if (pg < r.base + r.size && pg + 0x1000 > r.base) return (pg >= r.base && pg + 0x1000 <= r.base + r.size) ? r.host + (pg - r.base) : nullptr;
+        return nullptr;
     }
     uint8_t* ptr(uint64_t addr, uint64_t len = 1) const {
         for (const auto& r : regions_)
