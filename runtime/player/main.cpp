@@ -126,7 +126,7 @@ void set_fullscreen(bool fs) {
     }
 }
 std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
-std::string g_capture_dir; bool g_debug = false;
+std::string g_capture_dir; bool g_debug = false; std::atomic<long> g_frames_done{0};
 gru_player::Splash g_splash; HWND g_vk_child = nullptr;
 ULONGLONG g_started = 0;
 void paint_splash(HDC dc, int w, int hgt) {
@@ -300,11 +300,25 @@ int main(int argc, char** argv) {
                 if (name && now - since > 2000) std::fprintf(stderr, "[gru] the game has been inside the host call '%s' (thread %d) for %lld s\n", name->c_str(), th, (long long)((now - since) / 1000)); } } }).detach(); }   // development aid: sample where the game spends its time, print the table every N seconds
         if (const char* wd = std::getenv("GRU_WATCHDOG")) { const int secs = std::max(1, std::atoi(wd)); std::thread([&session, secs] { for (;;) { std::this_thread::sleep_for(std::chrono::seconds(secs)); session.machine().request_dump(); } }).detach(); }   // development aid: every N seconds, say where each guest thread is
         std::fprintf(stderr, "game started\n");
+        struct Joiner { std::thread t; ~Joiner() { if (t.joinable()) t.join(); } } hang_watch;   // if no frame finishes for a while, the log says where the game is stuck
+        hang_watch.t = std::thread([&session] {
+            long last = -1; int still = 0, dumps = 0;
+            while (!g_quit) {
+                for (int k = 0; k < 10 && !g_quit; k++) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                const long now_frames = g_frames_done; if (now_frames != last) { last = now_frames; still = 0; continue; }
+                if (++still < 10) continue;   // ten seconds without a finished frame
+                auto& m = session.machine(); const std::string* name = m.in_shim.load(std::memory_order_acquire);
+                const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                if (name) std::fprintf(stderr, "[hang] no frame has finished for %d s; the game is inside the host call '%s' (thread %d) for %lld s\n", still, name->c_str(), m.in_shim_thread.load(), (long long)((now - m.in_shim_since.load()) / 1000));
+                else std::fprintf(stderr, "[hang] no frame has finished for %d s; the game is running its own code\n", still);
+                if (dumps < 6) { dumps++; m.request_dump(); }
+            }
+        });
         auto next = Clock::now(); auto t0 = next; long frames = 0, hidden_at = -1; long long work_us = 0, wait_us = 0;
         std::vector<int> swipes; int swipe_step = -1, swipe_dir = 0;   // a key press becomes a short touch swipe over six frames
         while (!g_quit) {
             if (frames % 300 == 0) { std::fprintf(stderr, "frame %ld after %lld s, per frame: game %.1f ms, wait %.1f ms\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()), work_us / 300000.0, wait_us / 300000.0); work_us = wait_us = 0; }
-            frames++;
+            frames++; g_frames_done = frames;
             if (const int ww = g_want_w, wh = g_want_h; ww > 0 && (ww != g_cur_cw || wh != g_cur_ch) && GetTickCount64() - g_want_tick >= 150) {   // the window changed size and has stopped changing: the game follows
                 int gw, gh; game_size(ww, wh, gw, gh); g_cur_cw = ww; g_cur_ch = wh;
                 if (g_vk_child) SetWindowPos(g_vk_child, nullptr, 0, 0, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
