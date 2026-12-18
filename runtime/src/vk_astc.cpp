@@ -126,16 +126,18 @@ void install_vk_astc(Machine& M) {
     }
 
     auto create_device = M.shim("vkCreateDevice");   // physicalDevice, pCreateInfo, pAllocator, pDevice
-    M.add_shim("vkCreateDevice", [=](Machine& m, const uint64_t* a) -> uint64_t {   // a driver without ASTC refuses the feature: ask again without it
-        uint64_t r = create_device(m, a);
-        if (uint32_t(r) != uint32_t(VK_ERROR_FEATURE_NOT_PRESENT) || !g_emulate || !a[1]) return r;
+    M.add_shim("vkCreateDevice", [=](Machine& m, const uint64_t* a) -> uint64_t {
+        // The engine was told ASTC works, so it asks for the feature. A driver without ASTC refuses that (and the Windows loader crashes while handling the refusal),
+        // so the flag is taken out of the request for the driver, and put back afterwards. The emulation does not need the driver's help.
+        decide(reinterpret_cast<VkPhysicalDevice>(a[0]));
+        if (!g_emulate || !a[1]) return create_device(m, a);
         std::vector<uint64_t> cleared;
         auto clear_at = [&](uint64_t at) { if (m.mem().read<uint32_t>(at)) { m.mem().write<uint32_t>(at, 0); cleared.push_back(at); } };
         if (uint64_t pf = m.mem().read<uint64_t>(a[1] + 64)) clear_at(pf + astc_off);
         for (uint64_t n = m.mem().read<uint64_t>(a[1] + 8); n; n = m.mem().read<uint64_t>(n + 8))
             if (m.mem().read<uint32_t>(n) == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2) clear_at(n + 16 + astc_off);
-        std::fprintf(stderr, "[vk] device refused the ASTC feature; created without it (%zu cleared)\n", cleared.size());
-        r = create_device(m, a);
+        std::fprintf(stderr, "[vk] ASTC feature left out of the device request (%zu cleared)\n", cleared.size());
+        uint64_t r = create_device(m, a);
         for (uint64_t at : cleared) m.mem().write<uint32_t>(at, 1);
         return r; });
 
