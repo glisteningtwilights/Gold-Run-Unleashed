@@ -265,7 +265,8 @@ void install_vulkan(Machine& M) {
 
     auto create_device = M.shim("vkCreateDevice");   // physicalDevice, pCreateInfo, pAllocator, pDevice
     M.add_shim("vkCreateDevice", [create_device](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = create_device(m, a);
-        if (uint32_t(r) == VK_SUCCESS) { g_phys = reinterpret_cast<VkPhysicalDevice>(a[0]); g_device = reinterpret_cast<VkDevice>(m.mem().read<uint64_t>(a[3])); shots().phys = g_phys; shots().device = g_device; } return r; });
+        if (uint32_t(r) == VK_SUCCESS) { g_phys = reinterpret_cast<VkPhysicalDevice>(a[0]); g_device = reinterpret_cast<VkDevice>(m.mem().read<uint64_t>(a[3])); shots().phys = g_phys; shots().device = g_device;
+            VkProc<PFN_vkGetPhysicalDeviceProperties> gp; if (gp.get("vkGetPhysicalDeviceProperties")) { VkPhysicalDeviceProperties pr{}; gp.f(g_phys, &pr); std::fprintf(stderr, "[vk] GPU: %s (Vulkan %u.%u)\n", pr.deviceName, VK_VERSION_MAJOR(pr.apiVersion), VK_VERSION_MINOR(pr.apiVersion)); } } return r; });
     auto bind_buffer = M.shim("vkBindBufferMemory");   // device, buffer, memory, offset
     M.add_shim("vkBindBufferMemory", [bind_buffer](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = bind_buffer(m, a); if (uint32_t(r) == VK_SUCCESS) g_buffers[a[1]] = {a[2], a[3]}; return r; });
     auto destroy_buffer = M.shim("vkDestroyBuffer");
