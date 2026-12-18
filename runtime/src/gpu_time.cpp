@@ -6,6 +6,16 @@
 #include "gru/prof.h"
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <string>
+#include <thread>
+#include <vector>
+#ifdef _WIN32
+#include <windows.h>
+#include <pdh.h>
+#include <pdhmsg.h>
+#endif
 
 namespace gru {
 namespace {
@@ -96,5 +106,38 @@ void gpu_time_gl_frame(GlHost& host) {
     for (int i = 0; i < kSlots; i++) if (T.pending[i]) { int avail = 0; gi(T.q[i], 0x8867 /*GL_QUERY_RESULT_AVAILABLE*/, &avail);
         if (avail) { uint64_t ns = 0; g64(T.q[i], 0x8866 /*GL_QUERY_RESULT*/, &ns); T.pending[i] = false; note(T.stats, "native OpenGL", double(ns) / 1e6); } }
     if (!T.pending[T.slot]) { be(0x88BF, T.q[T.slot]); T.active = true; }
+}
+
+// ---- what Windows itself reports (the same counters Task Manager reads), debug mode only
+// Every few seconds: the GPU use Windows attributes to this process on each of the GPU's engines, and the busiest engine of the whole GPU. If Windows says
+// almost nothing for this process while the timestamps above show work, the low number in Task Manager comes from Windows's own accounting.
+void gpu_time_start_os_counters() {
+#ifdef _WIN32
+    if (!g_prof.on) return;
+    std::thread([] {
+        PDH_HQUERY q = nullptr; PDH_HCOUNTER c = nullptr;
+        if (PdhOpenQueryW(nullptr, 0, &q) != ERROR_SUCCESS) return;
+        if (PdhAddEnglishCounterW(q, L"\\GPU Engine(*)\\Utilization Percentage", 0, &c) != ERROR_SUCCESS) { std::fprintf(stderr, "[gpu-os] this Windows has no GPU engine counters\n"); PdhCloseQuery(q); return; }
+        std::fprintf(stderr, "[gpu-os] reading the GPU engine counters Windows keeps (the ones Task Manager shows)\n");
+        const unsigned long pid = GetCurrentProcessId(); PdhCollectQueryData(q);
+        for (;;) {
+            std::this_thread::sleep_for(std::chrono::seconds(5)); PdhCollectQueryData(q);
+            DWORD bytes = 0, count = 0; PDH_STATUS st = PdhGetFormattedCounterArrayW(c, PDH_FMT_DOUBLE, &bytes, &count, nullptr); if (st != PDH_MORE_DATA || !bytes) continue;
+            std::vector<unsigned char> buf(bytes); auto* items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(buf.data());
+            if (PdhGetFormattedCounterArrayW(c, PDH_FMT_DOUBLE, &bytes, &count, items) != ERROR_SUCCESS) continue;
+            std::map<std::string, double> mine, whole;   // engine (without the process id) -> percent: this process, and every process added up
+            for (DWORD i = 0; i < count; i++) {
+                std::wstring w = items[i].szName ? items[i].szName : L""; std::string n(w.begin(), w.end()); const size_t p = n.find("pid_"); if (p == std::string::npos) continue;
+                const unsigned long ipid = std::strtoul(n.c_str() + p + 4, nullptr, 10); const size_t us = n.find('_', p + 4); const std::string engine = us == std::string::npos ? n : n.substr(us + 1);
+                const double v = items[i].FmtValue.doubleValue; whole[engine] += v; if (ipid == pid) mine[engine] += v;
+            }
+            double my_top = 0, all_top = 0; std::string my_name, all_name, detail;
+            for (auto& kv : mine) { if (kv.second > my_top) { my_top = kv.second; my_name = kv.first; } if (kv.second >= 0.05) { char t[160]; std::snprintf(t, sizeof t, " [%s %.1f%%]", kv.first.c_str(), kv.second); detail += t; } }
+            for (auto& kv : whole) if (kv.second > all_top) { all_top = kv.second; all_name = kv.first; }
+            std::fprintf(stderr, "[gpu-os] Windows counts %.1f%% GPU for this process (its busiest engine: %s)%s; the busiest engine of the whole GPU is at %.1f%% (%s)\n",
+                         my_top, my_name.empty() ? "none" : my_name.c_str(), detail.empty() ? "" : (" engines in use:" + detail).c_str(), all_top, all_name.empty() ? "none" : all_name.c_str());
+        }
+    }).detach();
+#endif
 }
 }  // namespace gru
