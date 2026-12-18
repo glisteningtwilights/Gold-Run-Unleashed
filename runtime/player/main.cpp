@@ -234,6 +234,7 @@ int main(int argc, char** argv) {
     std::thread game([&] {
         gru::Session session; std::string err;
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
+        if (const char* pf = std::getenv("GRU_PROFILE")) { const int secs = std::max(1, std::atoi(pf)); std::thread([&session, secs] { int n = 0; for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); session.machine().request_sample(); if (++n % (secs * 50) == 0) session.machine().request_sample_print(); } }).detach(); }   // development aid: sample where the game spends its time, print the table every N seconds
         if (const char* wd = std::getenv("GRU_WATCHDOG")) { const int secs = std::max(1, std::atoi(wd)); std::thread([&session, secs] { for (;;) { std::this_thread::sleep_for(std::chrono::seconds(secs)); session.machine().request_dump(); } }).detach(); }   // development aid: every N seconds, say where each guest thread is
         std::fprintf(stderr, "game started\n");
         auto next = Clock::now(); auto t0 = next; long frames = 0, hidden_at = -1; long long work_us = 0, wait_us = 0;

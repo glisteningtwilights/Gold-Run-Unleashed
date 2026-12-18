@@ -10,6 +10,10 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <string>
+#include <vector>
+#include <tuple>
+#include <map>
 #include <thread>
 #include <cstring>
 #include <fstream>
@@ -184,6 +188,17 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
     c.restore(st);
     for (;;) {
         halt_ = Halt::None; c.run();
+        if ((sample_request.exchange(false) || sample_print.load()) && halt_ == Halt::None) {   // development aid: where does the game spend its time
+            static std::map<std::tuple<int, std::string, std::string>, int> counts; static int total = 0;
+            auto where2 = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
+            CpuState st = c.save();
+            if (sample_print.exchange(false)) {
+                std::vector<std::pair<int, std::tuple<int, std::string, std::string>>> v; for (auto& [k, n] : counts) v.push_back({n, k}); std::sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.first > b.first; });
+                std::fprintf(stderr, "[gru] profile: %d samples\n", total);
+                for (size_t i = 0; i < v.size() && i < 14; i++) std::fprintf(stderr, "[gru]   %5d  thread %d  pc %s  lr %s\n", v[i].first, std::get<0>(v[i].second), std::get<1>(v[i].second).c_str(), std::get<2>(v[i].second).c_str());
+                counts.clear(); total = 0;
+            } else { counts[{cur_, where2(st.pc), where2(st.x[30])}]++; total++; }
+            threads_[cur_].st = st; halt_ = Halt::Switch; }
         if (dump_request.exchange(false) && halt_ == Halt::None) {
             CpuState st = c.save(); auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
             std::fprintf(stderr, "[gru] watchdog: thread %d pc=0x%llx (%s) lr=0x%llx (%s) sp=0x%llx\n", cur_, (unsigned long long)st.pc, where(st.pc).c_str(), (unsigned long long)st.x[30], where(st.x[30]).c_str(), (unsigned long long)st.sp);
