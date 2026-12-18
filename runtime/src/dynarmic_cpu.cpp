@@ -1,3 +1,5 @@
+#include <exception>
+#include <typeinfo>
 #include "gru/cpu.h"
 #include "gru/prof.h"
 #include <cstdio>
@@ -72,13 +74,20 @@ private:
     template <class T> bool cas(VAddr a, T v, T e) { if (mem_.read<T>(a) != e) return false; mem_.write(a, v); return true; }
 
     void InterpreterFallback(VAddr, size_t) override { jit_->HaltExecution(); }
-    void CallSVC(std::uint32_t imm) override { if (on_svc) on_svc(*this, imm); else jit_->HaltExecution(); }
+    // A C++ exception cannot travel back through translated code. Anything thrown in the host's side of a callback is named here, with where the guest was, before the process ends.
+    template <class F> void guarded(const char* what, F&& f) {
+        try { f(); }
+        catch (const std::exception& e) { std::fprintf(stderr, "[crash] %s threw %s: %s (guest pc 0x%llx)\n", what, typeid(e).name(), e.what(), (unsigned long long)jit_->GetPC()); }
+        catch (...) { std::fprintf(stderr, "[crash] %s threw something that is not a std::exception (guest pc 0x%llx)\n", what, (unsigned long long)jit_->GetPC()); }
+        std::fflush(stderr); std::abort();
+    }
+    void CallSVC(std::uint32_t imm) override { try { if (on_svc) on_svc(*this, imm); else jit_->HaltExecution(); } catch (...) { guarded("a host call (svc)", [] { throw; }); } }
     void ExceptionRaised(VAddr pc, Exception e) override {
         // Hint instructions: SEV/SEVL set the "event" flag (nothing to do here, execution carries on at the next instruction); WFE/WFI wait for another
         // thread, which on this single host thread means letting the other guest threads run. Stopping here would abandon the guest function half way.
         if (e == Exception::SendEvent || e == Exception::SendEventLocal) { jit_->SetPC(pc + 4); return; }
-        if (e == Exception::WaitForEvent || e == Exception::WaitForInterrupt) { jit_->SetPC(pc + 4); if (on_yield) on_yield(*this); return; }
-        if (e == Exception::Yield) { jit_->SetPC(pc + 4); if (on_yield) on_yield(*this); else jit_->HaltExecution(); return; }
+        if (e == Exception::WaitForEvent || e == Exception::WaitForInterrupt) { jit_->SetPC(pc + 4); if (on_yield) try { on_yield(*this); } catch (...) { guarded("switching guest threads (wait)", [] { throw; }); } return; }
+        if (e == Exception::Yield) { jit_->SetPC(pc + 4); if (on_yield) { try { on_yield(*this); } catch (...) { guarded("switching guest threads (yield)", [] { throw; }); } } else jit_->HaltExecution(); return; }
         std::fprintf(stderr, "[gru] CPU exception %d at pc=0x%llx insn=0x%08x\n", int(e), (unsigned long long)pc, mem_.read<uint32_t>(pc));
         jit_->HaltExecution(); }
     void AddTicks(std::uint64_t) override {}
