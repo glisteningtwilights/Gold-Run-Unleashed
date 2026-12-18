@@ -584,7 +584,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     combo(1, kScale, lx + cb, gy, cwid, {L"75%", L"100%", L"125%", L"150%", L"200%"}, si); gy += 34;
     label(1, L"Window mode", lx, gy, 104); combo(1, kMode, lx + cb, gy, cwid, {L"Windowed", L"Fullscreen (borderless)"}, g_gfx.window_mode == "windowed" ? 0 : 1); gy += 34;
     label(1, L"Render quality", lx, gy, 104); combo(1, kRender, lx + cb, gy, cwid, {L"Standard  1x", L"Good  1.5x", L"Sharp  2x", L"Ultra  3x"}, g_gfx.render_scale < 1.25 ? 0 : g_gfx.render_scale < 1.75 ? 1 : g_gfx.render_scale < 2.5 ? 2 : 3); gy += 34;
-    label(1, L"Anti-aliasing", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"Off", L"Lite (fastest)", L"FXAA (smooth edges)"}, g_gfx.anti_aliasing == "fxaa" ? 2 : g_gfx.anti_aliasing == "lite" ? 1 : 0); gy += 36;
+    label(1, L"Anti-aliasing", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"Off", L"Lite (custom) - low", L"FXAA - medium"}, g_gfx.anti_aliasing == "fxaa" ? 2 : g_gfx.anti_aliasing == "lite" ? 1 : 0); gy += 36;
     check(1, L"Widescreen (show more of the scene)", lx, gy, 270, kWide, g_gfx.widescreen); gy += 28;
     check(1, L"Debug console while playing", lx, gy, 270, kDebug, g_set.debug_console);
     int oy = y;
