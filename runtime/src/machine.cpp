@@ -117,6 +117,8 @@ void Machine::handle_svc(Cpu& c, uint32_t idx) {
     uint64_t a[8]; for (int i = 0; i < 8; i++) a[i] = c.reg(i);
     auto it = shims_.find(n);
     uint64_t r = 0;
+    in_shim_since.store(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(), std::memory_order_relaxed); in_shim_thread.store(cur_, std::memory_order_relaxed); in_shim.store(&n, std::memory_order_release);
+    struct Leave { std::atomic<const std::string*>& p; ~Leave() { p.store(nullptr, std::memory_order_release); } } leave{in_shim};
     if (g_prof.on) {
         const auto t0 = std::chrono::steady_clock::now();
         if (it != shims_.end()) r = it->second(*this, a); else unimplemented[n]++;

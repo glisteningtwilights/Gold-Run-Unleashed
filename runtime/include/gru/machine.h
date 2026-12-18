@@ -61,6 +61,7 @@ public:
     std::atomic<bool> sample_request{false}, sample_print{false};   // GRU_PROFILE: a watchdog thread asks for a sample of the running thread, and now and then for the table
     void request_sample() { sample_request = true; cur_cpu_->halt(); }
     void request_sample_print() { sample_print = true; cur_cpu_->halt(); }
+    std::atomic<const std::string*> in_shim{nullptr}; std::atomic<int64_t> in_shim_since{0}; std::atomic<int> in_shim_thread{0};   // the host call the game is inside right now (GRU_PROFILE reports long ones)
     // Runs when no guest thread can run. Returns -1 when there is nothing to do, 0 after doing work, else ns until the next work item.
     std::function<int64_t()> idle_hook;
     int create_parked_thread();                                                              // a thread that is never scheduled; used to run host-driven callbacks
