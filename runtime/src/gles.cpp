@@ -36,7 +36,8 @@ GlHost::GlHost() {
 #ifdef _WIN32
     egl_ = open_lib("libEGL.dll"); gles_ = open_lib("libGLESv2.dll");
 #else
-    egl_ = open_lib("libEGL.so.1"); gles_ = open_lib("libGLESv2.so.2");
+    desktop_ = graphics_backend() == "native-opengl";   // our own OpenGL path: the engine's GLES calls go to the desktop driver (see native-opengl plan)
+    egl_ = open_lib("libEGL.so.1"); gles_ = desktop_ ? (open_lib("libGL.so.1") ? open_lib("libGL.so.1") : open_lib("libOpenGL.so.0")) : open_lib("libGLESv2.so.2");
 #endif
     if (!ok()) error = "could not load the host's EGL/GLES libraries (ANGLE on Windows)";
 }
@@ -58,12 +59,15 @@ static const char* es32_suffix(const std::string& n) {
 
 void* GlHost::proc(const char* name) {
     if (!ok()) return nullptr;
-    if (context_minor() < 2) if (const char* suf = es32_suffix(name)) {
+    if (!desktop_ && context_minor() < 2) if (const char* suf = es32_suffix(name)) {
         // The context is OpenGL ES 3.1 (ANGLE on D3D11): the core 3.2 entry points are rejected there, but the extension forms work.
         std::string alt = std::string(name) + suf;
         void* p = sym(gles_, alt.c_str());
         if (!p) { using F = void* (*)(const char*); if (auto g = reinterpret_cast<F>(sym(egl_, "eglGetProcAddress"))) p = g(alt.c_str()); }
         if (p) return p;
+    }
+    if (desktop_ && name[0] == 'g') {   // with the desktop API bound, the EGL loader returns the desktop entry points (core ones too)
+        using F = void* (*)(const char*); if (auto g = reinterpret_cast<F>(sym(egl_, "eglGetProcAddress"))) if (void* q = g(name)) return q;
     }
     void* p = sym(name[0] == 'e' ? egl_ : gles_, name);
     if (!p) { using F = void* (*)(const char*); if (auto g = reinterpret_cast<F>(sym(egl_, "eglGetProcAddress"))) p = g(name); }

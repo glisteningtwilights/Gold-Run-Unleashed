@@ -136,11 +136,12 @@ void install_egl_shims(Machine& M, GlHost& host) {
         if (ok) enable_shader_cache(reinterpret_cast<EGLDisplay>(a[0]), m.cache_dir + "/shaders", fn);
         return ok; });
     M.add_shim("eglTerminate", [](Machine&, const uint64_t*) { return uint64_t(1); });
-    M.add_shim("eglBindAPI", [fn](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLenum); auto f = reinterpret_cast<F>(fn("eglBindAPI")); return f ? uint64_t(f(EGLenum(a[0]))) : uint64_t(0); });
+    const bool desktop = host.desktop();
+    M.add_shim("eglBindAPI", [fn, desktop](Machine&, const uint64_t* a) { using F = EGLBoolean (*)(EGLenum); auto f = reinterpret_cast<F>(fn("eglBindAPI")); return f ? uint64_t(f(desktop ? EGL_OPENGL_API : EGLenum(a[0]))) : uint64_t(0); });   // native OpenGL ignores the engine's ask for the ES API
     M.add_shim("eglGetError", [fn](Machine&, const uint64_t*) { using F = EGLint (*)(); auto f = reinterpret_cast<F>(fn("eglGetError")); return f ? uint64_t(f()) : uint64_t(0x3000); });
-    M.add_shim("eglChooseConfig", [fn](Machine& m, const uint64_t* a) {   // keep only attributes the host understands; draw to pbuffers
+    M.add_shim("eglChooseConfig", [fn, desktop](Machine& m, const uint64_t* a) {   // keep only attributes the host understands; draw to pbuffers
         const bool both = g_window && !std::getenv("GRU_OLD_PRESENT");
-        std::vector<EGLint> at = {EGL_SURFACE_TYPE, both ? (EGL_WINDOW_BIT | EGL_PBUFFER_BIT) : g_window ? EGL_WINDOW_BIT : EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT};
+        std::vector<EGLint> at = {EGL_SURFACE_TYPE, both ? (EGL_WINDOW_BIT | EGL_PBUFFER_BIT) : g_window ? EGL_WINDOW_BIT : EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, desktop ? EGL_OPENGL_BIT : EGL_OPENGL_ES3_BIT};
         for (uint64_t p = a[1]; p;) { int32_t k = m.mem().read<int32_t>(p), v = m.mem().read<int32_t>(p + 4); p += 8; if (k == EGL_NONE) break;
             if (k == EGL_RED_SIZE || k == EGL_GREEN_SIZE || k == EGL_BLUE_SIZE || k == EGL_ALPHA_SIZE || k == EGL_DEPTH_SIZE || k == EGL_STENCIL_SIZE) { at.push_back(k); at.push_back(v); } }
         using F = EGLBoolean (*)(EGLDisplay, const EGLint*, EGLConfig*, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglChooseConfig"));
@@ -156,13 +157,22 @@ void install_egl_shims(Machine& M, GlHost& host) {
     M.add_shim("eglGetConfigAttrib", [fn](Machine& m, const uint64_t* a) {
         using F = EGLBoolean (*)(EGLDisplay, EGLConfig, EGLint, EGLint*); auto f = reinterpret_cast<F>(fn("eglGetConfigAttrib"));
         return f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLConfig>(a[1]), EGLint(a[2]), static_cast<EGLint*>(host_ptr(m, a[3])))) : uint64_t(0); });
-    M.add_shim("eglCreateContext", [fn](Machine& m, const uint64_t* a) {
+    M.add_shim("eglCreateContext", [fn, desktop](Machine& m, const uint64_t* a) {
         std::vector<EGLint> at; int want = 0; for (uint64_t p = a[3]; p;) { int32_t k = m.mem().read<int32_t>(p), v = m.mem().read<int32_t>(p + 4); p += 8; if (k == EGL_NONE) break; if (k == EGL_CONTEXT_CLIENT_VERSION) { at.push_back(k); at.push_back(v); want = v; } }
         if (gl_debug()) { at.push_back(0x31B0 /*EGL_CONTEXT_OPENGL_DEBUG*/); at.push_back(1); }
         at.push_back(EGL_NONE);
         using F = EGLContext (*)(EGLDisplay, EGLConfig, EGLContext, const EGLint*); auto f = reinterpret_cast<F>(fn("eglCreateContext")); aa_note_config(reinterpret_cast<void*>(a[1]));
         if (!f) return uint64_t(0);
         auto dpy = reinterpret_cast<EGLDisplay>(a[0]); auto cfg = reinterpret_cast<EGLConfig>(a[1]); auto share = reinterpret_cast<EGLContext>(a[2]);
+        if (desktop) {
+            if (auto bind = reinterpret_cast<EGLBoolean (*)(EGLenum)>(fn("eglBindAPI"))) bind(EGL_OPENGL_API);   // the engine never asks for the desktop API itself; the current thread must have it bound   // a desktop core context: ES 3.x maps almost one to one onto 4.3 and newer. The engine is told it got ES 3.2 (the answers to glGetString are rewritten to match).
+            for (int minor : {5, 3}) {
+                std::vector<EGLint> nv = {0x3098, 4, 0x30FB, minor, 0x30FD /*EGL_CONTEXT_OPENGL_PROFILE_MASK*/, 1 /*CORE*/};
+                if (gl_debug()) { nv.push_back(0x31B0); nv.push_back(1); } nv.push_back(EGL_NONE);
+                if (EGLContext c = f(dpy, cfg, share, nv.data())) { std::fprintf(stderr, "[gru] native OpenGL context: 4.%d core\n", minor); set_context_minor(2); return reinterpret_cast<uint64_t>(c); }
+            }
+            std::fprintf(stderr, "[gru] native OpenGL: the driver gave no 4.3 or newer core context\n"); return uint64_t(0);
+        }
         // ANGLE hands out exactly the version asked for (3.0), while phones report 3.2 and the game picks its code paths from that. Ask for the newest first.
         int top = std::getenv("GRU_ES_MAX") ? std::atoi(std::getenv("GRU_ES_MAX")) : 2;
         if (want == 3) for (int minor = top; minor >= 1; minor--) {

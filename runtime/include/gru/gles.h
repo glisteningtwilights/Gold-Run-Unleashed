@@ -14,10 +14,11 @@ public:
     GlHost();
     bool ok() const { return egl_ != nullptr && gles_ != nullptr; }
     void* proc(const char* name);              // GLES/EGL function pointer, or null
+    bool desktop() const { return desktop_; }  // native OpenGL: a desktop GL context instead of ES
     void missing(const char* name);            // logs a command the host does not provide (once)
     std::string error;
 private:
-    void* egl_ = nullptr; void* gles_ = nullptr; std::set<std::string> missing_;
+    void* egl_ = nullptr; void* gles_ = nullptr; bool desktop_ = false; std::set<std::string> missing_;
 };
 
 // Guest pointer -> host pointer. Values outside guest memory (buffer offsets) pass through unchanged.
