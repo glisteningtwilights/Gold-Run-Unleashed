@@ -16,6 +16,7 @@
 #include <ctime>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <cstring>
 #include <string>
 #include <thread>
@@ -144,6 +145,16 @@ LONG WINAPI crash(EXCEPTION_POINTERS* e) {
         static_cast<unsigned long long>(reinterpret_cast<char*>(e->ExceptionRecord->ExceptionAddress) - reinterpret_cast<char*>(mod)));
     std::fflush(stderr); return EXCEPTION_CONTINUE_SEARCH;
 }
+LONG WINAPI first_chance(EXCEPTION_POINTERS* e) {   // the translated game code faults on purpose, so only faults inside real modules (the exe, the graphics driver, system DLLs) are written down
+    const DWORD code = e->ExceptionRecord->ExceptionCode;
+    if (code != 0xC0000005 && code != 0xC00000FD && code != 0xC0000409 && code != 0xC0000374 && code != 0xC000001D && code != 0xC0000094) return EXCEPTION_CONTINUE_SEARCH;
+    HMODULE mod = nullptr; if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(e->ExceptionRecord->ExceptionAddress), &mod) || !mod) return EXCEPTION_CONTINUE_SEARCH;
+    wchar_t name[MAX_PATH] = L"?"; GetModuleFileNameW(mod, name, MAX_PATH);
+    std::fprintf(stderr, "[crash] first-chance exception %08lx at %p in %ls +%llx (access %llu address %p)\n", code, e->ExceptionRecord->ExceptionAddress, name,
+        static_cast<unsigned long long>(reinterpret_cast<char*>(e->ExceptionRecord->ExceptionAddress) - reinterpret_cast<char*>(mod)),
+        e->ExceptionRecord->NumberParameters > 0 ? static_cast<unsigned long long>(e->ExceptionRecord->ExceptionInformation[0]) : 0ull, e->ExceptionRecord->NumberParameters > 1 ? reinterpret_cast<void*>(e->ExceptionRecord->ExceptionInformation[1]) : nullptr);
+    std::fflush(stderr); return EXCEPTION_CONTINUE_SEARCH;
+}
 LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto pos = [&](float& x, float& y) { RECT r; GetClientRect(h, &r); x = float(GET_X_LPARAM(lp)) * g_w / std::max<LONG>(1, r.right); y = float(GET_Y_LPARAM(lp)) * g_h / std::max<LONG>(1, r.bottom); };
     float x, y;
@@ -178,7 +189,9 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "Gold Run: Unleashed player, backend %s, window %dx%d\n", a.backend.c_str(), a.opt.width, a.opt.height);
     std::setvbuf(stderr, nullptr, _IONBF, 0);
 #ifdef _WIN32
-    SetUnhandledExceptionFilter(crash);
+    SetUnhandledExceptionFilter(crash); AddVectoredExceptionHandler(1, first_chance);
+    std::atexit([] { std::fprintf(stderr, "[gru] the process is exiting\n"); std::fflush(stderr); }); std::set_terminate([] { std::fprintf(stderr, "[crash] std::terminate called\n"); std::fflush(stderr); std::abort(); });
+    SetErrorMode(SEM_FAILCRITICALERRORS);
 #endif
     gru::set_graphics_backend(a.backend); gru::set_antialiasing(a.aa); gru::set_gl_debug(a.debug || std::getenv("GRU_GL_DEBUG"));
     gru::g_prof.on = a.debug || std::getenv("GRU_PROF");   // debug mode explains its slow frames
