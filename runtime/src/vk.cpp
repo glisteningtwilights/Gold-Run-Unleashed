@@ -206,9 +206,9 @@ void install_vulkan(Machine& M) {
     // ---- instance: Android's surface extension becomes the host's, layers are dropped, and the handle is remembered for command lookup
     M.add_shim("vkCreateInstance", [](Machine& m, const uint64_t* a) -> uint64_t {
 #ifdef _WIN32
-        {   // OBS's capture layer (graphics-hook64.dll) crashed in vkCreateDevice after the engine's first, throwaway instance was destroyed. The first instance is made without the layer so later ones start clean and can still be captured. GRU_VK_NO_OBS=1 switches the layer off for every instance.
+        {   // OBS's capture layer (graphics-hook64.dll) crashes inside vkCreateDevice on this path (null read at +0xe3e4). Cause not found yet, so it is off by default. GRU_VK_KEEP_LAYERS=1 leaves it on, for testing.
             static int instances = 0; static const bool user_set = std::getenv("DISABLE_VULKAN_OBS_CAPTURE") != nullptr;   // a value the user set stays as it is
-            if (!user_set) { const bool off = std::getenv("GRU_VK_NO_OBS") || (instances == 0 && !std::getenv("GRU_VK_KEEP_LAYERS")); _putenv(off ? "DISABLE_VULKAN_OBS_CAPTURE=1" : "DISABLE_VULKAN_OBS_CAPTURE="); }
+            if (!user_set) _putenv(std::getenv("GRU_VK_KEEP_LAYERS") ? "DISABLE_VULKAN_OBS_CAPTURE=" : "DISABLE_VULKAN_OBS_CAPTURE=1");
             std::fprintf(stderr, "[vk] instance %d: OBS capture layer %s\n", instances, user_set ? "as set by the user" : (std::getenv("DISABLE_VULKAN_OBS_CAPTURE") ? "off" : "on")); instances++; }
 #endif
         VkCtx c(m); const void* slot = reinterpret_cast<const void*>(a[0]); vk_fix_chain(c, &slot);
