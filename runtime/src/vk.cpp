@@ -188,6 +188,9 @@ bool vulkan_wanted() {
 void set_vulkan_window(void* hwnd, int width, int height) { g_child_window = hwnd; g_win_w = width; g_win_h = height; }
 
 void install_vulkan(Machine& M) {
+#ifdef _WIN32
+    if (!std::getenv("GRU_VK_KEEP_LAYERS")) _putenv("DISABLE_VULKAN_OBS_CAPTURE=1");   // OBS's capture layer crashes inside vkCreateDevice here (graphics-hook64.dll); this switch is read by that layer when the instance is created
+#endif
     if (!load_host()) return;
     std::fprintf(stderr, "[vk] Vulkan pass-through: the engine's Vulkan calls go to the host driver\n");
     install_vk_generated(M);
