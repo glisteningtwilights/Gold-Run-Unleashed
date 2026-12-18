@@ -106,7 +106,7 @@ bool gl_debug() { return g_debug; }
 
 // Called just before the engine's frame is shown. Does nothing unless FXAA is selected.
 void aa_before_swap(GlHost& host, EGLDisplay dpy, EGLSurface surf) {
-    if (g_aa != "fxaa") return; Fxaa& f = g_fxaa;
+    if (g_aa != "fxaa" && g_aa != "lite") return; Fxaa& f = g_fxaa;
     using CU = EGLContext (*)(); using SU = EGLSurface (*)(EGLint); using MC = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface, EGLContext); using QS = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLint, EGLint*);
     auto cur = reinterpret_cast<CU>(host.proc("eglGetCurrentContext")); auto cs = reinterpret_cast<SU>(host.proc("eglGetCurrentSurface")); auto mc = reinterpret_cast<MC>(host.proc("eglMakeCurrent")); auto qs = reinterpret_cast<QS>(host.proc("eglQuerySurface"));
     if (!cur || !cs || !mc || !qs) return; EGLContext uctx = cur(); if (!uctx || surf == EGL_NO_SURFACE) return;
@@ -217,7 +217,7 @@ bool present_offscreen(GlHost& host, EGLDisplay dpy, EGLSurface game, void* cfg,
         for (unsigned cap : {GL_DEPTH_TEST_, GL_STENCIL_TEST_, GL_BLEND_, GL_CULL_FACE_, GL_SCISSOR_TEST_}) g.Disable(cap);
         g.ColorMask(1, 1, 1, 1); g.ActiveTexture(GL_TEXTURE0_); g.BindVertexArray(P.vao);
         GLuint_ src = P.tex;
-        if (g_aa == "fxaa") {
+        if (g_aa == "fxaa" || g_aa == "lite") {
             g.BindFramebuffer(GL_FRAMEBUFFER_, P.fbo); P.FramebufferTexture2D(GL_FRAMEBUFFER_, 0x8CE0, GL_TEXTURE_2D_, P.tex2, 0); g.Viewport(0, 0, w, h);
             g.UseProgram(P.fx); g.BindTexture(GL_TEXTURE_2D_, P.tex); g.Uniform1i(P.fx_tex, 0); g.Uniform2f(P.fx_inv, 1.0f / float(w), 1.0f / float(h)); g.DrawArrays(GL_TRIANGLES_, 0, 3); src = P.tex2;
         }

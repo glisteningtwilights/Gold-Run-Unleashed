@@ -18,7 +18,7 @@ const std::string& antialiasing();   // aa.cpp: "off" or "fxaa"
 
 namespace {
 
-float g_scale = 1.0f; bool g_fxaa = false;
+float g_scale = 1.0f; bool g_fxaa = false, g_lite = false;
 std::string g_shot_prefix; int g_shot_every = 1; long g_shot_count = 0;   // GRU_VK_SCALE_SHOT=<prefix>[,every]: the shrunk frame as a PPM (development aid)
 
 struct Slot {
@@ -102,7 +102,7 @@ bool aa_global(VkDevice device) {
     VkSamplerCreateInfo sci{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO}; sci.magFilter = sci.minFilter = VK_FILTER_LINEAR; sci.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     sci.addressModeU = sci.addressModeV = sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE; sci.maxLod = 0.25f; sci.borderColor = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
     if (F.createShader(device, &vi, nullptr, &g_vs) != VK_SUCCESS || F.createShader(device, &fi, nullptr, &g_fs) != VK_SUCCESS || F.createDsl(device, &di, nullptr, &g_dsl) != VK_SUCCESS || F.createSampler(device, &sci, nullptr, &g_sampler) != VK_SUCCESS) return false;
-    VkPushConstantRange pr{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 8}; VkPipelineLayoutCreateInfo li{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO}; li.setLayoutCount = 1; li.pSetLayouts = &g_dsl; li.pushConstantRangeCount = 1; li.pPushConstantRanges = &pr;
+    VkPushConstantRange pr{VK_SHADER_STAGE_FRAGMENT_BIT, 0, 12}; VkPipelineLayoutCreateInfo li{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO}; li.setLayoutCount = 1; li.pSetLayouts = &g_dsl; li.pushConstantRangeCount = 1; li.pPushConstantRanges = &pr;
     if (F.createPl(device, &li, nullptr, &g_pl) != VK_SUCCESS) return false;
     return g_aa_ready = true;
 }
@@ -197,10 +197,10 @@ uint64_t acquire_slot(Machine& m, Chain& c, uint64_t semaphore, uint64_t fence, 
 void set_vulkan_render_scale(float scale) { g_scale = std::min(std::max(scale, 1.0f), 4.0f); }
 
 void install_vk_scale(Machine& M, bool has_window) {
-    g_fxaa = antialiasing() == "fxaa";
+    g_lite = antialiasing() == "lite"; g_fxaa = g_lite || antialiasing() == "fxaa";
     if (g_scale < 1.01f && !g_fxaa) return;
     if (const char* shot = std::getenv("GRU_VK_SCALE_SHOT")) { std::string v = shot; size_t k = v.rfind(','); g_shot_prefix = k == std::string::npos ? v : v.substr(0, k); g_shot_every = k == std::string::npos ? 1 : std::max(1, std::atoi(v.c_str() + k + 1)); }
-    std::fprintf(stderr, "[vk] render quality %.2fx, anti-aliasing %s\n", g_scale, g_fxaa ? "FXAA" : "off");
+    std::fprintf(stderr, "[vk] render quality %.2fx, anti-aliasing %s\n", g_scale, g_lite ? "lite" : g_fxaa ? "FXAA" : "off");
 
     // The game sees a surface `scale` times larger than the window. (Headless surfaces take their size from the game's own size, which already includes the scale.)
     if (has_window) {
@@ -299,7 +299,7 @@ void install_vk_scale(Machine& M, bool has_window) {
             barrier_image(s.cb, s.image, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
             VkRenderPassBeginInfo rb{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO}; rb.renderPass = c.render_pass; rb.framebuffer = s.framebuffer; rb.renderArea = {{0, 0}, c.virtual_extent};
             F.cmdBeginRp(s.cb, &rb, VK_SUBPASS_CONTENTS_INLINE); F.cmdBindPipe(s.cb, VK_PIPELINE_BIND_POINT_GRAPHICS, c.pipeline); F.cmdBindSets(s.cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_pl, 0, 1, &s.set, 0, nullptr);
-            const float rcp[2] = {1.0f / c.virtual_extent.width, 1.0f / c.virtual_extent.height}; F.cmdPush(s.cb, g_pl, VK_SHADER_STAGE_FRAGMENT_BIT, 0, 8, rcp); F.cmdDraw(s.cb, 3, 1, 0, 0); F.cmdEndRp(s.cb);
+            const float rcp[3] = {1.0f / c.virtual_extent.width, 1.0f / c.virtual_extent.height, g_lite ? 1.0f : 0.0f}; F.cmdPush(s.cb, g_pl, VK_SHADER_STAGE_FRAGMENT_BIT, 0, 12, rcp); F.cmdDraw(s.cb, 3, 1, 0, 0); F.cmdEndRp(s.cb);
             blit_from = s.aa_image;
         } else barrier_image(s.cb, s.image, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);
         barrier_image(s.cb, dst, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT);
