@@ -52,6 +52,7 @@ void install_gl_desktop(Machine& M, GlHost& host);   // native OpenGL only: ES t
 void gl_desktop_context_current(GlHost& host, const void* context);
 void install_egl_shims(Machine& M, GlHost& host);
 void install_gl_thread_contexts(Machine& M, GlHost& host);
+void gpu_time_gl_frame(GlHost& host);   // debug mode: GPU time per frame (gpu_time.cpp)
 void install_gl_shadow(Machine& M, GlHost& host);   // draws with a colour texture bound to a shadow sampler get a lit depth texture instead   // after every GL and EGL shim is in place
 GlHost& gl_host();
 void install_graphics(Machine& M, int width, int height);

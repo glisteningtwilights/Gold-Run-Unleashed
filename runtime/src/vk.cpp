@@ -336,6 +336,7 @@ void install_vulkan(Machine& M) {
         if (!shown && g_content_seen && g_loading_hidden && g_ui_settled) shown = true;
         if (g_on_present) g_on_present(g_win_w, g_win_h);
         return r; });
+    install_gpu_time_vk(M);   // outermost: its timestamps close the frame after everything else, the shrink included
 }
 
 }  // namespace gru
