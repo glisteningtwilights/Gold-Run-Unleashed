@@ -54,8 +54,11 @@ void gl_desktop_context_current(GlHost& host, const void* context) {
     unsigned vao = 0; gv(1, &vao); g_default_vao[context] = vao; bv(vao);
 }
 
+void install_gl_astc(Machine& M, GlHost& host);
+
 void install_gl_desktop(Machine& M, GlHost& host) {
     if (!host.desktop()) return;
+    install_gl_astc(M, host);
     M.add_shim("glShaderSource", [&host](Machine& m, const uint64_t* a) {
         using F = void (*)(unsigned, int, const char* const*, const int*); static F f = reinterpret_cast<F>(host.proc("glShaderSource")); if (!f) return uint64_t(0);
         std::string all;
