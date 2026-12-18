@@ -243,7 +243,7 @@ namespace {
 #define GRU_GLAPI
 #endif
 void GRU_GLAPI on_gl_message(unsigned source, unsigned type, unsigned id, unsigned severity, int length, const char* msg, const void*) {
-    static std::set<std::string> seen; static int total = 0; if (severity == 0x826B /*notification*/ || !seen.insert(std::to_string(id) + std::string(msg, length > 0 ? size_t(length) : std::strlen(msg))).second || ++total > 400) return;
+    static std::set<std::string> seen; static int total = 0; if (!seen.insert(std::to_string(id) + std::string(msg, length > 0 ? size_t(length) : std::strlen(msg))).second || ++total > 400) return;
     std::fprintf(stderr, "[gl] %s (type 0x%x, id %u): %.*s\n", severity == 0x9146 ? "error" : severity == 0x9147 ? "warning" : "note", type, id, length > 0 ? length : int(std::strlen(msg)), msg); (void)source;
 }
 }  // namespace

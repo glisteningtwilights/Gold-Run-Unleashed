@@ -5,8 +5,9 @@
 #include <vector>
 
 namespace gru {
+bool gl_debug();
 namespace {
-struct Mapping { uint64_t guest = 0, capacity = 0; void* host = nullptr; uint64_t length = 0; GLbitfield access = 0; bool active = false; std::vector<uint8_t> orig; bool have_orig = false; };
+struct Mapping { uint64_t guest = 0, capacity = 0; void* host = nullptr; uint64_t length = 0; GLbitfield access = 0; bool active = false; std::vector<uint8_t> orig; bool have_orig = false; int64_t offset = 0; };
 std::map<GLuint, Mapping> g_maps;   // keyed by buffer object: games rebind a target while another buffer on it is still mapped
 
 // The buffer currently bound to `target`, found through the matching *_BINDING query.
@@ -82,7 +83,7 @@ void install_gles_manual(Machine& M, GlHost& host) {
         if (keep_old && (access & GL_MAP_READ_BIT)) std::memcpy(m.mem().ptr(mp.guest, len), h, len);
         mp.have_orig = keep_old && (access & GL_MAP_WRITE_BIT);
         if (mp.have_orig) { const uint8_t* g = static_cast<const uint8_t*>(m.mem().ptr(mp.guest, size_t(len))); mp.orig.assign(g, g + size_t(len)); }
-        mp.host = h; mp.length = uint64_t(len); mp.access = access; mp.active = true; return mp.guest; };
+        mp.offset = int64_t(off); mp.host = h; mp.length = uint64_t(len); mp.access = access; mp.active = true; return mp.guest; };
     M.add_shim("glMapBufferRange", [map_range](Machine& m, const uint64_t* a) { return map_range(m, GLenum(a[0]), GLintptr(a[1]), GLsizeiptr(a[2]), GLbitfield(a[3])); });
     auto map_whole = [&host, map_range](Machine& m, const uint64_t* a) {
         using G = void (*)(GLenum, GLenum, GLint*); static G g = reinterpret_cast<G>(host.proc("glGetBufferParameteriv")); GLint size = 0; if (g) g(GLenum(a[0]), GL_BUFFER_SIZE, &size);
@@ -107,7 +108,18 @@ void install_gles_manual(Machine& M, GlHost& host) {
                 }
             }
             mp.active = false; mp.have_orig = false; mp.orig.clear(); }
-        return uint64_t(f(GLenum(a[0]))); };
+        // GRU_GL_DEBUG: check that what the game wrote really is in the buffer afterwards, and that the driver did not report the data lost
+        const bool verify = gl_debug() && it != g_maps.end() && (it->second.access & GL_MAP_WRITE_BIT) && it->second.length;
+        std::vector<uint8_t> wrote; if (verify) { const uint8_t* g = static_cast<const uint8_t*>(m.mem().ptr(it->second.guest, it->second.length)); wrote.assign(g, g + it->second.length); }
+        const GLboolean ok = f(GLenum(a[0]));
+        if (!ok) { static int n = 0; if (n++ < 20) std::fprintf(stderr, "[gl] glUnmapBuffer reported the buffer contents as lost (buffer %u)\n", it != g_maps.end() ? unsigned(it->first) : 0u); }
+        if (verify && ok) {
+            using Gs = void (*)(GLenum, GLintptr, GLsizeiptr, void*); static Gs gs = reinterpret_cast<Gs>(host.proc("glGetBufferSubData"));
+            if (gs) { std::vector<uint8_t> back(wrote.size()); gs(GLenum(a[0]), GLintptr(it->second.offset), GLsizeiptr(back.size()), back.data()); size_t bad = 0, first = 0;
+                for (size_t i = 0; i < back.size(); i++) if (back[i] != wrote[i]) { if (!bad) first = i; bad++; }
+                static int n = 0; if (bad && n++ < 30) std::fprintf(stderr, "[gl] buffer %u: %zu of %zu bytes written by the game are not in the buffer (first at +%zu, map flags 0x%x)\n", unsigned(it->first), bad, back.size(), first, unsigned(it->second.access)); }
+        }
+        return uint64_t(ok); };
     M.add_shim("glUnmapBuffer", unmap); M.add_shim("glUnmapBufferOES", unmap);
     M.add_shim("glFlushMappedBufferRange", [](Machine&, const uint64_t*) { return uint64_t(0); });
 }
