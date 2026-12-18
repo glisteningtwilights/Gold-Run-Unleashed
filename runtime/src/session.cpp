@@ -292,10 +292,33 @@ bool Session::nav_command(int command) {
     static int logged = 0; const bool say = logged < 40; if (say) logged++;
     if (!router) { if (say) std::fprintf(stderr, "[input] menu %s -> the game has no controller router\n", names[command]); return false; }
     if (activity) br.call_method(activity, "NotifyControllerActivity");
+    { uint64_t off = machine_->alloc(8); machine_->mem().write<uint64_t>(off, 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // no big cursor: the focused button is highlighted instead
     uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(command));
     bool found = false; br.call_method(router, "HandleCommand", {v}, &found);
     if (say) std::fprintf(stderr, "[input] menu %s -> %s\n", names[command], found ? "sent to the game's router" : "HandleCommand not found");
+    if (found) highlight_focused();
     return found;
+}
+void Session::clear_highlight() {
+    if (!hl_handle_) return;
+    Il2cppBridge br(*machine_); uint64_t old = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_});
+    if (old) { uint64_t f = machine_->alloc(8); machine_->mem().write<uint64_t>(f, 0); br.call_method(old, "Select", {f}); }
+    br.call_raw("il2cpp_gchandle_free", {hl_handle_}); hl_handle_ = 0;
+}
+void Session::highlight_focused() {
+    // The game's focus cursor is switched off, so the button its navigation has focused is drawn in the button's own highlighted state (the one a mouse hover gives).
+    Il2cppBridge br(*machine_);
+    uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
+    uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0, target = node ? br.field_object(node, "ActionTarget") : 0;
+    uint64_t btn = target ? br.field_object(target, "ButtonPlus") : 0; if (!btn && target) btn = br.field_object(target, "Button");
+    static int logged = 0; const bool say = logged < 20;
+    if (!btn) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing focused or the focused item has no button\n"); } return; }
+    uint64_t cur = hl_handle_ ? br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}) : 0;
+    if (cur == btn) return;
+    clear_highlight();
+    uint64_t t = machine_->alloc(8); machine_->mem().write<uint64_t>(t, 1); bool found = false; br.call_method(btn, "Select", {t}, &found);
+    if (found) hl_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {btn, 0}));
+    if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s (%s)\n", br.class_name(btn).c_str(), found ? "selected" : "this button type has no Select"); }
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);
