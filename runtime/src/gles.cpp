@@ -103,6 +103,7 @@ void install_graphics(Machine& M, int width, int height) {
     install_egl_shims(M, host);
     if (vulkan_wanted()) install_vulkan(M);
     install_gl_diagnostics(M, host);
+    install_gl_thread_contexts(M, host);
     M.add_shim("ANativeWindow_getWidth", [](Machine&, const uint64_t*) { return uint64_t(w); });
     M.add_shim("ANativeWindow_getHeight", [](Machine&, const uint64_t*) { return uint64_t(h); });
     M.add_shim("ANativeWindow_getFormat", [](Machine&, const uint64_t*) { return uint64_t(1); });   // RGBA_8888

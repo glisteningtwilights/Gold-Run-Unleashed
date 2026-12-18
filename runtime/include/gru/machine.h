@@ -94,6 +94,7 @@ public:
 
     uint64_t run_shim(const Shim& fn, uint64_t* a, const std::string& n);
     void add_shim(const std::string& name, Shim fn) { shims_[name] = std::move(fn); }
+    std::vector<std::string> shim_names() const { std::vector<std::string> v; v.reserve(shims_.size()); for (auto& kv : shims_) v.push_back(kv.first); return v; }
     Shim shim(const std::string& name) const { auto it = shims_.find(name); return it == shims_.end() ? Shim{} : it->second; }   // the current implementation, for wrapping
     std::map<std::string, int> unimplemented;   // import name -> times called
     bool trace = false;

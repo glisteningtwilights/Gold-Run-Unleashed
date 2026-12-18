@@ -51,6 +51,7 @@ void install_gles_manual(Machine& M, GlHost& host);
 void install_gl_desktop(Machine& M, GlHost& host);   // native OpenGL only: ES to desktop translation (gl_desktop.cpp)
 void gl_desktop_context_current(GlHost& host, const void* context);
 void install_egl_shims(Machine& M, GlHost& host);
+void install_gl_thread_contexts(Machine& M, GlHost& host);   // after every GL and EGL shim is in place
 GlHost& gl_host();
 void install_graphics(Machine& M, int width, int height);
 

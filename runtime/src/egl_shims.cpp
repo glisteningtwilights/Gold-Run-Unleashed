@@ -1,3 +1,4 @@
+#include <unordered_map>
 #include <zlib.h>
 #include <thread>
 #include <mutex>
@@ -116,6 +117,34 @@ void request_capture(int frames, const std::string& dir) {
     std::fprintf(stderr, "[gru] capture started\n"); g_cap_left = frames;
 }
 
+// The game's threads all run on one host thread, but each guest thread makes its own OpenGL context current (the render thread and the loading threads
+// use different, shared contexts). Whenever a different guest thread issues a GL or EGL call, its context is made current again first.
+struct ThreadCtx { uint64_t dpy = 0, draw = 0, read = 0, ctx = 0; bool operator==(const ThreadCtx& o) const { return dpy == o.dpy && draw == o.draw && read == o.read && ctx == o.ctx; } };
+static std::unordered_map<int, ThreadCtx> g_thread_ctx; static int g_host_owner = -1; static ThreadCtx g_host_ctx;
+
+void install_gl_thread_contexts(Machine& M, GlHost& host) {
+    std::vector<std::string> names; for (const std::string& n : M.shim_names()) if ((n.rfind("gl", 0) == 0 || n.rfind("egl", 0) == 0) && n != "eglMakeCurrent" && n != "eglGetProcAddress") names.push_back(n);
+    if (std::getenv("GRU_NO_CTX_SWITCH")) return;
+    for (const std::string& n : names) {
+        Machine::Shim inner = M.shim(n);
+        M.add_shim(n, [inner, &host](Machine& m, const uint64_t* a) -> uint64_t {
+            const int tid = m.cur_tid();
+            if (tid != g_host_owner) {
+                auto it = g_thread_ctx.find(tid);
+                if (it != g_thread_ctx.end() && it->second.ctx) {
+                    if (!(it->second == g_host_ctx)) {
+                        using F = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface, EGLContext); static auto f = reinterpret_cast<F>(host.proc("eglMakeCurrent"));
+                        const ThreadCtx& c = it->second;
+                        if (f && f(reinterpret_cast<EGLDisplay>(c.dpy), reinterpret_cast<EGLSurface>(c.draw), reinterpret_cast<EGLSurface>(c.read), reinterpret_cast<EGLContext>(c.ctx))) {
+                            g_host_ctx = c; if (host.desktop()) gl_desktop_context_current(host, reinterpret_cast<const void*>(c.ctx)); }
+                    }
+                    g_host_owner = tid;
+                }
+            }
+            return inner(m, a); });
+    }
+}
+
 void install_egl_shims(Machine& M, GlHost& host) {
     auto fn = [&host](const char* n) { return host.proc(n); };
     M.add_shim("eglGetDisplay", [fn](Machine&, const uint64_t*) {
@@ -213,10 +242,12 @@ void install_egl_shims(Machine& M, GlHost& host) {
     M.add_shim("eglCreatePbufferSurface", pbuffer);
     M.add_shim("eglDestroySurface", [](Machine&, const uint64_t*) { return uint64_t(1); });
     M.add_shim("eglDestroyContext", [](Machine&, const uint64_t*) { return uint64_t(1); });
-    M.add_shim("eglMakeCurrent", [fn, &host](Machine&, const uint64_t* a) {
+    M.add_shim("eglMakeCurrent", [fn, &host](Machine& m, const uint64_t* a) {
         using F = EGLBoolean (*)(EGLDisplay, EGLSurface, EGLSurface, EGLContext); auto f = reinterpret_cast<F>(fn("eglMakeCurrent"));
         uint64_t r = f ? uint64_t(f(reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]), reinterpret_cast<EGLSurface>(a[2]), reinterpret_cast<EGLContext>(a[3]))) : uint64_t(0);
-        if (r) { gl_debug_attach(host); if (host.desktop()) gl_desktop_context_current(host, reinterpret_cast<const void*>(a[3])); }
+        if (r) {
+            ThreadCtx rec{a[0], a[1], a[2], a[3]}; g_thread_ctx[m.cur_tid()] = rec; g_host_owner = m.cur_tid(); g_host_ctx = rec;
+            gl_debug_attach(host); if (host.desktop()) gl_desktop_context_current(host, reinterpret_cast<const void*>(a[3])); }
         return r; });
     M.add_shim("eglSwapBuffers", [fn, &host](Machine&, const uint64_t* a) {
         const bool test_present = !g_window && std::getenv("GRU_TEST_PRESENT");
