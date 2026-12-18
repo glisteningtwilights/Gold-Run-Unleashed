@@ -27,6 +27,8 @@ public:
     bool start(const SessionOptions& opt, std::string& error);
     void frame();                                                           // audio, then one engine frame
     bool move_character(int direction);           // arrow keys / WASD: the game's own lane-change and jump/slide handling
+    // Menus by keyboard: the game's own controller navigation. command is its ControllerInputCommand: 1 up, 2 down, 3 left, 4 right, 5 submit, 6 back.
+    bool nav_command(int command);
     bool in_run();                                // true while the game is in a run (not a menu)
     // Prints the engine's texture-quality settings (and, with fix, turns off mip streaming and texture reduction so every texture loads at full size).
     void quality(bool fix);

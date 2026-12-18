@@ -26,6 +26,7 @@ public:
     uint64_t call_method(uint64_t object, const std::string& name, const std::vector<uint64_t>& args = {}, bool* found = nullptr);   // instance method looked up on the object's class chain
     uint64_t call_static(const std::string& ns, const std::string& cls, const std::string& name, const std::vector<uint64_t>& args = {});
     uint64_t call_raw(const char* name, std::initializer_list<uint64_t> args) { return call(name, args); }   // any il2cpp_* export, for probes
+    uint64_t field_object(uint64_t object, const char* name);                   // value of an object-typed instance field (0 if missing)
     uint64_t param_class(uint64_t method, int index);                           // class of a method's parameter (0 if unknown)
     uint64_t unbox(uint64_t boxed);                                             // pointer to the value inside a boxed primitive
 

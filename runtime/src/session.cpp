@@ -281,6 +281,22 @@ void Session::input_probe() {
         }
     }
 }
+bool Session::nav_command(int command) {
+    // The game already has keyboard/gamepad menu navigation (a focus cursor driven by navigation commands). A key press is handed to it as the same command a gamepad would give,
+    // after telling the game that a controller is now the active input, which is what makes it show its cursor. No touches are made.
+    static const char* names[] = {"none", "up", "down", "left", "right", "submit", "back"};
+    if (command < 1 || command > 6) return false;
+    Il2cppBridge br(*machine_);
+    uint64_t main_obj = br.call_static("Outfit7.TalkingTomGoldRun", "Main", "get_Instance"); if (!main_obj) return false;
+    uint64_t router = br.field_object(main_obj, "ControllerInputRouter"), activity = br.field_object(main_obj, "InputDeviceActivityController");
+    static int logged = 0; const bool say = logged < 40; if (say) logged++;
+    if (!router) { if (say) std::fprintf(stderr, "[input] menu %s -> the game has no controller router\n", names[command]); return false; }
+    if (activity) br.call_method(activity, "NotifyControllerActivity");
+    uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(command));
+    bool found = false; br.call_method(router, "HandleCommand", {v}, &found);
+    if (say) std::fprintf(stderr, "[input] menu %s -> %s\n", names[command], found ? "sent to the game's router" : "HandleCommand not found");
+    return found;
+}
 bool Session::in_run() {
     Il2cppBridge br(*machine_);
     uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance");
