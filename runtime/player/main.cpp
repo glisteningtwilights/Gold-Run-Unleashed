@@ -218,6 +218,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == VK_F12) { push(111); return 0; }
             if (wp == VK_F9) { push(112); return 0; }
             if (wp == VK_F8) { push(113); return 0; }
+            if (wp == VK_F7) { push(114); return 0; }
             if (wp == VK_F11 || (wp == VK_RETURN && (GetKeyState(VK_MENU) & 0x8000))) { set_fullscreen(!g_fullscreen); return 0; }
             if (wp == VK_ESCAPE) { push(110); return 0; }
             switch (wp) { case 'A': case VK_LEFT: push(100); break; case 'D': case VK_RIGHT: push(101); break; case 'W': case VK_UP: push(102); break; case VK_SPACE: push(105); break; case VK_RETURN: push(104); break; case 'S': case VK_DOWN: push(103); break; }
@@ -343,7 +344,8 @@ int main(int argc, char** argv) {
                 g_w = gw; g_h = gh; session.resize(gw, gh);
             }
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) { if (session.in_run()) session.toggle_pause(); else session.nav_command(6); } else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind < 106) { if (e.kind < 104 && session.in_run()) session.move_character(e.kind - 100); else if (e.kind == 105 && session.in_run()) session.move_character(2); else if (e.kind != 104 || !session.in_run()) session.nav_command(nav[e.kind - 100]); } } else session.touch(e.kind, 0, e.x, e.y); }
+            auto running = [&] { return session.in_run() && !session.run_paused(); };   // a paused run is a menu: the keys then navigate it
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) { if (session.in_run()) session.toggle_pause(); else session.nav_command(6); } else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) session.nav_command(nav[e.kind - 100]); } } else session.touch(e.kind, 0, e.x, e.y); }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
             if (gru::g_loading_hidden && hidden_at < 0) { hidden_at = frames; if (a.widescreen) session.widescreen(true); }

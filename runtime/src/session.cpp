@@ -302,6 +302,30 @@ bool Session::in_run() {
     uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance");
     return mgr && br.class_name(br.call_method(mgr, "get_CurrentState")) == "RunnerState";
 }
+bool Session::run_paused() {
+    Il2cppBridge br(*machine_);
+    uint64_t gc = br.call_static("Outfit7.TalkingTomGoldRun.Runner", "GameController", "get_Instance");
+    uint64_t pb = gc ? br.unbox(br.call_method(gc, "get_Paused")) : 0;
+    return pb && machine_->mem().read<uint8_t>(pb) != 0;
+}
+void Session::garage_probe() {
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t obj = br.klass("UnityEngine", "Object"), ctl = br.klass("Outfit7.TalkingTomGoldRun.UI.TransportMetaCollection", "TransportMetaCollectionUiController");
+    uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !ctl) { std::fprintf(stderr, "[garage] class not found\n"); return; }
+    uint64_t arr = br.invoke(find, 0, {br.type_object(ctl), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0; std::fprintf(stderr, "[garage] %d garage screens\n", n);
+    auto flag = [&](uint64_t o, const char* m) { uint64_t b = br.call_method(o, m); uint64_t p = b ? br.unbox(b) : 0; return p ? int(mem.read<uint8_t>(p)) : -1; };
+    auto count = [&](uint64_t list) { if (!list) return -1; uint64_t b = br.call_method(list, "get_Count"); uint64_t p = b ? br.unbox(b) : 0; return p ? int(mem.read<int32_t>(p)) : -1; };
+    auto node = [&](const char* label, uint64_t nd) {
+        if (!nd) { std::fprintf(stderr, "[garage]   %-22s none\n", label); return; }
+        std::fprintf(stderr, "[garage]   %-22s available %d, neighbours up %d down %d left %d right %d\n", label, flag(nd, "get_IsAvailable"), count(br.field_object(nd, "Up")), count(br.field_object(nd, "Down")), count(br.field_object(nd, "Left")), count(br.field_object(nd, "Right"))); };
+    for (int j = 0; j < n && j < 2; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j);
+        std::fprintf(stderr, "[garage] screen %d active %d\n", j, flag(c, "get_isActiveAndEnabled"));
+        for (const char* f : {"closeNavigationNode", "selectNavigationNode", "watchAdNavigationNode", "obstacleArenaNavigationNode"}) node(f, br.field_object(c, f));
+        uint64_t buy = br.field_object(c, "buyButton"); node("buyButton node", buy ? br.field_object(buy, "controllerNavigationNode") : 0);
+        std::fprintf(stderr, "[garage]   buyButton object %s, active %d\n", buy ? "present" : "missing", buy ? flag(buy, "get_isActiveAndEnabled") : -1);
+        uint64_t tabs = br.field_object(c, "tabs"); int nt = count(tabs); std::fprintf(stderr, "[garage]   %d tabs\n", nt);
+        std::fprintf(stderr, "[garage]   leading rows %d, trailing rows %d\n", count(br.field_object(c, "controllerLeadingRows")), count(br.field_object(c, "controllerTrailingRows"))); }
+}
 bool Session::toggle_pause() {
     Il2cppBridge br(*machine_);
     const char* ns = "Outfit7.TalkingTomGoldRun.GameState";
