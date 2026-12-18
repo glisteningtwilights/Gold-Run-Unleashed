@@ -14,6 +14,10 @@ LoadingScreen load_loading_screen(const std::string& apk_path);
 // Draws the loading screen for a window of this size with the bar at `progress` (0..1; the fill slides in, as it does in the game).
 Bitmap compose_loading(const LoadingScreen& s, int w, int h, double progress);
 
+// Layout units for the launch screen and the loading screen. A portrait window is taken as 360 dp wide (a phone, and a tablet at the same proportions). A window wider than it is tall
+// uses the same layout as a phone of its height, so the logos never outgrow the window; the loading screen is then a square panel (the game's own picture is square) centred in the window.
+double splash_dp(int w, int h);
+int loading_panel_width(int w, int h);
 // Reads the two launch-screen logos from the APK (largest density) and decodes them.
 Splash load_splash(const std::string& apk_path);
 // Area-averaged resize that keeps the edges clean at any window size.

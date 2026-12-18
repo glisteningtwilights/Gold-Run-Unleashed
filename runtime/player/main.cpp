@@ -116,11 +116,11 @@ void paint_loading(HWND h, HDC dc) {
         BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = b.w; bi.bmiHeader.biHeight = -b.h; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
         SetDIBitsToDevice(dc, 0, 0, b.w, b.h, 0, 0, 0, b.h, b.bgra.data(), &bi, DIB_RGB_COLORS);
         if (g_debug) {   // the game's own loading text style (white, bold, outlined in #143B66 3 dp wide) above the bar, saying what is going on
-            const double dp = b.w / 360.0; std::string s; { std::lock_guard<std::mutex> l(g_status_mu); s = g_status; }
+            const int pw = gru_player::loading_panel_width(b.w, b.h), px0 = (b.w - pw) / 2; const double dp = pw / 360.0; std::string s; { std::lock_guard<std::mutex> l(g_status_mu); s = g_status; }
             char line[200]; std::snprintf(line, sizeof line, "%s  %d%%", s.c_str(), int(gru::g_game_progress.load() * 100.0f + 0.5f)); std::wstring ws; for (const char* c = line; *c; c++) ws += wchar_t((unsigned char)*c);
             HFONT f = CreateFontW(-int(18 * dp + 0.5), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Segoe UI"); HGDIOBJ old = SelectObject(dc, f); SetBkMode(dc, TRANSPARENT);
             const int bar_top = b.h - int(24 * dp + 0.5) - int(32 * dp + 0.5), gap = int(8 * dp + 0.5), ow = std::max(1, int(3 * dp + 0.5));
-            RECT base{int(b.w * 0.05), bar_top - gap - int(30 * dp), int(b.w * 0.95), bar_top - gap};
+            RECT base{px0 + int(pw * 0.05), bar_top - gap - int(30 * dp), px0 + int(pw * 0.95), bar_top - gap};
             SetTextColor(dc, RGB(0x14, 0x3B, 0x66));
             for (int k = 0; k < 16; k++) { double a = k * 3.14159265 / 8; RECT r = base; OffsetRect(&r, int(std::lround(ow * std::cos(a))), int(std::lround(ow * std::sin(a)))); DrawTextW(dc, ws.c_str(), -1, &r, DT_CENTER | DT_BOTTOM | DT_WORDBREAK); }
             SetTextColor(dc, RGB(255, 255, 255)); DrawTextW(dc, ws.c_str(), -1, &base, DT_CENTER | DT_BOTTOM | DT_WORDBREAK);

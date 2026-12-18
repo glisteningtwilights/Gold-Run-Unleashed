@@ -126,13 +126,31 @@ Bitmap resized(const Bitmap& in, int w, int h) {
     return out;
 }
 
+double splash_dp(int w, int h) { return w > h ? h / 640.0 : w / 360.0; }
+int loading_panel_width(int w, int h) { return w > h ? h : w; }
+
+Bitmap enlarged_smooth(const Bitmap& in, int w, int h) {   // bilinear, for blowing a small picture up without visible blocks
+    Bitmap out; out.w = w; out.h = h; out.bgra.resize(size_t(w) * h * 4);
+    for (int y = 0; y < h; y++) {
+        const double fy = std::min<double>(in.h - 1, std::max(0.0, (y + 0.5) * in.h / h - 0.5)); const int y0 = int(fy), y1 = std::min(in.h - 1, y0 + 1); const double ty = fy - y0;
+        for (int x = 0; x < w; x++) {
+            const double fx = std::min<double>(in.w - 1, std::max(0.0, (x + 0.5) * in.w / w - 0.5)); const int x0 = int(fx), x1 = std::min(in.w - 1, x0 + 1); const double tx = fx - x0;
+            for (int c = 0; c < 4; c++) {
+                const double a = in.bgra[(size_t(y0) * in.w + x0) * 4 + c] * (1 - tx) + in.bgra[(size_t(y0) * in.w + x1) * 4 + c] * tx, b = in.bgra[(size_t(y1) * in.w + x0) * 4 + c] * (1 - tx) + in.bgra[(size_t(y1) * in.w + x1) * 4 + c] * tx;
+                out.bgra[(size_t(y) * w + x) * 4 + c] = uint8_t(a * (1 - ty) + b * ty + 0.5);
+            }
+        }
+    }
+    return out;
+}
+
 Bitmap compose_splash(const Splash& sp, int w, int h) {
     // Layout values come from the APK's resources: background #FF0050, centre logo 288 dp, bottom logo 200x80 dp sitting 60 dp above the bottom edge.
     // A phone is taken as 360 dp wide so the proportions match it at any window size.
     Bitmap c; c.w = w; c.h = h; c.bgra.resize(size_t(w) * h * 4);
     for (size_t i = 0; i < c.bgra.size(); i += 4) { c.bgra[i] = 0x50; c.bgra[i + 1] = 0x00; c.bgra[i + 2] = 0xFF; c.bgra[i + 3] = 0xFF; }
     if (!sp.ok) return c;
-    const double dp = w / 360.0;
+    const double dp = splash_dp(w, h);
     auto put = [&](const Bitmap& src, double wdp, double hdp, bool from_bottom, double gap_dp) {
         int lw = std::max(1, int(wdp * dp + 0.5)), lh = std::max(1, int(hdp * dp + 0.5));
         Bitmap b = resized(src, lw, lh);
@@ -150,12 +168,20 @@ Bitmap compose_splash(const Splash& sp, int w, int h) {
 
 Bitmap compose_loading(const LoadingScreen& ls, int w, int h, double progress) {
     // The bar is 202 x 32 dp (808 x 128 pixels at four times density), 24 dp above the bottom edge and centred; a phone is taken as 360 dp wide.
-    static int cw = 0, ch = 0; static Bitmap bg, back, fill, mask, over;
+    // In a window wider than it is tall the picture is a square panel as tall as the window, centred, with a darkened, blurred copy of the picture filling the sides.
+    static int cw = 0, ch = 0; static Bitmap bg, side, back, fill, mask, over;
+    const int pw = loading_panel_width(w, h), px = (w - pw) / 2;
     if (cw != w || ch != h) {
-        cw = w; ch = h; const double dp = w / 360.0; int bw = std::max(1, int(202 * dp + 0.5)), bh = std::max(1, int(32 * dp + 0.5));
-        bg = resized_cover(ls.background, w, h); back = resized(ls.bar_back, bw, bh); fill = resized(ls.bar_fill, bw, bh); mask = resized(ls.bar_mask, bw, bh); over = resized(ls.bar_overlay, bw, bh);
+        cw = w; ch = h; const double dp = pw / 360.0; int bw = std::max(1, int(202 * dp + 0.5)), bh = std::max(1, int(32 * dp + 0.5));
+        bg = resized_cover(ls.background, pw, h); back = resized(ls.bar_back, bw, bh); fill = resized(ls.bar_fill, bw, bh); mask = resized(ls.bar_mask, bw, bh); over = resized(ls.bar_overlay, bw, bh);
+        side = Bitmap{};
+        if (pw < w) {
+            Bitmap small = resized(resized_cover(ls.background, w, h), std::max(2, w / 24), std::max(2, h / 24)); side = enlarged_smooth(small, w, h);   // shrinking and enlarging again blurs it
+            for (size_t i = 0; i < side.bgra.size(); i += 4) for (int k = 0; k < 3; k++) side.bgra[i + k] = uint8_t(side.bgra[i + k] * 45 / 100);
+        }
     }
-    Bitmap out = bg; const double dp = w / 360.0; const int bw = back.w, bh = back.h, x0 = (w - bw) / 2, y0 = h - int(24 * dp + 0.5) - bh;
+    Bitmap out; if (pw < w) { out = side; for (int y = 0; y < h; y++) std::memcpy(&out.bgra[(size_t(y) * w + px) * 4], &bg.bgra[size_t(y) * pw * 4], size_t(pw) * 4); } else out = bg;
+    const double dp = pw / 360.0; const int bw = back.w, bh = back.h, x0 = px + (pw - bw) / 2, y0 = h - int(24 * dp + 0.5) - bh;
     progress = std::min(1.0, std::max(0.0, progress));
     const int shift = -int(bw * (1.0 - progress) + 0.5);   // the fill image slides in from the left
     auto over_px = [&](uint8_t* d, const uint8_t* s, int a) { int inv = 255 - a; for (int k = 0; k < 3; k++) d[k] = uint8_t(std::min(255, s[k] + d[k] * inv / 255)); };
@@ -179,7 +205,7 @@ Bitmap compose_splash_animated(const Splash& sp, int w, int h, double seconds) {
             // The 1100-unit animation is shown 333 dp wide, which makes its finished logo the same size as the still logo it hands over to (288 dp image).
             Bitmap c; c.w = w; c.h = h; c.bgra.resize(size_t(w) * h * 4);
             for (size_t i = 0; i < c.bgra.size(); i += 4) { c.bgra[i] = 0x50; c.bgra[i + 1] = 0x00; c.bgra[i + 2] = 0xFF; c.bgra[i + 3] = 0xFF; }
-            const double dp = w / 360.0; const int L = std::max(1, int(333 * dp + 0.5)); const int x0 = (w - L) / 2, y0 = (h - L) / 2;
+            const double dp = splash_dp(w, h); const int L = std::max(1, int(333 * dp + 0.5)); const int x0 = (w - L) / 2, y0 = (h - L) / 2;
             std::vector<uint32_t> px(size_t(L) * L, 0); rlottie::Surface surf(px.data(), size_t(L), size_t(L), size_t(L) * 4);
             size_t frame = std::min<size_t>(anim->totalFrame() - 1, size_t(std::max(0.0, seconds) * anim->frameRate())); anim->renderSync(frame, surf);
             for (int y = 0; y < L; y++) for (int x = 0; x < L; x++) {
