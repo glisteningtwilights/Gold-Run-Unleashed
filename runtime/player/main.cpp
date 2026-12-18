@@ -145,7 +145,21 @@ LONG WINAPI crash(EXCEPTION_POINTERS* e) {
         static_cast<unsigned long long>(reinterpret_cast<char*>(e->ExceptionRecord->ExceptionAddress) - reinterpret_cast<char*>(mod)));
     std::fflush(stderr); return EXCEPTION_CONTINUE_SEARCH;
 }
-LONG WINAPI first_chance(EXCEPTION_POINTERS* e) {   // the translated game code faults on purpose, so only faults inside real modules (the exe, the graphics driver, system DLLs) are written down
+void log_stack(const char* why) {   // module + offset for each frame, so a crash can be found in the build without symbols
+    void* frames[24]; const USHORT n = RtlCaptureStackBackTrace(0, 24, frames, nullptr);
+    std::fprintf(stderr, "[crash] %s, call stack:\n", why);
+    for (USHORT i = 0; i < n; i++) {
+        HMODULE m = nullptr; wchar_t nm[MAX_PATH] = L"?";
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(frames[i]), &m) && m) GetModuleFileNameW(m, nm, MAX_PATH);
+        const wchar_t* base = wcsrchr(nm, L'\\'); std::fprintf(stderr, "[crash]   %ls +%llx\n", base ? base + 1 : nm, static_cast<unsigned long long>(reinterpret_cast<char*>(frames[i]) - reinterpret_cast<char*>(m)));
+    }
+    std::fflush(stderr);
+}
+LONG WINAPI first_chance(EXCEPTION_POINTERS* e) {
+    if (e->ExceptionRecord->ExceptionCode == 0x20474343) {   // a C++ exception is being thrown; the first few are written down with where they came from
+        static std::atomic<int> seen{0}; if (seen.fetch_add(1) < 12) log_stack("a C++ exception was thrown");
+        return EXCEPTION_CONTINUE_SEARCH;
+    }   // the translated game code faults on purpose, so only faults inside real modules (the exe, the graphics driver, system DLLs) are written down
     const DWORD code = e->ExceptionRecord->ExceptionCode;
     if (code != 0xC0000005 && code != 0xC00000FD && code != 0xC0000409 && code != 0xC0000374 && code != 0xC000001D && code != 0xC0000094) return EXCEPTION_CONTINUE_SEARCH;
     HMODULE mod = nullptr; if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, static_cast<LPCWSTR>(e->ExceptionRecord->ExceptionAddress), &mod) || !mod) return EXCEPTION_CONTINUE_SEARCH;
