@@ -4,6 +4,9 @@
 #include "gru/android_java.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <vector>
+#include <xmmintrin.h>
 #include <algorithm>
 #include <map>
 #include <utility>
@@ -280,8 +283,40 @@ void install_vulkan(Machine& M) {
         auto* caps = const_cast<VkSurfaceCapabilities2KHR*>(static_cast<const VkSurfaceCapabilities2KHR*>(s2));
         VkResult r = f.f(reinterpret_cast<VkPhysicalDevice>(a[0]), static_cast<const VkPhysicalDeviceSurfaceInfo2KHR*>(s1), caps); if (r == VK_SUCCESS && caps) fix_extent(caps->surfaceCapabilities); return ret32(r); });
 
+    // Diagnostic (GRU_VK_DEVTEST=1): ask the driver for a device in growing steps, built in host memory, before the real request.
+    // The last "[devtest]" line printed tells which step the host loader dies on.
+    auto device_selftest = [](Machine& m, const uint64_t* a) {
+        VkProc<PFN_vkCreateDevice> cd; VkProc<PFN_vkDestroyDevice> dd; if (!cd.get("vkCreateDevice") || !dd.get("vkDestroyDevice")) { std::fprintf(stderr, "[devtest] cannot resolve vkCreateDevice/vkDestroyDevice\n"); return; }
+        auto phys = reinterpret_cast<VkPhysicalDevice>(a[0]);
+#ifdef _WIN32
+        { NT_TIB* tib = reinterpret_cast<NT_TIB*>(NtCurrentTeb()); char here; std::fprintf(stderr, "[devtest] host stack: sp %p, limit %p, base %p (%lld KB free); mxcsr %08x\n", (void*)&here, tib->StackLimit, tib->StackBase, (long long)((&here - (char*)tib->StackLimit) / 1024), _mm_getcsr()); }
+#endif
+        auto run = [&](const char* name, const VkDeviceCreateInfo& ci) {
+            std::fprintf(stderr, "[devtest] %s: calling\n", name); std::fflush(stderr);
+            VkDevice d = nullptr; VkResult r = cd.f(phys, &ci, nullptr, &d);
+            std::fprintf(stderr, "[devtest] %s: result %d\n", name, int(r)); std::fflush(stderr);
+            if (r == VK_SUCCESS && d) dd.f(d, nullptr); };
+        float prio = 1.0f; VkDeviceQueueCreateInfo q{}; q.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO; q.queueFamilyIndex = 0; q.queueCount = 1; q.pQueuePriorities = &prio;
+        const char* swap = "VK_KHR_swapchain";
+        VkDeviceCreateInfo ci{}; ci.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO; ci.queueCreateInfoCount = 1; ci.pQueueCreateInfos = &q;
+        run("A: one queue, no extensions", ci);
+        ci.enabledExtensionCount = 1; ci.ppEnabledExtensionNames = &swap; run("B: + swapchain", ci);
+        VkPhysicalDeviceFeatures none{}; ci.pEnabledFeatures = &none; run("C: + empty features", ci);
+        if (!a[1]) return;
+        // D: the engine's own queues, extensions and features, copied into host memory, with the feature chain left out
+        const uint64_t g = a[1]; std::vector<VkDeviceQueueCreateInfo> qs(m.mem().read<uint32_t>(g + 20)); std::vector<std::vector<float>> prios(qs.size());
+        for (size_t i = 0; i < qs.size(); i++) { std::memcpy(&qs[i], m.mem().ptr(m.mem().read<uint64_t>(g + 24) + 40 * i, 40), 40); uint64_t pp = reinterpret_cast<uint64_t>(qs[i].pQueuePriorities); prios[i].resize(qs[i].queueCount);
+            for (uint32_t k = 0; k < qs[i].queueCount; k++) prios[i][k] = m.mem().read<float>(pp + 4 * k); qs[i].pNext = nullptr; qs[i].pQueuePriorities = prios[i].data(); }
+        std::vector<std::string> names; std::vector<const char*> ptrs; uint32_t ne = m.mem().read<uint32_t>(g + 48); uint64_t np = m.mem().read<uint64_t>(g + 56);
+        for (uint32_t i = 0; i < ne; i++) { std::string e; for (uint64_t p = m.mem().read<uint64_t>(np + 8 * i); char c = char(m.mem().read<uint8_t>(p)); p++) e += c; names.push_back(e); }
+        for (auto& e : names) ptrs.push_back(e.c_str());
+        VkPhysicalDeviceFeatures feats{}; bool has_feats = m.mem().read<uint64_t>(g + 64) != 0; if (has_feats) std::memcpy(&feats, m.mem().ptr(m.mem().read<uint64_t>(g + 64), sizeof feats), sizeof feats);
+        VkDeviceCreateInfo d = {}; d.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO; d.queueCreateInfoCount = uint32_t(qs.size()); d.pQueueCreateInfos = qs.data(); d.enabledExtensionCount = ne; d.ppEnabledExtensionNames = ptrs.data(); d.pEnabledFeatures = has_feats ? &feats : nullptr;
+        run("D: the engine's queues, extensions and features, no feature chain", d);
+        std::fprintf(stderr, "[devtest] all steps passed; the real request follows\n"); std::fflush(stderr); };
     auto create_device = M.shim("vkCreateDevice");   // physicalDevice, pCreateInfo, pAllocator, pDevice
-    M.add_shim("vkCreateDevice", [create_device](Machine& m, const uint64_t* a) -> uint64_t {
+    M.add_shim("vkCreateDevice", [create_device, device_selftest](Machine& m, const uint64_t* a) -> uint64_t {
+        static bool tested = false; if (!tested && std::getenv("GRU_VK_DEVTEST")) { tested = true; device_selftest(m, a); }
         if (vk_trace_on() && a[1]) {   // what the engine asks the driver for: chained structs, extensions, queues
             vk_trace_pre("vkCreateDevice");
             for (uint64_t n = m.mem().read<uint64_t>(a[1] + 8); n; n = m.mem().read<uint64_t>(n + 8)) std::fprintf(stderr, "[vk]   pNext sType %u\n", m.mem().read<uint32_t>(n));
