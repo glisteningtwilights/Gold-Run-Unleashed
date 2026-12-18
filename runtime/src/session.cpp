@@ -166,12 +166,21 @@ void Session::touch(int action, int id, float x, float y) {
 }  // namespace gru
 
 namespace gru {
-bool Session::move_character(int direction) {
-    Il2cppBridge br(*machine_);
+bool Session::move_character(int direction) {   // 0 left, 1 right, 2 up (jump), 3 down (slide)
+    // The game's own handlers for a finished swipe, so a key press is queued, ignored or accepted exactly as a swipe would be. No touches are made.
+    static const char* swipe[] = {"SwipeLeft", "SwipeRight", "SwipeUp", "SwipeDown"}; static const int action[] = {1, 2, 4, 8};   // action: the game's MoveActions flags
+    if (direction < 0 || direction > 3) return false;
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t obj = br.klass("UnityEngine", "Object"), ctl = br.klass("Outfit7.TalkingTomGoldRun.Runner", "RunnerInputController");
+    uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0;
+    if (find && ctl) {
+        uint64_t arr = br.invoke(find, 0, {br.type_object(ctl), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+        if (n > 0) { uint64_t c = mem.read<uint64_t>(arr + 0x20); uint64_t q = machine_->alloc(8); mem.write<uint64_t>(q, 1); bool f = false; br.call_method(c, swipe[direction], {q}, &f); if (f) return true; }
+    }
     uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance"); if (!mgr) return false;
     uint64_t cur = br.call_method(mgr, "get_CurrentState"); if (!cur || br.class_name(cur) != "RunnerState") return false;
-    uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(direction));
-    bool f = false; br.call_method(cur, "TryMoveCharacter", {v}, &f); return f;
+    uint64_t v = machine_->alloc(8); mem.write<uint64_t>(v, uint64_t(action[direction]));
+    bool f = false; br.call_method(cur, "TryMoveCharacter", {v}, &f); return f;   // fallback: the movement call itself
 }
 void Session::quality(bool fix) {
     // The game turns texture reduction on for devices it thinks are weak, and sizes some of its UI from the (reduced) texture size, so the UI comes out small and
@@ -254,6 +263,25 @@ void Session::ui_probe() {   // debug aid (F11): what the character upgrade butt
         std::fprintf(stderr, "[ui] button %d (%s) active %d\n", j, nm(c).c_str(), flag(c, "get_isActiveAndEnabled"));
         image("image 0x80", mem.read<uint64_t>(c + 0x80)); image("image 0x88", mem.read<uint64_t>(c + 0x88));
         for (int off : {0xb8, 0xc0, 0xc8, 0xd0}) std::fprintf(stderr, "[ui]   sprite field 0x%x: %s\n", off, nm(mem.read<uint64_t>(c + off)).c_str()); }
+}
+void Session::input_probe() {
+    // Lists the game's own movement and input entry points so keys can be wired to them directly (no touches, no swipes). Names stay in the log, not in the repo.
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem(); int shown = 0;
+    auto enum_values = [&](uint64_t k) {
+        std::string out; uint64_t it = machine_->alloc(8); mem.write<uint64_t>(it, 0);
+        for (;;) { uint64_t f = br.call_raw("il2cpp_class_get_fields", {k, it}); if (!f) break;
+            if (!(br.call_raw("il2cpp_field_get_flags", {f}) & 0x10)) continue;   // static fields only: the enum members
+            uint64_t v = machine_->alloc(8); mem.write<uint64_t>(v, 0); br.call_raw("il2cpp_field_static_get_value", {f, v});
+            out += machine_->cstr(br.call_raw("il2cpp_field_get_name", {f})) + "=" + std::to_string(int32_t(mem.read<uint32_t>(v))) + " "; }
+        return out; };
+    for (const char* needle : {"TryMoveCharacter", "Swipe", "OnInput", "HandleInput", "OnTouch"}) {
+        for (auto& m : br.find(needle)) {
+            if (++shown > 60) { std::fprintf(stderr, "[input] (more not shown)\n"); return; }
+            std::fprintf(stderr, "[input] %s.%s.%s(%d params)%s\n", m.ns.c_str(), m.cls.c_str(), m.name.c_str(), m.params, m.is_static ? " static" : "");
+            for (int i = 0; i < m.params; i++) { uint64_t pk = br.param_class(m.method, i); if (!pk) continue;
+                std::fprintf(stderr, "[input]     param %d: %s %s\n", i, br.name_of(pk).c_str(), (br.call_raw("il2cpp_class_is_enum", {pk}) & 0xff) ? enum_values(pk).c_str() : ""); }
+        }
+    }
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);

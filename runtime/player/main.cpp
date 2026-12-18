@@ -213,10 +213,11 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONDOWN: SetCapture(h); g_mouse_down = true; pos(x, y); push(gru::kActionDown, x, y); return 0;
         case WM_MOUSEMOVE: if (g_mouse_down) { pos(x, y); push(gru::kActionMove, x, y); } return 0;
         case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(gru::kActionUp, x, y); } return 0;
-        case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys swipe: left, right, up (jump), down (slide)
+        case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys: left, right, up (jump), down (slide), sent straight to the game
             if (lp & (1 << 30)) return 0;   // ignore key repeat
             if (wp == VK_F12) { push(111); return 0; }
             if (wp == VK_F9) { push(112); return 0; }
+            if (wp == VK_F8) { push(113); return 0; }
             if (wp == VK_F11 || (wp == VK_RETURN && (GetKeyState(VK_MENU) & 0x8000))) { set_fullscreen(!g_fullscreen); return 0; }
             if (wp == VK_ESCAPE) { push(110); return 0; }
             switch (wp) { case 'A': case VK_LEFT: push(100); break; case 'D': case VK_RIGHT: push(101); break; case 'W': case VK_UP: case VK_SPACE: push(102); break; case 'S': case VK_DOWN: push(103); break; }
@@ -333,7 +334,6 @@ int main(int argc, char** argv) {
             }
         });
         auto next = Clock::now(); auto t0 = next; long frames = 0, hidden_at = -1; long long work_us = 0, wait_us = 0;
-        std::vector<int> swipes; int swipe_step = -1, swipe_dir = 0;   // a key press becomes a short touch swipe over six frames
         while (!g_quit) {
             if (frames % 300 == 0) { std::fprintf(stderr, "frame %ld after %lld s, per frame: game %.1f ms, wait %.1f ms\n", frames, static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(Clock::now() - t0).count()), work_us / 300000.0, wait_us / 300000.0); work_us = wait_us = 0; }
             frames++; g_frames_done = frames;
@@ -342,16 +342,8 @@ int main(int argc, char** argv) {
                 if (g_vk_child) SetWindowPos(g_vk_child, nullptr, 0, 0, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
                 g_w = gw; g_h = gh; session.resize(gw, gh);
             }
-            const float cx = g_w * 0.5f, cy = g_h * 0.55f, dist = g_h * 0.18f;
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { if (e.kind < 104 && session.in_run()) swipes.push_back(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
-            if (swipe_step < 0 && !swipes.empty()) { swipe_dir = swipes.front(); swipes.erase(swipes.begin()); swipe_step = 0; }
-            if (swipe_step >= 0) {
-                static const float dx[] = {-1, 1, 0, 0}, dy[] = {0, 0, -1, 1}; float t = swipe_step <= 4 ? swipe_step * 0.25f : 1.0f;
-                float x = cx + dx[swipe_dir] * dist * t, y = cy + dy[swipe_dir] * dist * t;
-                session.touch(swipe_step == 0 ? gru::kActionDown : swipe_step == 5 ? gru::kActionUp : gru::kActionMove, 1, x, y);
-                swipe_step = swipe_step == 5 ? -1 : swipe_step + 1;
-            }
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.toggle_pause(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { if (e.kind < 104 && session.in_run()) session.move_character(e.kind - 100); } else session.touch(e.kind, 0, e.x, e.y); }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
             if (gru::g_loading_hidden && hidden_at < 0) { hidden_at = frames; if (a.widescreen) session.widescreen(true); }

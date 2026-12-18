@@ -37,6 +37,7 @@ public:
     void widescreen(bool on);   // lets the game use the whole window when it is wider than the game's own limit
     void wide_probe();
     void ui_probe();
+    void input_probe();   // debug aid (F8): the game's own movement/input methods, their parameter types and enum values
     void yield_to_background();
     void print_java_calls(const char* filter);   // development aid: which Java methods the engine has called
     void key(int android_keycode, bool down, int repeat = 0, int unicode = 0, bool gamepad = false);   // a physical keyboard key (Android keycodes)

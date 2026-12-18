@@ -68,6 +68,8 @@ uint64_t Il2cppBridge::call_static(const std::string& ns, const std::string& cls
     if (exc) std::fprintf(stderr, "[il2cpp] %s threw a managed exception\n", name.c_str()); return r;
 }
 
+uint64_t Il2cppBridge::param_class(uint64_t me, int i) { uint64_t t = call("il2cpp_method_get_param", {me, uint64_t(i)}); return t ? call("il2cpp_class_from_type", {t}) : 0; }
+
 uint64_t Il2cppBridge::type_object(uint64_t k) { return call("il2cpp_type_get_object", {call("il2cpp_class_get_type", {k})}); }
 
 }  // namespace gru
