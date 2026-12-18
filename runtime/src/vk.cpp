@@ -178,6 +178,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL gru_vk_debug_report_cb(VkDebugReportFlagsEXT flag
 }
 
 bool vk_trace_on() { static const bool on = std::getenv("GRU_VKLOG") != nullptr; return on; }
+void vk_trace_pre(const char* name) { static const bool pre = std::getenv("GRU_VKLOG") && std::getenv("GRU_VKLOG")[0] == '2'; if (pre) { std::fprintf(stderr, "[vkcall>] %s\n", name); std::fflush(stderr); } }
 void vk_trace(const char* name, uint64_t ret, const uint64_t* a) { std::fprintf(stderr, "[vkcall] %s(0x%llx, 0x%llx, 0x%llx) -> %d\n", name, (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], int(uint32_t(ret))); }
 
 bool vulkan_wanted() {
@@ -230,7 +231,7 @@ void install_vulkan(Machine& M) {
     M.add_shim("vkEnumerateDeviceExtensionProperties", [](Machine& m, const uint64_t* a) -> uint64_t {
         const char* layer = a[1] ? static_cast<const char*>(host_ptr(m, a[1])) : nullptr;
         auto all = host_extensions(layer, reinterpret_cast<VkPhysicalDevice>(a[0])); std::vector<VkExtensionProperties> v;
-        for (auto& e : all) if (std::strncmp(e.extensionName, "VK_ANDROID_", 11) != 0) v.push_back(e);   // there are no Android hardware buffers here
+        for (auto& e : all) if (std::strncmp(e.extensionName, "VK_ANDROID_", 11) != 0 && std::strcmp(e.extensionName, "VK_EXT_external_memory_host") != 0) v.push_back(e);   // no Android hardware buffers here, and host-pointer import cannot take guest addresses
         return ret32(give(m, v, a[2], a[3])); });
 
     // ---- the Android surface becomes a surface on the player's window (headless where there is no window, for tests)
@@ -264,7 +265,14 @@ void install_vulkan(Machine& M) {
         VkResult r = f.f(reinterpret_cast<VkPhysicalDevice>(a[0]), static_cast<const VkPhysicalDeviceSurfaceInfo2KHR*>(s1), caps); if (r == VK_SUCCESS && caps) fix_extent(caps->surfaceCapabilities); return ret32(r); });
 
     auto create_device = M.shim("vkCreateDevice");   // physicalDevice, pCreateInfo, pAllocator, pDevice
-    M.add_shim("vkCreateDevice", [create_device](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = create_device(m, a);
+    M.add_shim("vkCreateDevice", [create_device](Machine& m, const uint64_t* a) -> uint64_t {
+        if (vk_trace_on() && a[1]) {   // what the engine asks the driver for: chained structs, extensions, queues
+            vk_trace_pre("vkCreateDevice");
+            for (uint64_t n = m.mem().read<uint64_t>(a[1] + 8); n; n = m.mem().read<uint64_t>(n + 8)) std::fprintf(stderr, "[vk]   pNext sType %u\n", m.mem().read<uint32_t>(n));
+            uint32_t ne = m.mem().read<uint32_t>(a[1] + 48); uint64_t names = m.mem().read<uint64_t>(a[1] + 56);
+            for (uint32_t i = 0; i < ne && i < 128; i++) { std::string e; for (uint64_t p = m.mem().read<uint64_t>(names + 8 * i); char c = char(m.mem().read<uint8_t>(p)); p++) e += c; std::fprintf(stderr, "[vk]   extension %s\n", e.c_str()); }
+            std::fprintf(stderr, "[vk]   queues %u, features %s\n", m.mem().read<uint32_t>(a[1] + 20), m.mem().read<uint64_t>(a[1] + 64) ? "yes" : "no"); std::fflush(stderr); }
+        uint64_t r = create_device(m, a);
         if (uint32_t(r) == VK_SUCCESS) { g_phys = reinterpret_cast<VkPhysicalDevice>(a[0]); g_device = reinterpret_cast<VkDevice>(m.mem().read<uint64_t>(a[3])); shots().phys = g_phys; shots().device = g_device; } return r; });
     auto bind_buffer = M.shim("vkBindBufferMemory");   // device, buffer, memory, offset
     M.add_shim("vkBindBufferMemory", [bind_buffer](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = bind_buffer(m, a); if (uint32_t(r) == VK_SUCCESS) g_buffers[a[1]] = {a[2], a[3]}; return r; });

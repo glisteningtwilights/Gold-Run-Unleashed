@@ -414,7 +414,7 @@ w('}  // namespace vkshim')
 w('')
 w('void install_vk_generated(Machine& M) {')
 for n in gen_names:
-    w('    M.add_shim("%s", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; vkshim::shim_%s(m, a, ret); if (vk_trace_on()) vk_trace("%s", ret, a); return ret; });' % (n, n, n))
+    w('    M.add_shim("%s", [](Machine& m, const uint64_t* a) { uint64_t ret = 0; if (vk_trace_on()) vk_trace_pre("%s"); vkshim::shim_%s(m, a, ret); if (vk_trace_on()) vk_trace("%s", ret, a); return ret; });' % (n, n, n, n))
 w('}')
 w('')
 w('}  // namespace gru')
