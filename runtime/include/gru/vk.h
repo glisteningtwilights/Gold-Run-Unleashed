@@ -42,6 +42,7 @@ private:
 
 bool vk_trace_on();   // GRU_VKLOG=1 logs every Vulkan call and its result; GRU_VKLOG=2 also logs each call before it runs
 void vk_trace_pre(const char* name);
+void vk_dump_create_device(const VkDeviceCreateInfo* ci);   // GRU_VKLOG: the request as the driver sees it, after the pointers are rewritten
 void vk_trace(const char* name, uint64_t ret, const uint64_t* args);
 void* vk_host_proc(const char* name);   // host command by name (through the loader), or null
 

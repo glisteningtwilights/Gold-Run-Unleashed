@@ -8748,6 +8748,7 @@ void shim_vkCreateDevice(Machine& m, const uint64_t* a, uint64_t& ret) {
     if (pCreateInfo) fix_VkDeviceCreateInfo(c, const_cast<VkDeviceCreateInfo*>(pCreateInfo));
     static VkProc<PFN_vkCreateDevice> fn; if (!fn.get("vkCreateDevice")) { c.missing("vkCreateDevice"); ret = uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT)); return; }
     if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");
+    if (vk_trace_on()) vk_dump_create_device(pCreateInfo);
     ret = uint64_t(uint32_t(fn.f(physicalDevice, pCreateInfo, pAllocator, pDevice)));
 }
 

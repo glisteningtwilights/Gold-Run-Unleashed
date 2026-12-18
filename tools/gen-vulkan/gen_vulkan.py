@@ -386,6 +386,8 @@ def emit_command(name, cmd):
         'PFN_%s' % name, name, name,
         '' if cmd['ret'] == 'void' else ('ret = %s;' % ('uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT))' if cmd['ret'] == 'VkResult' else '0'))))
     w('    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");')
+    if name == 'vkCreateDevice':
+        w('    if (vk_trace_on()) vk_dump_create_device(pCreateInfo);')
     call = 'fn.f(%s)' % argnames
     if cmd['ret'] == 'void':
         w('    %s;' % call)

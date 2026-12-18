@@ -179,6 +179,16 @@ VKAPI_ATTR VkBool32 VKAPI_CALL gru_vk_debug_report_cb(VkDebugReportFlagsEXT flag
 
 bool vk_trace_on() { static const bool on = std::getenv("GRU_VKLOG") != nullptr; return on; }
 void vk_trace_pre(const char* name) { static const bool pre = std::getenv("GRU_VKLOG") && std::getenv("GRU_VKLOG")[0] == '2'; if (pre) { std::fprintf(stderr, "[vkcall>] %s\n", name); std::fflush(stderr); } }
+void vk_dump_create_device(const VkDeviceCreateInfo* ci) {
+    if (!ci) { std::fprintf(stderr, "[vk] device info: null\n"); return; }
+    std::fprintf(stderr, "[vk] device info %p: flags %u, queues %u at %p, layers %u at %p, extensions %u at %p, features %p\n", (const void*)ci, ci->flags, ci->queueCreateInfoCount, (const void*)ci->pQueueCreateInfos,
+        ci->enabledLayerCount, (const void*)ci->ppEnabledLayerNames, ci->enabledExtensionCount, (const void*)ci->ppEnabledExtensionNames, (const void*)ci->pEnabledFeatures);
+    int n = 0; for (const auto* b = static_cast<const VkBaseInStructure*>(ci->pNext); b && n < 64; b = b->pNext, n++) std::fprintf(stderr, "[vk]   chain node %p sType %d next %p\n", (const void*)b, int(b->sType), (const void*)b->pNext);
+    for (uint32_t i = 0; i < ci->queueCreateInfoCount && i < 8; i++) { const auto& q = ci->pQueueCreateInfos[i]; std::fprintf(stderr, "[vk]   queue %u: sType %d pNext %p flags %u family %u count %u priorities %p\n", i, int(q.sType), q.pNext, q.flags, q.queueFamilyIndex, q.queueCount, (const void*)q.pQueuePriorities); }
+    for (uint32_t i = 0; i < ci->enabledLayerCount && i < 8; i++) std::fprintf(stderr, "[vk]   layer %u at %p\n", i, (const void*)ci->ppEnabledLayerNames[i]);
+    for (uint32_t i = 0; i < ci->enabledExtensionCount && i < 64; i++) std::fprintf(stderr, "[vk]   extension %u at %p\n", i, (const void*)ci->ppEnabledExtensionNames[i]);
+    std::fflush(stderr);
+}
 void vk_trace(const char* name, uint64_t ret, const uint64_t* a) { std::fprintf(stderr, "[vkcall] %s(0x%llx, 0x%llx, 0x%llx) -> %d\n", name, (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], int(uint32_t(ret))); }
 
 bool vulkan_wanted() {
