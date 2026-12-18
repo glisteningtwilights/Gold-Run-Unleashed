@@ -67,10 +67,17 @@ void install_gles_manual(Machine& M, GlHost& host) {
     auto map_range = [&host](Machine& m, GLenum target, GLintptr off, GLsizeiptr len, GLbitfield access) -> uint64_t {
         GLuint buf = bound_buffer(host, target);
         using F = void* (*)(GLenum, GLintptr, GLsizeiptr, GLbitfield); static F f = reinterpret_cast<F>(host.proc("glMapBufferRange")); if (!f) return 0;
-        void* h = f(target, off, len, access); if (!h) return 0;
+        // The guest copy must start as what the buffer holds, because unmap writes the whole range back and the game may only change part of it.
+        // A write-only mapping gives no promise about its contents (NVIDIA hands out scratch memory), so that content is read with glGetBufferSubData first.
+        const bool keep_old = !(access & GL_MAP_INVALIDATE_BUFFER_BIT);
         auto& mp = g_maps[buf];
         if (mp.capacity < uint64_t(len)) { mp.guest = m.alloc(uint64_t(len) + 64, 64); mp.capacity = uint64_t(len); }
-        if (!(access & GL_MAP_INVALIDATE_BUFFER_BIT)) std::memcpy(m.mem().ptr(mp.guest, len), h, len);   // start from what the buffer holds, so untouched parts survive the write-back
+        if (keep_old && !(access & GL_MAP_READ_BIT)) {
+            using Gs = void (*)(GLenum, GLintptr, GLsizeiptr, void*); static Gs gs = reinterpret_cast<Gs>(host.proc("glGetBufferSubData"));
+            if (gs) gs(target, off, len, m.mem().ptr(mp.guest, size_t(len)));
+        }
+        void* h = f(target, off, len, access); if (!h) return 0;
+        if (keep_old && (access & GL_MAP_READ_BIT)) std::memcpy(m.mem().ptr(mp.guest, len), h, len);
         mp.host = h; mp.length = uint64_t(len); mp.access = access; mp.active = true; return mp.guest; };
     M.add_shim("glMapBufferRange", [map_range](Machine& m, const uint64_t* a) { return map_range(m, GLenum(a[0]), GLintptr(a[1]), GLsizeiptr(a[2]), GLbitfield(a[3])); });
     auto map_whole = [&host, map_range](Machine& m, const uint64_t* a) {
