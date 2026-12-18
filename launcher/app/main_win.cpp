@@ -310,11 +310,11 @@ void check_for_update(std::string channel) {
     else PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Yes), 0);
 }
 
-void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
+void read_controls(bool api_changed = false) {   // only controls that are on screen are read; everything else keeps its saved value
     static const char* apis[] = {"d3d11", "vulkan", "opengl"}; static const char* modes[] = {"windowed", "borderless", "fullscreen"}; static const char* themes[] = {"dark", "light", "system"};
     static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const double renders[] = {1.0, 1.5, 2.0, 3.0}; static const char* aas[] = {"off", "fxaa"};
     auto has = [](int id) { return GetDlgItem(g_win, id) != nullptr; };
-    if (has(kApi)) g_gfx.api = apis[std::max(0, sel(kApi))];
+    if (has(kApi) && (g_gfx.api != "native-vulkan" || api_changed)) g_gfx.api = apis[std::max(0, sel(kApi))];   // the experimental native-vulkan value is set in the settings file only: the list cannot show it, so it stays until the list is used
     if (has(kRatio)) g_gfx.aspect = Aspect(std::max(0, sel(kRatio)));
     if (has(kMode)) g_gfx.window_mode = modes[std::max(0, sel(kMode))];
     if (has(kScale)) g_gfx.scale = scales[std::max(0, sel(kScale))];
@@ -512,7 +512,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if (GetOpenFileNameW(&o)) { std::error_code ec; std::filesystem::copy_file(file, g_layout.mods() / std::filesystem::path(file).filename(), std::filesystem::copy_options::overwrite_existing, ec); refresh_mods(); }
             } else if (id == kVsync || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
-            } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
+            } else if (code == CBN_SELCHANGE) { read_controls(id == kApi); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
         case WM_UPDATE_CHECKED: g_manual_check = false; g_latest = Latest(wp); refresh_version(); return 0;
         case WM_UPDATE_FOUND: {
