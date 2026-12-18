@@ -167,20 +167,18 @@ void Session::touch(int action, int id, float x, float y) {
 
 namespace gru {
 bool Session::move_character(int direction) {   // 0 left, 1 right, 2 up (jump), 3 down (slide)
-    // The game's own handlers for a finished swipe, so a key press is queued, ignored or accepted exactly as a swipe would be. No touches are made.
-    static const char* swipe[] = {"SwipeLeft", "SwipeRight", "SwipeUp", "SwipeDown"}; static const int action[] = {1, 2, 4, 8};   // action: the game's MoveActions flags
+    // The game's own movement call, with its MoveActions flags (Left 1, Right 2, Jump 4, Down 8). No touches are made. (The swipe handlers on the input controller throw when
+    // nothing has touched the screen, so they are not used.) The game says whether it took the move; a refused one is logged a few times to help tune it.
+    static const int action[] = {1, 2, 4, 8}; static const char* names[] = {"left", "right", "jump", "down"};
     if (direction < 0 || direction > 3) return false;
-    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
-    uint64_t obj = br.klass("UnityEngine", "Object"), ctl = br.klass("Outfit7.TalkingTomGoldRun.Runner", "RunnerInputController");
-    uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0;
-    if (find && ctl) {
-        uint64_t arr = br.invoke(find, 0, {br.type_object(ctl), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
-        if (n > 0) { uint64_t c = mem.read<uint64_t>(arr + 0x20); uint64_t q = machine_->alloc(8); mem.write<uint64_t>(q, 1); bool f = false; br.call_method(c, swipe[direction], {q}, &f); if (f) return true; }
-    }
+    Il2cppBridge br(*machine_);
     uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance"); if (!mgr) return false;
     uint64_t cur = br.call_method(mgr, "get_CurrentState"); if (!cur || br.class_name(cur) != "RunnerState") return false;
-    uint64_t v = machine_->alloc(8); mem.write<uint64_t>(v, uint64_t(action[direction]));
-    bool f = false; br.call_method(cur, "TryMoveCharacter", {v}, &f); return f;   // fallback: the movement call itself
+    uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(action[direction]));
+    bool found = false; uint64_t r = br.call_method(cur, "TryMoveCharacter", {v}, &found);
+    uint64_t p = r ? br.unbox(r) : 0; bool took = p && machine_->mem().read<uint8_t>(p) != 0;
+    static int logged = 0; if (logged < 40) { logged++; std::fprintf(stderr, "[input] move %s -> %s\n", names[direction], !found ? "method not found" : took ? "taken" : "refused by the game"); }
+    return took;
 }
 void Session::quality(bool fix) {
     // The game turns texture reduction on for devices it thinks are weak, and sizes some of its UI from the (reduced) texture size, so the UI comes out small and
