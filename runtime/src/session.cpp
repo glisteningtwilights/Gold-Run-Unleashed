@@ -284,8 +284,8 @@ void Session::input_probe() {
 bool Session::nav_command(int command) {
     // The game already has keyboard/gamepad menu navigation (a focus cursor driven by navigation commands). A key press is handed to it as the same command a gamepad would give,
     // after telling the game that a controller is now the active input, which is what makes it show its cursor. No touches are made.
-    static const char* names[] = {"none", "up", "down", "left", "right", "submit", "back"};
-    if (command < 1 || command > 6) return false;
+    static const char* names[] = {"none", "up", "down", "left", "right", "submit", "back", "right trigger", "buy head start", "hit robber", "left trigger"};
+    if (command < 1 || command > 10) return false;
     Il2cppBridge br(*machine_);
     uint64_t main_obj = br.call_static("Outfit7.TalkingTomGoldRun", "Main", "get_Instance"); if (!main_obj) return false;
     uint64_t router = br.field_object(main_obj, "ControllerInputRouter"), activity = br.field_object(main_obj, "InputDeviceActivityController");
@@ -302,23 +302,29 @@ bool Session::nav_command(int command) {
 void Session::clear_highlight() {
     if (!hl_handle_) return;
     Il2cppBridge br(*machine_); uint64_t old = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_});
-    if (old) { uint64_t f = machine_->alloc(8); machine_->mem().write<uint64_t>(f, 0); br.call_method(old, "Select", {f}); }
+    uint64_t tr = old ? br.call_method(old, "get_transform") : 0;
+    if (tr) { uint64_t v = machine_->alloc(16); machine_->mem().write<float>(v, hl_scale_[0]); machine_->mem().write<float>(v + 4, hl_scale_[1]); machine_->mem().write<float>(v + 8, hl_scale_[2]); br.call_method(tr, "set_localScale", {v}); }
     br.call_raw("il2cpp_gchandle_free", {hl_handle_}); hl_handle_ = 0;
 }
 void Session::highlight_focused() {
-    // The game's focus cursor is switched off, so the button its navigation has focused is drawn in the button's own highlighted state (the one a mouse hover gives).
-    Il2cppBridge br(*machine_);
+    // The game's focus cursor is switched off, so the button its navigation has focused is drawn a little larger. (The buttons' own highlighted state is not used: most of them
+    // have none, and the ones that do draw nothing for it.) Works for every button type.
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
     uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0, target = node ? br.field_object(node, "ActionTarget") : 0;
     uint64_t btn = target ? br.field_object(target, "ButtonPlus") : 0; if (!btn && target) btn = br.field_object(target, "Button");
     static int logged = 0; const bool say = logged < 20;
-    if (!btn) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing focused or the focused item has no button\n"); } return; }
+    if (!btn) { clear_highlight(); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing focused or the focused item has no button\n"); } return; }
     uint64_t cur = hl_handle_ ? br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}) : 0;
     if (cur == btn) return;
     clear_highlight();
-    uint64_t t = machine_->alloc(8); machine_->mem().write<uint64_t>(t, 1); bool found = false; br.call_method(btn, "Select", {t}, &found);
-    if (found) hl_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {btn, 0}));
-    if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s (%s)\n", br.class_name(btn).c_str(), found ? "selected" : "this button type has no Select"); }
+    uint64_t tr = br.call_method(btn, "get_transform"); uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
+    if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has no transform scale\n", br.class_name(btn).c_str()); } return; }
+    for (int i = 0; i < 3; i++) hl_scale_[i] = mem.read<float>(sp + 4 * i);
+    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * 1.12f);
+    br.call_method(tr, "set_localScale", {v});
+    hl_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {btn, 0}));
+    if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s enlarged (scale %.2f)\n", br.class_name(btn).c_str(), hl_scale_[0] * 1.12f); }
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);

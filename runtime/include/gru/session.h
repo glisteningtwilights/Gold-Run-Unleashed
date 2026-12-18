@@ -27,7 +27,7 @@ public:
     bool start(const SessionOptions& opt, std::string& error);
     void frame();                                                           // audio, then one engine frame
     bool move_character(int direction);           // arrow keys / WASD: the game's own lane-change and jump/slide handling
-    // Menus by keyboard: the game's own controller navigation. command is its ControllerInputCommand: 1 up, 2 down, 3 left, 4 right, 5 submit, 6 back.
+    // Menus by keyboard: the game's own controller navigation. command is its ControllerInputCommand: 1 up, 2 down, 3 left, 4 right, 5 submit, 6 back, 7 right trigger, 8 buy head start, 9 hit robber, 10 left trigger.
     bool nav_command(int command);
     void clear_highlight();   // the mouse took over: nothing is highlighted by the keyboard any more
     bool in_run();
@@ -57,6 +57,7 @@ private:
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;
+    float hl_scale_[3] = {1, 1, 1};   // the highlighted button's own scale, put back when the highlight moves
     uint32_t hl_handle_ = 0;   // GC handle on the button currently drawn as highlighted by keyboard navigation (0 = none)
     void highlight_focused();
     uint64_t player_ = 0, render_ = 0, inject_ = 0, focus_ = 0, recreate_ = 0;
