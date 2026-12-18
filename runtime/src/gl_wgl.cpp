@@ -17,13 +17,14 @@ namespace gru {
 namespace {
 
 struct Ctx { HGLRC rc = nullptr; bool draw_def = false, read_def = false; };   // draw_def/read_def: this context's framebuffer binding is the emulated "framebuffer 0"
-struct Surf { bool window = false; HWND hwnd = nullptr; HDC hdc = nullptr; int w = 0, h = 0; unsigned color = 0, depth = 0; std::unordered_map<const Ctx*, unsigned> fbos; };
+struct Surf { bool dead = false, window = false; HWND hwnd = nullptr; HDC hdc = nullptr; int w = 0, h = 0; unsigned color = 0, depth = 0; std::unordered_map<const Ctx*, unsigned> fbos; };
 
 std::mutex g_mu;
 HMODULE g_gl = nullptr; HWND g_dummy = nullptr; HDC g_dummy_dc = nullptr; HGLRC g_boot = nullptr; int g_format = 0; bool g_init_tried = false, g_init_ok = false;
 int g_err = EGL_SUCCESS;
 thread_local Ctx* t_ctx = nullptr; thread_local Surf* t_draw = nullptr; thread_local Surf* t_read = nullptr;
 std::map<std::string, void*> g_procs;
+std::vector<struct Surf*> g_dead;   // off-screen surfaces the engine destroyed; their GPU memory is released once nothing here still draws to them
 
 using PFN_create = HGLRC (WINAPI*)(HDC); using PFN_delete = BOOL (WINAPI*)(HGLRC); using PFN_make = BOOL (WINAPI*)(HDC, HGLRC); using PFN_get = PROC (WINAPI*)(LPCSTR);
 using PFN_current = HGLRC (WINAPI*)(); using PFN_attribs = HGLRC (WINAPI*)(HDC, HGLRC, const int*); using PFN_interval = BOOL (WINAPI*)(int);
@@ -83,6 +84,21 @@ void bind_framebuffer(unsigned target, unsigned id) {
     f(target, draw ? d : r);
 }
 
+// Frees the GPU memory of destroyed off-screen surfaces (the engine makes a new one every time the window changes size). A framebuffer belongs to the context that made it,
+// so each one is deleted from its own context; a surface this thread still draws to waits until it is switched away.
+void reap_surfaces() {
+    if (!t_ctx) return;
+    using DF = void (*)(int, const unsigned*); static auto df = reinterpret_cast<DF>(gl_fn("glDeleteFramebuffers")); static auto dr = reinterpret_cast<DF>(gl_fn("glDeleteRenderbuffers"));
+    if (!df || !dr) return;
+    std::lock_guard<std::mutex> l(g_mu);
+    for (size_t i = 0; i < g_dead.size();) {
+        Surf* s = g_dead[i]; if (s == t_draw || s == t_read) { i++; continue; }
+        auto it = s->fbos.find(t_ctx); if (it != s->fbos.end()) { df(1, &it->second); s->fbos.erase(it); }
+        if (s->color) { dr(1, &s->color); dr(1, &s->depth); s->color = s->depth = 0; }
+        if (s->fbos.empty()) { delete s; g_dead.erase(g_dead.begin() + long(i)); } else i++;
+    }
+}
+
 EGLDisplay v_display = reinterpret_cast<EGLDisplay>(uintptr_t(1)); Ctx* v_ctx_new(HGLRC rc) { auto* c = new Ctx; c->rc = rc; return c; }
 
 EGLBoolean ok_() { return EGL_TRUE; }
@@ -124,7 +140,10 @@ EGLBoolean egl_make_current(EGLDisplay, EGLSurface draw, EGLSurface read, EGLCon
     if (!c) { w_make(nullptr, nullptr); t_ctx = nullptr; t_draw = t_read = nullptr; return EGL_TRUE; }
     HDC dc = d && d->window ? d->hdc : g_dummy_dc;
     if (!w_make(dc, c->rc)) { g_err = EGL_BAD_MATCH; return EGL_FALSE; }
-    t_ctx = c; t_draw = d; t_read = reinterpret_cast<Surf*>(read); return EGL_TRUE;
+    t_ctx = c; t_draw = d; t_read = reinterpret_cast<Surf*>(read);
+    if (c->draw_def) bind_framebuffer(0x8CA9, 0);   // the surface may be a different one now: framebuffer 0 has to stand in for the new one
+    if (c->read_def) bind_framebuffer(0x8CA8, 0);
+    reap_surfaces(); return EGL_TRUE;
 }
 EGLBoolean egl_swap(EGLDisplay, EGLSurface surf) { auto* s = reinterpret_cast<Surf*>(surf); if (s && s->window) return SwapBuffers(s->hdc) ? EGL_TRUE : EGL_FALSE; return EGL_TRUE; }
 EGLBoolean egl_swap_interval(EGLDisplay, EGLint n) { if (w_interval) w_interval(n); return EGL_TRUE; }
@@ -137,7 +156,10 @@ const char* egl_query_string(EGLDisplay, EGLint name) { return name == EGL_VENDO
 EGLContext egl_cur_context() { return reinterpret_cast<EGLContext>(t_ctx); }
 EGLDisplay egl_cur_display() { return t_ctx ? v_display : EGL_NO_DISPLAY; }
 EGLSurface egl_cur_surface(EGLint which) { return reinterpret_cast<EGLSurface>(which == EGL_READ ? t_read : t_draw); }
-EGLBoolean egl_destroy_surface(EGLDisplay, EGLSurface) { return EGL_TRUE; }
+EGLBoolean egl_destroy_surface(EGLDisplay, EGLSurface surf) {
+    auto* s = reinterpret_cast<Surf*>(surf); if (!s || s->window || s->dead) return EGL_TRUE;   // (the window surface lives as long as the window)
+    s->dead = true; { std::lock_guard<std::mutex> l(g_mu); g_dead.push_back(s); } reap_surfaces(); return EGL_TRUE;
+}
 EGLBoolean egl_destroy_context(EGLDisplay, EGLContext) { return EGL_TRUE; }
 }  // namespace
 
