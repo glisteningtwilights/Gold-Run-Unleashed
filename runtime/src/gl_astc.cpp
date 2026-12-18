@@ -51,7 +51,12 @@ void install_gl_astc(Machine& M, GlHost& host) {
     // Uploads decoded pixels with no pixel-unpack buffer in the way.
     auto unpack_off = [&host](const std::function<void()>& f) {
         using Gi = void (*)(unsigned, int*); using Bb = void (*)(unsigned, unsigned); static auto gi = reinterpret_cast<Gi>(host.proc("glGetIntegerv")); static auto bb = reinterpret_cast<Bb>(host.proc("glBindBuffer"));
+        using Pi = void (*)(unsigned, int); static auto pi = reinterpret_cast<Pi>(host.proc("glPixelStorei"));
+        static const unsigned names[] = {0x0CF2, 0x806E, 0x0CF4, 0x0CF3, 0x806B, 0x0CF5};   // row length, image height, skip pixels/rows/images, alignment
+        int saved[6] = {}, want[6] = {0, 0, 0, 0, 0, 4};
+        if (gi && pi) for (int i = 0; i < 6; i++) { gi(names[i], &saved[i]); pi(names[i], want[i]); }
         int pbo = 0; if (gi) gi(0x88EF, &pbo); if (pbo && bb) bb(0x88EC, 0); f(); if (pbo && bb) bb(0x88EC, unsigned(pbo));
+        if (gi && pi) for (int i = 0; i < 6; i++) pi(names[i], saved[i]);
     };
     auto missing_data = [](uint64_t ptr) { return ptr == 0; };
 
