@@ -23,6 +23,12 @@
 
 namespace gru {
 
+Machine::~Machine() { preempt_stop = true; if (preempt_thread.joinable()) preempt_thread.join(); }
+void Machine::start_preemption() {
+    if (std::getenv("GRU_NO_PREEMPT") || preempt_thread.joinable()) return;
+    preempt_thread = std::thread([this] { while (!preempt_stop) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); preempt_request = true; if (cur_cpu_) cur_cpu_->halt(); } });
+}
+
 Machine::Machine() {
     stub_mem_.assign(0x100000, 0); data_mem_.assign(0x100000, 0); sentinel_mem_.assign(0x1000, 0);
     tls_mem_.assign(0x10000, 0); heap_mem_.assign(kHeapSize, 0); stack_mem_.assign(kStackSize, 0);
@@ -214,6 +220,7 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
                 counts.clear(); total = 0;
             } else { counts[{cur_, where2(st.pc), where2(st.x[30])}]++; total++; }
             threads_[cur_].st = st; halt_ = Halt::Switch; }
+        if (preempt_request.exchange(false) && halt_ == Halt::None && depth_ == 0) { threads_[cur_].st = c.save(); halt_ = Halt::Switch; }   // time slice over
         if (dump_request.exchange(false) && halt_ == Halt::None) {
             CpuState st = c.save(); auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
             std::fprintf(stderr, "[gru] watchdog: thread %d pc=0x%llx (%s) lr=0x%llx (%s) sp=0x%llx\n", cur_, (unsigned long long)st.pc, where(st.pc).c_str(), (unsigned long long)st.x[30], where(st.x[30]).c_str(), (unsigned long long)st.sp);

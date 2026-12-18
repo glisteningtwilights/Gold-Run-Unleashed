@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <cstdint>
 #include <atomic>
+#include <thread>
 #include <functional>
 #include <map>
 #include <memory>
@@ -28,6 +29,7 @@ class Machine {
 public:
     using Shim = std::function<uint64_t(Machine&, const uint64_t* args)>;   // args = x0..x7
     Machine();
+    ~Machine();
 
     bool load_library(const std::string& path, uint64_t base, std::string& error);
     uint64_t call(uint64_t fn, std::initializer_list<uint64_t> args = {});         // top level: runs the scheduler until fn returns
@@ -56,6 +58,10 @@ public:
     void drain_signals(int tid, bool saved = false);   // deliver pending signals the thread's mask no longer blocks
     void deliver_signal(int tid, int sig, bool saved = false);   // saved: the thread's context is in GThread::st even if it is the current one
     void signal_return();
+    // Guest threads share one host thread and a thread that spins waiting for another would never let it run, so every 20 ms the running thread is
+    // stopped and the next runnable one gets its turn (the real system does this with its scheduler). GRU_NO_PREEMPT=1 turns it off.
+    std::atomic<bool> preempt_request{false}; std::atomic<bool> preempt_stop{false}; std::thread preempt_thread;
+    void start_preemption();
     std::atomic<bool> dump_request{false};   // set from a watchdog thread: print where each guest thread is, then carry on
     void request_dump() { dump_request = true; cur_cpu_->halt(); }
     bool report_idle = false;   // GRU_PROFILE: say what every guest thread is waiting for when nothing can run for a while
