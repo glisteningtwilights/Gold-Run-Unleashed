@@ -34,6 +34,8 @@ void set_native_size(int width, int height);   // size of the surface the game d
 void set_native_window(void* handle, int width, int height);
 // Windows: which API ANGLE drives ("d3d11", "vulkan" or "opengl"; default "d3d11").
 void set_graphics_backend(const std::string& name);
+const std::string& graphics_backend();   // "native-vulkan" selects the Vulkan pass-through (see vk.h)
+void native_window_info(void*& handle, int& w, int& h);
 
 // Anti-aliasing: "off" or "fxaa" (more modes later). Debug: the host's GL driver reports problems to the log.
 void set_context_minor(int minor);   // the ES 3.x minor version the game's context got

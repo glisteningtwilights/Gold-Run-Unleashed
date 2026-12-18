@@ -36,6 +36,8 @@ std::string g_backend = "d3d11";
 void set_native_size(int width, int height) { g_w = width; g_h = height; }
 void set_native_window(void* handle, int width, int height) { g_window = handle; g_w = width; g_h = height; }
 void set_graphics_backend(const std::string& name) { g_backend = name; }
+const std::string& graphics_backend() { return g_backend; }
+void native_window_info(void*& handle, int& w, int& h) { handle = g_window; w = g_w; h = g_h; }
 
 
 // Compiled shader programs are kept on disk between runs (ANGLE hands them over through the standard blob-cache hooks), so the pauses the first time a screen

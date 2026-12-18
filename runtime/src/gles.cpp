@@ -1,5 +1,6 @@
 #include <string>
 #include "gru/gles.h"
+#include "gru/vk.h"
 #include <cstdio>
 #ifdef _WIN32
 #include <windows.h>
@@ -86,6 +87,7 @@ void install_graphics(Machine& M, int width, int height) {
     install_gles_generated(M, host);
     install_gles_manual(M, host);
     install_egl_shims(M, host);
+    if (vulkan_wanted()) install_vulkan(M);
     install_gl_diagnostics(M, host);
     M.add_shim("ANativeWindow_getWidth", [](Machine&, const uint64_t*) { return uint64_t(w); });
     M.add_shim("ANativeWindow_getHeight", [](Machine&, const uint64_t*) { return uint64_t(h); });

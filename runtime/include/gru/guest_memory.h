@@ -31,6 +31,14 @@ public:
         for (uint64_t pg = addr & ~0xFFFull; pg < addr + size; pg += 0x1000)
             if (pg >> kTableBits == 0) if (auto p = ptr(pg, 0x1000)) table_[pg >> 12] = p;
     }
+    // Host memory the driver owns (a mapped Vulkan allocation) shown at a guest address. It wins over whatever else is mapped there until removed.
+    void overlay(uint64_t base, uint8_t* host, uint64_t size) { overlays_++; regions_.insert(regions_.begin(), {base, size, host}); expose(base, size); }
+    void remove_overlay(uint64_t base) {
+        for (auto it = regions_.begin(); it != regions_.end(); ++it) if (it->base == base && it->host && overlays_ > 0) {
+            uint64_t size = it->size; regions_.erase(it);
+            if (table_) for (uint64_t pg = base & ~0xFFFull; pg < base + size; pg += 0x1000) if (pg >> kTableBits == 0) table_[pg >> 12] = ptr(pg, 0x1000);
+            return; }
+    }
     uint8_t* ptr(uint64_t addr, uint64_t len = 1) const {
         for (const auto& r : regions_)
             if (addr >= r.base && addr + len <= r.base + r.size) return r.host + (addr - r.base);
@@ -60,7 +68,7 @@ private:
     struct Region { uint64_t base, size; uint8_t* host; };
     std::vector<Region> regions_;
     void** table_ = nullptr;
-    bool lazy_ = false;
+    bool lazy_ = false; int overlays_ = 0;
 };
 
 }  // namespace gru

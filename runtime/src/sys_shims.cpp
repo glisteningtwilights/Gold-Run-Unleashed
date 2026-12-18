@@ -7,13 +7,14 @@
 #include <map>
 
 namespace gru {
+bool vulkan_wanted();
 
 void install_sys_shims(Machine& M) {
     // ---- dynamic loading: libraries already loaded resolve to their exports; anything else (GL, EGL, Vulkan, audio...) resolves to import stubs by name
     static std::map<uint64_t, std::string> handles; static uint64_t next_handle = 0x50000000;
     M.add_shim("dlopen", [](Machine& m, const uint64_t* a) {
         std::string n = a[0] ? m.cstr(a[0]) : std::string("<self>"); std::fprintf(stderr, "[gru] dlopen(%s)\n", n.c_str());
-        if (n.find("vulkan") != std::string::npos) return uint64_t(0);   // force the GLES renderer
+        if (n.find("vulkan") != std::string::npos && !vulkan_wanted()) return uint64_t(0);   // the engine falls back to GLES unless the Vulkan pass-through was chosen
         uint64_t h = next_handle; next_handle += 8; handles[h] = n; return h; });
     M.add_shim("dlsym", [](Machine& m, const uint64_t* a) {
         std::string sym = m.cstr(a[1]); uint64_t e = m.find_export(sym); if (m.trace) std::fprintf(stderr, "[gru] dlsym(%s) -> %s\n", sym.c_str(), e ? "export" : "stub"); if (e) return e;

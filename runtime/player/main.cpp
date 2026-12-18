@@ -2,6 +2,7 @@
 #include "splash.h"
 #include "audio_out.h"
 #include "gru/gles.h"
+#include "gru/vk.h"
 #include "gru/session.h"
 #include "gru/prof.h"
 #include "gru/il2cpp_bridge.h"
@@ -97,7 +98,7 @@ void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu)
 bool g_mouse_down = false; int g_w = 540, g_h = 960;
 std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
 std::string g_capture_dir; bool g_debug = false;
-gru_player::Splash g_splash;
+gru_player::Splash g_splash; HWND g_vk_child = nullptr;
 ULONGLONG g_started = 0;
 void paint_splash(HDC dc, int w, int hgt) {
     gru_player::Bitmap canvas = gru_player::compose_splash_animated(g_splash, w, hgt, double(GetTickCount64() - g_started) / 1000.0);
@@ -185,7 +186,8 @@ int main(int argc, char** argv) {
     HINSTANCE inst = GetModuleHandleW(nullptr);
     WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedWindow"; wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));  wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); wc.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&wc);
     // The game draws at render_scale times the window size (the art is made for about 1080 pixels wide, so a 540-pixel window needs 2x to stay sharp) and the surface is shrunk to the window.
-    const int win_w = a.opt.width, win_h = a.opt.height; { float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
+    const int win_w = a.opt.width, win_h = a.opt.height; { float rs = a.backend == "native-vulkan" ? 1.0f : std::min(std::max(a.render_scale, 1.0f), 4.0f);   // the Vulkan renderer draws at the window's size (no off-screen scaling yet)
+       a.opt.width = int(win_w * rs + 0.5f); a.opt.height = int(win_h * rs + 0.5f); gru::set_fixed_surface(rs > 1.0f);
       std::fprintf(stderr, "window %dx%d, rendering at %dx%d\n", win_w, win_h, a.opt.width, a.opt.height); }
     g_debug = a.debug;
     { std::string l = a.log; size_t sl = l.find_last_of("/\\"); g_capture_dir = (sl == std::string::npos ? std::string(".") : l.substr(0, sl)) + "/capture"; }
@@ -202,7 +204,14 @@ int main(int argc, char** argv) {
     }
     g_w = a.opt.width; g_h = a.opt.height; ShowWindow(hwnd, SW_SHOW); UpdateWindow(hwnd); start_console(a); SetForegroundWindow(hwnd);
     gru::set_native_window(hwnd, a.opt.width, a.opt.height); UpdateWindow(hwnd); SetTimer(hwnd, 1, 33, nullptr);
-    gru::g_on_present = [](int, int) { if (gru::g_content_seen && gru::g_loading_hidden && gru::g_ui_settled) g_shown = true; };   // keep the loading screen until the game draws something other than black
+    if (a.backend == "native-vulkan") {   // Vulkan presents into a child window of its own, kept hidden until the game has something to show, so the launcher's loading screen is not painted over by black frames
+        WNDCLASSW cw{}; cw.lpfnWndProc = [](HWND h, UINT m, WPARAM w, LPARAM l) -> LRESULT { return m == WM_NCHITTEST ? HTTRANSPARENT : DefWindowProcW(h, m, w, l); };
+        cw.hInstance = inst; cw.lpszClassName = L"GoldRunUnleashedSurface"; cw.hbrBackground = nullptr; RegisterClassW(&cw);
+        RECT cr; GetClientRect(hwnd, &cr);
+        g_vk_child = CreateWindowExW(0, cw.lpszClassName, L"", WS_CHILD | WS_DISABLED | WS_CLIPSIBLINGS, 0, 0, cr.right, cr.bottom, hwnd, nullptr, inst, nullptr);
+        gru::set_vulkan_window(g_vk_child, cr.right, cr.bottom);
+    }
+    gru::g_on_present = [](int, int) { if (gru::g_content_seen && gru::g_loading_hidden && gru::g_ui_settled) { if (!g_shown && g_vk_child) ShowWindow(g_vk_child, SW_SHOWNA); g_shown = true; } };   // keep the loading screen until the game draws something other than black
     a.opt.on_step = [](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_status_mu); g_status = s; } g_fraction = f; };
 #endif
     if (a.audio) if (auto sink = gru::make_device_sink()) gru::set_audio_sink(sink); else std::fprintf(stderr, "no audio output device; running silent\n");
@@ -247,6 +256,7 @@ int main(int argc, char** argv) {
     gru::Session session; std::string err;
     if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); return 1; }
     auto next = Clock::now();
+    if (const char* wd = std::getenv("GRU_WATCHDOG")) { const int secs = std::max(1, std::atoi(wd)); std::thread([&session, secs] { for (;;) { std::this_thread::sleep_for(std::chrono::seconds(secs)); session.machine().request_dump(); } }).detach(); }   // development aid: every N seconds, say where each guest thread is
     int presents = 0;   // development aids: save frames as PPM files and tap the screen
     gru::g_on_present = [&](int w, int h) {
         if (a.shot.empty() || a.shot_every <= 0 || ++presents % a.shot_every) return;

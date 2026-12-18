@@ -26,9 +26,32 @@ if(WIN32 AND NOT DEFINED ENV{MSYSTEM})
 else()
   find_package(ZLIB REQUIRED)
 endif()
-add_library(gru_loader STATIC src/elf_loader.cpp src/dynarmic_cpu.cpp src/machine.cpp src/libc_shims.cpp src/file_shims.cpp src/thread_shims.cpp src/jni.cpp src/android_java.cpp src/sys_shims.cpp src/zlib_shims.cpp src/fs_shims.cpp src/signal_shims.cpp src/libm_shims.cpp src/gles.cpp src/gles_generated.cpp src/gles_manual.cpp src/egl_shims.cpp src/aa.cpp src/il2cpp_bridge.cpp src/printf_shims.cpp src/aaudio_shims.cpp src/session.cpp)
+# Vulkan headers only (the driver itself is loaded at run time: vulkan-1.dll on Windows). Pinned to the registry version the generated code was made from.
+FetchContent_Declare(vulkan_headers GIT_REPOSITORY https://github.com/KhronosGroup/Vulkan-Headers.git GIT_TAG 27673755cc88467e5d201001df7152475275a97f)
+FetchContent_MakeAvailable(vulkan_headers)
+# ASTC decoder (Apache-2.0), fetched at configure time and never vendored; only its decompressor is built.
+FetchContent_Declare(astcenc GIT_REPOSITORY https://github.com/ARM-software/astc-encoder.git GIT_TAG 506714d329c53eeb0904fa1cfb41910e184f4a99)
+FetchContent_GetProperties(astcenc)
+if(NOT astcenc_POPULATED)
+  cmake_policy(PUSH)
+  if(POLICY CMP0169)
+    cmake_policy(SET CMP0169 OLD)
+  endif()
+  FetchContent_Populate(astcenc)
+  cmake_policy(POP)
+endif()
+set(_astc ${astcenc_SOURCE_DIR}/Source)
+add_library(gru_astcenc STATIC ${_astc}/astcenc_averages_and_directions.cpp ${_astc}/astcenc_block_sizes.cpp ${_astc}/astcenc_color_quantize.cpp ${_astc}/astcenc_color_unquantize.cpp
+  ${_astc}/astcenc_compress_symbolic.cpp ${_astc}/astcenc_compute_variance.cpp ${_astc}/astcenc_decompress_symbolic.cpp ${_astc}/astcenc_entry.cpp ${_astc}/astcenc_find_best_partitioning.cpp
+  ${_astc}/astcenc_ideal_endpoints_and_weights.cpp ${_astc}/astcenc_image.cpp ${_astc}/astcenc_integer_sequence.cpp ${_astc}/astcenc_mathlib.cpp ${_astc}/astcenc_mathlib_softfloat.cpp
+  ${_astc}/astcenc_partition_tables.cpp ${_astc}/astcenc_percentile_tables.cpp ${_astc}/astcenc_pick_best_endpoint_format.cpp ${_astc}/astcenc_quantization.cpp ${_astc}/astcenc_symbolic_physical.cpp
+  ${_astc}/astcenc_weight_align.cpp ${_astc}/astcenc_weight_quant_xfer_tables.cpp ${_astc}/astcenc_lz_optimize.cpp)
+target_include_directories(gru_astcenc PUBLIC ${_astc})
+target_compile_definitions(gru_astcenc PRIVATE ASTCENC_DECOMPRESS_ONLY ASTCENC_NEON=0 ASTCENC_SVE=0 ASTCENC_SVE_WIDTH=0 ASTCENC_SSE=41 ASTCENC_AVX=0 ASTCENC_POPCNT=1 ASTCENC_F16C=0 ASTCENC_X86_GATHERS=0)
+target_compile_options(gru_astcenc PRIVATE -msse4.1 -mpopcnt)
+add_library(gru_loader STATIC src/vk_astc.cpp src/vk.cpp src/vk_generated.cpp src/elf_loader.cpp src/dynarmic_cpu.cpp src/machine.cpp src/libc_shims.cpp src/file_shims.cpp src/thread_shims.cpp src/jni.cpp src/android_java.cpp src/sys_shims.cpp src/zlib_shims.cpp src/fs_shims.cpp src/signal_shims.cpp src/libm_shims.cpp src/gles.cpp src/gles_generated.cpp src/gles_manual.cpp src/egl_shims.cpp src/aa.cpp src/il2cpp_bridge.cpp src/printf_shims.cpp src/aaudio_shims.cpp src/session.cpp)
 target_include_directories(gru_loader PUBLIC include ${GRU_GL_HEADERS})
-target_link_libraries(gru_loader PUBLIC dynarmic ZLIB::ZLIB ${CMAKE_DL_LIBS})
+target_link_libraries(gru_loader PUBLIC dynarmic ZLIB::ZLIB Vulkan::Headers gru_astcenc ${CMAKE_DL_LIBS})
 
 
 # The game window. Windows build uses ANGLE for EGL/GLES and miniaudio (public domain / MIT-0) for sound; both are fetched at configure time.

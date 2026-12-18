@@ -185,8 +185,9 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
     for (;;) {
         halt_ = Halt::None; c.run();
         if (dump_request.exchange(false) && halt_ == Halt::None) {
-            CpuState st = c.save(); std::fprintf(stderr, "[gru] watchdog: thread %d pc=0x%llx lr=0x%llx sp=0x%llx\n", cur_, (unsigned long long)st.pc, (unsigned long long)st.x[30], (unsigned long long)st.sp);
-            for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx pc=0x%llx lr=0x%llx\n", t.id, int(t.state), (unsigned long long)t.key, (unsigned long long)t.st.pc, (unsigned long long)t.st.x[30]);
+            CpuState st = c.save(); auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
+            std::fprintf(stderr, "[gru] watchdog: thread %d pc=0x%llx (%s) lr=0x%llx (%s) sp=0x%llx\n", cur_, (unsigned long long)st.pc, where(st.pc).c_str(), (unsigned long long)st.x[30], where(st.x[30]).c_str(), (unsigned long long)st.sp);
+            for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx pc=0x%llx (%s) lr=0x%llx (%s)\n", t.id, int(t.state), (unsigned long long)t.key, (unsigned long long)t.st.pc, where(t.st.pc).c_str(), (unsigned long long)t.st.x[30], where(t.st.x[30]).c_str());
             threads_[cur_].st = st; halt_ = Halt::Switch; }
         if (halt_ == Halt::Sentinel && cur_ == 0) { if (fatal_) { fatal_ = false; std::fprintf(stderr, "[gru] guest call aborted\n"); } return c.reg(0); }
         if (halt_ == Halt::Sentinel) return 0;   // stray halt (abort etc.)

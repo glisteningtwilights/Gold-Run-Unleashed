@@ -39,6 +39,7 @@ public:
     // guest memory helpers
     uint64_t alloc(uint64_t size, uint64_t align = 16);
     uint64_t map_pages(uint64_t hint, uint64_t size, bool fixed);   // guest mmap from the sparse arena
+    uint64_t reserve_range(uint64_t size) { size = (size + 0xFFF) & ~0xFFFull; uint64_t a = arena_top_; if (a + size > kArenaBase + kArenaSize) return 0; arena_top_ += size; return a; }   // guest addresses with no memory behind them yet (mapped Vulkan memory is shown there)
     uint64_t alloc_cstr(const std::string& s);
     std::string cstr(uint64_t addr, size_t max = 4096) const;
     GuestMemory& mem() { return mem_; }
