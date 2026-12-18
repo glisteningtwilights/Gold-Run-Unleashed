@@ -369,6 +369,7 @@ def emit_command(name, cmd):
             w('    double %s = r.next_double(false);' % nm)
         else:
             w('    auto %s = (%s)(uintptr_t)r.next_int();' % (nm, t))
+    w('    if (vk_trace_on()) vk_trace_pre("  arguments read");')
     # fix struct arguments
     for p in params:
         t, nm = p['type'], p['name']
@@ -384,6 +385,7 @@ def emit_command(name, cmd):
     w('    static VkProc<%s> fn; if (!fn.get("%s")) { c.missing("%s"); %s return; }' % (
         'PFN_%s' % name, name, name,
         '' if cmd['ret'] == 'void' else ('ret = %s;' % ('uint64_t(uint32_t(VK_ERROR_FEATURE_NOT_PRESENT))' if cmd['ret'] == 'VkResult' else '0'))))
+    w('    if (vk_trace_on()) vk_trace_pre("  fixed up, calling the driver");')
     call = 'fn.f(%s)' % argnames
     if cmd['ret'] == 'void':
         w('    %s;' % call)
