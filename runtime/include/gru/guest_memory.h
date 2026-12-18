@@ -38,7 +38,7 @@ public:
     void remove_overlay(uint64_t base) {
         for (auto it = regions_.begin(); it != regions_.end(); ++it) if (it->base == base && it->host && overlays_ > 0) {
             uint64_t size = it->size; regions_.erase(it);
-            if (table_) for (uint64_t pg = base & ~0xFFFull; pg < base + size; pg += 0x1000) if (pg >> kTableBits == 0) table_[pg >> 12] = ptr(pg, 0x1000);
+            if (table_) for (uint64_t pg = base & ~0xFFFull; pg < base + size; pg += 0x1000) if (pg >> kTableBits == 0) table_[pg >> 12] = nullptr;   // the range under an overlay was only ever reserved (never committed on Windows), so pointing back at it would fault in translated code
             return; }
     }
     uint8_t* ptr(uint64_t addr, uint64_t len = 1) const {
