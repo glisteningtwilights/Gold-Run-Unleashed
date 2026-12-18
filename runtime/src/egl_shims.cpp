@@ -1,4 +1,5 @@
 #include <unordered_map>
+#include <algorithm>
 #include <zlib.h>
 #include <thread>
 #include <mutex>
@@ -124,6 +125,11 @@ static std::unordered_map<int, ThreadCtx> g_thread_ctx; static int g_host_owner 
 
 void install_gl_thread_contexts(Machine& M, GlHost& host) {
     std::vector<std::string> names; for (const std::string& n : M.shim_names()) if ((n.rfind("gl", 0) == 0 || n.rfind("egl", 0) == 0) && n != "eglMakeCurrent" && n != "eglGetProcAddress") names.push_back(n);
+    if (std::getenv("GRU_GL_STATS")) {   // debugging aid: how often the game calls each GL function (printed when the player exits)
+        static std::map<std::string, unsigned long> counts; static bool hooked = false;
+        if (!hooked) { hooked = true; std::atexit([] { std::vector<std::pair<unsigned long, std::string>> v; for (auto& kv : counts) v.push_back({kv.second, kv.first}); std::sort(v.rbegin(), v.rend()); for (auto& e : v) std::fprintf(stderr, "[glstats] %lu %s\n", e.first, e.second.c_str()); }); }
+        for (const std::string& n : names) { Machine::Shim inner = M.shim(n); M.add_shim(n, [inner, n](Machine& m, const uint64_t* a) { counts[n]++; return inner(m, a); }); }
+    }
     if (std::getenv("GRU_NO_CTX_SWITCH")) return;
     for (const std::string& n : names) {
         Machine::Shim inner = M.shim(n);
