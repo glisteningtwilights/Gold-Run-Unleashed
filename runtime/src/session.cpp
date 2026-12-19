@@ -293,7 +293,7 @@ bool Session::nav_command(int command) {
     static int logged = 0; const bool say = logged < 120; if (say) logged++;
     if (!router) { if (say) std::fprintf(stderr, "[input] menu %s -> the game has no controller router\n", names[command]); return false; }
     if (activity) br.call_method(activity, "NotifyControllerActivity");
-    { uint64_t off = machine_->alloc(8); machine_->mem().write<uint64_t>(off, 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // no big cursor: the focused button is highlighted instead
+    { uint64_t off = machine_->alloc(8); machine_->mem().write<uint64_t>(off, 0); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // the game may place its cursor while focus moves; highlight_focused hides it again for everything that has a visible highlight
     uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(command));
     bool found = false; br.call_method(router, "HandleCommand", {v}, &found);
     if (say) std::fprintf(stderr, "[input] menu %s -> %s\n", names[command], found ? "sent to the game's router" : "HandleCommand not found");
@@ -314,6 +314,10 @@ static uint64_t pick_transform(Il2cppBridge& br, uint64_t node, std::string* wha
     if (what) *what = "node"; return br.call_method(node, "get_transform");
 }
 static constexpr float kHlScale = 1.2f;
+static void cursor_visible(Il2cppBridge& br, Machine& m, bool on) {   // the game's own cursor: only for 3D items (character, garage vehicle) that have no 2D art to enlarge
+    uint64_t off = m.alloc(8); m.mem().write<uint64_t>(off, on ? 0 : 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off});
+    if (!on) br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "HideCursor");
+}
 static int instance_id(Il2cppBridge& br, Machine& m, uint64_t obj) { uint64_t b = br.call_method(obj, "GetInstanceID"), p = b ? br.unbox(b) : 0; return p ? m.mem().read<int32_t>(p) : 0; }
 void Session::clear_highlight() {
     Il2cppBridge br(*machine_);
@@ -342,14 +346,15 @@ void Session::highlight_focused() {
     uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
     uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0;
     static int logged = 0; const bool say = logged < 120;
-    if (!node) { clear_highlight(); hl_node_ = 0; if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
+    if (!node) { clear_highlight(); hl_node_ = 0; cursor_visible(br, *machine_, false); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
     const int nid = instance_id(br, *machine_, node);
     if (nid && nid == hl_node_) return;   // same item as before: nothing to do
     clear_highlight(); hl_node_ = nid;
     std::string what; uint64_t tr = pick_transform(br, node, &what);
     { uint64_t par = tr ? br.call_method(tr, "get_parent") : 0, pn = par ? br.call_method(par, "get_name") : 0;
       if (pn) { auto& m = machine_->mem(); int n = m.read<int32_t>(pn + 0x10); std::string r; for (int k = 0; k < n && k < 40; k++) r += char(m.read<uint16_t>(pn + 0x14 + 2 * k) & 0x7f);
-        if (r == "WorldColliders") { if (say) { logged++; std::fprintf(stderr, "[input] highlight: focused item is a 3D touch collider (%s), nothing drawn for it\n", what.c_str()); } return; } } }
+        if (r == "WorldColliders") { if (say) { logged++; std::fprintf(stderr, "[input] highlight: focused item is a 3D touch collider (%s), the game's cursor marks it\n", what.c_str()); } cursor_visible(br, *machine_, true); return; } } }
+    cursor_visible(br, *machine_, false);
     uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
     if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has nothing to enlarge\n", br.class_name(node).c_str()); } return; }
     HlEntry e{}; e.id = instance_id(br, *machine_, tr);
