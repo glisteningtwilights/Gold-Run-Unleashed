@@ -253,7 +253,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 static bool g_fallback = false;   // the graphics API the user picked could not be used
 
-static int g_down_x = 0, g_down_y = 0;
+static int g_down_x = 0, g_down_y = 0; static bool g_focused = true;
 int main(int argc, char** argv) {
     Args a; if (!parse(argc, argv, a)) return 2;
     start_logging(a);
@@ -350,10 +350,10 @@ int main(int argc, char** argv) {
             }
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
             auto running = [&] { return session.in_run() && !session.run_paused(); };   // a paused run is a menu: the keys then navigate it
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
+            for (auto& e : in) { if (e.kind == -2) { g_focused = true; session.set_focus(true); } else if (e.kind == -1) { g_focused = false; session.set_focus(false); } else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
                 static float mx = 0, my = 0; static bool left = false, down_in_run = false; static int said = 0;
                 if (e.kind == 200) { if (e.x != mx || e.y != my) session.clear_highlight(); mx = e.x; my = e.y; if (!left && !running()) session.mouse(gru::kActionHoverMove, mx, my, 0); }   // a held-button drag is never sent, and the release lands where the press did: the game can never see a swipe
-                else if (e.kind == 201) { mx = e.x; my = e.y; left = true; g_down_x = int(mx); g_down_y = int(my); down_in_run = running(); { static int n = 0; if (n++ < 200) std::fprintf(stderr, "[input] click at %.0f,%.0f%s\n", mx, my, down_in_run ? " (in a run: only hits the robber)" : ""); } session.clear_highlight();
+                else if (e.kind == 201) { mx = e.x; my = e.y; left = true; g_down_x = int(mx); g_down_y = int(my); down_in_run = running() && !session.ui_button_at(mx / std::max(1.f, float(g_w)), my / std::max(1.f, float(g_h))); { static int n = 0; if (n++ < 200) std::fprintf(stderr, "[input] click at %.0f,%.0f%s\n", mx, my, down_in_run ? " (in a run, not on a button: only hits the robber)" : ""); } session.clear_highlight();
                     if (down_in_run) { session.nav_command(9); }   // in a run the game gets no mouse at all, so nothing can read it as a swipe or a steer; a click hits the robber, like R
                     else { session.mouse(gru::kActionHoverMove, mx, my, 0); session.mouse(gru::kActionDown, mx, my, 1); session.mouse(gru::kActionButtonPress, mx, my, 1, 1); } }
                 else if (e.kind == 202) { mx = e.x; my = e.y; left = false; if (!down_in_run) { session.mouse(gru::kActionButtonRelease, g_down_x, g_down_y, 0, 1); session.mouse(gru::kActionUp, g_down_x, g_down_y, 0); } }
@@ -366,7 +366,9 @@ int main(int argc, char** argv) {
             if (hidden_at >= 0) session.safer_area_kick();   // the game checks its screen layout on a slow timer here, so new screens would start small for a couple of seconds
             static const bool probe = std::getenv("GRU_PROBE") != nullptr;
             if (probe && frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
-            { const auto f0 = Clock::now(); session.highlight_tick(); session.frame(); const auto f1 = Clock::now(); if (f1 - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); pace(next); const auto f2 = Clock::now(); work_us += std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count(); wait_us += std::chrono::duration_cast<std::chrono::microseconds>(f2 - f1).count(); }
+            { const auto f0 = Clock::now(); session.highlight_tick(); session.frame(); const auto f1 = Clock::now();
+              { static int idle = 0; if (g_focused && f1 - f0 < std::chrono::microseconds(300)) { if (++idle == 420) { std::fprintf(stderr, "[gru] the engine has stopped working while the window is focused: it quit, closing the window\n"); if (g_hwnd) PostMessageW(g_hwnd, WM_CLOSE, 0, 0); else g_quit = true; } } else idle = 0; }   // Application.Quit ends the engine's loop without telling the host
+              if (f1 - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); pace(next); const auto f2 = Clock::now(); work_us += std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count(); wait_us += std::chrono::duration_cast<std::chrono::microseconds>(f2 - f1).count(); }
         }
     });
     for (MSG msg; !g_quit;) {

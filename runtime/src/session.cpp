@@ -419,6 +419,20 @@ static uint64_t find_active(Il2cppBridge& br, Machine& m, const char* ns, const 
     for (int j = 0; j < n && j < 8; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); uint64_t b = c ? br.call_method(c, "get_isActiveAndEnabled") : 0, p = b ? br.unbox(b) : 0; if (p && mem.read<uint8_t>(p)) return c; }
     return 0;
 }
+// Is there one of the game's own buttons under this point (0..1 from the top left)? Used so that in a run a click only reaches the game when it hits a real button (pause, skip ahead).
+bool Session::ui_button_at(float nx, float ny) {
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t obj = br.klass("UnityEngine", "Object"); uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find) return false;
+    for (const char* ns_cls : {"Outfit7.UI|AbstractActionButton", "UnityEngine.UI|Selectable"}) {
+        std::string a = ns_cls; auto bar = a.find('|'); uint64_t k = br.klass(a.substr(0, bar).c_str(), a.substr(bar + 1).c_str()); if (!k) continue;
+        uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+        for (int j = 0; j < n && j < 200; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); if (!c) continue;
+            uint64_t b = br.call_method(c, "get_isActiveAndEnabled"), p = b ? br.unbox(b) : 0; if (!p || !mem.read<uint8_t>(p)) continue;
+            uint64_t tr = br.call_method(c, "get_transform"); float r[4]; const char* why = ""; if (!tr || !project_rect(br, *machine_, tr, 0, r, &why)) continue;
+            if (nx >= r[0] && nx <= r[2] && ny >= r[1] && ny <= r[3]) return true; }
+    }
+    return false;
+}
 static int bool_of(Il2cppBridge& br, Machine& m, uint64_t boxed) { uint64_t p = boxed ? br.unbox(boxed) : 0; return p ? int(m.mem().read<uint8_t>(p)) : -1; }
 void Session::garage_action() {
     clear_highlight();   // B never brings the outline up
