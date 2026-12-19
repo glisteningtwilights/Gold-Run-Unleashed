@@ -302,15 +302,14 @@ bool Session::nav_command(int command) {
 }
 void Session::clear_highlight() {
     if (!hl_handle_) return;
-    Il2cppBridge br(*machine_); uint64_t old = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_});
-    uint64_t tr = old ? br.call_method(old, "get_transform") : 0;
-    if (tr) { uint64_t v = machine_->alloc(16); machine_->mem().write<float>(v, hl_scale_[0]); machine_->mem().write<float>(v + 4, hl_scale_[1]); machine_->mem().write<float>(v + 8, hl_scale_[2]); br.call_method(tr, "set_localScale", {v}); }
+    Il2cppBridge br(*machine_); uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_});   // the handle is on the button's transform
+    if (tr) { uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) machine_->mem().write<float>(v + 4 * i, hl_scale_[i]); br.call_method(tr, "set_localScale", {v}); }
     br.call_raw("il2cpp_gchandle_free", {hl_handle_}); hl_handle_ = 0;
 }
 void Session::highlight_tick() {
     if (!hl_handle_) return;
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
-    uint64_t btn = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}); uint64_t tr = btn ? br.call_method(btn, "get_transform") : 0; if (!tr) return;
+    uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}); if (!tr) return;
     uint64_t sc = br.call_method(tr, "get_localScale"); uint64_t sp = sc ? br.unbox(sc) : 0; if (!sp) return;
     bool same = true; for (int i = 0; i < 3; i++) if (std::fabs(mem.read<float>(sp + 4 * i) - hl_scale_[i] * 1.12f) > 0.002f) same = false;
     if (same) return;
@@ -320,25 +319,31 @@ void Session::highlight_tick() {
 }
 void Session::highlight_focused() {
     // The game's focus cursor is switched off, so the button its navigation has focused is drawn a little larger. (The buttons' own highlighted state is not used: most of them
-    // have none, and the ones that do draw nothing for it.) Works for every button type.
+    // have none, and the ones that do draw nothing for it.)
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
     uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0, target = node ? br.field_object(node, "ActionTarget") : 0;
     uint64_t btn = target ? br.field_object(target, "ButtonPlus") : 0; if (!btn && target) btn = br.field_object(target, "Button");
-    static int logged = 0; const bool say = logged < 20;
+    static int logged = 0; const bool say = logged < 24;
     if (!btn) { clear_highlight(); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing focused or the focused item has no button\n"); } return; }
+    uint64_t tr = br.call_method(btn, "get_transform");
     uint64_t cur = hl_handle_ ? br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}) : 0;
-    if (cur == btn) return;
+    if (tr && cur == tr) return;
     clear_highlight();
-    uint64_t tr = br.call_method(btn, "get_transform"); uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
+    uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
     if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has no transform scale\n", br.class_name(btn).c_str()); } return; }
     for (int i = 0; i < 3; i++) hl_scale_[i] = mem.read<float>(sp + 4 * i);
     uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * 1.12f);
     br.call_method(tr, "set_localScale", {v});
-    hl_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {btn, 0}));
-    if (say) {   // read it back: this says whether the game accepted the new size, and whether the button is on screen at all
-        logged++; uint64_t rb = br.call_method(tr, "get_localScale"), rp = rb ? br.unbox(rb) : 0; uint64_t en = br.call_method(btn, "get_isActiveAndEnabled"), ep = en ? br.unbox(en) : 0;
-        std::fprintf(stderr, "[input] highlight: %s scale %.3f -> %.3f (reads back %.3f), active %d\n", br.class_name(btn).c_str(), hl_scale_[0], hl_scale_[0] * 1.12f, rp ? mem.read<float>(rp) : -1.f, ep ? int(mem.read<uint8_t>(ep)) : -1); }
+    hl_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {tr, 0}));
+    if (say) {   // what the thing being enlarged is: its name, where it sits in the hierarchy, and how big it is
+        logged++;
+        auto str = [&](uint64_t o) { std::string r; if (!o) return std::string("-"); int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 40; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
+        uint64_t par = br.call_method(tr, "get_parent"), gpar = par ? br.call_method(par, "get_parent") : 0;
+        uint64_t cc = br.call_method(tr, "get_childCount"), cp = cc ? br.unbox(cc) : 0; uint64_t rc = br.call_method(tr, "get_rect"), rp = rc ? br.unbox(rc) : 0;
+        std::fprintf(stderr, "[input] highlight: %s on '%s' (parent '%s', grandparent '%s'), %d children, size %.0fx%.0f, scale %.3f -> %.3f\n", br.class_name(btn).c_str(), str(br.call_method(tr, "get_name")).c_str(),
+            str(par ? br.call_method(par, "get_name") : 0).c_str(), str(gpar ? br.call_method(gpar, "get_name") : 0).c_str(), cp ? int(mem.read<int32_t>(cp)) : -1, rp ? mem.read<float>(rp + 8) : -1.f, rp ? mem.read<float>(rp + 12) : -1.f, hl_scale_[0], hl_scale_[0] * 1.12f);
+    }
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);
