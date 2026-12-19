@@ -279,7 +279,7 @@ void save_all() {   // every launcher and graphics setting goes to settings\*.js
 std::string update_channel() { if (!g_set.update_channel.empty()) return g_set.update_channel; std::string c = channel_of(g_version); return c == "dev" ? "stable" : c; }
 void refresh_version() {
     std::string t = g_version == "dev" ? "Local build (updates are off)" : "Build " + g_version; std::string c = GRU_COMMIT; if (!c.empty()) t += "  -  commit " + c;
-    switch (g_latest) { case Latest::Checking: t += "  -  checking..."; break; case Latest::Yes: t += "  -  up to date"; break; case Latest::No: t += "  -  update available"; break; case Latest::Failed: t += "  -  could not check" + (g_check_error.empty() ? std::string() : " (" + g_check_error + ")"); break; default: break; }
+    switch (g_latest) { case Latest::Checking: t += "  -  checking..."; break; case Latest::Yes: t += "  -  up to date"; break; case Latest::No: t += "  -  update available"; break; case Latest::Failed: t = "Could not check for updates" + (g_check_error.empty() ? std::string() : " (" + g_check_error + ")") + "  -  " + t; break; default: break; }
     if (g_version_text) { SetWindowTextW(g_version_text, widen(t).c_str()); InvalidateRect(g_version_text, nullptr, TRUE); }
 }
 void refresh_update_ui() {
