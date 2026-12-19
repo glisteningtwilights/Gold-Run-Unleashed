@@ -274,7 +274,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("com/unity3d/player/UnityPlayer", "executeMainThreadJobs", "()V", none);
     reg("com/unity3d/player/UnityPlayer", "initializeGoogleAr", "()Z", none);
     reg("com/unity3d/player/UnityPlayer", "shouldSetGameState", "()Z", none);
-    reg("com/unity3d/player/UnityPlayer", "kill", "()V", [](Jvm& j, uint64_t, Args&) { std::fprintf(stderr, "[gru] the engine asked to quit (UnityPlayer.kill)\n"); if (j.on_quit) j.on_quit(); return V{}; });
+    reg("com/unity3d/player/UnityPlayer", "kill", "()V", none);
     // MotionEvent: the engine reads touches back out of the event object with these getters (values live in the instance's fields)
     auto mfloat = [](float f) { uint32_t b; std::memcpy(&b, &f, 4); return uint64_t(b); };
     auto field_i = [](const char* name) { return [name](Jvm& j, uint64_t t, Args&) { V v; v.i = j.get(t)->fields[name]; return v; }; };
