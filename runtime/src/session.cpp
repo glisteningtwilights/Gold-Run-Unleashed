@@ -415,7 +415,16 @@ static int bool_of(Il2cppBridge& br, Machine& m, uint64_t boxed) { uint64_t p = 
 void Session::garage_action() {
     Il2cppBridge br(*machine_); static int said = 0; const bool say = said < 30;
     uint64_t c = find_active(br, *machine_, "Outfit7.TalkingTomGoldRun.UI.TransportMetaCollection", "TransportMetaCollectionUiController");
-    if (!c) { if (say) { said++; std::fprintf(stderr, "[input] garage action: the garage screen is not open\n"); } return; }
+    if (!c) {   // not the garage: the character screen has a Select / Equip button for whatever is shown, wherever the focus is
+        uint64_t cs = find_active(br, *machine_, "Outfit7.TalkingTomGoldRun.Controller.UI", "CharacterSelectionUiController");
+        if (!cs) { if (say) { said++; std::fprintf(stderr, "[input] B: no garage or character screen is open\n"); } return; }
+        uint64_t btn = br.field_object(cs, "SelectButton");
+        const int on = btn ? bool_of(br, *machine_, br.call_method(btn, "get_isActiveAndEnabled")) : -1, usable = btn ? bool_of(br, *machine_, br.call_method(btn, "get_interactable")) : -1;
+        if (on != 1) { if (say) { said++; std::fprintf(stderr, "[input] B: character screen: nothing to equip (already selected, or it must be bought first)\n"); } return; }
+        uint64_t ev = br.call_method(btn, "get_onClick"); bool f = false; if (ev) br.call_method(ev, "Invoke", {}, &f);
+        if (say) { said++; std::fprintf(stderr, "[input] B: character screen: select %s (interactable %d)\n", f ? "pressed" : "could not be pressed", usable); }
+        return;
+    }
     uint64_t buy = br.field_object(c, "buyButton");
     struct Cand { const char* label; uint64_t node; } cands[] = { {"buy", buy ? br.field_object(buy, "controllerNavigationNode") : 0}, {"select", br.field_object(c, "selectNavigationNode")}, {"watch ad", br.field_object(c, "watchAdNavigationNode")} };
     for (auto& k : cands) {
