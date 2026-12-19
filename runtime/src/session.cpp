@@ -519,7 +519,13 @@ bool Session::exit_dialog_submit() {
     uint64_t yes = br.field_object(dlg, "YesButton"); if (!yes) return false;
     auto active_graph = [&]() { uint64_t g = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); return g ? g : br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState"); };
     uint64_t graph = active_graph(), node = graph ? br.call_method(graph, "get_FocusedNode") : 0;
-    const bool on_yes = node && (node == br.field_object(yes, "controllerNavigationNode") || node == yes || br.field_object(node, "ActionTarget") == yes);
+    bool on_yes = node && (node == br.field_object(yes, "controllerNavigationNode") || node == yes || br.field_object(node, "ActionTarget") == yes);
+    if (node && !on_yes) {   // the object links did not match: compare where the focused item and the Yes button are on screen
+        float a[4], b[4]; const char* why = ""; uint64_t nr = br.field_object(node, "Rect"); if (!nr) nr = br.call_method(node, "get_transform");
+        uint64_t yt = br.call_method(yes, "get_transform");
+        if (nr && yt && project_rect(br, *machine_, nr, 0, a, &why) && project_rect(br, *machine_, yt, 0, b, &why)) {
+            const float cx = (a[0] + a[2]) / 2, cy = (a[1] + a[3]) / 2; on_yes = cx >= b[0] && cx <= b[2] && cy >= b[1] && cy <= b[3];
+            if (said < 8) std::fprintf(stderr, "[input] exit dialog: focused item at %.2f,%.2f, Yes at (%.2f,%.2f)-(%.2f,%.2f)\n", cx, cy, b[0], b[1], b[2], b[3]); } }
     if (said < 8) { said++; std::fprintf(stderr, "[input] exit dialog: submit with the focus %s\n", on_yes ? "on Yes" : node ? "elsewhere" : "unknown"); }
     if (!on_yes) return false;
     int ok = bool_of(br, *machine_, br.call_method(yes, "TrySubmitFromController"));
