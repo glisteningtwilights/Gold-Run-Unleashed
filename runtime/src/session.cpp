@@ -297,7 +297,8 @@ bool Session::nav_command(int command) {
     uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(command));
     bool found = false; br.call_method(router, "HandleCommand", {v}, &found);
     if (say) std::fprintf(stderr, "[input] menu %s -> %s\n", names[command], found ? "sent to the game's router" : "HandleCommand not found");
-    if (found) highlight_focused();
+    // The outline belongs to direction-key navigation only: tab and trigger keys (Q/E), head start, robber and B hide it until the next direction key.
+    if (found) { if (command >= 1 && command <= 4) highlight_focused(); else if (command == 5 || command == 6) { if (hl_node_) highlight_focused(); } else clear_highlight(); }
     return found;
 }
 // The focused item is shown by an outline the renderer draws around it; nothing in the game's own objects is changed.
@@ -413,6 +414,7 @@ static uint64_t find_active(Il2cppBridge& br, Machine& m, const char* ns, const 
 }
 static int bool_of(Il2cppBridge& br, Machine& m, uint64_t boxed) { uint64_t p = boxed ? br.unbox(boxed) : 0; return p ? int(m.mem().read<uint8_t>(p)) : -1; }
 void Session::garage_action() {
+    clear_highlight();   // B never brings the outline up
     Il2cppBridge br(*machine_); static int said = 0; const bool say = said < 30;
     uint64_t c = find_active(br, *machine_, "Outfit7.TalkingTomGoldRun.UI.TransportMetaCollection", "TransportMetaCollectionUiController");
     if (!c) {   // not the garage: the character screen has a Select / Equip button for whatever is shown, wherever the focus is
