@@ -225,6 +225,16 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
         if (dump_request.exchange(false) && halt_ == Halt::None) {
             CpuState st = c.save(); auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
             std::fprintf(stderr, "[gru] watchdog: thread %d pc=0x%llx (%s) lr=0x%llx (%s) sp=0x%llx\n", cur_, (unsigned long long)st.pc, where(st.pc).c_str(), (unsigned long long)st.x[30], where(st.x[30]).c_str(), (unsigned long long)st.sp);
+            {   // what is the running thread executing? (a thread that stays at one address is the usual sign of a jump into data)
+                auto kind = [&](uint64_t a) -> std::string { if (a >= kStubBase && a < kStubBase + 0x1000000) return "stub"; if (a >= kArenaBase && a < kArenaBase + kArenaSize) return mem_.ptr(a, 4) ? "arena (mapped)" : "arena (nothing mapped)"; return mem_.ptr(a, 4) ? "mapped" : "unmapped"; };
+                std::fprintf(stderr, "[gru]   running thread %d: pc is in %s; words at pc:", cur_, kind(st.pc).c_str());
+                for (int w = -2; w < 6; w++) std::fprintf(stderr, " %08x", mem_.read<uint32_t>(st.pc + 4 * w));
+                std::fprintf(stderr, "\n[gru]   x0-x30:");
+                for (int r = 0; r < 31; r++) std::fprintf(stderr, "%s%llx", r % 8 == 0 ? "\n[gru]    " : " ", (unsigned long long)st.x[r]);
+                std::fprintf(stderr, "\n[gru]   stack (code addresses found above sp):");
+                { char b[40]; int n = 0; for (uint64_t q = st.sp; q < st.sp + 0x3000 && n < 40; q += 8) { if (!mem_.ptr(q, 8)) break; uint64_t v = mem_.read<uint64_t>(q);
+                    if ((v >= 0x10000000 && v < 0x1A000000) || (v >= 0x20000000 && v < 0x22000000)) { std::snprintf(b, sizeof b, " %s", where(v).c_str()); std::fputs(b, stderr); n++; } } }
+                std::fprintf(stderr, "\n"); }
             for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx pc=0x%llx (%s) lr=0x%llx (%s)\n", t.id, int(t.state), (unsigned long long)t.key, (unsigned long long)t.st.pc, where(t.st.pc).c_str(), (unsigned long long)t.st.x[30], where(t.st.x[30]).c_str());
             threads_[cur_].st = st; halt_ = Halt::Switch; }
         if (halt_ == Halt::Sentinel && cur_ == 0) { if (fatal_) { fatal_ = false; std::fprintf(stderr, "[gru] guest call aborted\n"); } return c.reg(0); }
