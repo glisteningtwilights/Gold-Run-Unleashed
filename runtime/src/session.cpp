@@ -115,6 +115,7 @@ void Session::resize(int width, int height) {
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
 
 void Session::frame() {
+    if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
     audio_pump(*machine_, steady());   // real time: the speakers play at real speed
     const bool prof = g_prof.on;
@@ -434,6 +435,20 @@ bool Session::ui_button_at(float nx, float ny) {
     return false;
 }
 static int bool_of(Il2cppBridge& br, Machine& m, uint64_t boxed) { uint64_t p = boxed ? br.unbox(boxed) : 0; return p ? int(m.mem().read<uint8_t>(p)) : -1; }
+// The "exit the game?" dialog: its Yes button does not quit through a mouse click here, so a click that lands on it is pressed the way a controller would, then the window closes.
+bool Session::exit_dialog_click(float nx, float ny) {
+    Il2cppBridge br(*machine_); static int said = 0;
+    uint64_t dlg = find_active(br, *machine_, "Outfit7.TalkingTomGoldRun.Controller.UI.Dialog", "ExitGameDialogController"); if (!dlg) return false;
+    uint64_t yes = br.field_object(dlg, "YesButton"); if (!yes) { if (said < 10) { said++; std::fprintf(stderr, "[input] exit dialog: no Yes button\n"); } return false; }
+    uint64_t tr = br.call_method(yes, "get_transform"); float r[4]; const char* why = "";
+    const bool have = tr && project_rect(br, *machine_, tr, 0, r, &why);
+    if (said < 10) { said++; std::fprintf(stderr, "[input] exit dialog open: Yes at %s (%.2f,%.2f)-(%.2f,%.2f), click at %.2f,%.2f\n", have ? "found" : why, have ? r[0] : 0, have ? r[1] : 0, have ? r[2] : 0, have ? r[3] : 0, nx, ny); }
+    if (!have || nx < r[0] || nx > r[2] || ny < r[1] || ny > r[3]) return false;
+    int ok = bool_of(br, *machine_, br.call_method(yes, "TrySubmitFromController"));
+    if (ok != 1) { bool f = false; br.call_method(yes, "FireActionClick", {}, &f); ok = f ? 1 : 0; }
+    std::fprintf(stderr, "[input] exit dialog: Yes %s\n", ok == 1 ? "pressed" : "was not accepted");
+    quit_in_ = 45; return true;   // the game gets a moment to save, then the window closes
+}
 void Session::garage_action() {
     clear_highlight();   // B never brings the outline up
     Il2cppBridge br(*machine_); static int said = 0; const bool say = said < 30;
