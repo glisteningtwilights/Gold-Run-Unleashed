@@ -89,6 +89,12 @@ uint64_t Jvm::do_call(const std::string& rtype_unused, uint64_t thiz, uint64_t m
     std::string key = mi.cls + "." + mi.name + mi.sig; java_calls[key]++;
     if (m_.trace) { std::string as; for (size_t i = 0; i < args.size(); i++) { if (ptypes[i].size() > 1 && ptypes[i][0] == 'L') { auto* o = get(args[i].i); as += o ? (o->s.empty() ? std::string("<obj ") + ptypes[i] + ">" : "\"" + o->s.substr(0, 80) + "\"") : "null"; } else as += std::to_string(args[i].i); as += ", "; }
         std::fprintf(stderr, "[java] %s  args(%s)\n", key.c_str(), as.c_str()); }
+    {   // the game asking to leave: Application.Quit ends in one of these
+        const std::string& n = mi.name, & c = mi.cls;
+        const bool quit = ((n == "finish" || n == "finishAffinity" || n == "finishAndRemoveTask") && c.find("Activity") != std::string::npos) || n == "killProcess" || (c == "java/lang/System" && n == "exit") || (n == "quit" && c.find("UnityPlayer") != std::string::npos) || (c == "java/lang/Runtime" && (n == "exit" || n == "halt"));
+        const bool maybe = quit || n.find("quit") != std::string::npos || n.find("Quit") != std::string::npos || n.find("finish") != std::string::npos || n.find("exit") != std::string::npos || n.find("kill") != std::string::npos;
+        static int said = 0; if (maybe && said < 20) { said++; std::fprintf(stderr, "[java] %s the game called %s\n", quit ? "quit request:" : "possible quit call:", key.c_str()); }
+        if (quit && on_quit) on_quit(); }
     Value res; auto f = methods_.find(key);
     if (f != methods_.end()) res = f->second(*this, thiz, args);
     else {

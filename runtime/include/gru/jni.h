@@ -35,6 +35,7 @@ public:
 
     std::map<std::string, uint64_t> natives;          // "class.name(sig)" -> guest function pointer, from RegisterNatives
     std::map<std::string, int> java_calls;            // "class.name(sig)" -> times called
+    std::function<void()> on_quit;                    // the game asked to leave (Activity.finish, Process.killProcess, System.exit...)
     std::map<std::string, int> unimplemented_java;    // subset without an implementation
     std::vector<std::string> classes_requested;
     bool auto_objects = true;   // unimplemented methods that return an object return an empty instance so the caller can continue

@@ -216,6 +216,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(202, x, y); } return 0;
         case WM_MOUSEWHEEL: push(203, float(GET_WHEEL_DELTA_WPARAM(wp)) / WHEEL_DELTA, 0); return 0;
         case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys: left, right, up (jump), down (slide), sent straight to the game
+            if (wp == VK_F4 && (GetKeyState(VK_MENU) & 0x8000)) return DefWindowProcW(h, msg, wp, lp);   // Alt+F4 closes the window
             if (lp & (1 << 30)) return 0;   // ignore key repeat
             if (wp == VK_F12) { push(111); return 0; }
             if (wp == VK_F9) { push(112); return 0; }
@@ -316,6 +317,7 @@ int main(int argc, char** argv) {
     std::thread game([&] {
         gru::Session session; std::string err;
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
+        session.set_quit_callback([] { std::fprintf(stderr, "[gru] the game asked to quit\n"); if (g_hwnd) PostMessageW(g_hwnd, WM_CLOSE, 0, 0); else g_quit = true; });   // its own exit confirmation (Esc on the home screen)
         if (const char* pf = std::getenv("GRU_PROFILE")) { const int secs = std::max(1, std::atoi(pf)); session.machine().report_idle = true; std::thread([&session, secs] { int n = 0; for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); session.machine().request_sample(); if (++n % (secs * 50) == 0) session.machine().request_sample_print();
             if (n % 50 == 0) { auto& m = session.machine(); const std::string* name = m.in_shim.load(std::memory_order_acquire); const int64_t since = m.in_shim_since.load(); const int th = m.in_shim_thread.load();
                 const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -353,7 +355,7 @@ int main(int argc, char** argv) {
                 else if (e.kind == 201) { mx = e.x; my = e.y; left = true; session.clear_highlight(); session.mouse(gru::kActionHoverMove, mx, my, 0); session.mouse(gru::kActionDown, mx, my, 1); session.mouse(gru::kActionButtonPress, mx, my, 1, 1);
                     if (running()) { session.nav_command(9); if (said < 5) { said++; std::fprintf(stderr, "[input] mouse click in a run: hit the robber\n"); } } }   // a click also hits the robber, like R
                 else if (e.kind == 202) { mx = e.x; my = e.y; left = false; session.mouse(gru::kActionButtonRelease, mx, my, 0, 1); session.mouse(gru::kActionUp, mx, my, 0); }
-                else if (e.kind == 203) { session.clear_highlight(); session.mouse(gru::kActionScroll, mx, my, 0, 0, e.x, 0); if (said < 8) { said++; std::fprintf(stderr, "[input] mouse wheel %.1f at %.0f,%.0f\n", e.x, mx, my); } }
+                else if (e.kind == 203) { session.clear_highlight(); static const float wheel = [] { const char* v = std::getenv("GRU_WHEEL_SCALE"); float f = v ? float(std::atof(v)) : 10.f; return f > 0 ? f : 10.f; }(); session.mouse(gru::kActionScroll, mx, my, 0, 0, e.x * wheel, 0); if (said < 8) { said++; std::fprintf(stderr, "[input] mouse wheel %.1f at %.0f,%.0f\n", e.x, mx, my); } }
             } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) session.nav_command(nav[e.kind - 100]); } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
