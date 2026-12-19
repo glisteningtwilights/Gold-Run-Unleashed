@@ -322,7 +322,7 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kAA)) g_gfx.anti_aliasing = aas[std::clamp(sel(kAA), 0, 3)];
     if (has(kVsync)) g_gfx.vsync = checked(kVsync);
     if (has(kWide)) g_gfx.widescreen = checked(kWide);
-    if (has(kFps)) { static const int caps[] = {30, 60, 90, 120, 144, 240, 0}; g_gfx.frame_limit = caps[std::clamp(sel(kFps), 0, 6)]; }
+    if (has(kFps)) { static const int caps[] = {30, 60, 90, 120}; g_gfx.frame_limit = caps[std::clamp(sel(kFps), 0, 3)]; }
     if (has(kDiscord)) g_set.discord_presence = checked(kDiscord);
     if (has(kPurchases)) g_set.purchases_enabled = checked(kPurchases);
     if (has(kDebug)) g_set.debug_console = checked(kDebug);
@@ -586,9 +586,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(1, L"Window mode", lx, gy, 104); combo(1, kMode, lx + cb, gy, cwid, {L"Windowed", L"Fullscreen (borderless)"}, g_gfx.window_mode == "windowed" ? 0 : 1); gy += 34;
     label(1, L"Render quality", lx, gy, 104); combo(1, kRender, lx + cb, gy, cwid, {L"Standard  1x", L"Good  1.5x - high", L"Sharp  2x - very high", L"Ultra  3x - extreme"}, g_gfx.render_scale < 1.25 ? 0 : g_gfx.render_scale < 1.75 ? 1 : g_gfx.render_scale < 2.5 ? 2 : 3); gy += 34;
     label(1, L"Anti-aliasing", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"Off", L"Lite (custom) - low", L"FXAA - medium", L"SMAA - high"}, g_gfx.anti_aliasing == "smaa" ? 3 : g_gfx.anti_aliasing == "fxaa" ? 2 : g_gfx.anti_aliasing == "lite" ? 1 : 0); gy += 36;
-    { static const int caps[] = {30, 60, 90, 120, 144, 240, 0}; int fi = 1, best = 1 << 30;   // the closest listed limit to what is saved (0 = no limit)
-      for (int i = 0; i < 7; i++) { int d = g_gfx.frame_limit == 0 ? (caps[i] == 0 ? 0 : 1 << 29) : (caps[i] == 0 ? 1 << 29 : std::abs(caps[i] - g_gfx.frame_limit)); if (d < best) { best = d; fi = i; } }
-      label(1, L"FPS cap", lx, gy, 104); combo(1, kFps, lx + cb, gy, cwid, {L"30 FPS", L"60 FPS (default)", L"90 FPS", L"120 FPS", L"144 FPS", L"240 FPS", L"No limit"}, fi); }
+    { static const int caps[] = {30, 60, 90, 120}; int fi = 1, best = 1 << 30;   // the closest listed limit to what is saved (0 = no limit)
+      for (int i = 0; i < 4; i++) { int d = std::abs(caps[i] - (g_gfx.frame_limit == 0 ? 120 : g_gfx.frame_limit)); if (d < best) { best = d; fi = i; } }
+      label(1, L"FPS cap", lx, gy, 104); combo(1, kFps, lx + cb, gy, cwid, {L"30 FPS", L"60 FPS (default)", L"90 FPS", L"120 FPS"}, fi); }
     int oy = y;
     if (kShowUnfinished) {
         check(1, L"Vertical sync", lx, y + 270, 270, kVsync, g_gfx.vsync);
