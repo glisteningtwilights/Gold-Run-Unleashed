@@ -282,6 +282,7 @@ void Session::input_probe() {
         }
     }
 }
+static bool bool_of_node_available(Il2cppBridge& br, Machine& m, uint64_t node) { uint64_t b = br.call_method(node, "get_IsAvailable"), p = b ? br.unbox(b) : 0; return p && m.mem().read<uint8_t>(p); }
 bool Session::nav_command(int command) {
     // The game already has keyboard/gamepad menu navigation (a focus cursor driven by navigation commands). A key press is handed to it as the same command a gamepad would give,
     // after telling the game that a controller is now the active input, which is what makes it show its cursor. No touches are made.
@@ -295,7 +296,12 @@ bool Session::nav_command(int command) {
     if (activity) br.call_method(activity, "NotifyControllerActivity");
     { uint64_t off = machine_->alloc(8); machine_->mem().write<uint64_t>(off, 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // no cursor: the focused item is highlighted instead
     uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(command));
+    // Tab and trigger keys must not move the focus: remember it, and put it back if the game moved it.
+    const bool keep_focus = command == 7 || command == 8 || command == 9 || command == 10;
+    auto active_graph = [&]() { uint64_t g = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); return g ? g : br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState"); };
+    uint64_t g0 = keep_focus ? active_graph() : 0, n0 = g0 ? br.call_method(g0, "get_FocusedNode") : 0;
     bool found = false; br.call_method(router, "HandleCommand", {v}, &found);
+    if (keep_focus && g0 && n0) { uint64_t g1 = active_graph(); if (g1 == g0 && br.call_method(g1, "get_FocusedNode") != n0 && bool_of_node_available(br, *machine_, n0)) { br.call_method(g1, "Focus", {n0}); static int said2 = 0; if (said2 < 10) { said2++; std::fprintf(stderr, "[input] focus put back after %s\n", names[command]); } } }
     if (say) std::fprintf(stderr, "[input] menu %s -> %s\n", names[command], found ? "sent to the game's router" : "HandleCommand not found");
     // The outline belongs to direction-key navigation only: tab and trigger keys (Q/E), head start, robber and B hide it until the next direction key.
     if (found) { if (command >= 1 && command <= 4) highlight_focused(); else if (command == 5 || command == 6) { if (hl_node_) highlight_focused(); } else clear_highlight(); }
@@ -423,8 +429,10 @@ void Session::garage_action() {
         uint64_t btn = br.field_object(cs, "SelectButton");
         const int on = btn ? bool_of(br, *machine_, br.call_method(btn, "get_isActiveAndEnabled")) : -1, usable = btn ? bool_of(br, *machine_, br.call_method(btn, "get_interactable")) : -1;
         if (on != 1) { if (say) { said++; std::fprintf(stderr, "[input] B: character screen: nothing to equip (already selected, or it must be bought first)\n"); } return; }
-        uint64_t ev = br.call_method(btn, "get_onClick"); bool f = false; if (ev) br.call_method(ev, "Invoke", {}, &f);
-        if (say) { said++; std::fprintf(stderr, "[input] B: character screen: select %s (interactable %d)\n", f ? "pressed" : "could not be pressed", usable); }
+        // the game's buttons run their own action on a controller press (not Unity's onClick)
+        int ok = bool_of(br, *machine_, br.call_method(btn, "TrySubmitFromController")); const char* how = "controller press";
+        if (ok != 1) { bool f = false; br.call_method(btn, "FireActionClick", {}, &f); ok = f ? 1 : 0; how = "click action"; }
+        if (say) { said++; std::fprintf(stderr, "[input] B: character screen: select %s via %s (interactable %d)\n", ok == 1 ? "pressed" : "was not accepted", how, usable); }
         return;
     }
     uint64_t buy = br.field_object(c, "buyButton");
