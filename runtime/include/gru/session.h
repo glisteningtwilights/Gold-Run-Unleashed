@@ -69,7 +69,7 @@ public:
     Jvm& jvm() { return *jvm_; }
 private:
     bool wide_ = false, patches_ = false;
-    uint64_t patch_buf_ = 0; bool bottom_patched_ = false; float bottom_orig_[8] = {0, 0, 1, 1, 0, 0, 0, 0};   // the bottom button row's own layout, kept so it can be put back
+    uint64_t patch_buf_ = 0; bool bottom_patched_ = false; float bottom_orig_[2][8] = {{0, 0, 1, 1, 0, 0, 0, 0}, {0, 0, 1, 1, 0, 0, 0, 0}};   // the bottom button row's own layout, kept so it can be put back
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;

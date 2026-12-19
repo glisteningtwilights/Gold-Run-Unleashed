@@ -193,13 +193,21 @@ std::string Machine::cstr(uint64_t addr, size_t max) const {
     std::string s; for (size_t i = 0; i < max; i++) { char c = mem_.read<char>(addr + i); if (!c) break; s += c; } return s;
 }
 
+void Machine::dump_nested(Cpu& c) {   // the watchdog's report while the game is inside a callback that the host started (the main loop never sees these)
+    CpuState st = c.save();
+    auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
+    std::fprintf(stderr, "[gru] watchdog (inside a host-started callback, depth %d): thread %d pc=0x%llx (%s) lr=0x%llx (%s) sp=0x%llx\n[gru]   stack (code addresses found above sp):", depth_, cur_, (unsigned long long)st.pc, where(st.pc).c_str(), (unsigned long long)st.x[30], where(st.x[30]).c_str(), (unsigned long long)st.sp);
+    int n = 0; for (uint64_t q = st.sp; q < st.sp + 0x3000 && n < 40; q += 8) { if (!mem_.ptr(q, 8)) break; uint64_t v = mem_.read<uint64_t>(q); if ((v >= 0x10000000 && v < 0x1A000000) || (v >= 0x20000000 && v < 0x22000000)) { std::fprintf(stderr, " %s", where(v).c_str()); n++; } }
+    std::fprintf(stderr, "\n");
+}
+
 uint64_t Machine::nested_call(uint64_t fn, std::initializer_list<uint64_t> args) {
     Cpu* outer = cur_cpu_; uint64_t sp = outer->save().sp; Halt saved = halt_;
     Cpu& c = cpu_at(++depth_); cur_cpu_ = &c;
     CpuState st; st.tls = outer->save().tls; st.pc = fn; st.sp = (sp - 0x400) & ~15ull; st.x[30] = kSentinel;
     int i = 0; for (auto v : args) st.x[i++] = v;
     c.restore(st); halt_ = Halt::None;
-    do { c.run(); } while (halt_ == Halt::None);   // a stop requested from outside (watchdog, profiler) is not the end of this call
+    do { c.run(); if (halt_ == Halt::None && dump_request.exchange(false)) dump_nested(c); } while (halt_ == Halt::None);   // a stop requested from outside (watchdog, profiler) is not the end of this call; a dump request is answered here too
     uint64_t r = c.reg(0); --depth_; cur_cpu_ = outer; halt_ = saved; return r;
 }
 
@@ -299,7 +307,7 @@ uint64_t Machine::call_on_thread(int tid, uint64_t fn, std::initializer_list<uin
     cur_ = tid; Cpu& c = cpu_at(++depth_); cur_cpu_ = &c;
     CpuState st; st.tls = t.tls; st.pc = fn; st.sp = (t.stack_base + t.stack_size - 0x100) & ~15ull; if (on_saved_stack) st.sp = (t.st.sp - 0x800) & ~15ull; st.x[30] = kSentinel;
     int i = 0; for (auto v : args) st.x[i++] = v;
-    CpuState keep = t.st; c.restore(st); halt_ = Halt::None; do { c.run(); } while (halt_ == Halt::None);   /* a stop from outside is not the end of this call */ t.st = keep; uint64_t r = c.reg(0);
+    CpuState keep = t.st; c.restore(st); halt_ = Halt::None; do { c.run(); if (halt_ == Halt::None && dump_request.exchange(false)) dump_nested(c); } while (halt_ == Halt::None);   /* a stop from outside is not the end of this call */ t.st = keep; uint64_t r = c.reg(0);
     if (halt_ == Halt::Switch || halt_ == Halt::ThreadExit) std::fprintf(stderr, "[gru] a host-driven callback tried to block or exit\n");
     --depth_; cur_cpu_ = outer; halt_ = saved_halt; cur_ = saved_cur; if (!on_saved_stack) { t.state = GThread::Blocked; t.key = ~0ull; } return r;
 }
