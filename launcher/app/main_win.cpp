@@ -30,8 +30,8 @@
 using namespace gru_launcher;
 
 namespace {
-enum Id { kTabHome = 90, kTabOptions, kTabMods, kTabCreator,
-          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
+enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabMods, kTabCreator,
+          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
           kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
@@ -65,7 +65,7 @@ HWND g_win, g_status, g_detail, g_progress, g_play, g_install, g_mods, g_hover, 
 HFONT g_font, g_bold, g_big, g_small;
 std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g_dpi = 96;
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
-std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[4];
+std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[5];   // Home, Options, Patches, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
 const int kRow = 68, kModsH = 274, kPlainH = 322, kModsTabH = 400; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
@@ -118,7 +118,7 @@ void apply_theme() {
 }
 
 void fit_window(int t) {   // the Mods tab needs more room than the others
-    RECT r{0, 0, S(W), S(kTop + (t == 2 ? kModsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
+    RECT r{0, 0, S(W), S(kTop + (t == 3 ? kModsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
     SetWindowPos(g_win, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
@@ -139,7 +139,7 @@ HBITMAP make_icon(const std::vector<unsigned char>& png, int sz) {   // the mod'
     stbi_image_free(px); return bmp;
 }
 
-void update_mods_widgets() { if (g_mods_empty) ShowWindow(g_mods_empty, g_tab == 2 && g_mod_list.empty() ? SW_SHOW : SW_HIDE); }
+void update_mods_widgets() { if (g_mods_empty) ShowWindow(g_mods_empty, g_tab == 3 && g_mod_list.empty() ? SW_SHOW : SW_HIDE); }
 
 void refresh_mods() {
     if (!g_mods) return;
@@ -250,9 +250,9 @@ void draw_mod_row(const DRAWITEMSTRUCT* d) {
 
 void refresh_update_ui();
 void show_tab(int t) {
-    g_tab = t; fit_window(t); for (int i = 0; i < 4; i++) for (HWND c : g_pages[i]) ShowWindow(c, i == t ? SW_SHOW : SW_HIDE);
+    g_tab = t; fit_window(t); for (int i = 0; i < 5; i++) for (HWND c : g_pages[i]) ShowWindow(c, i == t ? SW_SHOW : SW_HIDE);
     if (g_progress) ShowWindow(g_progress, t == 0 && g_busy ? SW_SHOW : SW_HIDE);
-    if (t == 2) refresh_mods();
+    if (t == 3) refresh_mods();
     update_mods_widgets(); refresh_update_ui(); InvalidateRect(g_win, nullptr, FALSE);
 }
 
@@ -322,6 +322,7 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kAA)) g_gfx.anti_aliasing = aas[std::clamp(sel(kAA), 0, 3)];
     if (has(kVsync)) g_gfx.vsync = checked(kVsync);
     if (has(kWide)) g_gfx.widescreen = checked(kWide);
+    if (has(kFps)) { static const int caps[] = {30, 60, 90, 120, 144, 240, 0}; g_gfx.frame_limit = caps[std::clamp(sel(kFps), 0, 6)]; }
     if (has(kDiscord)) g_set.discord_presence = checked(kDiscord);
     if (has(kPurchases)) g_set.purchases_enabled = checked(kPurchases);
     if (has(kDebug)) g_set.debug_console = checked(kDebug);
@@ -363,7 +364,7 @@ void play() {
     read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
-        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
+        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
@@ -559,8 +560,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     DWORD style = g_style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN; RECT r{0, 0, S(W), S(H)}; AdjustWindowRect(&r, style, FALSE);
     g_win = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
 
-    const wchar_t* names[] = {L"Home", L"Options", L"Mods", L"Creator"};   // tabs
-    for (int i = 0; i < (kShowUnfinished ? 4 : 2); i++) button(-1, names[i], M + i * 96, kHeader, 92, kTabs, kTabHome + i);
+    const wchar_t* names[] = {L"Home", L"Options", L"Patches", L"Mods", L"Creator"};   // tabs
+    for (int i = 0; i < (kShowUnfinished ? 5 : 3); i++) button(-1, names[i], M + i * 96, kHeader, 92, kTabs, kTabHome + i);
     const int y = kTop, cw = W - 2 * M;
 
     // Home
@@ -585,11 +586,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(1, L"Window mode", lx, gy, 104); combo(1, kMode, lx + cb, gy, cwid, {L"Windowed", L"Fullscreen (borderless)"}, g_gfx.window_mode == "windowed" ? 0 : 1); gy += 34;
     label(1, L"Render quality", lx, gy, 104); combo(1, kRender, lx + cb, gy, cwid, {L"Standard  1x", L"Good  1.5x - high", L"Sharp  2x - very high", L"Ultra  3x - extreme"}, g_gfx.render_scale < 1.25 ? 0 : g_gfx.render_scale < 1.75 ? 1 : g_gfx.render_scale < 2.5 ? 2 : 3); gy += 34;
     label(1, L"Anti-aliasing", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"Off", L"Lite (custom) - low", L"FXAA - medium", L"SMAA - high"}, g_gfx.anti_aliasing == "smaa" ? 3 : g_gfx.anti_aliasing == "fxaa" ? 2 : g_gfx.anti_aliasing == "lite" ? 1 : 0); gy += 36;
-    check(1, L"Widescreen (show more of the scene)", lx, gy, 270, kWide, g_gfx.widescreen); gy += 28;
-    check(1, L"Debug console while playing", lx, gy, 270, kDebug, g_set.debug_console);
+    { static const int caps[] = {30, 60, 90, 120, 144, 240, 0}; int fi = 1, best = 1 << 30;   // the closest listed limit to what is saved (0 = no limit)
+      for (int i = 0; i < 7; i++) { int d = g_gfx.frame_limit == 0 ? (caps[i] == 0 ? 0 : 1 << 29) : (caps[i] == 0 ? 1 << 29 : std::abs(caps[i] - g_gfx.frame_limit)); if (d < best) { best = d; fi = i; } }
+      label(1, L"FPS cap", lx, gy, 104); combo(1, kFps, lx + cb, gy, cwid, {L"30 FPS", L"60 FPS (default)", L"90 FPS", L"120 FPS", L"144 FPS", L"240 FPS", L"No limit"}, fi); }
     int oy = y;
     if (kShowUnfinished) {
-        check(1, L"Vertical sync", lx, y + 230, 270, kVsync, g_gfx.vsync);
+        check(1, L"Vertical sync", lx, y + 270, 270, kVsync, g_gfx.vsync);
         heading(1, L"GAME", rx, oy, 270); oy += 26;
         check(1, L"Show what I'm playing on Discord", rx, oy, 280, kDiscord, g_set.discord_presence); oy += 30;
         check(1, L"Real purchases (off: claim items free)", rx, oy, 280, kPurchases, g_set.purchases_enabled); oy += 34;
@@ -600,27 +602,33 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(1, L"Accent", rx, oy, 60); combo(1, kAccent, rx + 68, oy, 202, {L"Blue", L"Teal", L"Green", L"Violet", L"Coral", L"Gold"}, find(g_set.accent, {"blue", "teal", "green", "violet", "coral", "gold"}));
     oy += 44; heading(1, L"UPDATES", rx, oy, 270); oy += 26;
     check(1, L"Tell me when an update is out", rx, oy, 280, kAutoUpdate, g_set.auto_update); oy += 34;
-    { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Stable releases", L"Nightly builds"}, cur == "nightly" ? 1 : 0); }
+    { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Stable releases", L"Nightly builds"}, cur == "nightly" ? 1 : 0); oy += 44; }
+    heading(1, L"DIAGNOSTICS", rx, oy, 270); oy += 26;
+    check(1, L"Debug console while playing", rx, oy, 280, kDebug, g_set.debug_console);
+    // Patches
+    heading(2, L"WIDESCREEN", M, y, 300);
+    check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);
+    make(2, L"STATIC", L"Lets a wide window show more of the scene at the sides instead of black bars. Wide windows look best with the Free or Desktop window ratio.", SS_NOPREFIX, M + 28, y + 54, cw - 28, 40, 0, g_small);
     if (kShowUnfinished) {
     // Mods
-    heading(2, L"MODS", M, y, 300);
-    g_mods = make(2, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS | LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, M, y + 26, cw, kModsH, kModList);
+    heading(3, L"MODS", M, y, 300);
+    g_mods = make(3, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS | LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, M, y + 26, cw, kModsH, kModList);
     SendMessageW(g_mods, LB_SETITEMHEIGHT, 0, S(kRow)); SetWindowSubclass(g_mods, list_proc, 1, 0);
-    g_mods_empty = make(2, L"STATIC", L"No mods yet.\nUse Import mod to add a .tompack file, or build your own on the Creator tab.", SS_CENTER | SS_NOPREFIX | WS_CLIPSIBLINGS, M + 40, y + 26 + 96, cw - 80, 54, kModsEmpty);
+    g_mods_empty = make(3, L"STATIC", L"No mods yet.\nUse Import mod to add a .tompack file, or build your own on the Creator tab.", SS_CENTER | SS_NOPREFIX | WS_CLIPSIBLINGS, M + 40, y + 26 + 96, cw - 80, 54, kModsEmpty);
     const int by = y + 26 + kModsH + 12;
-    button(2, L"Move up", M, by, 80, 32, kModUp); button(2, L"Move down", M + 90, by, 96, 32, kModDown);
-    button(2, L"Import mod...", M + 214, by, 116, 32, kImportMod); button(2, L"Remove", M + 340, by, 80, 32, kRemoveMod); button(2, L"Open folder", M + 430, by, 110, 32, kOpenMods);
-    make(2, L"STATIC", L"Tick a mod to switch it on. Mods lower in the list load later and win when two change the same thing. Drag a mod to reorder it, or press Ctrl + Up or Down.", SS_NOPREFIX, M, by + 42, cw, 36, kModsHint, g_small);
+    button(3, L"Move up", M, by, 80, 32, kModUp); button(3, L"Move down", M + 90, by, 96, 32, kModDown);
+    button(3, L"Import mod...", M + 214, by, 116, 32, kImportMod); button(3, L"Remove", M + 340, by, 80, 32, kRemoveMod); button(3, L"Open folder", M + 430, by, 110, 32, kOpenMods);
+    make(3, L"STATIC", L"Tick a mod to switch it on. Mods lower in the list load later and win when two change the same thing. Drag a mod to reorder it, or press Ctrl + Up or Down.", SS_NOPREFIX, M, by + 42, cw, 36, kModsHint, g_small);
     // Creator
-    heading(3, L"NEW MOD", M, y, 300); int cy = y + 26;
-    label(3, L"Name", M, cy, 90); edit(3, kName, M + 100, cy, 300); cy += 34;
-    label(3, L"Mod id", M, cy, 90); edit(3, kModId, M + 100, cy, 300); label(3, L"like yourname.coolmod", M + 412, cy, 170, kHeading); cy += 34;
-    label(3, L"Author", M, cy, 90); edit(3, kAuthor, M + 100, cy, 300); cy += 34;
-    label(3, L"Description", M, cy, 90); edit(3, kDescription, M + 100, cy, 456); cy += 42;
-    button(3, L"Create mod", M, cy, 140, 34, kCreate); button(3, L"Open dev folder", M + 152, cy, 150, 34, kOpenDev);
-    g_create_result = label(3, L"", M, cy + 44, cw, kCreateResult);
+    heading(4, L"NEW MOD", M, y, 300); int cy = y + 26;
+    label(4, L"Name", M, cy, 90); edit(4, kName, M + 100, cy, 300); cy += 34;
+    label(4, L"Mod id", M, cy, 90); edit(4, kModId, M + 100, cy, 300); label(4, L"like yourname.coolmod", M + 412, cy, 170, kHeading); cy += 34;
+    label(4, L"Author", M, cy, 90); edit(4, kAuthor, M + 100, cy, 300); cy += 34;
+    label(4, L"Description", M, cy, 90); edit(4, kDescription, M + 100, cy, 456); cy += 42;
+    button(4, L"Create mod", M, cy, 140, 34, kCreate); button(4, L"Open dev folder", M + 152, cy, 150, 34, kOpenDev);
+    g_create_result = label(4, L"", M, cy + 44, cw, kCreateResult);
     }
-    apply_theme(); refresh_mods(); show_tab(std::clamp(g_set.last_tab, 0, kShowUnfinished ? 3 : 1));
+    apply_theme(); refresh_mods(); show_tab(std::clamp(g_set.last_tab, 0, kShowUnfinished ? 4 : 2));
     if (g_set.window_x != -32768) { POINT pt{g_set.window_x + 40, g_set.window_y + 20}; if (MonitorFromPoint(pt, MONITOR_DEFAULTTONULL)) SetWindowPos(g_win, nullptr, g_set.window_x, g_set.window_y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); }
      refresh_status(); ShowWindow(g_win, show); UpdateWindow(g_win); SetTimer(g_win, 1, 60, nullptr);
     if (g_set.auto_update && channel_of(g_version) != "dev") std::thread(check_for_update, update_channel()).detach();

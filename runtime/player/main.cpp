@@ -31,6 +31,7 @@
 namespace {
 std::atomic<bool> g_quit{false};
 struct Args {
+    int fps = 60;   // frame-rate limit, 0 = none
     gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log, cache; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon; float render_scale = 1.0f; std::string window_mode = "windowed"; bool free_window = false, widescreen = false;
 };
 
@@ -39,7 +40,7 @@ bool parse(int argc, char** argv, Args& a) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
         else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--icon") a.icon = val(); else if (k == "--cache") a.opt.cache_dir = val(); else if (k == "--render-scale") a.render_scale = float(std::atof(val().c_str())); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
-        else if (k == "--window-mode") a.window_mode = val(); else if (k == "--free") a.free_window = true; else if (k == "--widescreen") a.widescreen = true;
+        else if (k == "--fps") a.fps = std::max(0, std::atoi(val().c_str())); else if (k == "--window-mode") a.window_mode = val(); else if (k == "--free") a.free_window = true; else if (k == "--widescreen") a.widescreen = true;
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {
@@ -75,9 +76,11 @@ static void start_console(const Args& a) {
 }
 #endif
 using Clock = std::chrono::steady_clock;
-void pace(Clock::time_point& next) {   // 60 frames per second (not while the game is still loading: those frames are not shown, and the engine loads a little each frame)
-    if (!gru::g_content_seen) { next = Clock::now(); return; }
-    next += std::chrono::microseconds(16667);
+std::atomic<int> g_fps{60};   // the frame-rate limit from --fps; 0 = none
+void pace(Clock::time_point& next) {   // the frame-rate limit, 60 by default (not while the game is still loading: those frames are not shown, and the engine loads a little each frame)
+    const int fps = g_fps.load();
+    if (!gru::g_content_seen || fps <= 0) { next = Clock::now(); return; }
+    next += std::chrono::microseconds(1000000 / fps);
     auto now = Clock::now();
     if (next > now) {
 #ifdef _WIN32
@@ -318,6 +321,7 @@ int main(int argc, char** argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS);
 #endif
     gru::set_graphics_backend(a.backend); gru::set_antialiasing(a.aa); gru::set_gl_debug(a.debug || std::getenv("GRU_GL_DEBUG"));
+    g_fps = a.fps; gru::set_vulkan_present(a.backend == "native-vulkan" ? (a.fps == 0 ? 2 : a.fps > 60 ? 1 : 0) : 0);   // above the display rate Vulkan must not wait for the display
     gru::g_prof.on = a.debug || std::getenv("GRU_PROF");   // debug mode explains its slow frames
     gru::gpu_time_start_os_counters();
 #ifdef _WIN32
@@ -426,6 +430,7 @@ int main(int argc, char** argv) {
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
             if (gru::g_loading_hidden && hidden_at < 0) { hidden_at = frames; if (a.widescreen) session.widescreen(true); }
             if (hidden_at >= 0) { if (frames - hidden_at < 600 ? frames % 2 == 0 : frames % 20 == 0) session.quality(true); if (frames - hidden_at >= 45) gru::g_ui_settled = true; }
+            if (hidden_at >= 0 && frames % 20 == 0) session.frame_rate(a.fps);   // the game sets its own limit (60) and may do so again
             if (hidden_at >= 0) session.safer_area_kick();   // the game checks its screen layout on a slow timer here, so new screens would start small for a couple of seconds
             static const bool probe = std::getenv("GRU_PROBE") != nullptr;
             if (probe && frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
@@ -461,6 +466,7 @@ int main(int argc, char** argv) {
         Step s{}; char w[16] = ""; if (std::sscanf(t.c_str(), "%d:%15[a-z]:%f:%f", &s.frame, w, &s.x, &s.y) >= 3) { s.what = w; s.code = int(s.x); steps.push_back(s); } }
     for (int i = 0; i < (a.headless_frames ? a.headless_frames : 600); i++) {
         if (a.widescreen && i == 450) session.widescreen(true);
+        if (i >= 450 && i % 20 == 0) session.frame_rate(a.fps);
         for (auto& st : steps) {
             if (st.what == "tap") { if (i == st.frame) session.touch(gru::kActionDown, 0, st.x, st.y); if (i == st.frame + 4) session.touch(gru::kActionUp, 0, st.x, st.y); }
             else if (st.what == "swipe") {   // code: 0 left, 1 right, 2 up, 3 down

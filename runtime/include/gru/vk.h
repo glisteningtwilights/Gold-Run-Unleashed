@@ -59,6 +59,7 @@ VkPhysicalDevice vk_physical_device();
 void gpu_time_start_os_counters();   // debug mode, Windows: logs what Windows itself reports for this process
 void install_gpu_time_vk(Machine& M);   // debug mode: GPU time per frame from timestamps (gpu_time.cpp)
 void install_vk_scale(Machine& M, bool has_window);   // render quality: the game draws larger and the host shrinks it (vk_scale.cpp)
+void set_vulkan_present(int pref);   // frame-rate limit above the display rate: 1 = mailbox (else immediate), 2 = immediate (else mailbox), 0 = what the game asks for
 void set_vulkan_render_scale(float scale);   // 1 = off; before the Vulkan shims are installed
 void install_vk_astc(Machine& M);   // ASTC textures decoded on the host (vk_astc.cpp)
 void install_vk_generated(Machine& M);   // generated from vk.xml

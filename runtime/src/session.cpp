@@ -197,6 +197,16 @@ void Session::quality(bool fix) {
     static bool said = false; if (!said) { said = true; std::fprintf(stderr, "[quality] texture reduction and mip streaming are kept off from now on (quality level %d)\n", geti("GetQualityLevel")); }
     setv("set_streamingMipmapsActive", 0); setv("set_globalTextureMipmapLimit", 0);
 }
+void Session::frame_rate(int fps) {
+    // The engine paces itself to the limit the game asks for (60) with its own waits, so a different limit has to be told to it too. Only written when it differs.
+    Il2cppBridge br(*machine_); const char* ns = "UnityEngine"; auto& mem = machine_->mem(); const int want = fps > 0 ? fps : 1000;
+    auto geti = [&](const char* cls, const char* n) { uint64_t o = br.call_static(ns, cls, n); uint64_t p = o ? br.unbox(o) : 0; return p ? int(mem.read<int32_t>(p)) : -2; };
+    auto seti = [&](const char* cls, const char* n, int v) { uint64_t m = machine_->alloc(8); mem.write<uint64_t>(m, uint64_t(uint32_t(v))); br.call_static(ns, cls, n, {m}); };
+    const int cur = geti("Application", "get_targetFrameRate");
+    { static int first = 0; if (first++ < 2) std::fprintf(stderr, "[fps] the game asks for %d frames per second, vertical sync %d\n", cur, geti("QualitySettings", "get_vSyncCount")); }
+    if (cur != -2 && cur != want) { seti("Application", "set_targetFrameRate", want); static int said = 0; if (said++ < 5) std::fprintf(stderr, "[fps] the game's limit %d is now %d\n", cur, want); }
+    if (geti("QualitySettings", "get_vSyncCount") > 0) seti("QualitySettings", "set_vSyncCount", 0);
+}
 void Session::time_probe() {
     // The game's own view of time and screen size, once a second, so a UI that moves too slowly can be traced to the clock it is driven by.
     Il2cppBridge br(*machine_); const char* ns = "UnityEngine";

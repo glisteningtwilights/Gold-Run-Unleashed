@@ -44,6 +44,7 @@ public:
     void garage_probe();   // debug aid (F7): the garage screen's navigation nodes, and whether each can be reached                                // true while the game is in a run (not a menu)
     // Prints the engine's texture-quality settings (and, with fix, turns off mip streaming and texture reduction so every texture loads at full size).
     void quality(bool fix);
+    void frame_rate(int fps);   // tells the engine the frame-rate limit (0 = none) and switches its own vertical sync off; the player paces the frames itself
     void time_probe();   // logs the game's time scale, frame times and screen size
     void set_quit_callback(std::function<void()> f) { if (machine_) machine_->quit_hook = std::move(f); }   // the game asked to leave
     void garage_action();                         // B: the garage's buy / select / watch-ad button, which the direction keys cannot reach

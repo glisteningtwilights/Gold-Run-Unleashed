@@ -22,6 +22,7 @@ const std::string& antialiasing();   // aa.cpp: "off", "lite", "fxaa" or "smaa"
 
 namespace {
 
+int g_present_pref = 0;   // 0: the mode the game asked for; 1: smoothest mode that is not tied to the display rate (mailbox, else immediate); 2: immediate (no limit at all), else mailbox
 float g_scale = 1.0f; bool g_fxaa = false, g_lite = false, g_smaa = false;
 std::atomic<bool> g_ol_on{false}; std::atomic<float> g_ol[4] = {0, 0, 0, 0};   // the outline asked for by the game side
 VkBuffer g_ol_buf = VK_NULL_HANDLE; VkDeviceMemory g_ol_mem = VK_NULL_HANDLE; VkDeviceSize g_ol_size = 0;
@@ -52,7 +53,7 @@ struct Fn {
     PFN_vkAllocateCommandBuffers allocCb = nullptr; PFN_vkResetCommandBuffer resetCb = nullptr; PFN_vkBeginCommandBuffer begin = nullptr; PFN_vkEndCommandBuffer end = nullptr;
     PFN_vkCmdPipelineBarrier barrier = nullptr; PFN_vkCmdBlitImage blit = nullptr; PFN_vkCreateSemaphore createSem = nullptr; PFN_vkDestroySemaphore destroySem = nullptr;
     PFN_vkCreateFence createFence = nullptr; PFN_vkDestroyFence destroyFence = nullptr; PFN_vkWaitForFences waitFences = nullptr; PFN_vkResetFences resetFences = nullptr;
-    PFN_vkQueueSubmit submit = nullptr; PFN_vkDeviceWaitIdle deviceIdle = nullptr; PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR surfaceCaps = nullptr;
+    PFN_vkQueueSubmit submit = nullptr; PFN_vkDeviceWaitIdle deviceIdle = nullptr; PFN_vkGetPhysicalDeviceSurfaceCapabilitiesKHR surfaceCaps = nullptr; PFN_vkGetPhysicalDeviceSurfacePresentModesKHR presentModes = nullptr;
     PFN_vkCreateBuffer createBuffer = nullptr; PFN_vkDestroyBuffer destroyBuffer = nullptr; PFN_vkGetBufferMemoryRequirements bufReq = nullptr; PFN_vkBindBufferMemory bindBuffer = nullptr;
     PFN_vkMapMemory map = nullptr; PFN_vkCmdCopyImageToBuffer copyToBuffer = nullptr;
     PFN_vkCreateShaderModule createShader = nullptr; PFN_vkDestroyShaderModule destroyShader = nullptr; PFN_vkCreateDescriptorSetLayout createDsl = nullptr; PFN_vkDestroyDescriptorSetLayout destroyDsl = nullptr;
@@ -71,7 +72,7 @@ struct Fn {
         L(freeMem, "vkFreeMemory"); L(bindImage, "vkBindImageMemory"); L(memProps, "vkGetPhysicalDeviceMemoryProperties"); L(createPool, "vkCreateCommandPool"); L(destroyPool, "vkDestroyCommandPool");
         L(allocCb, "vkAllocateCommandBuffers"); L(resetCb, "vkResetCommandBuffer"); L(begin, "vkBeginCommandBuffer"); L(end, "vkEndCommandBuffer"); L(barrier, "vkCmdPipelineBarrier");
         L(blit, "vkCmdBlitImage"); L(createSem, "vkCreateSemaphore"); L(destroySem, "vkDestroySemaphore"); L(createFence, "vkCreateFence"); L(destroyFence, "vkDestroyFence");
-        L(waitFences, "vkWaitForFences"); L(resetFences, "vkResetFences"); L(submit, "vkQueueSubmit"); L(deviceIdle, "vkDeviceWaitIdle"); L(surfaceCaps, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+        L(waitFences, "vkWaitForFences"); L(resetFences, "vkResetFences"); L(submit, "vkQueueSubmit"); L(deviceIdle, "vkDeviceWaitIdle"); L(surfaceCaps, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR"); L(presentModes, "vkGetPhysicalDeviceSurfacePresentModesKHR");
         L(createBuffer, "vkCreateBuffer"); L(destroyBuffer, "vkDestroyBuffer"); L(bufReq, "vkGetBufferMemoryRequirements"); L(bindBuffer, "vkBindBufferMemory"); L(map, "vkMapMemory");
         L(copyToBuffer, "vkCmdCopyImageToBuffer");
         L(createShader, "vkCreateShaderModule"); L(destroyShader, "vkDestroyShaderModule"); L(createDsl, "vkCreateDescriptorSetLayout"); L(destroyDsl, "vkDestroyDescriptorSetLayout");
@@ -356,6 +357,7 @@ uint64_t acquire_slot(Machine& m, Chain& c, uint64_t semaphore, uint64_t fence, 
 }  // namespace
 
 void set_vulkan_outline(float x0, float y0, float x1, float y1, bool on) { g_ol[0] = x0; g_ol[1] = y0; g_ol[2] = x1; g_ol[3] = y1; g_ol_on = on; }
+void set_vulkan_present(int pref) { g_present_pref = pref; }
 void set_vulkan_render_scale(float scale) { g_scale = std::min(std::max(scale, 1.0f), 4.0f); }
 
 void install_vk_scale(Machine& M, bool has_window) {
@@ -385,7 +387,14 @@ void install_vk_scale(Machine& M, bool has_window) {
         if (real.width == 0xFFFFFFFFu) real = {std::max(1u, uint32_t(gi->imageExtent.width / g_scale + 0.5f)), std::max(1u, uint32_t(gi->imageExtent.height / g_scale + 0.5f))};   // headless: any size
         VkSwapchainCreateInfoKHR ri{VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR}; ri.surface = gi->surface; ri.minImageCount = gi->minImageCount; ri.imageFormat = gi->imageFormat; ri.imageColorSpace = gi->imageColorSpace;
         ri.imageExtent = real; ri.imageArrayLayers = 1; ri.imageUsage = (VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT) & caps.supportedUsageFlags; ri.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-        ri.preTransform = gi->preTransform; ri.compositeAlpha = gi->compositeAlpha; ri.presentMode = gi->presentMode; ri.clipped = gi->clipped; ri.oldSwapchain = gi->oldSwapchain;
+        ri.preTransform = gi->preTransform; ri.compositeAlpha = gi->compositeAlpha; ri.presentMode = gi->presentMode; ri.clipped = gi->clipped;
+        if (g_present_pref && F.presentModes) {   // a frame-rate limit above the display rate (or none) needs a mode that does not wait for the display
+            uint32_t pn = 0; F.presentModes(vk_physical_device(), gi->surface, &pn, nullptr); std::vector<VkPresentModeKHR> pv(pn);
+            if (pn && F.presentModes(vk_physical_device(), gi->surface, &pn, pv.data()) == VK_SUCCESS) {
+                auto has = [&](VkPresentModeKHR x) { return std::find(pv.begin(), pv.begin() + pn, x) != pv.begin() + pn; };
+                const VkPresentModeKHR first = g_present_pref == 2 ? VK_PRESENT_MODE_IMMEDIATE_KHR : VK_PRESENT_MODE_MAILBOX_KHR, second = g_present_pref == 2 ? VK_PRESENT_MODE_MAILBOX_KHR : VK_PRESENT_MODE_IMMEDIATE_KHR;
+                if (has(first)) ri.presentMode = first; else if (has(second)) ri.presentMode = second;
+                static bool said = false; if (!said) { said = true; std::fprintf(stderr, "[vk] present mode %d (the game asked for %d)\n", int(ri.presentMode), int(gi->presentMode)); } } } ri.oldSwapchain = gi->oldSwapchain;
         VkSwapchainKHR sc = VK_NULL_HANDLE; VkResult r = F.createSwapchain(device, &ri, nullptr, &sc); if (r != VK_SUCCESS) return ret32(r);
         Chain c; c.real = sc; c.real_extent = real; c.virtual_extent = gi->imageExtent; c.format = gi->imageFormat;
         uint32_t n = 0; F.getImages(device, sc, &n, nullptr); c.real_images.resize(n); F.getImages(device, sc, &n, c.real_images.data());
