@@ -1,5 +1,6 @@
 // One running copy of the game: loads the player's own ARM64 libraries, brings the engine up, and then steps it one frame at a time.
 #pragma once
+#include <array>
 #include "gru/android_java.h"
 #include "gru/jni.h"
 #include "gru/machine.h"
@@ -33,7 +34,9 @@ public:
     void clear_highlight();   // the mouse took over: nothing is highlighted by the keyboard any more
     bool in_run();
     bool ui_button_at(float nx, float ny);
-    bool pointer_over_item(float nx, float ny);
+    void refresh_hover();                       // look up where the clickable things are (calls into the game)
+    bool hover_at(float nx, float ny) const;    // is one of them under this point (0..1)? uses the last look-up
+    void clear_hover() { hover_rects_.clear(); }
     float scroll_sensitivity_at(float nx, float ny);
     bool exit_dialog_click(float nx, float ny);   // true when the click was the exit dialog's Yes button and it was pressed
     bool run_paused();   // true while the game's run is paused (its pause dialog is up): keys then drive the menu instead of moving the character
@@ -67,6 +70,7 @@ private:
     std::unique_ptr<Jvm> jvm_;
     void outline_off();
     bool outline_update(uint64_t tr, uint64_t g);
+    std::vector<std::array<float, 4>> hover_rects_;
     int esc_recent_ = 0;   // frames since Esc was pressed outside a run (the exit dialog may be open)
     int quit_in_ = 0;   // frames until the window is closed after the exit dialog's Yes
     int hl_node_ = 0;   // instance id of the focused node, so the same item is never re-applied

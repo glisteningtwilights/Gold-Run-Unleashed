@@ -156,6 +156,9 @@ void Session::mouse(int action, float x, float y, int buttons, int action_button
     machine_->call(inject_, {jvm_->env(), player_, ev});
 }
 
+// Small values handed to the game for one call live in a fixed block (the machine's allocator never frees, so allocating per call leaked a little every time).
+static uint64_t tmp_slot(Machine& m, int slot) { static uint64_t base = m.alloc(16 * 32); return base + 16 * uint64_t(slot & 31); }
+
 void Session::touch(int action, int id, float x, float y) {
     if (!inject_) return;
     int64_t now = Machine::now_ns();
@@ -178,7 +181,7 @@ bool Session::move_character(int direction) {   // 0 left, 1 right, 2 up (jump),
     Il2cppBridge br(*machine_);
     uint64_t mgr = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance"); if (!mgr) return false;
     uint64_t cur = br.call_method(mgr, "get_CurrentState"); if (!cur || br.class_name(cur) != "RunnerState") return false;
-    uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(action[direction]));
+    uint64_t v = tmp_slot(*machine_, 0); machine_->mem().write<uint64_t>(v, uint64_t(action[direction]));
     bool found = false; uint64_t r = br.call_method(cur, "TryMoveCharacter", {v}, &found);
     uint64_t p = r ? br.unbox(r) : 0; bool took = p && machine_->mem().read<uint8_t>(p) != 0;
     static int logged = 0; if (logged < 40) { logged++; std::fprintf(stderr, "[input] move %s -> %s\n", names[direction], !found ? "method not found" : took ? "taken" : "refused by the game"); }
@@ -297,8 +300,8 @@ bool Session::nav_command(int command) {
     static int logged = 0; const bool say = logged < 120; if (say) logged++;
     if (!router) { if (say) std::fprintf(stderr, "[input] menu %s -> the game has no controller router\n", names[command]); return false; }
     if (activity) br.call_method(activity, "NotifyControllerActivity");
-    { uint64_t off = machine_->alloc(8); machine_->mem().write<uint64_t>(off, 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // no cursor: the focused item is highlighted instead
-    uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(command));
+    { uint64_t off = tmp_slot(*machine_, 1); machine_->mem().write<uint64_t>(off, 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // no cursor: the focused item is highlighted instead
+    uint64_t v = tmp_slot(*machine_, 2); machine_->mem().write<uint64_t>(v, uint64_t(command));
     // Tab and trigger keys must not move the focus: remember it, and put it back if the game moved it.
     const bool keep_focus = command == 7 || command == 8 || command == 9 || command == 10;
     auto active_graph = [&]() { uint64_t g = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); return g ? g : br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState"); };
@@ -362,7 +365,7 @@ static bool project_rect(Il2cppBridge& br, Machine& m, uint64_t tr, uint64_t, fl
             uint64_t pr = br.call_method(cam, "get_pixelRect"), pp = pr ? br.unbox(pr) : 0; if (!pp) continue;
             const float pw = mem.read<float>(pp) + mem.read<float>(pp + 8), ph = mem.read<float>(pp + 4) + mem.read<float>(pp + 12); if (pw < 1 || ph < 1) continue;
             float tx[4], ty[4]; bool ok = true;
-            for (int c = 0; c < 4 && ok; c++) { uint64_t v = m.alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, w3[c][i]); float sp[3];
+            for (int c = 0; c < 4 && ok; c++) { uint64_t v = tmp_slot(m, 4 + c); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, w3[c][i]); float sp[3];
                 if (!vec3(br.call_method(cam, "WorldToScreenPoint", {v}), sp) || sp[2] <= 0) ok = false; else { tx[c] = sp[0] / pw; ty[c] = 1.f - sp[1] / ph; } }
             if (!ok) continue;
             const float cx = (tx[0] + tx[3]) / 2, cy = (ty[0] + ty[3]) / 2; if (cx < -0.1f || cx > 1.1f || cy < -0.1f || cy > 1.1f) continue;
@@ -436,27 +439,26 @@ bool Session::ui_button_at(float nx, float ny) {
     return false;
 }
 static int bool_of(Il2cppBridge& br, Machine& m, uint64_t boxed) { uint64_t p = boxed ? br.unbox(boxed) : 0; return p ? int(m.mem().read<uint8_t>(p)) : -1; }
-// Is there anything the game can focus (its own navigation nodes: buttons, close buttons, tabs, vaults, the garage's 3D items) under this point? Used for the Windows pointer.
-bool Session::pointer_over_item(float nx, float ny) {
-    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
-    uint64_t obj = br.klass("UnityEngine", "Object"), k = br.klass("Outfit7.Input", "ControllerNavigationNode"); uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !k) return false;
-    uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
-    for (int j = 0; j < n && j < 160; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); if (!c) continue;
-        uint64_t b = br.call_method(c, "get_isActiveAndEnabled"), p = b ? br.unbox(b) : 0; if (!p || !mem.read<uint8_t>(p)) continue;
-        uint64_t tr = br.field_object(c, "Rect"); if (!tr) tr = br.call_method(c, "get_transform");
-        float r[4]; const char* why = ""; if (!tr || !project_rect(br, *machine_, tr, 0, r, &why)) continue;
-        if ((r[2] - r[0]) * (r[3] - r[1]) > 0.5f) continue;   // a node as big as the screen is not something to point at
-        if (nx >= r[0] && nx <= r[2] && ny >= r[1] && ny <= r[3]) return true; }
-    // buttons the controller cannot focus (the pause button, skip ahead, the dynamite that unlocks an area): the game's own button classes, leaving out the screen-sized blockers behind dialogs
-    for (const char* ns_cls : {"Outfit7.UI|AbstractActionButton", "UnityEngine.UI|Selectable"}) {
-        std::string a = ns_cls; auto bar = a.find('|'); uint64_t kb = br.klass(a.substr(0, bar).c_str(), a.substr(bar + 1).c_str()); if (!kb) continue;
-        uint64_t arr2 = br.invoke(find, 0, {br.type_object(kb), 0}); int m = arr2 ? mem.read<int32_t>(arr2 + 0x18) : 0;
-        for (int j = 0; j < m && j < 120; j++) { uint64_t c = mem.read<uint64_t>(arr2 + 0x20 + 8 * j); if (!c) continue;
+// Where the clickable things are right now (the game's own navigation nodes: buttons, close buttons, tabs, vaults, the garage's 3D items, plus its other buttons such as pause,
+// skip ahead and the dynamite), as 0..1 rectangles. This is the only part that calls into the game, so it runs a few times a second at most; hover tests then use the list.
+void Session::refresh_hover() {
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem(); hover_rects_.clear();
+    uint64_t obj = br.klass("UnityEngine", "Object"); uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find) return;
+    struct Src { const char* ns; const char* cls; bool node; float max_area; int cap; };
+    static const Src srcs[] = {{"Outfit7.Input", "ControllerNavigationNode", true, 0.5f, 120}, {"Outfit7.UI", "AbstractActionButton", false, 0.2f, 60}, {"UnityEngine.UI", "Selectable", false, 0.2f, 60}};
+    for (const Src& sc : srcs) {
+        uint64_t k = br.klass(sc.ns, sc.cls); if (!k) continue;
+        uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+        for (int j = 0; j < n && j < sc.cap; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); if (!c) continue;
             uint64_t b = br.call_method(c, "get_isActiveAndEnabled"), p = b ? br.unbox(b) : 0; if (!p || !mem.read<uint8_t>(p)) continue;
-            uint64_t tr = br.call_method(c, "get_transform"); float r[4]; const char* why = ""; if (!tr || !project_rect(br, *machine_, tr, 0, r, &why)) continue;
-            if ((r[2] - r[0]) * (r[3] - r[1]) > 0.2f) continue;
-            if (nx >= r[0] && nx <= r[2] && ny >= r[1] && ny <= r[3]) return true; }
+            uint64_t tr = sc.node ? br.field_object(c, "Rect") : 0; if (!tr) tr = br.call_method(c, "get_transform");
+            float r[4]; const char* why = ""; if (!tr || !project_rect(br, *machine_, tr, 0, r, &why)) continue;
+            if ((r[2] - r[0]) * (r[3] - r[1]) > sc.max_area) continue;   // as big as the screen: not something to point at
+            hover_rects_.push_back({r[0], r[1], r[2], r[3]}); }
     }
+}
+bool Session::hover_at(float nx, float ny) const {
+    for (auto& r : hover_rects_) if (nx >= r[0] && nx <= r[2] && ny >= r[1] && ny <= r[3]) return true;
     return false;
 }
 // The scroll view under the pointer: its sensitivity says how far one wheel notch moves it (the shop's is much stronger than the garage's).

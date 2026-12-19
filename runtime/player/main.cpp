@@ -366,12 +366,16 @@ int main(int argc, char** argv) {
                 else if (e.kind == 203) { session.clear_highlight(); static const float wheel = [] { const char* v = std::getenv("GRU_WHEEL_SCALE"); float f = v ? float(std::atof(v)) : 120.f; return f > 0 ? f : 120.f; }(); const float sens = session.scroll_sensitivity_at(mx / std::max(1.f, float(g_w)), my / std::max(1.f, float(g_h))); session.mouse(gru::kActionScroll, mx, my, 0, 0, e.x * wheel / std::max(1.f, sens), 0); if (said < 8) { said++; std::fprintf(stderr, "[input] mouse wheel %.1f at %.0f,%.0f\n", e.x, mx, my); } }
             } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) session.nav_command(nav[e.kind - 100]); } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
             {   // the Windows pointer follows what is under it: a hand over a button, busy while the game loads
-                // The look-up calls into the game, so it only runs when the mouse has moved, never while a screen is changing (a moment after any click or key), and never right after a slow frame.
-                static ULONGLONG busy_until = 0, last_check = 0; static bool recheck = false; const ULONGLONG now = GetTickCount64();
-                for (auto& e : in) if ((e.kind >= 100 && e.kind < 200) || e.kind == 201 || e.kind == 202 || e.kind == 110 || e.kind == 115) { busy_until = now + 450; recheck = true; }
-                int kind = g_cursor_kind;
+                // Where the buttons are is looked up in the game a few times a second at most, only when the mouse has moved, never while a screen is changing
+                // (a moment after any click or key) and never right after a slow frame. Moving the mouse only tests the last look-up.
+                static ULONGLONG busy_until = 0, last_look = 0; static bool recheck = false, have = false; const ULONGLONG now = GetTickCount64();
+                int kind = g_cursor_kind; bool changed = false;
+                for (auto& e : in) if ((e.kind >= 100 && e.kind < 200) || e.kind == 201 || e.kind == 202 || e.kind == 110 || e.kind == 115) { busy_until = now + 450; recheck = true; have = false; session.clear_hover(); changed = true; }
                 if (!g_shown) kind = 2;
-                else if (g_focused && now >= busy_until && now - last_check >= 60 && (g_ptr_dirty || recheck || kind == 2) && g_last_frame_ms < 40.0) { g_ptr_dirty = false; recheck = false; last_check = now; kind = session.pointer_over_item(g_ptr_x / std::max(1.f, float(g_w)), g_ptr_y / std::max(1.f, float(g_h))) ? 1 : 0; }
+                else if (g_focused) {
+                    if (now >= busy_until && now - last_look >= 300 && (g_ptr_dirty || recheck || kind == 2) && g_last_frame_ms < 40.0) { session.refresh_hover(); last_look = now; recheck = false; have = true; changed = true; }
+                    if (changed || g_ptr_dirty) { kind = have && session.hover_at(g_ptr_x / std::max(1.f, float(g_w)), g_ptr_y / std::max(1.f, float(g_h))) ? 1 : 0; if (have) g_ptr_dirty = false; }
+                }
                 if (kind != g_cursor_kind) { g_cursor_kind = kind; if (g_hwnd) PostMessageW(g_hwnd, WM_APP + 7, 0, 0); }
             }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
