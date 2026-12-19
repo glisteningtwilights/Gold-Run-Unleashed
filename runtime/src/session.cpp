@@ -253,6 +253,43 @@ void Session::widescreen(bool on) {
     each("Outfit7.TalkingTomGoldRun.Utils.CameraUtils", "CameraAspectRatioViewportRect", "SetCorrectSize", "OnViewportChanged");
     each("Outfit7.TalkingTomGoldRun.Utils.CameraUtils", "O7CameraAspectRatio", "SetCorrectSize", "OnViewportChanged");
 }
+void Session::widescreen_patches(bool on) { patches_ = on; if (!on) bottom_patched_ = false; }
+// Widescreen Patches. Each patch only moves the game's own layout objects and puts them back when the window is no longer wide, so the plain widescreen mode stays as the original lays things out.
+void Session::patch_tick() {
+    if (!patches_ || !wide_) return;
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t obj = br.klass("UnityEngine", "Object"), group = br.klass("UnityEngine.UI", "HorizontalLayoutGroup");
+    uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !group) return;
+    if (!patch_buf_) patch_buf_ = machine_->alloc(64);
+    auto str = [&](uint64_t o) { std::string r; if (!o) return r; int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 40; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
+    auto get = [&](uint64_t o, const char* n, float* out, int count) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; if (!p) return false; for (int i = 0; i < count; i++) out[i] = mem.read<float>(p + 4 * i); return true; };
+    auto put = [&](uint64_t o, const char* n, float x, float y) { mem.write<float>(patch_buf_, x); mem.write<float>(patch_buf_ + 4, y); br.call_method(o, n, {patch_buf_}); };
+    uint64_t arr = br.invoke(find, 0, {br.type_object(group), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+    for (int j = 0; j < n && j < 80; j++) {
+        uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); uint64_t go = c ? br.call_method(c, "get_gameObject") : 0;
+        if (!go || str(br.call_method(go, "get_name")) != "pnl_bottom_content") continue;   // the home screen's row of three buttons (shop, Go, build)
+        uint64_t rt = br.call_method(c, "get_transform"), top = rt; if (!rt) return;
+        for (int k = 0; k < 12; k++) { uint64_t up = br.call_method(top, "get_parent"); if (!up || br.class_name(up) != "RectTransform") break; top = up; }   // up to the canvas itself
+        float canvas[4]; if (!get(top, "get_rect", canvas, 4)) { std::fprintf(stderr, "[patch] no rect on %s\n", br.class_name(top).c_str()); return; }
+        const float cw = canvas[2], ch = canvas[3]; if (cw < 1 || ch < 1) return;
+        float amin[2], amax[2], size[2], pos[2];
+        if (!get(rt, "get_anchorMin", amin, 2) || !get(rt, "get_anchorMax", amax, 2) || !get(rt, "get_sizeDelta", size, 2) || !get(rt, "get_anchoredPosition", pos, 2)) { std::fprintf(stderr, "[patch] cannot read the row's layout (%s)\n", br.class_name(rt).c_str()); return; }
+        const bool patched = amin[0] > 0.4f;
+        if (!patched) { bottom_orig_[0] = amin[0]; bottom_orig_[1] = amin[1]; bottom_orig_[2] = amax[0]; bottom_orig_[3] = amax[1]; bottom_orig_[4] = size[0]; bottom_orig_[5] = size[1]; bottom_orig_[6] = pos[0]; bottom_orig_[7] = pos[1]; }
+        const bool wide = cw / ch > 0.85f;
+        const float target = std::min(cw, ch * 0.75f);   // as wide as the row is on a tablet
+        if (wide && (!patched || std::fabs(size[0] - target) > 1.0f)) {
+            put(rt, "set_anchorMin", 0.5f, bottom_orig_[1]); put(rt, "set_anchorMax", 0.5f, bottom_orig_[3]);
+            put(rt, "set_sizeDelta", target, bottom_orig_[5]); put(rt, "set_anchoredPosition", 0.0f, bottom_orig_[7]); bottom_patched_ = true;
+            std::fprintf(stderr, "[patch] bottom buttons: canvas %.0fx%.0f, row narrowed to %.0f\n", cw, ch, target);
+        } else if (!wide && patched) {
+            put(rt, "set_anchorMin", bottom_orig_[0], bottom_orig_[1]); put(rt, "set_anchorMax", bottom_orig_[2], bottom_orig_[3]);
+            put(rt, "set_sizeDelta", bottom_orig_[4], bottom_orig_[5]); put(rt, "set_anchoredPosition", bottom_orig_[6], bottom_orig_[7]); bottom_patched_ = false;
+            std::fprintf(stderr, "[patch] bottom buttons: window is no longer wide, layout put back\n");
+        }
+        return;
+    }
+}
 void Session::safer_area_kick() {
     Il2cppBridge br(*machine_);
     br.call_static("Outfit7.Package.SaferArea", "SaferAreaSystem", "ForceCallbacksImmediately");

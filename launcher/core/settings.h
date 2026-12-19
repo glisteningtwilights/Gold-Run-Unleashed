@@ -17,6 +17,7 @@ struct Graphics {
     std::string anti_aliasing = "off";  // "off", "lite", "fxaa" or "smaa"
     bool vsync = true;
     bool widescreen = true;             // wide windows show more of the scene instead of black bars at the sides
+    bool widescreen_patches = false;    // extra layout fixes for wide windows (only used while Allow Widescreen is on); off keeps the game as the original lays it out
     int frame_limit = 60;               // 0 = unlimited
 };
 

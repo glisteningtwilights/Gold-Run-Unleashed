@@ -54,6 +54,8 @@ public:
     void safer_area_kick();
     void widescreen(bool on);   // lets the game use the whole window when it is wider than the game's own limit
     void wide_probe();
+    void widescreen_patches(bool on);   // Widescreen Patches: layout fixes for wide windows (only active while widescreen is on)
+    void patch_tick();                  // call every half second or so once the game is showing: applies / undoes the patches as the window shape changes
     void ui_probe();
     void input_probe();   // debug aid (F8): the game's own movement/input methods, their parameter types and enum values
     void yield_to_background();
@@ -66,7 +68,8 @@ public:
     Machine& machine() { return *machine_; }
     Jvm& jvm() { return *jvm_; }
 private:
-    bool wide_ = false;
+    bool wide_ = false, patches_ = false;
+    uint64_t patch_buf_ = 0; bool bottom_patched_ = false; float bottom_orig_[8] = {0, 0, 1, 1, 0, 0, 0, 0};   // the bottom button row's own layout, kept so it can be put back
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;
