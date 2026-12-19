@@ -356,8 +356,9 @@ bool Session::outline_update() {
     if (!ol_handle_) return false;
     Il2cppBridge br(*machine_); uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {ol_handle_}), g = ol_graphic_ ? br.call_raw("il2cpp_gchandle_get_target", {ol_graphic_}) : 0; float r[4]; const char* why = "";
     static int said = 0; const bool say = said < 80;
-    if (!tr || !project_rect(br, *machine_, tr, g, r, &why)) { gru::set_vulkan_outline(0, 0, 0, 0, false); if (say) { said++; std::fprintf(stderr, "[input] outline: cannot place it (%s)\n", tr ? why : "the item is gone"); } return false; }
-    if (say) { said++; std::fprintf(stderr, "[input] outline: %s, x %.3f..%.3f y %.3f..%.3f of the screen\n", why, r[0], r[2], r[1], r[3]); }
+    if (!tr || !project_rect(br, *machine_, tr, g, r, &why)) { gru::set_vulkan_outline(0, 0, 0, 0, false); static const char* lastwhy = nullptr; if (say && lastwhy != why) { lastwhy = why; said++; std::fprintf(stderr, "[input] outline: cannot place it (%s)\n", tr ? why : "the item is gone"); } return false; }
+    static float last[4] = {-9, -9, -9, -9}; bool moved = false; for (int i = 0; i < 4; i++) if (std::fabs(last[i] - r[i]) > 0.01f) moved = true; for (int i = 0; i < 4; i++) last[i] = r[i];
+    if (say && moved) { said++; std::fprintf(stderr, "[input] outline: %s, x %.3f..%.3f y %.3f..%.3f of the screen\n", why, r[0], r[2], r[1], r[3]); }
     gru::set_vulkan_outline(r[0], r[1], r[2], r[3], true); return true;
 }
 void Session::clear_highlight() { outline_off(); hl_node_ = 0; }
