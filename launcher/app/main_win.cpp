@@ -311,8 +311,8 @@ void check_for_update(std::string channel) {
 }
 
 void sync_widescreen() {
-    const bool native = g_gfx.widescreen == true;
-    if (HWND c = GetDlgItem(g_win, kWidePatches)) EnableWindow(c, !native); 
+    const bool inWidescreen = g_gfx.widescreen == true;
+    if (HWND c = GetDlgItem(g_win, kWidePatches)) EnableWindow(c, inWidescreen); 
 }
 
 void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
