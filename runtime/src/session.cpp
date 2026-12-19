@@ -300,63 +300,68 @@ bool Session::nav_command(int command) {
     if (found) highlight_focused();
     return found;
 }
-// What is actually drawn for a button: its target graphic (the image Unity tints for it), which can sit anywhere in the hierarchy. The button's own object is often only the touch area.
+// What is drawn for the focused item: the image of its button when it has one, else the focus node's own rectangle (tabs, missions and close buttons have no GameActionButton).
 static uint64_t visual_transform(Il2cppBridge& br, uint64_t btn, std::string* what = nullptr) {
     bool found = false; uint64_t tg = br.call_method(btn, "get_targetGraphic", {}, &found); if (!found) tg = br.call_method(btn, "get_TargetGraphic", {}, &found);
     if (tg) { uint64_t tr = br.call_method(tg, "get_transform"); if (tr) { if (what) *what = "target graphic " + br.class_name(tg); return tr; } }
     if (what) *what = "the button itself"; return br.call_method(btn, "get_transform");
 }
-static uint64_t visual_graphic(Il2cppBridge& br, uint64_t btn) {
-    bool found = false; uint64_t tg = br.call_method(btn, "get_targetGraphic", {}, &found); if (!found) tg = br.call_method(btn, "get_TargetGraphic", {}, &found);
-    return tg;
+static uint64_t pick_transform(Il2cppBridge& br, uint64_t node, std::string* what) {
+    uint64_t target = br.field_object(node, "ActionTarget");
+    uint64_t btn = target ? br.field_object(target, "ButtonPlus") : 0; if (!btn && target) btn = br.field_object(target, "Button");
+    if (btn) return visual_transform(br, btn, what);
+    uint64_t rect = br.field_object(node, "Rect"); if (rect) { if (what) *what = "node rect"; return rect; }
+    if (what) *what = "node"; return br.call_method(node, "get_transform");
 }
-static constexpr float kHlScale = 1.3f;
+static constexpr float kHlScale = 1.2f;
+static int instance_id(Il2cppBridge& br, Machine& m, uint64_t obj) { uint64_t b = br.call_method(obj, "GetInstanceID"), p = b ? br.unbox(b) : 0; return p ? m.mem().read<int32_t>(p) : 0; }
 void Session::clear_highlight() {
-    if (!hl_handle_) return;
-    Il2cppBridge br(*machine_); uint64_t btn = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}); uint64_t tr = btn ? visual_transform(br, btn) : 0;
-    if (tr) { uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) machine_->mem().write<float>(v + 4 * i, hl_scale_[i]); br.call_method(tr, "set_localScale", {v}); }
-    if (btn) if (uint64_t g = visual_graphic(br, btn)) { uint64_t c = machine_->alloc(16); for (int i = 0; i < 4; i++) machine_->mem().write<float>(c + 4 * i, hl_color_[i]); br.call_method(g, "set_color", {c}); }
-    br.call_raw("il2cpp_gchandle_free", {hl_handle_}); hl_handle_ = 0;
+    Il2cppBridge br(*machine_);
+    for (auto& e : hl_) {
+        uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {e.handle});
+        if (tr) { uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) machine_->mem().write<float>(v + 4 * i, e.base[i]); br.call_method(tr, "set_localScale", {v}); }
+        br.call_raw("il2cpp_gchandle_free", {e.handle});
+    }
+    hl_.clear();
+    if (hl_node_) { br.call_raw("il2cpp_gchandle_free", {hl_node_}); hl_node_ = 0; }
 }
 void Session::highlight_tick() {
-    if (!hl_handle_) return;
-    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
-    uint64_t btn = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}); uint64_t tr = btn ? visual_transform(br, btn) : 0; if (!tr) return;
+    if (hl_.empty()) return;
+    static unsigned n = 0; if (++n % 3 == 0) { highlight_focused(); if (hl_.empty()) return; }   // also follows focus the game moves by itself
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem(); auto& e = hl_.back();
+    uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {e.handle}); if (!tr) return;
     uint64_t sc = br.call_method(tr, "get_localScale"); uint64_t sp = sc ? br.unbox(sc) : 0; if (!sp) return;
-    bool same = true; for (int i = 0; i < 3; i++) if (std::fabs(mem.read<float>(sp + 4 * i) - hl_scale_[i] * kHlScale) > 0.002f) same = false;
+    bool same = true; for (int i = 0; i < 3; i++) if (std::fabs(mem.read<float>(sp + 4 * i) - e.base[i] * kHlScale) > 0.002f) same = false;
     if (same) return;
-    static int said = 0; if (said < 6) { said++; std::fprintf(stderr, "[input] highlight: the game changed the scale to %.3f (wanted %.3f), putting it back\n", mem.read<float>(sp), hl_scale_[0] * kHlScale); }
-    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * kHlScale);
+    static int said = 0; if (said < 6) { said++; std::fprintf(stderr, "[input] highlight: the game changed the scale to %.3f (wanted %.3f), putting it back\n", mem.read<float>(sp), e.base[0] * kHlScale); }
+    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, e.base[i] * kHlScale);
     br.call_method(tr, "set_localScale", {v});
 }
 void Session::highlight_focused() {
-    // The game's focus cursor is switched off, so the button its navigation has focused is drawn a little larger: the image the button draws, not its touch area.
+    // The game's focus cursor is switched off, so the focused item is drawn a little larger.
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
-    uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0, target = node ? br.field_object(node, "ActionTarget") : 0;
-    uint64_t btn = target ? br.field_object(target, "ButtonPlus") : 0; if (!btn && target) btn = br.field_object(target, "Button");
-    static int logged = 0; const bool say = logged < 24;
-    if (!btn) { clear_highlight(); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing focused or the focused item has no button\n"); } return; }
-    uint64_t cur = hl_handle_ ? br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}) : 0;
-    if (cur == btn) return;
+    uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0;
+    static int logged = 0; const bool say = logged < 40;
+    if (!node) { clear_highlight(); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
+    if (hl_node_ && br.call_raw("il2cpp_gchandle_get_target", {hl_node_}) == node) return;
     clear_highlight();
-    std::string what; uint64_t tr = visual_transform(br, btn, &what);
+    std::string what; uint64_t tr = pick_transform(br, node, &what);
     uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
-    if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has no transform scale\n", br.class_name(btn).c_str()); } return; }
-    for (int i = 0; i < 3; i++) hl_scale_[i] = mem.read<float>(sp + 4 * i);
-    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * kHlScale);
+    if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has nothing to enlarge\n", br.class_name(node).c_str()); } return; }
+    HlEntry e{}; e.id = instance_id(br, *machine_, tr);
+    for (int i = 0; i < 3; i++) e.base[i] = mem.read<float>(sp + 4 * i);
+    for (auto& old : hl_known_) if (old.id == e.id && e.id) for (int i = 0; i < 3; i++) e.base[i] = old.base[i];   // already enlarged once: keep the true original size
+    bool known = false; for (auto& old : hl_known_) if (old.id == e.id) known = true; if (!known) hl_known_.push_back(e);
+    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, e.base[i] * kHlScale);
     br.call_method(tr, "set_localScale", {v});
-    if (uint64_t g = visual_graphic(br, btn)) {
-        uint64_t cc = br.call_method(g, "get_color"), cp = cc ? br.unbox(cc) : 0;
-        if (cp) { for (int i = 0; i < 4; i++) hl_color_[i] = mem.read<float>(cp + 4 * i);
-            uint64_t c = machine_->alloc(16); const float t[4] = {1.f, 0.35f, 0.35f, hl_color_[3]}; for (int i = 0; i < 4; i++) mem.write<float>(c + 4 * i, t[i]); br.call_method(g, "set_color", {c}); }
-    }
-    hl_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {btn, 0}));
+    e.handle = uint32_t(br.call_raw("il2cpp_gchandle_new", {tr, 0})); hl_.push_back(e);
+    hl_node_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {node, 0}));
     if (say) {
         logged++;
         auto str = [&](uint64_t o) { std::string r; if (!o) return std::string("-"); int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 40; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
         uint64_t par = br.call_method(tr, "get_parent"); uint64_t rc = br.call_method(tr, "get_rect"), rp = rc ? br.unbox(rc) : 0;
-        std::fprintf(stderr, "[input] highlight: %s enlarged via %s '%s' (parent '%s'), size %.0fx%.0f\n", br.class_name(btn).c_str(), what.c_str(), str(br.call_method(tr, "get_name")).c_str(), str(par ? br.call_method(par, "get_name") : 0).c_str(), rp ? mem.read<float>(rp + 8) : -1.f, rp ? mem.read<float>(rp + 12) : -1.f);
+        std::fprintf(stderr, "[input] highlight: %s enlarged via %s '%s' (parent '%s'), size %.0fx%.0f\n", br.class_name(node).c_str(), what.c_str(), str(br.call_method(tr, "get_name")).c_str(), str(par ? br.call_method(par, "get_name") : 0).c_str(), rp ? mem.read<float>(rp + 8) : -1.f, rp ? mem.read<float>(rp + 12) : -1.f);
     }
 }
 bool Session::in_run() {

@@ -58,8 +58,9 @@ private:
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;
-    float hl_scale_[3] = {1, 1, 1}, hl_color_[4] = {1, 1, 1, 1};   // the highlighted button's own scale, put back when the highlight moves
-    uint32_t hl_handle_ = 0;   // GC handle on the button currently drawn as highlighted by keyboard navigation (0 = none)
+    struct HlEntry { uint32_t handle; float base[3]; int id; };   // the enlarged item: its transform and its true original scale
+    std::vector<HlEntry> hl_, hl_known_;   // hl_known_ remembers originals by instance id so a re-highlight never keeps an enlarged size
+    uint32_t hl_node_ = 0;
     void highlight_focused();
     uint64_t player_ = 0, render_ = 0, inject_ = 0, focus_ = 0, recreate_ = 0;
     std::vector<TouchPointer> down_; int64_t down_ns_ = 0, key_down_ns_ = 0, mouse_down_ns_ = 0;
