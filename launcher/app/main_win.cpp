@@ -310,6 +310,11 @@ void check_for_update(std::string channel) {
     else PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Yes), 0);
 }
 
+void sync_widescreen() {
+    const bool native = g_gfx.widescreen == true;
+    if (HWND c = GetDlgItem(g_win, kWidePatches)) EnableWindow(c, !native); 
+}
+
 void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
     static const char* apis[] = {"d3d11", "native-opengl", "native-vulkan"}; static const char* themes[] = {"dark", "light", "system"};
     static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const double renders[] = {1.0, 1.5, 2.0, 3.0}; static const char* aas[] = {"off", "lite", "fxaa", "smaa"};
@@ -333,11 +338,6 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kTheme)) g_set.theme = themes[std::max(0, sel(kTheme))];
     if (has(kAccent)) g_set.accent = accents[std::max(0, sel(kAccent))];
     save_all();
-}
-
-void sync_widescreen() {
-    const bool native = g_gfx.widescreen == true;
-    if (HWND c = GetDlgItem(g_win, kWidePatches)) EnableWindow(c, !native); 
 }
 
 // The window icon comes from the player's own APK (never shipped in this repo): copy it out once into the game folder.
