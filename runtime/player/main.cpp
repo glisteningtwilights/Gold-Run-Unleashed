@@ -97,6 +97,41 @@ void pace(Clock::time_point& next) {   // 60 frames per second (not while the ga
 struct Input { int kind; float x, y; };   // kind: touch action, or -1 focus lost / -2 focus gained
 std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_failed{false};
 void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu); g_inputs.push_back({k, x, y}); }
+
+// Xbox controllers through XInput (loaded on demand, so a PC without it just has no pad). The pad is turned into the same events the keyboard makes, which the game's own
+// controller input already understands: D-pad and left stick move, A confirms (jumps in a run), B / Start go back or pause, X hits the robber in a run (garage action in menus),
+// Y buys the head start, LB / RB switch tabs. Held directions repeat like held keys do.
+struct PadState { WORD buttons = 0; short lx = 0, ly = 0; };
+static bool read_pad(PadState& out) {
+    struct XS { DWORD packet; WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; };
+    typedef DWORD (WINAPI *GetStateFn)(DWORD, XS*);
+    static GetStateFn fn = [] { for (const wchar_t* n : {L"xinput1_4.dll", L"xinput1_3.dll", L"xinput9_1_0.dll"}) if (HMODULE h = LoadLibraryW(n)) if (auto f = GetProcAddress(h, "XInputGetState")) return reinterpret_cast<GetStateFn>(f); return GetStateFn(nullptr); }();
+    if (!fn) return false;
+    static ULONGLONG next_probe = 0; static DWORD slot = 0; const ULONGLONG now = GetTickCount64();
+    XS st{}; if (now < next_probe && slot == 0xFFFFFFFF) return false;
+    for (DWORD i = 0; i < 4; i++) if (fn(i, &st) == 0) { slot = i; out.buttons = st.buttons; out.lx = st.lx; out.ly = st.ly; return true; }
+    slot = 0xFFFFFFFF; next_probe = now + 1500; return false;   // no pad: look again every second or so (asking an empty slot is slow)
+}
+static void poll_pad(bool in_run) {
+    static PadState prev; static ULONGLONG held_since[8] = {}, last_fire[8] = {}; static bool had = false;
+    PadState s; if (!read_pad(s)) { if (had) { had = false; prev = PadState(); } return; } had = true;
+    const ULONGLONG now = GetTickCount64();
+    auto down = [](const PadState& p, int d) { constexpr short T = 16000; switch (d) { case 0: return (p.buttons & 0x0004) || p.lx < -T; case 1: return (p.buttons & 0x0008) || p.lx > T; case 2: return (p.buttons & 0x0001) || p.ly > T; default: return (p.buttons & 0x0002) || p.ly < -T; } };
+    static const int dirkind[4] = {100, 101, 102, 103};
+    for (int d = 0; d < 4; d++) {
+        const bool now_down = down(s, d), was = down(prev, d);
+        if (now_down && !was) { push(dirkind[d]); held_since[d] = last_fire[d] = now; }
+        else if (now_down && now - held_since[d] > 400 && now - last_fire[d] > 130 && !in_run) { push(dirkind[d]); last_fire[d] = now; }   // held keys repeat in menus; a run takes one move per press
+    }
+    auto pressed = [&](WORD b) { return (s.buttons & b) && !(prev.buttons & b); };
+    if (pressed(0x1000)) push(in_run ? 105 : 104);                 // A
+    if (pressed(0x2000) || pressed(0x0010)) push(110);             // B, Start
+    if (pressed(0x4000)) push(in_run ? 109 : 115);                 // X
+    if (pressed(0x8000)) push(108);                                // Y
+    if (pressed(0x0100)) push(106);                                // LB
+    if (pressed(0x0200)) push(107);                                // RB
+    prev = s;
+}
 bool g_mouse_down = false; std::atomic<int> g_w{540}, g_h{960};   // g_w, g_h: the size the game draws at (input is mapped onto it)
 HWND g_hwnd = nullptr, g_backdrop = nullptr; bool g_free = false, g_fullscreen = false; double g_ratio = 0.5625; float g_rs = 1.0f;   // g_ratio: width / height when the shape is locked
 WINDOWPLACEMENT g_saved_place{}; std::atomic<int> g_cur_cw{0}, g_cur_ch{0}; std::atomic<int> g_want_w{0}, g_want_h{0}; std::atomic<ULONGLONG> g_want_tick{0};
@@ -353,6 +388,7 @@ int main(int argc, char** argv) {
                 if (g_vk_child) SetWindowPos(g_vk_child, nullptr, 0, 0, ww, wh, SWP_NOZORDER | SWP_NOACTIVATE);
                 g_w = gw; g_h = gh; session.resize(gw, gh);
             }
+            if (g_focused) poll_pad(session.in_run() && !session.run_paused());
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
             auto running = [&] { return session.in_run() && !session.run_paused(); };   // a paused run is a menu: the keys then navigate it
             for (auto& e : in) { if (e.kind == -2) { g_focused = true; session.set_focus(true); } else if (e.kind == -1) { g_focused = false; session.set_focus(false); } else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
