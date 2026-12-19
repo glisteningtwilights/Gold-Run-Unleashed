@@ -247,7 +247,7 @@ LONG WINAPI first_chance(EXCEPTION_POINTERS* e) {
 LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto pos = [&](float& x, float& y) { RECT r; GetClientRect(h, &r); x = float(GET_X_LPARAM(lp)) * g_w / std::max<LONG>(1, r.right); y = float(GET_Y_LPARAM(lp)) * g_h / std::max<LONG>(1, r.bottom); };
     float x, y;
-    auto pointer = [] { const int k = g_cursor_kind; return LoadCursorW(nullptr, MAKEINTRESOURCEW(k == 1 ? 32649 : k == 2 ? 32650 : 32512)); };   // IDC_HAND, IDC_APPSTARTING, IDC_ARROW
+    auto pointer = [] { const int k = g_cursor_kind; return k == 3 ? HCURSOR(nullptr) : LoadCursorW(nullptr, MAKEINTRESOURCEW(k == 1 ? 32649 : k == 2 ? 32650 : 32512)); };   // 3 = hidden   // IDC_HAND, IDC_APPSTARTING, IDC_ARROW
     switch (msg) {
         case WM_SETCURSOR: if (LOWORD(lp) == HTCLIENT) { SetCursor(pointer()); return TRUE; } break;
         case WM_APP + 7: { POINT pt; RECT cr; if (GetCursorPos(&pt) && ScreenToClient(h, &pt) && GetClientRect(h, &cr) && PtInRect(&cr, pt)) SetCursor(pointer()); return 0; }   // the main loop changed the pointer: apply it now, not at the next mouse move
@@ -405,10 +405,12 @@ int main(int argc, char** argv) {
             {   // the Windows pointer follows what is under it: a hand over a button, busy while the game loads
                 // Where the buttons are is looked up in the game a few times a second at most, only when the mouse has moved, never while a screen is changing
                 // (a moment after any click or key) and never right after a slow frame. Moving the mouse only tests the last look-up.
-                static ULONGLONG busy_until = 0, last_look = 0; static bool recheck = false, have = false; const ULONGLONG now = GetTickCount64();
+                static ULONGLONG busy_until = 0, last_look = 0; static bool recheck = false, have = false, hidden = false; const ULONGLONG now = GetTickCount64();
                 int kind = g_cursor_kind; bool changed = false;
+                for (auto& e : in) { if (e.kind >= 100 && e.kind < 200) hidden = true; else if (e.kind >= 200 && e.kind <= 203) { if (hidden) recheck = true; hidden = false; } }   // the pointer gets out of the way while keys or a pad are used, and returns when the mouse moves
                 for (auto& e : in) if ((e.kind >= 100 && e.kind < 200) || e.kind == 201 || e.kind == 202 || e.kind == 110 || e.kind == 115) { busy_until = now + 450; recheck = true; have = false; session.clear_hover(); changed = true; }
                 if (!g_shown) kind = 2;
+                else if (hidden) kind = 3;
                 else if (g_focused) {
                     if (now >= busy_until && now - last_look >= 300 && (g_ptr_dirty || recheck || kind == 2) && g_last_frame_ms < 40.0) { session.refresh_hover(); last_look = now; recheck = false; have = true; changed = true; }
                     if (changed || g_ptr_dirty) { kind = have && session.hover_at(g_ptr_x / std::max(1.f, float(g_w)), g_ptr_y / std::max(1.f, float(g_h))) ? 1 : 0; if (have) g_ptr_dirty = false; }
