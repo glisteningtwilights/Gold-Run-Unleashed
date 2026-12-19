@@ -70,7 +70,9 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/app/Activity", "getUserAgentName", "()Ljava/lang/String;", string("TalkingTomGoldRun"));
     reg("com/outfit7/engine/compliance/ComplianceBinding", "isCompliant", "(Ljava/lang/String;Ljava/lang/String;)Z", yes);
     reg("com/outfit7/engine/billing/BillingBinding", "isStoreAvailable", "()Z", yes);
-    reg("android/app/Activity", "dispatchException", "(Ljava/lang/String;[Ljava/lang/String;)V", [str](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[game] managed exception dispatched to Java: %s\n", str(j, a[0].i).c_str()); return V{}; });
+    reg("android/app/Activity", "dispatchException", "(Ljava/lang/String;[Ljava/lang/String;)V", [str](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[game] managed exception dispatched to Java: %s\n", str(j, a[0].i).c_str());
+        if (auto* arr = j.get(a[1].i)) for (uint64_t it : arr->items) { std::string line = str(j, it); if (!line.empty()) std::fprintf(stderr, "[game]   %s\n", line.c_str()); }
+        return V{}; });
     reg("com/unity3d/player/UnityPlayer", "forName", "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;", for_name);
 
     // Intent / Bundle: no launch extras
