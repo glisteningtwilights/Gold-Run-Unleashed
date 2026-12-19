@@ -56,7 +56,7 @@ Palette make_palette(const std::string& theme, const std::string& accent) {
 Layout g_layout; Graphics g_gfx; LauncherSettings g_set;
 const std::string g_version = GRU_VERSION;   // the release this launcher belongs to ("dev" for a local build, which never updates)
 enum class Latest { Unknown, Checking, Yes, No, Failed, Dev };   // is this build the newest one on its channel?
-Latest g_latest = Latest::Unknown; HWND g_version_text;
+std::string g_check_error; Latest g_latest = Latest::Unknown; HWND g_version_text;
 #ifndef GRU_COMMIT
 #define GRU_COMMIT ""
 #endif
@@ -279,7 +279,7 @@ void save_all() {   // every launcher and graphics setting goes to settings\*.js
 std::string update_channel() { if (!g_set.update_channel.empty()) return g_set.update_channel; std::string c = channel_of(g_version); return c == "dev" ? "stable" : c; }
 void refresh_version() {
     std::string t = g_version == "dev" ? "Local build (updates are off)" : "Build " + g_version; std::string c = GRU_COMMIT; if (!c.empty()) t += "  -  commit " + c;
-    switch (g_latest) { case Latest::Checking: t += "  -  checking..."; break; case Latest::Yes: t += "  -  up to date"; break; case Latest::No: t += "  -  update available"; break; case Latest::Failed: t += "  -  could not check"; break; default: break; }
+    switch (g_latest) { case Latest::Checking: t += "  -  checking..."; break; case Latest::Yes: t += "  -  up to date"; break; case Latest::No: t += "  -  update available"; break; case Latest::Failed: t += "  -  could not check" + (g_check_error.empty() ? std::string() : " (" + g_check_error + ")"); break; default: break; }
     if (g_version_text) { SetWindowTextW(g_version_text, widen(t).c_str()); InvalidateRect(g_version_text, nullptr, TRUE); }
 }
 void refresh_update_ui() {
@@ -305,7 +305,7 @@ void begin_update_download() {
 void check_for_update(std::string channel) {
     if (channel_of(g_version) == "dev") { PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Dev), 0); return; }
     std::string body, err;
-    if (!http_get(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=30", body, err)) { PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
+    if (!http_get(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=30", body, err)) { g_check_error = err; PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
     if (auto up = pick_update(parse_releases(body), g_version, channel)) PostMessageW(g_win, WM_UPDATE_FOUND, 0, LPARAM(new ReleaseInfo(*up)));
     else PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Yes), 0);
 }
