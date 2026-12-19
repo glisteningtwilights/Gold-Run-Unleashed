@@ -557,7 +557,12 @@ void Session::escape() {
     uint64_t dlg = find_active(br, *machine_, "Outfit7.TalkingTomGoldRun.Controller.UI.Dialog.Preloaded", "SaveMeDialogController");
     if (dlg) {   // the Save Me screen: Esc declines it (ends the run) like pressing its close button
         uint64_t close = br.field_object(dlg, "CloseNavigationNode"); int ok = close ? bool_of(br, *machine_, br.call_method(close, "TrySubmit")) : -1;
-        if (say) { said++; std::fprintf(stderr, "[input] save me: close -> %s\n", ok == 1 ? "pressed" : close ? "the game did not accept it" : "no close button"); }
+        const char* how = "close node";
+        if (ok != 1) {   // the node is not available yet or does not run the action: press the dialog's own close button like a click on it would
+            uint64_t bg = br.field_object(dlg, "BackgroundCloseButton");
+            if (bg) { ok = bool_of(br, *machine_, br.call_method(bg, "TrySubmitFromController")); how = "close button"; if (ok != 1) { bool f = false; br.call_method(bg, "FireActionClick", {}, &f); ok = f ? 1 : 0; how = "close button click"; } }
+        }
+        if (say) { said++; std::fprintf(stderr, "[input] save me: %s -> %s\n", how, ok == 1 ? "pressed" : "the game did not accept it"); }
         return;   // a declined close is not retried with Back: that froze the game
     }
     if (in_run()) toggle_pause(); else { esc_recent_ = 1800; nav_command(6); }
