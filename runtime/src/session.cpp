@@ -300,102 +300,87 @@ bool Session::nav_command(int command) {
     if (found) highlight_focused();
     return found;
 }
-// What is drawn for the focused item: the image of its button when it has one, else the focus node's own rectangle (tabs, missions and close buttons have no GameActionButton).
-static uint64_t visual_transform(Il2cppBridge& br, uint64_t btn, std::string* what = nullptr) {
-    bool found = false; uint64_t tg = br.call_method(btn, "get_targetGraphic", {}, &found); if (!found) tg = br.call_method(btn, "get_TargetGraphic", {}, &found);
-    if (tg) { uint64_t tr = br.call_method(tg, "get_transform"); if (tr) { if (what) *what = "target graphic " + br.class_name(tg); return tr; } }
-    if (what) *what = "the button itself"; return br.call_method(btn, "get_transform");
-}
-static uint64_t pick_transform(Il2cppBridge& br, uint64_t node, std::string* what) {
+// The focused item is shown by an outline the renderer draws around it; nothing in the game's own objects is changed.
+// What is drawn for the item: the image of its button when it has one, else the focus node's own rectangle (tabs, missions, close buttons, 3D items).
+static uint64_t pick_transform(Il2cppBridge& br, uint64_t node, std::string* what, uint64_t* graphic) {
+    *graphic = 0;
     uint64_t target = br.field_object(node, "ActionTarget");
     uint64_t btn = target ? br.field_object(target, "ButtonPlus") : 0; if (!btn && target) btn = br.field_object(target, "Button");
-    if (btn) return visual_transform(br, btn, what);
+    if (btn) {
+        bool found = false; uint64_t tg = br.call_method(btn, "get_targetGraphic", {}, &found); if (!found) tg = br.call_method(btn, "get_TargetGraphic", {}, &found);
+        uint64_t tr = tg ? br.call_method(tg, "get_transform") : 0; if (tr) { *graphic = tg; if (what) *what = "target graphic " + br.class_name(tg); return tr; }
+        if (what) *what = "the button itself"; return br.call_method(btn, "get_transform");
+    }
     uint64_t rect = br.field_object(node, "Rect"); if (rect) { if (what) *what = "node rect"; return rect; }
     if (what) *what = "node"; return br.call_method(node, "get_transform");
 }
-static constexpr float kHlScale = 1.2f;
-// Where an item sits on screen: its rectangle's corners projected through the main camera, as 0..1 from the top left.
-static bool project_rect(Il2cppBridge& br, Machine& m, uint64_t tr, float out[4]) {
-    auto& mem = m.mem();
+static std::string obj_name(Il2cppBridge& br, Machine& m, uint64_t o) {
+    uint64_t sref = o ? br.call_method(o, "get_name") : 0; if (!sref) return "-";
+    auto& mem = m.mem(); int n = mem.read<int32_t>(sref + 0x10); std::string r; for (int k = 0; k < n && k < 40; k++) r += char(mem.read<uint16_t>(sref + 0x14 + 2 * k) & 0x7f); return r;
+}
+static int instance_id(Il2cppBridge& br, Machine& m, uint64_t obj) { uint64_t b = br.call_method(obj, "GetInstanceID"), p = b ? br.unbox(b) : 0; return p ? m.mem().read<int32_t>(p) : 0; }
+// Where the item is on screen: its rectangle's corners, as 0..1 from the top left. A canvas drawn over the screen already works in pixels; otherwise they are projected through the canvas's camera (or the main camera).
+static bool project_rect(Il2cppBridge& br, Machine& m, uint64_t tr, uint64_t graphic, float out[4], const char** why) {
+    auto& mem = m.mem(); *why = "";
     auto vec3 = [&](uint64_t o, float* v) { uint64_t p = o ? br.unbox(o) : 0; if (!p) return false; for (int i = 0; i < 3; i++) v[i] = mem.read<float>(p + 4 * i); return true; };
-    uint64_t cam = br.call_static("UnityEngine", "Camera", "get_main"); if (!cam) return false;
-    float pos[3], rt[3], up[3], ls[3]; if (!vec3(br.call_method(tr, "get_position"), pos) || !vec3(br.call_method(tr, "get_right"), rt) || !vec3(br.call_method(tr, "get_up"), up) || !vec3(br.call_method(tr, "get_lossyScale"), ls)) return false;
-    uint64_t rc = br.call_method(tr, "get_rect"), rp = rc ? br.unbox(rc) : 0; if (!rp) return false;
+    auto num = [&](uint64_t o, int32_t* v) { uint64_t p = o ? br.unbox(o) : 0; if (!p) return false; *v = mem.read<int32_t>(p); return true; };
+    int mode = -1; uint64_t cam = 0;
+    if (graphic) { uint64_t cv = br.call_method(graphic, "get_canvas"), root = cv ? br.call_method(cv, "get_rootCanvas") : 0; int32_t md = -1; if (root && num(br.call_method(root, "get_renderMode"), &md)) { mode = md; if (md == 1) cam = br.call_method(root, "get_worldCamera"); } }
+    if (mode != 0 && !cam) cam = br.call_static("UnityEngine", "Camera", "get_main");
+    float pos[3], rt[3], up[3], ls[3];
+    if (!vec3(br.call_method(tr, "get_position"), pos) || !vec3(br.call_method(tr, "get_right"), rt) || !vec3(br.call_method(tr, "get_up"), up) || !vec3(br.call_method(tr, "get_lossyScale"), ls)) { *why = "no position"; return false; }
+    uint64_t rc = br.call_method(tr, "get_rect"), rp = rc ? br.unbox(rc) : 0; if (!rp) { *why = "no rect"; return false; }
     const float rx = mem.read<float>(rp), ry = mem.read<float>(rp + 4), rw = mem.read<float>(rp + 8), rh = mem.read<float>(rp + 12);
-    uint64_t pwb = br.call_method(cam, "get_pixelWidth"), phb = br.call_method(cam, "get_pixelHeight"); uint64_t pwp = pwb ? br.unbox(pwb) : 0, php = phb ? br.unbox(phb) : 0; if (!pwp || !php) return false;
-    const float pw = float(mem.read<int32_t>(pwp)), ph = float(mem.read<int32_t>(php)); if (pw < 1 || ph < 1) return false;
+    float pw = 0, ph = 0;
+    if (mode == 0) { int32_t w = 0, h = 0; if (!num(br.call_static("UnityEngine", "Screen", "get_width"), &w) || !num(br.call_static("UnityEngine", "Screen", "get_height"), &h)) { *why = "no screen size"; return false; } pw = float(w); ph = float(h); }
+    else { if (!cam) { *why = "no camera"; return false; } int32_t w = 0, h = 0; if (!num(br.call_method(cam, "get_pixelWidth"), &w) || !num(br.call_method(cam, "get_pixelHeight"), &h)) { *why = "no camera size"; return false; } pw = float(w); ph = float(h); }
+    if (pw < 1 || ph < 1) { *why = "empty screen"; return false; }
     float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
     for (int c = 0; c < 4; c++) {
-        const float lx = rx + (c & 1 ? rw : 0), ly = ry + (c & 2 ? rh : 0); uint64_t v = m.alloc(16);
-        for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, pos[i] + rt[i] * lx * ls[0] + up[i] * ly * ls[1]);
-        float sp[3]; if (!vec3(br.call_method(cam, "WorldToScreenPoint", {v}), sp) || sp[2] <= 0) return false;
+        const float lx = rx + (c & 1 ? rw : 0), ly = ry + (c & 2 ? rh : 0); float w3[3], sp[3];
+        for (int i = 0; i < 3; i++) w3[i] = pos[i] + rt[i] * lx * ls[0] + up[i] * ly * ls[1];
+        if (mode == 0) { sp[0] = w3[0]; sp[1] = w3[1]; sp[2] = 1; }
+        else { uint64_t v = m.alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, w3[i]); if (!vec3(br.call_method(cam, "WorldToScreenPoint", {v}), sp)) { *why = "WorldToScreenPoint failed"; return false; } if (sp[2] <= 0) { *why = "behind the camera"; return false; } }
         minx = std::min(minx, sp[0]); maxx = std::max(maxx, sp[0]); miny = std::min(miny, sp[1]); maxy = std::max(maxy, sp[1]);
     }
-    out[0] = minx / pw; out[1] = 1.f - maxy / ph; out[2] = maxx / pw; out[3] = 1.f - miny / ph; return true;
+    out[0] = minx / pw; out[1] = 1.f - maxy / ph; out[2] = maxx / pw; out[3] = 1.f - miny / ph;
+    *why = mode == 0 ? "overlay canvas" : mode == 1 ? "camera canvas" : mode == 2 ? "world canvas" : "main camera"; return true;
 }
 void Session::outline_off() {
     gru::set_vulkan_outline(0, 0, 0, 0, false);
-    if (ol_handle_) { Il2cppBridge br(*machine_); br.call_raw("il2cpp_gchandle_free", {ol_handle_}); ol_handle_ = 0; }
+    Il2cppBridge br(*machine_);
+    if (ol_handle_) { br.call_raw("il2cpp_gchandle_free", {ol_handle_}); ol_handle_ = 0; }
+    if (ol_graphic_) { br.call_raw("il2cpp_gchandle_free", {ol_graphic_}); ol_graphic_ = 0; }
 }
 bool Session::outline_update() {
     if (!ol_handle_) return false;
-    Il2cppBridge br(*machine_); uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {ol_handle_}); float r[4];
-    if (!tr || !project_rect(br, *machine_, tr, r)) { gru::set_vulkan_outline(0, 0, 0, 0, false); return false; }
-    static int said = 0; if (said < 12) { said++; std::fprintf(stderr, "[input] outline: x %.3f..%.3f, y %.3f..%.3f of the screen\n", r[0], r[2], r[1], r[3]); }
+    Il2cppBridge br(*machine_); uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {ol_handle_}), g = ol_graphic_ ? br.call_raw("il2cpp_gchandle_get_target", {ol_graphic_}) : 0; float r[4]; const char* why = "";
+    static int said = 0; const bool say = said < 80;
+    if (!tr || !project_rect(br, *machine_, tr, g, r, &why)) { gru::set_vulkan_outline(0, 0, 0, 0, false); if (say) { said++; std::fprintf(stderr, "[input] outline: cannot place it (%s)\n", tr ? why : "the item is gone"); } return false; }
+    if (say) { said++; std::fprintf(stderr, "[input] outline: %s, x %.3f..%.3f y %.3f..%.3f of the screen\n", why, r[0], r[2], r[1], r[3]); }
     gru::set_vulkan_outline(r[0], r[1], r[2], r[3], true); return true;
 }
-static int instance_id(Il2cppBridge& br, Machine& m, uint64_t obj) { uint64_t b = br.call_method(obj, "GetInstanceID"), p = b ? br.unbox(b) : 0; return p ? m.mem().read<int32_t>(p) : 0; }
-void Session::clear_highlight() {
-    Il2cppBridge br(*machine_);
-    for (auto& e : hl_) {
-        uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {e.handle});
-        if (tr) { uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) machine_->mem().write<float>(v + 4 * i, e.base[i]); br.call_method(tr, "set_localScale", {v}); }
-        br.call_raw("il2cpp_gchandle_free", {e.handle});
-    }
-    hl_.clear();
-}
+void Session::clear_highlight() { outline_off(); hl_node_ = 0; }
 void Session::highlight_tick() {
-    static unsigned ot = 0; if (ol_handle_ && ++ot % 2 == 0) outline_update();
-    if (hl_.empty()) { static unsigned f = 0; if (hl_node_ && ++f % 3 == 0) highlight_focused(); return; }
-    static unsigned n = 0; if (++n % 3 == 0) { highlight_focused(); if (hl_.empty()) return; }   // also follows focus the game moves by itself
-    Il2cppBridge br(*machine_); auto& mem = machine_->mem(); auto& e = hl_.back();
-    uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {e.handle}); if (!tr) return;
-    uint64_t sc = br.call_method(tr, "get_localScale"); uint64_t sp = sc ? br.unbox(sc) : 0; if (!sp) return;
-    bool same = true; for (int i = 0; i < 3; i++) if (std::fabs(mem.read<float>(sp + 4 * i) - e.base[i] * kHlScale) > 0.002f) same = false;
-    if (same) return;
-    static int said = 0; if (said < 6) { said++; std::fprintf(stderr, "[input] highlight: the game changed the scale to %.3f (wanted %.3f), putting it back\n", mem.read<float>(sp), e.base[0] * kHlScale); }
-    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, e.base[i] * kHlScale);
-    br.call_method(tr, "set_localScale", {v});
+    if (!hl_node_) return;
+    static unsigned n = 0; ++n;
+    if (n % 3 == 0) highlight_focused();       // follows focus the game moves by itself
+    if (ol_handle_ && n % 2 == 0) outline_update();
 }
 void Session::highlight_focused() {
-    // The game's focus cursor is switched off, so the focused item is drawn a little larger.
-    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    Il2cppBridge br(*machine_);
     uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
     uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0;
     static int logged = 0; const bool say = logged < 120;
-    if (!node) { clear_highlight(); hl_node_ = 0; outline_off(); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
+    if (!node) { if (hl_node_) { outline_off(); hl_node_ = 0; } if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
     const int nid = instance_id(br, *machine_, node);
-    if (nid && nid == hl_node_) return;   // same item as before: nothing to do
-    clear_highlight(); outline_off(); hl_node_ = nid;
-    std::string what; uint64_t tr = pick_transform(br, node, &what);
-    { uint64_t par = tr ? br.call_method(tr, "get_parent") : 0, pn = par ? br.call_method(par, "get_name") : 0;
-      if (pn) { auto& m = machine_->mem(); int n = m.read<int32_t>(pn + 0x10); std::string r; for (int k = 0; k < n && k < 40; k++) r += char(m.read<uint16_t>(pn + 0x14 + 2 * k) & 0x7f);
-        if (r == "WorldColliders") { if (say) { logged++; std::fprintf(stderr, "[input] highlight: focused item is a 3D touch collider (%s), the renderer outlines it\n", what.c_str()); } ol_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {tr, 0})); outline_update(); return; } } }
-    uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
-    if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has nothing to enlarge\n", br.class_name(node).c_str()); } return; }
-    HlEntry e{}; e.id = instance_id(br, *machine_, tr);
-    for (int i = 0; i < 3; i++) e.base[i] = mem.read<float>(sp + 4 * i);
-    for (auto& old : hl_known_) if (old.id == e.id && e.id) for (int i = 0; i < 3; i++) e.base[i] = old.base[i];   // already enlarged once: keep the true original size
-    bool known = false; for (auto& old : hl_known_) if (old.id == e.id) known = true; if (!known) hl_known_.push_back(e);
-    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, e.base[i] * kHlScale);
-    br.call_method(tr, "set_localScale", {v});
-    e.handle = uint32_t(br.call_raw("il2cpp_gchandle_new", {tr, 0})); hl_.push_back(e);
-    if (say) {
-        logged++;
-        auto str = [&](uint64_t o) { std::string r; if (!o) return std::string("-"); int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 40; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
-        uint64_t par = br.call_method(tr, "get_parent"); uint64_t rc = br.call_method(tr, "get_rect"), rp = rc ? br.unbox(rc) : 0;
-        std::fprintf(stderr, "[input] highlight: %s enlarged via %s '%s' (parent '%s'), size %.0fx%.0f\n", br.class_name(node).c_str(), what.c_str(), str(br.call_method(tr, "get_name")).c_str(), str(par ? br.call_method(par, "get_name") : 0).c_str(), rp ? mem.read<float>(rp + 8) : -1.f, rp ? mem.read<float>(rp + 12) : -1.f);
-    }
+    if (nid && nid == hl_node_) return;   // same item as before
+    outline_off(); hl_node_ = nid;
+    std::string what; uint64_t g = 0, tr = pick_transform(br, node, &what, &g);
+    if (!tr) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has nothing to outline\n", br.class_name(node).c_str()); } return; }
+    ol_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {tr, 0})); if (g) ol_graphic_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {g, 0}));
+    if (say) { logged++; uint64_t par = br.call_method(tr, "get_parent"); std::fprintf(stderr, "[input] highlight: outlining %s '%s' (parent '%s')\n", what.c_str(), obj_name(br, *machine_, tr).c_str(), par ? obj_name(br, *machine_, par).c_str() : "-"); }
+    outline_update();
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);

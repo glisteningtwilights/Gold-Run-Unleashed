@@ -29,7 +29,7 @@ public:
     bool move_character(int direction);           // arrow keys / WASD: the game's own lane-change and jump/slide handling
     // Menus by keyboard: the game's own controller navigation. command is its ControllerInputCommand: 1 up, 2 down, 3 left, 4 right, 5 submit, 6 back, 7 right trigger, 8 buy head start, 9 hit robber, 10 left trigger.
     bool nav_command(int command);
-    void highlight_tick();    // before each frame: keep the highlighted button enlarged, and say if the game keeps undoing it
+    void highlight_tick();    // before each frame: keep the focus outline on the item the game has focused
     void clear_highlight();   // the mouse took over: nothing is highlighted by the keyboard any more
     bool in_run();
     bool run_paused();   // true while the game's run is paused (its pause dialog is up): keys then drive the menu instead of moving the character
@@ -58,9 +58,7 @@ private:
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;
-    struct HlEntry { uint32_t handle; float base[3]; int id; };   // the enlarged item: its transform and its true original scale
-    std::vector<HlEntry> hl_, hl_known_;   // hl_known_ remembers originals by instance id so a re-highlight never keeps an enlarged size
-    uint32_t ol_handle_ = 0;   // transform whose on-screen rectangle the renderer outlines (3D items)
+    uint32_t ol_handle_ = 0, ol_graphic_ = 0;   // transform whose on-screen rectangle the renderer outlines (3D items)
     void outline_off();
     bool outline_update();
     int hl_node_ = 0;   // instance id of the focused node, so the same item is never re-applied
