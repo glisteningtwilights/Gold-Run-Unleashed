@@ -210,9 +210,11 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto pos = [&](float& x, float& y) { RECT r; GetClientRect(h, &r); x = float(GET_X_LPARAM(lp)) * g_w / std::max<LONG>(1, r.right); y = float(GET_Y_LPARAM(lp)) * g_h / std::max<LONG>(1, r.bottom); };
     float x, y;
     switch (msg) {
-        case WM_LBUTTONDOWN: SetCapture(h); g_mouse_down = true; pos(x, y); push(gru::kActionDown, x, y); return 0;
-        case WM_MOUSEMOVE: if (g_mouse_down) { pos(x, y); push(gru::kActionMove, x, y); } return 0;
-        case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(gru::kActionUp, x, y); } return 0;
+        // A real mouse: the game gets hover, button and wheel events as a mouse (kinds 200..203), not as a finger.
+        case WM_LBUTTONDOWN: SetCapture(h); g_mouse_down = true; pos(x, y); push(201, x, y); return 0;
+        case WM_MOUSEMOVE: pos(x, y); push(200, x, y); return 0;
+        case WM_LBUTTONUP: if (g_mouse_down) { g_mouse_down = false; ReleaseCapture(); pos(x, y); push(202, x, y); } return 0;
+        case WM_MOUSEWHEEL: push(203, float(GET_WHEEL_DELTA_WPARAM(wp)) / WHEEL_DELTA, 0); return 0;
         case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys: left, right, up (jump), down (slide), sent straight to the game
             if (lp & (1 << 30)) return 0;   // ignore key repeat
             if (wp == VK_F12) { push(111); return 0; }
@@ -345,7 +347,14 @@ int main(int argc, char** argv) {
             }
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
             auto running = [&] { return session.in_run() && !session.run_paused(); };   // a paused run is a menu: the keys then navigate it
-            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) session.nav_command(nav[e.kind - 100]); } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
+            for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
+                static float mx = 0, my = 0; static bool left = false; static int said = 0;
+                if (e.kind == 200) { if (e.x != mx || e.y != my) session.clear_highlight(); mx = e.x; my = e.y; session.mouse(left ? gru::kActionMove : gru::kActionHoverMove, mx, my, left ? 1 : 0); }
+                else if (e.kind == 201) { mx = e.x; my = e.y; left = true; session.clear_highlight(); session.mouse(gru::kActionHoverMove, mx, my, 0); session.mouse(gru::kActionDown, mx, my, 1); session.mouse(gru::kActionButtonPress, mx, my, 1, 1);
+                    if (running()) { session.nav_command(9); if (said < 5) { said++; std::fprintf(stderr, "[input] mouse click in a run: hit the robber\n"); } } }   // a click also hits the robber, like R
+                else if (e.kind == 202) { mx = e.x; my = e.y; left = false; session.mouse(gru::kActionButtonRelease, mx, my, 0, 1); session.mouse(gru::kActionUp, mx, my, 0); }
+                else if (e.kind == 203) { session.clear_highlight(); session.mouse(gru::kActionScroll, mx, my, 0, 0, e.x, 0); if (said < 8) { said++; std::fprintf(stderr, "[input] mouse wheel %.1f at %.0f,%.0f\n", e.x, mx, my); } }
+            } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) session.nav_command(nav[e.kind - 100]); } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
             if (gru::g_loading_hidden && hidden_at < 0) { hidden_at = frames; if (a.widescreen) session.widescreen(true); }
