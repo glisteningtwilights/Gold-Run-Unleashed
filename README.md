@@ -28,7 +28,7 @@ _If you have any issues, please open an issue and attach the latest log which ca
 
 ## Controls
 
-Keyboard (the mouse still acts as a touch screen for now):
+Keyboard:
 
 | Key | In a run | In menus |
 | --- | --- | --- |
@@ -44,6 +44,12 @@ Keyboard (the mouse still acts as a touch screen for now):
 | B | | Garage: buy / select / watch ad. Character screen: equip |
 
 A yellow outline shows what is highlighted while you navigate with the direction keys.
+
+Mouse:
+
+- Click buttons in menus, and use the wheel to scroll lists.
+- In a run, clicking a real button (pause, skip ahead) presses it. Clicking anywhere else hits the robber, like R.
+- Dragging does nothing: there is no swipe emulation, so use the keyboard (or the on-screen arrows) where the game expects a swipe.
 
 ## Requirements
 
