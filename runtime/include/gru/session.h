@@ -60,6 +60,9 @@ private:
     std::unique_ptr<Jvm> jvm_;
     struct HlEntry { uint32_t handle; float base[3]; int id; };   // the enlarged item: its transform and its true original scale
     std::vector<HlEntry> hl_, hl_known_;   // hl_known_ remembers originals by instance id so a re-highlight never keeps an enlarged size
+    uint32_t ol_handle_ = 0;   // transform whose on-screen rectangle the renderer outlines (3D items)
+    void outline_off();
+    bool outline_update();
     int hl_node_ = 0;   // instance id of the focused node, so the same item is never re-applied
     void highlight_focused();
     uint64_t player_ = 0, render_ = 0, inject_ = 0, focus_ = 0, recreate_ = 0;

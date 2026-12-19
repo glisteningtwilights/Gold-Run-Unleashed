@@ -3,6 +3,8 @@
 //
 // How it works: the game is told the surface is `scale` times larger than it is. Its swapchain is replaced by a real one at the window's size plus
 // "virtual" images of the size the game asked for. Acquiring hands out a virtual image; presenting blits it (linear filter) into the next real image and presents that.
+#include <atomic>
+#include <cstring>
 #include "gru/vk.h"
 #include "vk_shaders.h"
 #include "../shaders/third_party/AreaTex.h"
@@ -21,6 +23,8 @@ const std::string& antialiasing();   // aa.cpp: "off", "lite", "fxaa" or "smaa"
 namespace {
 
 float g_scale = 1.0f; bool g_fxaa = false, g_lite = false, g_smaa = false;
+std::atomic<bool> g_ol_on{false}; std::atomic<float> g_ol[4] = {0, 0, 0, 0};   // the outline asked for by the game side
+VkBuffer g_ol_buf = VK_NULL_HANDLE; VkDeviceMemory g_ol_mem = VK_NULL_HANDLE; VkDeviceSize g_ol_size = 0;
 std::string g_shot_prefix; int g_shot_every = 1; long g_shot_count = 0;   // GRU_VK_SCALE_SHOT=<prefix>[,every]: the shrunk frame as a PPM (development aid)
 
 struct Slot {
@@ -304,6 +308,29 @@ void destroy_chain(VkDevice device, Chain& c) {
     c.slots.clear();
 }
 
+// Four thin solid bars copied onto the finished frame (the image is in TRANSFER_DST). One buffer of solid colour serves all four.
+void draw_outline(VkCommandBuffer cb, VkDevice device, VkImage dst, VkExtent2D e, VkFormat fmt) {
+    const int W = int(e.width), H = int(e.height), t = std::max(3, H / 180);
+    int x0 = int(g_ol[0] * W), y0 = int(g_ol[1] * H), x1 = int(g_ol[2] * W), y1 = int(g_ol[3] * H);
+    x0 = std::max(0, x0 - t); y0 = std::max(0, y0 - t); x1 = std::min(W, x1 + t); y1 = std::min(H, y1 + t);
+    if (x1 - x0 < 2 * t + 2 || y1 - y0 < 2 * t + 2) return;
+    const VkDeviceSize need = VkDeviceSize(4) * t * std::max(W, H);
+    if (!g_ol_buf || g_ol_size < need) {
+        VkBufferCreateInfo bi{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO}; bi.size = need; bi.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT; bi.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+        VkBuffer buf = VK_NULL_HANDLE; if (F.createBuffer(device, &bi, nullptr, &buf) != VK_SUCCESS) return;
+        VkMemoryRequirements br; F.bufReq(device, buf, &br); const uint32_t bt = memory_type(br.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        VkMemoryAllocateInfo ai{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO}; ai.allocationSize = br.size; ai.memoryTypeIndex = bt; VkDeviceMemory mem = VK_NULL_HANDLE; void* p = nullptr;
+        if (bt == ~0u || F.allocMem(device, &ai, nullptr, &mem) != VK_SUCCESS || F.bindBuffer(device, buf, mem, 0) != VK_SUCCESS || F.map(device, mem, 0, VK_WHOLE_SIZE, 0, &p) != VK_SUCCESS) { F.destroyBuffer(device, buf, nullptr); return; }
+        const bool bgra = fmt == VK_FORMAT_B8G8R8A8_UNORM || fmt == VK_FORMAT_B8G8R8A8_SRGB; const uint8_t px[4] = {uint8_t(bgra ? 40 : 255), 215, uint8_t(bgra ? 255 : 40), 255};   // warm yellow
+        for (VkDeviceSize i = 0; i + 4 <= need; i += 4) std::memcpy(static_cast<uint8_t*>(p) + i, px, 4);
+        g_ol_buf = buf; g_ol_mem = mem; g_ol_size = need;
+    }
+    barrier_image(cb, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
+    auto region = [&](int x, int y, int w, int h, uint32_t row) { VkBufferImageCopy r{}; r.bufferRowLength = row; r.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}; r.imageOffset = {x, y, 0}; r.imageExtent = {uint32_t(w), uint32_t(h), 1}; return r; };
+    const VkBufferImageCopy rg[4] = { region(x0, y0, x1 - x0, t, uint32_t(W)), region(x0, y1 - t, x1 - x0, t, uint32_t(W)), region(x0, y0 + t, t, y1 - y0 - 2 * t, uint32_t(t)), region(x1 - t, y0 + t, t, y1 - y0 - 2 * t, uint32_t(t)) };
+    F.copyToImage(cb, g_ol_buf, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 4, rg);
+}
+
 void write_ppm(const Slot& s, VkExtent2D e, VkFormat fmt) {
     char name[512]; std::snprintf(name, sizeof name, "%s_%05ld.ppm", g_shot_prefix.c_str(), g_shot_count); FILE* f = std::fopen(name, "wb"); if (!f) return;
     const bool bgra = fmt == VK_FORMAT_B8G8R8A8_UNORM || fmt == VK_FORMAT_B8G8R8A8_SRGB; std::fprintf(f, "P6\n%u %u\n255\n", e.width, e.height);
@@ -328,6 +355,7 @@ uint64_t acquire_slot(Machine& m, Chain& c, uint64_t semaphore, uint64_t fence, 
 
 }  // namespace
 
+void set_vulkan_outline(float x0, float y0, float x1, float y1, bool on) { g_ol[0] = x0; g_ol[1] = y0; g_ol[2] = x1; g_ol[3] = y1; g_ol_on = on; }
 void set_vulkan_render_scale(float scale) { g_scale = std::min(std::max(scale, 1.0f), 4.0f); }
 
 void install_vk_scale(Machine& M, bool has_window) {
@@ -442,6 +470,7 @@ void install_vk_scale(Machine& M, bool has_window) {
         VkImageBlit bl{}; bl.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}; bl.dstSubresource = bl.srcSubresource;
         bl.srcOffsets[1] = {int32_t(c.virtual_extent.width), int32_t(c.virtual_extent.height), 1}; bl.dstOffsets[1] = {int32_t(c.real_extent.width), int32_t(c.real_extent.height), 1};
         F.blit(s.cb, blit_from, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &bl, VK_FILTER_LINEAR);
+        if (g_ol_on.load()) draw_outline(s.cb, device, dst, c.real_extent, c.format);
         const bool shot = s.readback_ptr && !g_shot_prefix.empty() && g_shot_count % g_shot_every == 0;
         if (shot) {
             barrier_image(s.cb, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);

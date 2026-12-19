@@ -293,7 +293,7 @@ bool Session::nav_command(int command) {
     static int logged = 0; const bool say = logged < 120; if (say) logged++;
     if (!router) { if (say) std::fprintf(stderr, "[input] menu %s -> the game has no controller router\n", names[command]); return false; }
     if (activity) br.call_method(activity, "NotifyControllerActivity");
-    { uint64_t off = machine_->alloc(8); machine_->mem().write<uint64_t>(off, 0); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // the game may place its cursor while focus moves; highlight_focused hides it again for everything that has a visible highlight
+    { uint64_t off = machine_->alloc(8); machine_->mem().write<uint64_t>(off, 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // no cursor: the focused item is highlighted instead
     uint64_t v = machine_->alloc(8); machine_->mem().write<uint64_t>(v, uint64_t(command));
     bool found = false; br.call_method(router, "HandleCommand", {v}, &found);
     if (say) std::fprintf(stderr, "[input] menu %s -> %s\n", names[command], found ? "sent to the game's router" : "HandleCommand not found");
@@ -314,9 +314,35 @@ static uint64_t pick_transform(Il2cppBridge& br, uint64_t node, std::string* wha
     if (what) *what = "node"; return br.call_method(node, "get_transform");
 }
 static constexpr float kHlScale = 1.2f;
-static void cursor_visible(Il2cppBridge& br, Machine& m, bool on) {   // the game's own cursor: only for 3D items (character, garage vehicle) that have no 2D art to enlarge
-    uint64_t off = m.alloc(8); m.mem().write<uint64_t>(off, on ? 0 : 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off});
-    if (!on) br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "HideCursor");
+// Where an item sits on screen: its rectangle's corners projected through the main camera, as 0..1 from the top left.
+static bool project_rect(Il2cppBridge& br, Machine& m, uint64_t tr, float out[4]) {
+    auto& mem = m.mem();
+    auto vec3 = [&](uint64_t o, float* v) { uint64_t p = o ? br.unbox(o) : 0; if (!p) return false; for (int i = 0; i < 3; i++) v[i] = mem.read<float>(p + 4 * i); return true; };
+    uint64_t cam = br.call_static("UnityEngine", "Camera", "get_main"); if (!cam) return false;
+    float pos[3], rt[3], up[3], ls[3]; if (!vec3(br.call_method(tr, "get_position"), pos) || !vec3(br.call_method(tr, "get_right"), rt) || !vec3(br.call_method(tr, "get_up"), up) || !vec3(br.call_method(tr, "get_lossyScale"), ls)) return false;
+    uint64_t rc = br.call_method(tr, "get_rect"), rp = rc ? br.unbox(rc) : 0; if (!rp) return false;
+    const float rx = mem.read<float>(rp), ry = mem.read<float>(rp + 4), rw = mem.read<float>(rp + 8), rh = mem.read<float>(rp + 12);
+    uint64_t pwb = br.call_method(cam, "get_pixelWidth"), phb = br.call_method(cam, "get_pixelHeight"); uint64_t pwp = pwb ? br.unbox(pwb) : 0, php = phb ? br.unbox(phb) : 0; if (!pwp || !php) return false;
+    const float pw = float(mem.read<int32_t>(pwp)), ph = float(mem.read<int32_t>(php)); if (pw < 1 || ph < 1) return false;
+    float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
+    for (int c = 0; c < 4; c++) {
+        const float lx = rx + (c & 1 ? rw : 0), ly = ry + (c & 2 ? rh : 0); uint64_t v = m.alloc(16);
+        for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, pos[i] + rt[i] * lx * ls[0] + up[i] * ly * ls[1]);
+        float sp[3]; if (!vec3(br.call_method(cam, "WorldToScreenPoint", {v}), sp) || sp[2] <= 0) return false;
+        minx = std::min(minx, sp[0]); maxx = std::max(maxx, sp[0]); miny = std::min(miny, sp[1]); maxy = std::max(maxy, sp[1]);
+    }
+    out[0] = minx / pw; out[1] = 1.f - maxy / ph; out[2] = maxx / pw; out[3] = 1.f - miny / ph; return true;
+}
+void Session::outline_off() {
+    gru::set_vulkan_outline(0, 0, 0, 0, false);
+    if (ol_handle_) { Il2cppBridge br(*machine_); br.call_raw("il2cpp_gchandle_free", {ol_handle_}); ol_handle_ = 0; }
+}
+bool Session::outline_update() {
+    if (!ol_handle_) return false;
+    Il2cppBridge br(*machine_); uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {ol_handle_}); float r[4];
+    if (!tr || !project_rect(br, *machine_, tr, r)) { gru::set_vulkan_outline(0, 0, 0, 0, false); return false; }
+    static int said = 0; if (said < 12) { said++; std::fprintf(stderr, "[input] outline: x %.3f..%.3f, y %.3f..%.3f of the screen\n", r[0], r[2], r[1], r[3]); }
+    gru::set_vulkan_outline(r[0], r[1], r[2], r[3], true); return true;
 }
 static int instance_id(Il2cppBridge& br, Machine& m, uint64_t obj) { uint64_t b = br.call_method(obj, "GetInstanceID"), p = b ? br.unbox(b) : 0; return p ? m.mem().read<int32_t>(p) : 0; }
 void Session::clear_highlight() {
@@ -329,7 +355,8 @@ void Session::clear_highlight() {
     hl_.clear();
 }
 void Session::highlight_tick() {
-    if (hl_.empty()) return;
+    static unsigned ot = 0; if (ol_handle_ && ++ot % 2 == 0) outline_update();
+    if (hl_.empty()) { static unsigned f = 0; if (hl_node_ && ++f % 3 == 0) highlight_focused(); return; }
     static unsigned n = 0; if (++n % 3 == 0) { highlight_focused(); if (hl_.empty()) return; }   // also follows focus the game moves by itself
     Il2cppBridge br(*machine_); auto& mem = machine_->mem(); auto& e = hl_.back();
     uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {e.handle}); if (!tr) return;
@@ -346,15 +373,14 @@ void Session::highlight_focused() {
     uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
     uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0;
     static int logged = 0; const bool say = logged < 120;
-    if (!node) { clear_highlight(); hl_node_ = 0; cursor_visible(br, *machine_, false); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
+    if (!node) { clear_highlight(); hl_node_ = 0; outline_off(); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
     const int nid = instance_id(br, *machine_, node);
     if (nid && nid == hl_node_) return;   // same item as before: nothing to do
-    clear_highlight(); hl_node_ = nid;
+    clear_highlight(); outline_off(); hl_node_ = nid;
     std::string what; uint64_t tr = pick_transform(br, node, &what);
     { uint64_t par = tr ? br.call_method(tr, "get_parent") : 0, pn = par ? br.call_method(par, "get_name") : 0;
       if (pn) { auto& m = machine_->mem(); int n = m.read<int32_t>(pn + 0x10); std::string r; for (int k = 0; k < n && k < 40; k++) r += char(m.read<uint16_t>(pn + 0x14 + 2 * k) & 0x7f);
-        if (r == "WorldColliders") { if (say) { logged++; std::fprintf(stderr, "[input] highlight: focused item is a 3D touch collider (%s), the game's cursor marks it\n", what.c_str()); } cursor_visible(br, *machine_, true); return; } } }
-    cursor_visible(br, *machine_, false);
+        if (r == "WorldColliders") { if (say) { logged++; std::fprintf(stderr, "[input] highlight: focused item is a 3D touch collider (%s), the renderer outlines it\n", what.c_str()); } ol_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {tr, 0})); outline_update(); return; } } }
     uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
     if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has nothing to enlarge\n", br.class_name(node).c_str()); } return; }
     HlEntry e{}; e.id = instance_id(br, *machine_, tr);
