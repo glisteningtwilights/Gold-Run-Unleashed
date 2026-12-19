@@ -346,17 +346,14 @@ static bool project_rect(Il2cppBridge& br, Machine& m, uint64_t tr, uint64_t gra
     out[0] = minx / pw; out[1] = 1.f - maxy / ph; out[2] = maxx / pw; out[3] = 1.f - miny / ph;
     *why = mode == 0 ? "overlay canvas" : mode == 1 ? "camera canvas" : mode == 2 ? "world canvas" : "main camera"; return true;
 }
-void Session::outline_off() {
-    gru::set_vulkan_outline(0, 0, 0, 0, false);
-    Il2cppBridge br(*machine_);
-    if (ol_handle_) { br.call_raw("il2cpp_gchandle_free", {ol_handle_}); ol_handle_ = 0; }
-    if (ol_graphic_) { br.call_raw("il2cpp_gchandle_free", {ol_graphic_}); ol_graphic_ = 0; }
-}
-bool Session::outline_update() {
-    if (!ol_handle_) return false;
-    Il2cppBridge br(*machine_); uint64_t tr = br.call_raw("il2cpp_gchandle_get_target", {ol_handle_}), g = ol_graphic_ ? br.call_raw("il2cpp_gchandle_get_target", {ol_graphic_}) : 0; float r[4]; const char* why = "";
-    static int said = 0; const bool say = said < 80;
-    if (!tr || !project_rect(br, *machine_, tr, g, r, &why)) { gru::set_vulkan_outline(0, 0, 0, 0, false); static const char* lastwhy = nullptr; if (say && lastwhy != why) { lastwhy = why; said++; std::fprintf(stderr, "[input] outline: cannot place it (%s)\n", tr ? why : "the item is gone"); } return false; }
+void Session::outline_off() { gru::set_vulkan_outline(0, 0, 0, 0, false); }
+// Place the outline over the item; it is looked up fresh each time (no handles kept: the game's GC-handle calls return nothing here).
+bool Session::outline_update(uint64_t tr, uint64_t g) {
+    Il2cppBridge br(*machine_); float r[4]; const char* why = "";
+    static int said = 0; const bool say = said < 120;
+    if (!tr || !project_rect(br, *machine_, tr, g, r, &why)) {
+        gru::set_vulkan_outline(0, 0, 0, 0, false);
+        static std::string lastwhy; std::string w = tr ? why : "no item"; if (say && w != lastwhy) { said++; std::fprintf(stderr, "[input] outline: cannot place it (%s)\n", w.c_str()); } lastwhy = w; return false; }
     static float last[4] = {-9, -9, -9, -9}; bool moved = false; for (int i = 0; i < 4; i++) if (std::fabs(last[i] - r[i]) > 0.01f) moved = true; for (int i = 0; i < 4; i++) last[i] = r[i];
     if (say && moved) { said++; std::fprintf(stderr, "[input] outline: %s, x %.3f..%.3f y %.3f..%.3f of the screen\n", why, r[0], r[2], r[1], r[3]); }
     gru::set_vulkan_outline(r[0], r[1], r[2], r[3], true); return true;
@@ -364,24 +361,18 @@ bool Session::outline_update() {
 void Session::clear_highlight() { outline_off(); hl_node_ = 0; }
 void Session::highlight_tick() {
     if (!hl_node_) return;
-    static unsigned n = 0; ++n;
-    if (n % 3 == 0) highlight_focused();       // follows focus the game moves by itself
-    if (ol_handle_ && n % 2 == 0) outline_update();
+    static unsigned n = 0; if (++n % 2 == 0) highlight_focused();   // follows the item (and focus the game moves by itself)
 }
 void Session::highlight_focused() {
     Il2cppBridge br(*machine_);
     uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
     uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0;
     static int logged = 0; const bool say = logged < 120;
-    if (!node) { if (hl_node_) { outline_off(); hl_node_ = 0; } if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
-    const int nid = instance_id(br, *machine_, node);
-    if (nid && nid == hl_node_) return;   // same item as before
-    outline_off(); hl_node_ = nid;
+    if (!node) { if (hl_node_) { outline_off(); hl_node_ = 0; if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } } return; }
+    const int nid = instance_id(br, *machine_, node); const bool changed = nid != hl_node_; hl_node_ = nid ? nid : 1;
     std::string what; uint64_t g = 0, tr = pick_transform(br, node, &what, &g);
-    if (!tr) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has nothing to outline\n", br.class_name(node).c_str()); } return; }
-    ol_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {tr, 0})); if (g) ol_graphic_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {g, 0}));
-    if (say) { logged++; uint64_t par = br.call_method(tr, "get_parent"); std::fprintf(stderr, "[input] highlight: outlining %s '%s' (parent '%s')\n", what.c_str(), obj_name(br, *machine_, tr).c_str(), par ? obj_name(br, *machine_, par).c_str() : "-"); }
-    outline_update();
+    if (changed && say) { logged++; uint64_t par = tr ? br.call_method(tr, "get_parent") : 0; std::fprintf(stderr, "[input] highlight: outlining %s '%s' (parent '%s')\n", what.c_str(), tr ? obj_name(br, *machine_, tr).c_str() : "-", par ? obj_name(br, *machine_, par).c_str() : "-"); }
+    outline_update(tr, g);
 }
 bool Session::in_run() {
     Il2cppBridge br(*machine_);

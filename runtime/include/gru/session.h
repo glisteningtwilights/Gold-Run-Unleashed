@@ -58,9 +58,8 @@ private:
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;
-    uint32_t ol_handle_ = 0, ol_graphic_ = 0;   // transform whose on-screen rectangle the renderer outlines (3D items)
     void outline_off();
-    bool outline_update();
+    bool outline_update(uint64_t tr, uint64_t g);
     int hl_node_ = 0;   // instance id of the focused node, so the same item is never re-applied
     void highlight_focused();
     uint64_t player_ = 0, render_ = 0, inject_ = 0, focus_ = 0, recreate_ = 0;
