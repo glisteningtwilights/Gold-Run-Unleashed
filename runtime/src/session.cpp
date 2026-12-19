@@ -306,10 +306,16 @@ static uint64_t visual_transform(Il2cppBridge& br, uint64_t btn, std::string* wh
     if (tg) { uint64_t tr = br.call_method(tg, "get_transform"); if (tr) { if (what) *what = "target graphic " + br.class_name(tg); return tr; } }
     if (what) *what = "the button itself"; return br.call_method(btn, "get_transform");
 }
+static uint64_t visual_graphic(Il2cppBridge& br, uint64_t btn) {
+    bool found = false; uint64_t tg = br.call_method(btn, "get_targetGraphic", {}, &found); if (!found) tg = br.call_method(btn, "get_TargetGraphic", {}, &found);
+    return tg;
+}
+static constexpr float kHlScale = 1.3f;
 void Session::clear_highlight() {
     if (!hl_handle_) return;
     Il2cppBridge br(*machine_); uint64_t btn = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}); uint64_t tr = btn ? visual_transform(br, btn) : 0;
     if (tr) { uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) machine_->mem().write<float>(v + 4 * i, hl_scale_[i]); br.call_method(tr, "set_localScale", {v}); }
+    if (btn) if (uint64_t g = visual_graphic(br, btn)) { uint64_t c = machine_->alloc(16); for (int i = 0; i < 4; i++) machine_->mem().write<float>(c + 4 * i, hl_color_[i]); br.call_method(g, "set_color", {c}); }
     br.call_raw("il2cpp_gchandle_free", {hl_handle_}); hl_handle_ = 0;
 }
 void Session::highlight_tick() {
@@ -317,10 +323,10 @@ void Session::highlight_tick() {
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t btn = br.call_raw("il2cpp_gchandle_get_target", {hl_handle_}); uint64_t tr = btn ? visual_transform(br, btn) : 0; if (!tr) return;
     uint64_t sc = br.call_method(tr, "get_localScale"); uint64_t sp = sc ? br.unbox(sc) : 0; if (!sp) return;
-    bool same = true; for (int i = 0; i < 3; i++) if (std::fabs(mem.read<float>(sp + 4 * i) - hl_scale_[i] * 1.12f) > 0.002f) same = false;
+    bool same = true; for (int i = 0; i < 3; i++) if (std::fabs(mem.read<float>(sp + 4 * i) - hl_scale_[i] * kHlScale) > 0.002f) same = false;
     if (same) return;
-    static int said = 0; if (said < 6) { said++; std::fprintf(stderr, "[input] highlight: the game changed the scale to %.3f (wanted %.3f), putting it back\n", mem.read<float>(sp), hl_scale_[0] * 1.12f); }
-    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * 1.12f);
+    static int said = 0; if (said < 6) { said++; std::fprintf(stderr, "[input] highlight: the game changed the scale to %.3f (wanted %.3f), putting it back\n", mem.read<float>(sp), hl_scale_[0] * kHlScale); }
+    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * kHlScale);
     br.call_method(tr, "set_localScale", {v});
 }
 void Session::highlight_focused() {
@@ -338,8 +344,13 @@ void Session::highlight_focused() {
     uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
     if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has no transform scale\n", br.class_name(btn).c_str()); } return; }
     for (int i = 0; i < 3; i++) hl_scale_[i] = mem.read<float>(sp + 4 * i);
-    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * 1.12f);
+    uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, hl_scale_[i] * kHlScale);
     br.call_method(tr, "set_localScale", {v});
+    if (uint64_t g = visual_graphic(br, btn)) {
+        uint64_t cc = br.call_method(g, "get_color"), cp = cc ? br.unbox(cc) : 0;
+        if (cp) { for (int i = 0; i < 4; i++) hl_color_[i] = mem.read<float>(cp + 4 * i);
+            uint64_t c = machine_->alloc(16); const float t[4] = {1.f, 0.35f, 0.35f, hl_color_[3]}; for (int i = 0; i < 4; i++) mem.write<float>(c + 4 * i, t[i]); br.call_method(g, "set_color", {c}); }
+    }
     hl_handle_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {btn, 0}));
     if (say) {
         logged++;
