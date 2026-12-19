@@ -117,7 +117,12 @@ static void poll_pad(bool in_run) {
     PadState s; if (!read_pad(s)) { if (had) { had = false; prev = PadState(); std::fprintf(stderr, "[input] gamepad disconnected\n"); } return; } if (!had) std::fprintf(stderr, "[input] gamepad connected\n"); had = true;
     static int said = 0; if (said < 40 && (s.buttons != prev.buttons)) { said++; std::fprintf(stderr, "[input] gamepad buttons 0x%04x stick %d,%d%s\n", s.buttons, s.lx, s.ly, in_run ? " (in a run)" : ""); }
     const ULONGLONG now = GetTickCount64();
-    auto down = [](const PadState& p, int d) { constexpr short T = 16000; switch (d) { case 0: return (p.buttons & 0x0004) || p.lx < -T; case 1: return (p.buttons & 0x0008) || p.lx > T; case 2: return (p.buttons & 0x0001) || p.ly > T; default: return (p.buttons & 0x0002) || p.ly < -T; } };
+    // the stick counts as one direction at a time, the one it leans furthest into: a left / right push that drifts a little upwards no longer jumps.
+    // Vertical needs a firmer push (and clearly more than the sideways part) than horizontal.
+    auto down = [](const PadState& p, int d) {
+        const int ax = std::abs(int(p.lx)), ay = std::abs(int(p.ly));
+        const bool horiz = ax > 16000 && ax * 10 >= ay * 8, vert = ay > 22000 && ay * 10 > ax * 14;
+        switch (d) { case 0: return bool(p.buttons & 0x0004) || (horiz && p.lx < 0); case 1: return bool(p.buttons & 0x0008) || (horiz && p.lx > 0); case 2: return bool(p.buttons & 0x0001) || (vert && p.ly > 0); default: return bool(p.buttons & 0x0002) || (vert && p.ly < 0); } };
     static const int dirkind[4] = {100, 101, 102, 103};
     for (int d = 0; d < 4; d++) {
         const bool now_down = down(s, d), was = down(prev, d);
