@@ -126,7 +126,7 @@ void set_fullscreen(bool fs) {
     }
 }
 std::atomic<int> g_cursor_kind{2};   // the Windows pointer: 0 arrow, 1 hand (over a button), 2 busy (loading)
-float g_ptr_x = 0, g_ptr_y = 0; bool g_ptr_dirty = false;
+float g_ptr_x = 0, g_ptr_y = 0; bool g_ptr_dirty = false; double g_last_frame_ms = 0;   // how long the last game frame took
 std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
 std::string g_capture_dir; bool g_debug = false; std::atomic<long> g_frames_done{0};
 gru_player::Splash g_splash; HWND g_vk_child = nullptr;
@@ -366,9 +366,12 @@ int main(int argc, char** argv) {
                 else if (e.kind == 203) { session.clear_highlight(); static const float wheel = [] { const char* v = std::getenv("GRU_WHEEL_SCALE"); float f = v ? float(std::atof(v)) : 120.f; return f > 0 ? f : 120.f; }(); const float sens = session.scroll_sensitivity_at(mx / std::max(1.f, float(g_w)), my / std::max(1.f, float(g_h))); session.mouse(gru::kActionScroll, mx, my, 0, 0, e.x * wheel / std::max(1.f, sens), 0); if (said < 8) { said++; std::fprintf(stderr, "[input] mouse wheel %.1f at %.0f,%.0f\n", e.x, mx, my); } }
             } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) session.nav_command(nav[e.kind - 100]); } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
             {   // the Windows pointer follows what is under it: a hand over a button, busy while the game loads
-                static long last = -100; int kind = g_cursor_kind;
+                // The look-up calls into the game, so it only runs when the mouse has moved, never while a screen is changing (a moment after any click or key), and never right after a slow frame.
+                static ULONGLONG busy_until = 0, last_check = 0; static bool recheck = false; const ULONGLONG now = GetTickCount64();
+                for (auto& e : in) if ((e.kind >= 100 && e.kind < 200) || e.kind == 201 || e.kind == 202 || e.kind == 110 || e.kind == 115) { busy_until = now + 1500; recheck = true; }
+                int kind = g_cursor_kind;
                 if (!g_shown) kind = 2;
-                else if (g_focused && (kind == 2 || frames - last >= (g_ptr_dirty ? 8 : 60))) { g_ptr_dirty = false; last = frames; kind = session.pointer_over_item(g_ptr_x / std::max(1.f, float(g_w)), g_ptr_y / std::max(1.f, float(g_h))) ? 1 : 0; }
+                else if (g_focused && now >= busy_until && now - last_check >= 120 && (g_ptr_dirty || recheck || kind == 2) && g_last_frame_ms < 40.0) { g_ptr_dirty = false; recheck = false; last_check = now; kind = session.pointer_over_item(g_ptr_x / std::max(1.f, float(g_w)), g_ptr_y / std::max(1.f, float(g_h))) ? 1 : 0; }
                 if (kind != g_cursor_kind) { g_cursor_kind = kind; if (g_hwnd) PostMessageW(g_hwnd, WM_APP + 7, 0, 0); }
             }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
@@ -379,7 +382,7 @@ int main(int argc, char** argv) {
             static const bool probe = std::getenv("GRU_PROBE") != nullptr;
             if (probe && frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
             { const auto f0 = Clock::now(); session.highlight_tick(); session.frame(); const auto f1 = Clock::now();
-              if (f1 - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); pace(next); const auto f2 = Clock::now(); work_us += std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count(); wait_us += std::chrono::duration_cast<std::chrono::microseconds>(f2 - f1).count(); }
+              if (f1 - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); pace(next); const auto f2 = Clock::now(); g_last_frame_ms = std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count() / 1000.0; work_us += std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count(); wait_us += std::chrono::duration_cast<std::chrono::microseconds>(f2 - f1).count(); }
         }
     });
     for (MSG msg; !g_quit;) {
