@@ -484,6 +484,7 @@ bool Session::exit_dialog_click(float nx, float ny) {
     if (!find || !k) { if (esc_recent_ > 0 && said < 8) { said++; std::fprintf(stderr, "[input] exit dialog: class lookup failed (find %d, class %d)\n", find ? 1 : 0, k ? 1 : 0); } return false; }
     uint64_t dlg = 0; int total = 0, act = 0;
     for (int inactive = 0; inactive < 2 && !dlg; inactive++) {
+        if (inactive && esc_recent_ <= 0) break;   // the all-objects search only runs while the exit dialog can be open (after Esc): on every click it froze the game when a screen closed
         uint64_t arr = br.invoke(find, 0, {br.type_object(k), uint64_t(inactive)}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0; if (inactive) total = n;
         for (int j = 0; j < n && j < 8; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); if (!c) continue;
             uint64_t b = br.call_method(c, "get_isActiveAndEnabled"), p = b ? br.unbox(b) : 0; const bool on = p && mem.read<uint8_t>(p); if (on) act++;
