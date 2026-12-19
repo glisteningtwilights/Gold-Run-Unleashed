@@ -37,6 +37,8 @@ public:
     // Prints the engine's texture-quality settings (and, with fix, turns off mip streaming and texture reduction so every texture loads at full size).
     void quality(bool fix);
     void time_probe();   // logs the game's time scale, frame times and screen size
+    void garage_action();                         // B: the garage's buy / select / watch-ad button, which the direction keys cannot reach
+    void escape();                                // Esc: declines the Save Me screen, else pauses in a run, else goes back in a menu
     bool toggle_pause();                          // Esc: the game's own pause / resume (returns false if nothing to do)
     void canvas_probe();
     void safer_area_kick();

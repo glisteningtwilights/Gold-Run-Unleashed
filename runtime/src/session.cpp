@@ -403,6 +403,38 @@ bool Session::run_paused() {
     uint64_t pb = gc ? br.unbox(br.call_method(gc, "get_Paused")) : 0;
     return pb && machine_->mem().read<uint8_t>(pb) != 0;
 }
+// The first active (on screen) instance of a game screen class, found the way the probes do.
+static uint64_t find_active(Il2cppBridge& br, Machine& m, const char* ns, const char* cls) {
+    auto& mem = m.mem(); uint64_t obj = br.klass("UnityEngine", "Object"), k = br.klass(ns, cls);
+    uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !k) return 0;
+    uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+    for (int j = 0; j < n && j < 8; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); uint64_t b = c ? br.call_method(c, "get_isActiveAndEnabled") : 0, p = b ? br.unbox(b) : 0; if (p && mem.read<uint8_t>(p)) return c; }
+    return 0;
+}
+static int bool_of(Il2cppBridge& br, Machine& m, uint64_t boxed) { uint64_t p = boxed ? br.unbox(boxed) : 0; return p ? int(m.mem().read<uint8_t>(p)) : -1; }
+void Session::garage_action() {
+    Il2cppBridge br(*machine_); static int said = 0; const bool say = said < 30;
+    uint64_t c = find_active(br, *machine_, "Outfit7.TalkingTomGoldRun.UI.TransportMetaCollection", "TransportMetaCollectionUiController");
+    if (!c) { if (say) { said++; std::fprintf(stderr, "[input] garage action: the garage screen is not open\n"); } return; }
+    uint64_t buy = br.field_object(c, "buyButton");
+    struct Cand { const char* label; uint64_t node; } cands[] = { {"buy", buy ? br.field_object(buy, "controllerNavigationNode") : 0}, {"select", br.field_object(c, "selectNavigationNode")}, {"watch ad", br.field_object(c, "watchAdNavigationNode")} };
+    for (auto& k : cands) {
+        if (!k.node) continue; if (bool_of(br, *machine_, br.call_method(k.node, "get_IsAvailable")) != 1) continue;
+        const int ok = bool_of(br, *machine_, br.call_method(k.node, "TrySubmit")); if (say) { said++; std::fprintf(stderr, "[input] garage action: %s -> %s\n", k.label, ok == 1 ? "pressed" : "the game did not accept it"); }
+        if (ok == 1) return;
+    }
+    if (say) { said++; std::fprintf(stderr, "[input] garage action: nothing to buy, select or watch here\n"); }
+}
+void Session::escape() {
+    Il2cppBridge br(*machine_); static int said = 0; const bool say = said < 30;
+    uint64_t dlg = find_active(br, *machine_, "Outfit7.TalkingTomGoldRun.Controller.UI.Dialog.Preloaded", "SaveMeDialogController");
+    if (dlg) {   // the Save Me screen: Esc declines it (ends the run) like pressing its close button
+        uint64_t close = br.field_object(dlg, "CloseNavigationNode"); int ok = close ? bool_of(br, *machine_, br.call_method(close, "TrySubmit")) : -1;
+        if (say) { said++; std::fprintf(stderr, "[input] save me: close -> %s\n", ok == 1 ? "pressed" : close ? "the game did not accept it, trying back" : "no close button, trying back"); }
+        if (ok == 1) return; nav_command(6); return;
+    }
+    if (in_run()) toggle_pause(); else nav_command(6);
+}
 void Session::garage_probe() {
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t obj = br.klass("UnityEngine", "Object"), ctl = br.klass("Outfit7.TalkingTomGoldRun.UI.TransportMetaCollection", "TransportMetaCollectionUiController");
