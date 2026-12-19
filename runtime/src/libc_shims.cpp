@@ -53,6 +53,12 @@ void install_misc_shims(Machine& M) {
     auto zero = [](Machine&, const uint64_t*) { return uint64_t(0); };
     M.add_shim("getpagesize", [](Machine&, const uint64_t*) { return uint64_t(4096); });
     M.add_shim("getpid", [](Machine&, const uint64_t*) { return uint64_t(4242); });
+    // Application.Quit ends the process from native code. Nothing may really die here, so ask the host to close the window.
+    auto leave = [](Machine& m, const char* what) { std::fprintf(stderr, "[gru] the engine asked to quit (%s)\n", what); if (m.quit_hook) m.quit_hook(); };
+    M.add_shim("kill", [leave](Machine& m, const uint64_t* a) { if (int(a[1]) != 0) { leave(m, "kill"); m.fatal(); } return uint64_t(0); });
+    M.add_shim("tkill", [leave](Machine& m, const uint64_t* a) { if (int(a[1]) == 9 || int(a[1]) == 15) { leave(m, "tkill"); m.fatal(); } return uint64_t(0); });
+    M.add_shim("tgkill", [leave](Machine& m, const uint64_t* a) { if (int(a[2]) == 9 || int(a[2]) == 15) { leave(m, "tgkill"); m.fatal(); } return uint64_t(0); });
+    M.add_shim("_exit", [leave](Machine& m, const uint64_t*) { leave(m, "_exit"); m.fatal(); return uint64_t(0); });
     M.add_shim("getuid", zero); M.add_shim("geteuid", zero);
     for (const char* n : {"getenv", "setenv", "unsetenv", "setlocale", "dladdr", "readlink", "sigaction", "sigaddset", "sigdelset", "sigemptyset", "sigfillset",
                           "pthread_sigmask", "sigprocmask", "signal", "prctl", "setrlimit", "getrlimit", "atexit", "isatty", "fcntl", "ioctl"})

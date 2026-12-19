@@ -96,7 +96,7 @@ void install_libm_shims(Machine& M) {
     M.add_shim("setbuf", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("android_set_abort_message", [](Machine& m, const uint64_t* a) { std::fprintf(stderr, "[gru] abort message: %s\n", m.cstr(a[0]).c_str()); return uint64_t(0); });
     M.add_shim("__assert2", [](Machine& m, const uint64_t* a) { std::fprintf(stderr, "[gru] assertion failed: %s:%d %s: %s\n", m.cstr(a[0]).c_str(), int(a[1]), m.cstr(a[2]).c_str(), m.cstr(a[3]).c_str()); m.fatal(); return uint64_t(0); });
-    M.add_shim("exit", [](Machine& m, const uint64_t* a) { std::fprintf(stderr, "[gru] guest called exit(%d)\n", int(a[0])); m.fatal(); return uint64_t(0); });
+    M.add_shim("exit", [](Machine& m, const uint64_t* a) { std::fprintf(stderr, "[gru] guest called exit(%d)\n", int(a[0])); if (m.quit_hook) m.quit_hook(); m.fatal(); return uint64_t(0); });
     M.add_shim("raise", [](Machine& m, const uint64_t* a) { m.deliver_signal(m.cur_tid(), int(a[0])); return uint64_t(0); });
     M.add_shim("socket", [](Machine&, const uint64_t*) { return uint64_t(-1); });
     M.add_shim("getaddrinfo", [](Machine&, const uint64_t*) { return uint64_t(-2); });   // EAI_NONAME

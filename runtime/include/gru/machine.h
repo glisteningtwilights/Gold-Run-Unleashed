@@ -72,6 +72,7 @@ public:
     std::atomic<const std::string*> in_shim{nullptr}; std::atomic<int64_t> in_shim_since{0}; std::atomic<int> in_shim_thread{0};   // the host call the game is inside right now (GRU_PROFILE reports long ones)
     // Runs when no guest thread can run. Returns -1 when there is nothing to do, 0 after doing work, else ns until the next work item.
     std::function<int64_t()> idle_hook;
+    std::function<void()> quit_hook;   // the guest tried to end its own process (kill, exit): the host closes the window instead
     int create_parked_thread();                                                              // a thread that is never scheduled; used to run host-driven callbacks
     uint64_t call_on_thread(int tid, uint64_t fn, std::initializer_list<uint64_t> args, bool on_saved_stack = false);   // on_saved_stack: run below the thread's own (blocked) stack pointer   // run a guest function to completion on that thread's stack
     uint64_t errno_addr = 0;
