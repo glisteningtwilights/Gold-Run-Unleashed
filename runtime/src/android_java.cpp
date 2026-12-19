@@ -1,3 +1,5 @@
+#include "gru/gles.h"
+#include <algorithm>
 // Stand-ins for the Android framework and Unity Java classes the engine calls into.
 #include "gru/android_java.h"
 #include <cstdio>
@@ -141,7 +143,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/view/WindowMetrics", "getBounds", "()Landroid/graphics/Rect;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("android/graphics/Rect"); auto* o = j.get(v.i); o->fields["left"] = 0; o->fields["top"] = 0; o->fields["right"] = g_display_w; o->fields["bottom"] = g_display_h; return v; });
     reg("android/graphics/Rect", "width", "()I", [](Jvm& j, uint64_t t, Args&) { V v; auto* o = j.get(t); v.i = o ? o->fields["right"] - o->fields["left"] : 0; return v; });
     reg("android/graphics/Rect", "height", "()I", [](Jvm& j, uint64_t t, Args&) { V v; auto* o = j.get(t); v.i = o ? o->fields["bottom"] - o->fields["top"] : 0; return v; });
-    reg("android/view/Display", "getRefreshRate", "()F", [](Jvm&, uint64_t, Args&) { V v; v.d = 60.0; return v; });
+    reg("android/view/Display", "getRefreshRate", "()F", [](Jvm&, uint64_t, Args&) { V v; v.d = double(std::max(60, g_display_hz.load())); return v; });
     reg("android/content/res/Resources", "getIdentifier", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I", none);
     {   // screen density: the engine derives Screen.dpi (and the game its UI sizes) from these; a phone's 420 dpi is scaled to the render height so the UI is the same physical size at any render quality
         auto fl = [](double d) { float f = float(d); uint32_t b; std::memcpy(&b, &f, 4); return uint64_t(b); };
@@ -265,7 +267,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/app/Activity", "runOnUiThread", "(Ljava/lang/Runnable;)V", [post, invoke_proxy](Jvm&, uint64_t, Args& a) { uint64_t r = a[0].i; post(0, [invoke_proxy, r] { invoke_proxy(r, "run", "()V", {}); }); return V{}; });
     reg("android/view/Choreographer", "getInstance", "()Landroid/view/Choreographer;", obj("android/view/Choreographer"));
     reg("android/view/Choreographer", "postFrameCallback", "(Landroid/view/Choreographer$FrameCallback;)V", [post, invoke_proxy](Jvm& j, uint64_t, Args& a) {
-        uint64_t cb = a[0].i; Jvm* jp = &j; post(16'000'000, [invoke_proxy, cb, jp] {
+        uint64_t cb = a[0].i; Jvm* jp = &j; post(1'000'000'000 / std::max(60, g_display_hz.load()), [invoke_proxy, cb, jp] {
             uint64_t box = jp->new_instance("java/lang/Long"); jp->get(box)->fields["value"] = uint64_t(Machine::now_ns());
             invoke_proxy(cb, "doFrame", "(J)V", {box}); }); return V{}; });
     reg("java/lang/Long", "longValue", "()J", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.get(thiz)->fields["value"]; return v; });

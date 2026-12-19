@@ -321,7 +321,8 @@ int main(int argc, char** argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS);
 #endif
     gru::set_graphics_backend(a.backend); gru::set_antialiasing(a.aa); gru::set_gl_debug(a.debug || std::getenv("GRU_GL_DEBUG"));
-    g_fps = a.fps; gru::set_vulkan_present(a.backend == "native-vulkan" ? (a.fps == 0 ? 2 : a.fps > 60 ? 1 : 0) : 0);   // above the display rate Vulkan must not wait for the display
+    g_fps = a.fps; gru::g_display_hz = std::max(60, a.fps);
+    gru::set_vulkan_present(a.backend == "native-vulkan" ? (a.fps == 0 ? 2 : a.fps > 60 ? 1 : 0) : 0);   // above the display rate Vulkan must not wait for the display
     gru::g_prof.on = a.debug || std::getenv("GRU_PROF");   // debug mode explains its slow frames
     gru::gpu_time_start_os_counters();
 #ifdef _WIN32
