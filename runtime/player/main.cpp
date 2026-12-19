@@ -433,6 +433,7 @@ int main(int argc, char** argv) {
             if (hidden_at >= 0 && frames % 20 == 0) session.frame_rate(a.fps);   // the game sets its own limit (60) and may do so again
             if (hidden_at >= 0) session.safer_area_kick();   // the game checks its screen layout on a slow timer here, so new screens would start small for a couple of seconds
             static const bool probe = std::getenv("GRU_PROBE") != nullptr;
+            if (a.debug && !probe && frames % 300 == 0 && gru::g_content_seen) session.time_probe();   // debug mode: the game's own clock against real time (slow motion shows here)
             if (probe && frames % 60 == 0 && gru::g_content_seen) { session.time_probe(); if (frames % 180 == 0) session.canvas_probe(); }
             { const auto f0 = Clock::now(); session.highlight_tick(); session.frame(); const auto f1 = Clock::now();
               if (f1 - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); pace(next); const auto f2 = Clock::now(); g_last_frame_ms = std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count() / 1000.0; work_us += std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count(); wait_us += std::chrono::duration_cast<std::chrono::microseconds>(f2 - f1).count(); }
