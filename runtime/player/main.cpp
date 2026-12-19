@@ -253,6 +253,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 static bool g_fallback = false;   // the graphics API the user picked could not be used
 
+static int g_down_x = 0, g_down_y = 0;
 int main(int argc, char** argv) {
     Args a; if (!parse(argc, argv, a)) return 2;
     start_logging(a);
@@ -351,10 +352,10 @@ int main(int argc, char** argv) {
             auto running = [&] { return session.in_run() && !session.run_paused(); };   // a paused run is a menu: the keys then navigate it
             for (auto& e : in) { if (e.kind == -2) session.set_focus(true); else if (e.kind == -1) session.set_focus(false); else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
                 static float mx = 0, my = 0; static bool left = false; static int said = 0;
-                if (e.kind == 200) { if (e.x != mx || e.y != my) session.clear_highlight(); mx = e.x; my = e.y; if (!(left && running())) session.mouse(left ? gru::kActionMove : gru::kActionHoverMove, mx, my, left ? 1 : 0); }   // in a run a drag is never sent: the game would read it as a swipe, and steering is the keyboard's job
-                else if (e.kind == 201) { mx = e.x; my = e.y; left = true; session.clear_highlight(); session.mouse(gru::kActionHoverMove, mx, my, 0); session.mouse(gru::kActionDown, mx, my, 1); session.mouse(gru::kActionButtonPress, mx, my, 1, 1);
+                if (e.kind == 200) { if (e.x != mx || e.y != my) session.clear_highlight(); mx = e.x; my = e.y; if (!left) session.mouse(gru::kActionHoverMove, mx, my, 0); }   // a held-button drag is never sent, and the release lands where the press did: the game can never see a swipe
+                else if (e.kind == 201) { mx = e.x; my = e.y; left = true; g_down_x = mx; g_down_y = my; { static int n = 0; if (n++ < 40) std::fprintf(stderr, "[input] click at %d,%d\n", mx, my); } session.clear_highlight(); session.mouse(gru::kActionHoverMove, mx, my, 0); session.mouse(gru::kActionDown, mx, my, 1); session.mouse(gru::kActionButtonPress, mx, my, 1, 1);
                     if (running()) { session.nav_command(9); if (said < 5) { said++; std::fprintf(stderr, "[input] mouse click in a run: hit the robber\n"); } } }   // a click also hits the robber, like R
-                else if (e.kind == 202) { mx = e.x; my = e.y; left = false; session.mouse(gru::kActionButtonRelease, mx, my, 0, 1); session.mouse(gru::kActionUp, mx, my, 0); }
+                else if (e.kind == 202) { mx = e.x; my = e.y; left = false; session.mouse(gru::kActionButtonRelease, g_down_x, g_down_y, 0, 1); session.mouse(gru::kActionUp, g_down_x, g_down_y, 0); }
                 else if (e.kind == 203) { session.clear_highlight(); static const float wheel = [] { const char* v = std::getenv("GRU_WHEEL_SCALE"); float f = v ? float(std::atof(v)) : 120.f; return f > 0 ? f : 120.f; }(); session.mouse(gru::kActionScroll, mx, my, 0, 0, e.x * wheel, 0); if (said < 8) { said++; std::fprintf(stderr, "[input] mouse wheel %.1f at %.0f,%.0f\n", e.x, mx, my); } }
             } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) session.nav_command(nav[e.kind - 100]); } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
