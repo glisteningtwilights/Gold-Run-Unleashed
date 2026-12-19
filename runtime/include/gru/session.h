@@ -34,6 +34,7 @@ public:
     void clear_highlight();   // the mouse took over: nothing is highlighted by the keyboard any more
     bool in_run();
     bool ui_button_at(float nx, float ny);
+    bool exit_dialog_submit();                  // Enter / A on the exit dialog's Yes
     void refresh_hover();                       // look up where the clickable things are (calls into the game)
     bool hover_at(float nx, float ny) const;    // is one of them under this point (0..1)? uses the last look-up
     void clear_hover() { hover_rects_.clear(); }

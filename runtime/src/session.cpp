@@ -503,6 +503,30 @@ bool Session::exit_dialog_click(float nx, float ny) {
     std::fprintf(stderr, "[input] exit dialog: Yes %s\n", ok == 1 ? "pressed" : "was not accepted");
     quit_in_ = 45; return true;   // the game gets a moment to save, then the window closes
 }
+// Enter (or A on a pad) on the exit dialog: when the focus is on Yes, press it the way the mouse click does (the game's own Submit on it did nothing in this port).
+bool Session::exit_dialog_submit() {
+    if (esc_recent_ <= 0) return false;
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem(); static int said = 0;
+    uint64_t obj = br.klass("UnityEngine", "Object"), k = br.klass("Outfit7.TalkingTomGoldRun.Controller.UI.Dialog", "ExitGameDialogController");
+    uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !k) { esc_recent_ = 0; return false; }
+    uint64_t dlg = 0;
+    for (int inactive = 0; inactive < 2 && !dlg; inactive++) {
+        uint64_t arr = br.invoke(find, 0, {br.type_object(k), uint64_t(inactive)}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+        for (int j = 0; j < n && j < 8; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); if (!c) continue;
+            uint64_t b = br.call_method(c, "get_isActiveAndEnabled"), p = b ? br.unbox(b) : 0; if ((p && mem.read<uint8_t>(p)) || inactive) { dlg = c; break; } }
+    }
+    if (!dlg) { esc_recent_ = 0; return false; }   // no exit dialog: stop looking until the next Esc
+    uint64_t yes = br.field_object(dlg, "YesButton"); if (!yes) return false;
+    auto active_graph = [&]() { uint64_t g = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); return g ? g : br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState"); };
+    uint64_t graph = active_graph(), node = graph ? br.call_method(graph, "get_FocusedNode") : 0;
+    const bool on_yes = node && (node == br.field_object(yes, "controllerNavigationNode") || node == yes || br.field_object(node, "ActionTarget") == yes);
+    if (said < 8) { said++; std::fprintf(stderr, "[input] exit dialog: submit with the focus %s\n", on_yes ? "on Yes" : node ? "elsewhere" : "unknown"); }
+    if (!on_yes) return false;
+    int ok = bool_of(br, *machine_, br.call_method(yes, "TrySubmitFromController"));
+    if (ok != 1) { bool f = false; br.call_method(yes, "FireActionClick", {}, &f); ok = f ? 1 : 0; }
+    std::fprintf(stderr, "[input] exit dialog: Yes %s\n", ok == 1 ? "pressed" : "was not accepted");
+    quit_in_ = 45; return true;
+}
 void Session::garage_action() {
     clear_highlight();   // B never brings the outline up
     Il2cppBridge br(*machine_); static int said = 0; const bool say = said < 30;
@@ -533,8 +557,8 @@ void Session::escape() {
     uint64_t dlg = find_active(br, *machine_, "Outfit7.TalkingTomGoldRun.Controller.UI.Dialog.Preloaded", "SaveMeDialogController");
     if (dlg) {   // the Save Me screen: Esc declines it (ends the run) like pressing its close button
         uint64_t close = br.field_object(dlg, "CloseNavigationNode"); int ok = close ? bool_of(br, *machine_, br.call_method(close, "TrySubmit")) : -1;
-        if (say) { said++; std::fprintf(stderr, "[input] save me: close -> %s\n", ok == 1 ? "pressed" : close ? "the game did not accept it, trying back" : "no close button, trying back"); }
-        if (ok == 1) return; nav_command(6); return;
+        if (say) { said++; std::fprintf(stderr, "[input] save me: close -> %s\n", ok == 1 ? "pressed" : close ? "the game did not accept it" : "no close button"); }
+        return;   // a declined close is not retried with Back: that froze the game
     }
     if (in_run()) toggle_pause(); else { esc_recent_ = 1800; nav_command(6); }
 }
