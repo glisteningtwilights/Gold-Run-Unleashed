@@ -33,6 +33,8 @@ public:
     void clear_highlight();   // the mouse took over: nothing is highlighted by the keyboard any more
     bool in_run();
     bool ui_button_at(float nx, float ny);
+    bool pointer_over_item(float nx, float ny);
+    float scroll_sensitivity_at(float nx, float ny);
     bool exit_dialog_click(float nx, float ny);   // true when the click was the exit dialog's Yes button and it was pressed
     bool run_paused();   // true while the game's run is paused (its pause dialog is up): keys then drive the menu instead of moving the character
     void garage_probe();   // debug aid (F7): the garage screen's navigation nodes, and whether each can be reached                                // true while the game is in a run (not a menu)

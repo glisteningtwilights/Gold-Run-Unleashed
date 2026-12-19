@@ -436,6 +436,35 @@ bool Session::ui_button_at(float nx, float ny) {
     return false;
 }
 static int bool_of(Il2cppBridge& br, Machine& m, uint64_t boxed) { uint64_t p = boxed ? br.unbox(boxed) : 0; return p ? int(m.mem().read<uint8_t>(p)) : -1; }
+// Is there anything the game can focus (its own navigation nodes: buttons, close buttons, tabs, vaults, the garage's 3D items) under this point? Used for the Windows pointer.
+bool Session::pointer_over_item(float nx, float ny) {
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t obj = br.klass("UnityEngine", "Object"), k = br.klass("Outfit7.Input", "ControllerNavigationNode"); uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !k) return false;
+    uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+    for (int j = 0; j < n && j < 160; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); if (!c) continue;
+        uint64_t b = br.call_method(c, "get_isActiveAndEnabled"), p = b ? br.unbox(b) : 0; if (!p || !mem.read<uint8_t>(p)) continue;
+        uint64_t tr = br.field_object(c, "Rect"); if (!tr) tr = br.call_method(c, "get_transform");
+        float r[4]; const char* why = ""; if (!tr || !project_rect(br, *machine_, tr, 0, r, &why)) continue;
+        if ((r[2] - r[0]) * (r[3] - r[1]) > 0.5f) continue;   // a node as big as the screen is not something to point at
+        if (nx >= r[0] && nx <= r[2] && ny >= r[1] && ny <= r[3]) return true; }
+    return false;
+}
+// The scroll view under the pointer: its sensitivity says how far one wheel notch moves it (the shop's is much stronger than the garage's).
+float Session::scroll_sensitivity_at(float nx, float ny) {
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem(); static int said = 0;
+    uint64_t obj = br.klass("UnityEngine", "Object"), k = br.klass("UnityEngine.UI", "ScrollRect"); uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !k) return 1.f;
+    uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0; float best = 1.f, best_area = 2.f;
+    for (int j = 0; j < n && j < 40; j++) { uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); if (!c) continue;
+        uint64_t b = br.call_method(c, "get_isActiveAndEnabled"), p = b ? br.unbox(b) : 0; if (!p || !mem.read<uint8_t>(p)) continue;
+        uint64_t tr = br.field_object(c, "m_Viewport"); if (!tr) tr = br.call_method(c, "get_transform");
+        float r[4]; const char* why = ""; if (!tr || !project_rect(br, *machine_, tr, 0, r, &why)) continue;
+        if (nx < r[0] || nx > r[2] || ny < r[1] || ny > r[3]) continue;
+        uint64_t sb = br.call_method(c, "get_scrollSensitivity"), sp = sb ? br.unbox(sb) : 0; const float sens = sp ? mem.read<float>(sp) : 1.f;
+        const float area = (r[2] - r[0]) * (r[3] - r[1]);
+        if (said < 12) { said++; std::fprintf(stderr, "[input] scroll view under the pointer: sensitivity %.2f, %.2f x %.2f of the screen\n", sens, r[2] - r[0], r[3] - r[1]); }
+        if (area < best_area && sens > 0.001f && sens < 1000.f) { best_area = area; best = sens; } }
+    return best;
+}
 // The "exit the game?" dialog: its Yes button does not quit through a mouse click here, so a click that lands on it is pressed the way a controller would, then the window closes.
 bool Session::exit_dialog_click(float nx, float ny) {
     Il2cppBridge br(*machine_); auto& mem = machine_->mem(); static int said = 0;
