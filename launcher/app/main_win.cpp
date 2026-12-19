@@ -610,7 +610,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     heading(2, L"WIDESCREEN", M, y, 300);
     check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);
     make(2, L"STATIC", L"Lets a wide window show more of the scene at the sides instead of black bars. Wide windows look best with the Free or Desktop window ratio.", SS_NOPREFIX, M + 28, y + 54, cw - 28, 40, 0, g_small);
-    check(2, L"Widescreen Patches", M, y + 110, 300, kWidePatches, g_gfx.widescreen_patches);
+    check(2, L"Widescreen Patches (experimental)", M, y + 110, 300, kWidePatches, g_gfx.widescreen_patches);
     make(2, L"STATIC", L"Fixes how some screens look in a wide window. Needs Allow Widescreen. Leave it off to keep the game laid out exactly like the original.", SS_NOPREFIX, M + 28, y + 138, cw - 28, 40, 0, g_small);
     if (kShowUnfinished) {
     // Mods
