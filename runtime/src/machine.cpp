@@ -201,6 +201,8 @@ void Machine::dump_nested(Cpu& c) {   // the watchdog's report while the game is
     std::fprintf(stderr, "\n");
 }
 
+void Machine::invalidate_code(uint64_t addr, uint64_t size) { for (auto& c : cpus_) if (c) c->invalidate(addr, size); }
+
 uint64_t Machine::nested_call(uint64_t fn, std::initializer_list<uint64_t> args) {
     Cpu* outer = cur_cpu_; uint64_t sp = outer->save().sp; Halt saved = halt_;
     Cpu& c = cpu_at(++depth_); cur_cpu_ = &c;

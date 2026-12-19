@@ -76,7 +76,7 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
     step("Loading the game libraries", 0.10);
     const std::pair<const char*, uint64_t> libs[] = {{"libil2cpp.so", 0x10000000}, {"libmain.so", 0x1C000000}, {"libunity.so", 0x20000000}};
     for (auto& [n, base] : libs) if (!m.load_library(opt.lib_dir + "/" + n, base, err)) { err = std::string("could not load ") + n + ": " + err; return false; }
-    set_display_size(opt.width, opt.height); set_native_size(opt.width, opt.height);
+    win_w_ = opt.width; win_h_ = opt.height; set_display_size(opt.width, opt.height); set_native_size(opt.width, opt.height);
     step("Starting graphics", 0.40);
     install_graphics(m, opt.width, opt.height);
     jvm_ = std::make_unique<Jvm>(m);
@@ -106,6 +106,7 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
 
 void Session::resize(int width, int height) {
     if (width < 2 || height < 2) return;
+    win_w_ = width; win_h_ = height;
     set_display_size(width, height); set_native_size(width, height); set_surface_size(width, height); set_vulkan_window_size(width, height);
     std::fprintf(stderr, "[gru] window resized to %dx%d\n", width, height);
     if (recreate_) machine_->call(recreate_, {jvm_->env(), player_, 0, jvm_->new_instance("android/view/Surface")});
@@ -255,8 +256,83 @@ void Session::widescreen(bool on) {
 }
 void Session::widescreen_patches(bool on) { patches_ = on; if (!on) bottom_patched_ = false; }
 // Widescreen Patches. Each patch only moves the game's own layout objects and puts them back when the window is no longer wide, so the plain widescreen mode stays as the original lays things out.
+
+// Character screen: seven carousel slots instead of five, so that a wide window shows five characters and the two outermost slots stay just off-screen (they are where the next character is loaded).
+// The slot count is compiled into the game's code, so a few instructions are rewritten in memory. Every edit states the instruction it expects to find; if any differs (another game build) nothing is touched.
+void Session::slots_tick() {
+    if (slots_state_ < 0) return;
+    struct Edit { uint64_t rva; uint32_t was, now; };
+    static const Edit kEdits[] = {
+        {0x2b27c08, 0x5100080a, 0x51000c0a}, {0x2b27c18, 0x528000b8, 0x528000f8}, {0x2b279f4, 0x7100091f, 0x71000d1f}, {0x2b27a00, 0x52800021, 0x52800041},
+        {0x2b23050, 0x71000d1f, 0x7100111f}, {0x2b2305c, 0x52800041, 0x52800061}, {0x2b27aa4, 0x71000d1f, 0x7100111f}, {0x2b27ab0, 0x52800061, 0x52800081},
+        {0x2b28728, 0x7100151f, 0x71001d1f}, {0x2b28938, 0x7100151f, 0x71001d1f}, {0x2b28220, 0x51000a89, 0x51000e89}, {0x2b28224, 0x11000a8b, 0x11000e8b},
+        {0x2b280b8, 0x7100081f, 0x71000c1f}, {0x2b280c4, 0x7100041f, 0x7100081f}, {0x2daf5a0, 0x710006df, 0x71000adf}, {0x2daf71c, 0x7100113f, 0x7100193f},
+        {0x2daf724, 0xf9402100, 0xf9402900}, {0x2db0124, 0x7100113f, 0x7100193f}, {0x2db012c, 0xf9402100, 0xf9402900}, {0x2db0dd8, 0x7100103f, 0x7100183f},
+        {0x2db1060, 0x52800089, 0x528000c9}};
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    if (!ctl_class_) { auto m = br.find("MoveSideCharactersOffScreen", "CharacterSelectionController"); if (m.empty()) { slots_state_ = -1; return; } ctl_class_ = m[0].klass; }
+    uint64_t obj = br.klass("UnityEngine", "Object"), tcls = br.klass("UnityEngine", "Transform"), gocls = br.klass("UnityEngine", "GameObject");
+    uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0, inst = obj ? br.method(obj, "Instantiate", 1) : 0; if (!find || !tcls) return;
+    uint64_t arr = br.invoke(find, 0, {br.type_object(ctl_class_), 0}); if (!arr || mem.read<int32_t>(arr + 0x18) < 1) return;
+    uint64_t c = mem.read<uint64_t>(arr + 0x20); if (!c) return;
+    if (!slots_buf_) slots_buf_ = machine_->alloc(256);
+    const uint64_t sets[2] = {mem.read<uint64_t>(c + 0x28), mem.read<uint64_t>(c + 0x30)}; if (!sets[0] || !sets[1]) return;
+    const int len0 = mem.read<int32_t>(sets[0] + 0x18), len1 = mem.read<int32_t>(sets[1] + 0x18);
+    auto str = [&](uint64_t o) { std::string r; if (!o) return r; int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 40; k++) { uint16_t ch = mem.read<uint16_t>(o + 0x14 + 2 * k); r += ch < 128 ? char(ch) : '?'; } return r; };
+    auto vec = [&](uint64_t o, const char* getter, float* out) { uint64_t b = br.call_method(o, getter); uint64_t p = b ? br.unbox(b) : 0; if (!p) return false; for (int i = 0; i < 3; i++) out[i] = mem.read<float>(p + 4 * i); return true; };
+    auto setvec = [&](uint64_t o, const char* setter, const float* v) { for (int i = 0; i < 3; i++) mem.write<float>(slots_buf_ + 4 * i, v[i]); br.call_method(o, setter, {slots_buf_}); };
+    // the window's shape decides where the seven slots sit
+    uint64_t t0 = mem.read<uint64_t>(sets[0] + 0x28); float aspect = 1.0f;
+    { uint64_t top = t0; for (int k = 0; k < 20 && top; k++) { uint64_t up = br.call_method(top, "get_parent"); if (!up) break; top = up; } (void)top; }
+    aspect = win_w_ > 0 && win_h_ > 0 ? float(win_w_) / float(win_h_) : 1.78f;
+    const bool widewin = aspect > 1.45f;
+    const float half = 1.5f * aspect, dw = std::min(1.3f, std::max(0.55f, (half + 0.75f) / 3));   // how far the window sees sideways; the outer slots sit just beyond that
+    if (len0 == 5 && len1 == 5) {   // a freshly opened screen
+        if (slots_state_ == 0) {
+            const uint64_t base = machine_->image("libil2cpp.so") ? machine_->image("libil2cpp.so")->base : 0; bool ok = base != 0;
+            for (auto& e : kEdits) if (ok && mem.read<uint32_t>(base + e.rva) != e.was) ok = false;
+            if (!ok || !inst) { std::fprintf(stderr, "[patch] character screen: this game build differs, the original layout is kept\n"); slots_state_ = -1; return; }
+            slots_state_ = 1;   // the edits are made together with the new slots, below
+        }
+        uint64_t mgr = mem.read<uint64_t>(c + 0x68); uint64_t center = mgr ? br.call_method(mgr, "get_CurrentCenterCharacter") : 0;   // read before the code is changed
+        if (!mgr || !center) return;
+        uint64_t newarr[2] = {0, 0};
+        for (int s = 0; s < 2; s++) {
+            uint64_t old = sets[s]; uint64_t na = br.call_raw("il2cpp_array_new", {tcls, 7}); if (!na) { std::fprintf(stderr, "[patch] character screen: could not make the position list\n"); slots_state_ = -1; return; }
+            uint64_t first = mem.read<uint64_t>(old + 0x20), last = mem.read<uint64_t>(old + 0x20 + 8 * 4);
+            uint64_t cl[2] = {0, 0}; uint64_t src[2] = {first, last};
+            for (int k = 0; k < 2; k++) { uint64_t r = br.invoke(inst, 0, {src[k]}); if (!r || br.class_name(r) != "Transform") { std::fprintf(stderr, "[patch] character screen: could not copy a slot position (%s)\n", r ? br.class_name(r).c_str() : "null"); slots_state_ = -1; return; }
+                uint64_t par = br.call_method(src[k], "get_parent"); if (par) br.call_method(r, "set_parent", {par}); cl[k] = r; }
+            mem.write<uint64_t>(na + 0x20, cl[0]); for (int i = 0; i < 5; i++) mem.write<uint64_t>(na + 0x20 + 8 * (i + 1), mem.read<uint64_t>(old + 0x20 + 8 * i)); mem.write<uint64_t>(na + 0x20 + 8 * 6, cl[1]);
+            newarr[s] = na;
+        }
+        const uint64_t base = machine_->image("libil2cpp.so")->base;
+        for (auto& e : kEdits) mem.write<uint32_t>(base + e.rva, e.now);
+        machine_->invalidate_code(base + 0x2b20000, 0x100000);   // manager and controller code
+        mem.write<uint64_t>(c + 0x28, newarr[0]); mem.write<uint64_t>(c + 0x30, newarr[1]);
+        std::fprintf(stderr, "[patch] character screen: seven slots (window %.2f:1)\n", aspect);
+        for (int s = 0; s < 2; s++) for (int i = 0; i < 7; i++) { uint64_t t = mem.read<uint64_t>(newarr[s] + 0x20 + 8 * i); float lp[3], wp[3]; if (vec(t, "get_localPosition", lp) && vec(t, "get_position", wp)) std::fprintf(stderr, "[patch]   set %d slot %d local %.2f %.2f %.2f world %.2f %.2f %.2f\n", s, i, lp[0], lp[1], lp[2], wp[0], wp[1], wp[2]); }
+        br.call_method(mgr, "SetCenterCharacter", {center});   // rebuild the shown list with seven characters
+    }
+    if (mem.read<int32_t>(sets[0] + 0x18) == 7 && mem.read<int32_t>(sets[1] + 0x18) == 7) {   // lay the slots out (the game's own aspect fitters may move them again, so this is repeated)
+        for (int s = 0; s < 2; s++) {
+            uint64_t tr[7]; float lp[7][3]; bool ok = true; for (int i = 0; i < 7 && ok; i++) { tr[i] = mem.read<uint64_t>(sets[s] + 0x20 + 8 * i); ok = tr[i] && vec(tr[i], "get_localPosition", lp[i]); } if (!ok) continue;
+            float want[7];
+            if (widewin) { for (int i = 0; i < 7; i++) want[i] = lp[3][2] + (i - 3) * dw; }   // five visible, spread over the window, the outer two just past its edges
+            else { for (int i = 1; i < 6; i++) want[i] = lp[i][2]; want[0] = lp[1][2] + (lp[1][2] - lp[2][2]); want[6] = lp[5][2] + (lp[5][2] - lp[4][2]); }   // as the original: only the two new slots are placed, beyond the old outer ones
+            for (int i = 0; i < 7; i++) if (std::fabs(lp[i][2] - want[i]) > 0.01f) { lp[i][2] = want[i]; setvec(tr[i], "set_localPosition", lp[i]); }
+        }
+        if (widewin) {   // the backdrop must reach the window's edges
+            if (!slots_str_) slots_str_ = machine_->alloc_cstr("CharacterSelectionBG");
+            uint64_t name = br.call_raw("il2cpp_string_new", {slots_str_}); uint64_t go = name ? br.call_static("UnityEngine", "GameObject", "Find", {name}) : 0; uint64_t bt = go ? br.call_method(go, "get_transform") : 0; float sc[3];
+            if (bt && vec(bt, "get_localScale", sc)) { if (slots_bg_x_ <= 0) slots_bg_x_ = sc[0]; const float w = std::max(slots_bg_x_, 3.0f * aspect + 0.5f); if (std::fabs(sc[0] - w) > 0.01f) { sc[0] = w; setvec(bt, "set_localScale", sc); } }
+        }
+    }
+}
+
 void Session::patch_tick() {
     if (!patches_ || !wide_) return;
+    slots_tick();
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t obj = br.klass("UnityEngine", "Object"), group = br.klass("UnityEngine.UI", "HorizontalLayoutGroup");
     uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !group) return;
