@@ -60,7 +60,7 @@ private:
     std::unique_ptr<Jvm> jvm_;
     struct HlEntry { uint32_t handle; float base[3]; int id; };   // the enlarged item: its transform and its true original scale
     std::vector<HlEntry> hl_, hl_known_;   // hl_known_ remembers originals by instance id so a re-highlight never keeps an enlarged size
-    uint32_t hl_node_ = 0;
+    int hl_node_ = 0;   // instance id of the focused node, so the same item is never re-applied
     void highlight_focused();
     uint64_t player_ = 0, render_ = 0, inject_ = 0, focus_ = 0, recreate_ = 0;
     std::vector<TouchPointer> down_; int64_t down_ns_ = 0, key_down_ns_ = 0, mouse_down_ns_ = 0;

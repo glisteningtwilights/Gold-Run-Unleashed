@@ -290,7 +290,7 @@ bool Session::nav_command(int command) {
     Il2cppBridge br(*machine_);
     uint64_t main_obj = br.call_static("Outfit7.TalkingTomGoldRun", "Main", "get_Instance"); if (!main_obj) return false;
     uint64_t router = br.field_object(main_obj, "ControllerInputRouter"), activity = br.field_object(main_obj, "InputDeviceActivityController");
-    static int logged = 0; const bool say = logged < 40; if (say) logged++;
+    static int logged = 0; const bool say = logged < 120; if (say) logged++;
     if (!router) { if (say) std::fprintf(stderr, "[input] menu %s -> the game has no controller router\n", names[command]); return false; }
     if (activity) br.call_method(activity, "NotifyControllerActivity");
     { uint64_t off = machine_->alloc(8); machine_->mem().write<uint64_t>(off, 1); br.call_static("Outfit7.Input", "ControllerNavigationCursorHelper", "set_DisabledCursor", {off}); }   // no big cursor: the focused button is highlighted instead
@@ -323,7 +323,6 @@ void Session::clear_highlight() {
         br.call_raw("il2cpp_gchandle_free", {e.handle});
     }
     hl_.clear();
-    if (hl_node_) { br.call_raw("il2cpp_gchandle_free", {hl_node_}); hl_node_ = 0; }
 }
 void Session::highlight_tick() {
     if (hl_.empty()) return;
@@ -342,11 +341,15 @@ void Session::highlight_focused() {
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"); if (!graph) graph = br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState");
     uint64_t node = graph ? br.call_method(graph, "get_FocusedNode") : 0;
-    static int logged = 0; const bool say = logged < 40;
-    if (!node) { clear_highlight(); if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
-    if (hl_node_ && br.call_raw("il2cpp_gchandle_get_target", {hl_node_}) == node) return;
-    clear_highlight();
+    static int logged = 0; const bool say = logged < 120;
+    if (!node) { clear_highlight(); hl_node_ = 0; if (say) { logged++; std::fprintf(stderr, "[input] highlight: nothing is focused\n"); } return; }
+    const int nid = instance_id(br, *machine_, node);
+    if (nid && nid == hl_node_) return;   // same item as before: nothing to do
+    clear_highlight(); hl_node_ = nid;
     std::string what; uint64_t tr = pick_transform(br, node, &what);
+    { uint64_t par = tr ? br.call_method(tr, "get_parent") : 0, pn = par ? br.call_method(par, "get_name") : 0;
+      if (pn) { auto& m = machine_->mem(); int n = m.read<int32_t>(pn + 0x10); std::string r; for (int k = 0; k < n && k < 40; k++) r += char(m.read<uint16_t>(pn + 0x14 + 2 * k) & 0x7f);
+        if (r == "WorldColliders") { if (say) { logged++; std::fprintf(stderr, "[input] highlight: focused item is a 3D touch collider (%s), nothing drawn for it\n", what.c_str()); } return; } } }
     uint64_t sc = tr ? br.call_method(tr, "get_localScale") : 0; uint64_t sp = sc ? br.unbox(sc) : 0;
     if (!sp) { if (say) { logged++; std::fprintf(stderr, "[input] highlight: %s has nothing to enlarge\n", br.class_name(node).c_str()); } return; }
     HlEntry e{}; e.id = instance_id(br, *machine_, tr);
@@ -356,7 +359,6 @@ void Session::highlight_focused() {
     uint64_t v = machine_->alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, e.base[i] * kHlScale);
     br.call_method(tr, "set_localScale", {v});
     e.handle = uint32_t(br.call_raw("il2cpp_gchandle_new", {tr, 0})); hl_.push_back(e);
-    hl_node_ = uint32_t(br.call_raw("il2cpp_gchandle_new", {node, 0}));
     if (say) {
         logged++;
         auto str = [&](uint64_t o) { std::string r; if (!o) return std::string("-"); int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 40; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
