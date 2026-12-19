@@ -114,7 +114,8 @@ static bool read_pad(PadState& out) {
 }
 static void poll_pad(bool in_run) {
     static PadState prev; static ULONGLONG held_since[8] = {}, last_fire[8] = {}; static bool had = false;
-    PadState s; if (!read_pad(s)) { if (had) { had = false; prev = PadState(); } return; } had = true;
+    PadState s; if (!read_pad(s)) { if (had) { had = false; prev = PadState(); std::fprintf(stderr, "[input] gamepad disconnected\n"); } return; } if (!had) std::fprintf(stderr, "[input] gamepad connected\n"); had = true;
+    static int said = 0; if (said < 40 && (s.buttons != prev.buttons)) { said++; std::fprintf(stderr, "[input] gamepad buttons 0x%04x stick %d,%d%s\n", s.buttons, s.lx, s.ly, in_run ? " (in a run)" : ""); }
     const ULONGLONG now = GetTickCount64();
     auto down = [](const PadState& p, int d) { constexpr short T = 16000; switch (d) { case 0: return (p.buttons & 0x0004) || p.lx < -T; case 1: return (p.buttons & 0x0008) || p.lx > T; case 2: return (p.buttons & 0x0001) || p.ly > T; default: return (p.buttons & 0x0002) || p.ly < -T; } };
     static const int dirkind[4] = {100, 101, 102, 103};
