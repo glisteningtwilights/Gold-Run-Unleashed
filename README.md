@@ -26,6 +26,25 @@ Gold Run Unleashed is a Compatibility Layer for Talking Tom Gold Run that brings
 
 _If you have any issues, please open an issue and attach the latest log which can be found via a button on the home page._  
 
+## Controls
+
+Keyboard (the mouse still acts as a touch screen for now):
+
+| Key | In a run | In menus |
+| --- | --- | --- |
+| A / D or Left / Right | Move left / right | Move the highlight |
+| W / Up | Jump | Move the highlight |
+| S / Down | Slide | Move the highlight |
+| Space | Jump | Press the highlighted button |
+| Enter | | Press the highlighted button |
+| Esc | Pause / resume (declines the Save Me screen) | Back |
+| Q / E | | Switch tabs |
+| H | Buy a head start | |
+| R | Hit the robber | |
+| B | | Garage: buy / select / watch ad. Character screen: equip |
+
+A yellow outline shows what is highlighted while you navigate with the direction keys.
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit
