@@ -321,7 +321,7 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kRender)) g_gfx.render_scale = renders[std::clamp(sel(kRender), 0, 3)];
     if (has(kAA)) g_gfx.anti_aliasing = aas[std::clamp(sel(kAA), 0, 3)];
     if (has(kVsync)) g_gfx.vsync = checked(kVsync);
-    if (has(kWide)) g_gfx.widescreen = checked(kWide);
+    if (has(kWide)) g_gfx.widescreen = checked(kWide); sync_widescreen();
     if (has(kWidePatches)) g_gfx.widescreen_patches = checked(kWidePatches);
     if (has(kFps)) { static const int caps[] = {30, 60, 90, 120}; g_gfx.frame_limit = caps[std::clamp(sel(kFps), 0, 3)]; }
     if (has(kDiscord)) g_set.discord_presence = checked(kDiscord);
@@ -333,6 +333,11 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kTheme)) g_set.theme = themes[std::max(0, sel(kTheme))];
     if (has(kAccent)) g_set.accent = accents[std::max(0, sel(kAccent))];
     save_all();
+}
+
+void sync_widescreen() {
+    const bool native = g_gfx.widescreen == true;
+    if (HWND c = GetDlgItem(g_win, kWidePatches)) EnableWindow(c, !native); 
 }
 
 // The window icon comes from the player's own APK (never shipped in this repo): copy it out once into the game folder.
@@ -610,7 +615,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     heading(2, L"WIDESCREEN", M, y, 300);
     check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);
     make(2, L"STATIC", L"Lets a wide window show more of the scene at the sides instead of black bars. Wide windows look best with the Free or Desktop window ratio.", SS_NOPREFIX, M + 28, y + 54, cw - 28, 40, 0, g_small);
-    check(2, L"Widescreen Patches (experimental)", M, y + 110, 300, kWidePatches, g_gfx.widescreen_patches);
+    check(2, L"Widescreen Patches (experimental)", M, y + 110, 300, kWidePatches, g_gfx.widescreen_patches); sync_widescreen();
     make(2, L"STATIC", L"Fixes how some screens look in a wide window. Needs Allow Widescreen. Leave it off to keep the game laid out exactly like the original.", SS_NOPREFIX, M + 28, y + 138, cw - 28, 40, 0, g_small);
     if (kShowUnfinished) {
     // Mods
