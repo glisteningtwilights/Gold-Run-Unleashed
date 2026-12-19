@@ -319,32 +319,50 @@ static std::string obj_name(Il2cppBridge& br, Machine& m, uint64_t o) {
     auto& mem = m.mem(); int n = mem.read<int32_t>(sref + 0x10); std::string r; for (int k = 0; k < n && k < 40; k++) r += char(mem.read<uint16_t>(sref + 0x14 + 2 * k) & 0x7f); return r;
 }
 static int instance_id(Il2cppBridge& br, Machine& m, uint64_t obj) { uint64_t b = br.call_method(obj, "GetInstanceID"), p = b ? br.unbox(b) : 0; return p ? m.mem().read<int32_t>(p) : 0; }
-// Where the item is on screen: its rectangle's corners, as 0..1 from the top left. A canvas drawn over the screen already works in pixels; otherwise they are projected through the canvas's camera (or the main camera).
-static bool project_rect(Il2cppBridge& br, Machine& m, uint64_t tr, uint64_t graphic, float out[4], const char** why) {
+// Where the item is on screen: its rectangle's corners as 0..1 from the top left.
+// Items on a screen-space canvas are placed against that canvas's own rectangle (no camera needed); 3D items are projected through whichever of the game's cameras sees them.
+static bool project_rect(Il2cppBridge& br, Machine& m, uint64_t tr, uint64_t, float out[4], const char** why) {
     auto& mem = m.mem(); *why = "";
     auto vec3 = [&](uint64_t o, float* v) { uint64_t p = o ? br.unbox(o) : 0; if (!p) return false; for (int i = 0; i < 3; i++) v[i] = mem.read<float>(p + 4 * i); return true; };
     auto num = [&](uint64_t o, int32_t* v) { uint64_t p = o ? br.unbox(o) : 0; if (!p) return false; *v = mem.read<int32_t>(p); return true; };
-    int mode = -1; uint64_t cam = 0;
-    if (graphic) { uint64_t cv = br.call_method(graphic, "get_canvas"), root = cv ? br.call_method(cv, "get_rootCanvas") : 0; int32_t md = -1; if (root && num(br.call_method(root, "get_renderMode"), &md)) { mode = md; if (md == 1) cam = br.call_method(root, "get_worldCamera"); } }
-    if (mode != 0 && !cam) cam = br.call_static("UnityEngine", "Camera", "get_main");
-    float pos[3], rt[3], up[3], ls[3];
-    if (!vec3(br.call_method(tr, "get_position"), pos) || !vec3(br.call_method(tr, "get_right"), rt) || !vec3(br.call_method(tr, "get_up"), up) || !vec3(br.call_method(tr, "get_lossyScale"), ls)) { *why = "no position"; return false; }
-    uint64_t rc = br.call_method(tr, "get_rect"), rp = rc ? br.unbox(rc) : 0; if (!rp) { *why = "no rect"; return false; }
-    const float rx = mem.read<float>(rp), ry = mem.read<float>(rp + 4), rw = mem.read<float>(rp + 8), rh = mem.read<float>(rp + 12);
-    float pw = 0, ph = 0;
-    if (mode == 0) { int32_t w = 0, h = 0; if (!num(br.call_static("UnityEngine", "Screen", "get_width"), &w) || !num(br.call_static("UnityEngine", "Screen", "get_height"), &h)) { *why = "no screen size"; return false; } pw = float(w); ph = float(h); }
-    else { if (!cam) { *why = "no camera"; return false; } int32_t w = 0, h = 0; if (!num(br.call_method(cam, "get_pixelWidth"), &w) || !num(br.call_method(cam, "get_pixelHeight"), &h)) { *why = "no camera size"; return false; } pw = float(w); ph = float(h); }
-    if (pw < 1 || ph < 1) { *why = "empty screen"; return false; }
-    float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f;
-    for (int c = 0; c < 4; c++) {
-        const float lx = rx + (c & 1 ? rw : 0), ly = ry + (c & 2 ? rh : 0); float w3[3], sp[3];
-        for (int i = 0; i < 3; i++) w3[i] = pos[i] + rt[i] * lx * ls[0] + up[i] * ly * ls[1];
-        if (mode == 0) { sp[0] = w3[0]; sp[1] = w3[1]; sp[2] = 1; }
-        else { uint64_t v = m.alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, w3[i]); if (!vec3(br.call_method(cam, "WorldToScreenPoint", {v}), sp)) { *why = "WorldToScreenPoint failed"; return false; } if (sp[2] <= 0) { *why = "behind the camera"; return false; } }
-        minx = std::min(minx, sp[0]); maxx = std::max(maxx, sp[0]); miny = std::min(miny, sp[1]); maxy = std::max(maxy, sp[1]);
+    struct Frame { float pos[3], rt[3], up[3], ls[3], rect[4]; };
+    auto frame = [&](uint64_t t, Frame& f) { if (!vec3(br.call_method(t, "get_position"), f.pos) || !vec3(br.call_method(t, "get_right"), f.rt) || !vec3(br.call_method(t, "get_up"), f.up) || !vec3(br.call_method(t, "get_lossyScale"), f.ls)) return false;
+        uint64_t rc = br.call_method(t, "get_rect"), rp = rc ? br.unbox(rc) : 0; if (!rp) return false; for (int i = 0; i < 4; i++) f.rect[i] = mem.read<float>(rp + 4 * i); return true; };
+    Frame it; if (!frame(tr, it)) { *why = "no position or rect"; return false; }
+    float w3[4][3]; for (int c = 0; c < 4; c++) { const float lx = it.rect[0] + (c & 1 ? it.rect[2] : 0), ly = it.rect[1] + (c & 2 ? it.rect[3] : 0); for (int i = 0; i < 3; i++) w3[c][i] = it.pos[i] + it.rt[i] * lx * it.ls[0] + it.up[i] * ly * it.ls[1]; }
+    // 1) the canvas this item sits on
+    static uint64_t canvas_type = 0; if (!canvas_type) { uint64_t k = br.klass("UnityEngine", "Canvas"); canvas_type = k ? br.type_object(k) : 0; }
+    uint64_t root = 0;
+    if (canvas_type) { uint64_t a = tr; for (int d = 0; d < 16 && a && !root; d++) { uint64_t cv = br.call_method(a, "GetComponent", {canvas_type}); if (cv) root = br.call_method(cv, "get_rootCanvas"); if (!root) root = cv; a = br.call_method(a, "get_parent"); } }
+    int32_t mode = -1; if (root) num(br.call_method(root, "get_renderMode"), &mode);
+    float nx[4], ny[4];
+    if (root && (mode == 0 || mode == 1)) {
+        uint64_t rt = br.call_method(root, "get_transform"); Frame cf; if (!rt || !frame(rt, cf) || cf.rect[2] < 1 || cf.rect[3] < 1 || cf.ls[0] == 0 || cf.ls[1] == 0) { *why = "canvas rectangle unavailable"; return false; }
+        for (int c = 0; c < 4; c++) { float d[3]; for (int i = 0; i < 3; i++) d[i] = w3[c][i] - cf.pos[i];
+            const float lx = (d[0] * cf.rt[0] + d[1] * cf.rt[1] + d[2] * cf.rt[2]) / cf.ls[0], ly = (d[0] * cf.up[0] + d[1] * cf.up[1] + d[2] * cf.up[2]) / cf.ls[1];
+            nx[c] = (lx - cf.rect[0]) / cf.rect[2]; ny[c] = 1.f - (ly - cf.rect[1]) / cf.rect[3]; }
+        *why = mode == 0 ? "overlay canvas" : "camera canvas";
+    } else {
+        // 2) a 3D item: try the game's cameras, take the first that sees all four corners in front of it
+        uint64_t arr = br.call_static("UnityEngine", "Camera", "get_allCameras"); if (!arr) { *why = "no camera list"; return false; }
+        const uint64_t n = mem.read<uint64_t>(arr + 0x18); bool done = false; static int said = 0;
+        for (uint64_t ci = 0; ci < n && ci < 16 && !done; ci++) {
+            uint64_t cam = mem.read<uint64_t>(arr + 0x20 + 8 * ci); if (!cam) continue;
+            bool f1 = false; uint64_t ob = br.call_method(cam, "get_orthographic", {}, &f1); if (f1 && ob && mem.read<uint8_t>(br.unbox(ob))) continue;
+            uint64_t pr = br.call_method(cam, "get_pixelRect"), pp = pr ? br.unbox(pr) : 0; if (!pp) continue;
+            const float pw = mem.read<float>(pp) + mem.read<float>(pp + 8), ph = mem.read<float>(pp + 4) + mem.read<float>(pp + 12); if (pw < 1 || ph < 1) continue;
+            float tx[4], ty[4]; bool ok = true;
+            for (int c = 0; c < 4 && ok; c++) { uint64_t v = m.alloc(16); for (int i = 0; i < 3; i++) mem.write<float>(v + 4 * i, w3[c][i]); float sp[3];
+                if (!vec3(br.call_method(cam, "WorldToScreenPoint", {v}), sp) || sp[2] <= 0) ok = false; else { tx[c] = sp[0] / pw; ty[c] = 1.f - sp[1] / ph; } }
+            if (!ok) continue;
+            const float cx = (tx[0] + tx[3]) / 2, cy = (ty[0] + ty[3]) / 2; if (cx < -0.1f || cx > 1.1f || cy < -0.1f || cy > 1.1f) continue;
+            for (int c = 0; c < 4; c++) { nx[c] = tx[c]; ny[c] = ty[c]; } done = true; if (said < 6) { said++; std::fprintf(stderr, "[input] outline: camera %llu of %llu sees it\n", (unsigned long long)ci, (unsigned long long)n); }
+        }
+        if (!done) { *why = n ? "no camera sees it" : "no cameras"; return false; }
+        *why = "3D item";
     }
-    out[0] = minx / pw; out[1] = 1.f - maxy / ph; out[2] = maxx / pw; out[3] = 1.f - miny / ph;
-    *why = mode == 0 ? "overlay canvas" : mode == 1 ? "camera canvas" : mode == 2 ? "world canvas" : "main camera"; return true;
+    float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f; for (int c = 0; c < 4; c++) { minx = std::min(minx, nx[c]); maxx = std::max(maxx, nx[c]); miny = std::min(miny, ny[c]); maxy = std::max(maxy, ny[c]); }
+    out[0] = minx; out[1] = miny; out[2] = maxx; out[3] = maxy; return true;
 }
 void Session::outline_off() { gru::set_vulkan_outline(0, 0, 0, 0, false); }
 // Place the outline over the item; it is looked up fresh each time (no handles kept: the game's GC-handle calls return nothing here).
