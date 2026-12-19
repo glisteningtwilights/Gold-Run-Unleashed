@@ -31,13 +31,23 @@ _If you have any issues, please open an issue and attach the latest log which ca
 **Keyboard:**
 | Action | Keybind |
 | --- | --- |
-| Move | WASD, Space & Arrow Keys |
-| UI Navigation | WASD, Space & Enter |
+| Move | WASD / Space / Arrow Keys |
+| UI Navigation | WASD / Space / Enter |
 | Pause/Close | ESC |
-| Q / E | Switch Tabs |
-| H | Head Start |
-| R | Hit Roy Rakoon |
-| B | Select Character/Mobility |
+| Switch Tabs | Q / E |
+| Head Start | H |
+| Hit Roy Rakoon | R |
+| Select Character/Mobility | B |
+
+**Controller:**
+| Action | Keybind |
+| --- | --- |
+| Move & UI Navigation | Left Joystick / DPAD / A |
+| Pause/Close | B / Start  |
+| Switch Tabs | LB / RB |
+| Head Start | Y |
+| Hit Roy Rakoon | X |
+| Select Character/Mobility | X |
 
 ## Requirements
 
