@@ -447,6 +447,16 @@ bool Session::pointer_over_item(float nx, float ny) {
         float r[4]; const char* why = ""; if (!tr || !project_rect(br, *machine_, tr, 0, r, &why)) continue;
         if ((r[2] - r[0]) * (r[3] - r[1]) > 0.5f) continue;   // a node as big as the screen is not something to point at
         if (nx >= r[0] && nx <= r[2] && ny >= r[1] && ny <= r[3]) return true; }
+    // buttons the controller cannot focus (the pause button, skip ahead, the dynamite that unlocks an area): the game's own button classes, leaving out the screen-sized blockers behind dialogs
+    for (const char* ns_cls : {"Outfit7.UI|AbstractActionButton", "UnityEngine.UI|Selectable"}) {
+        std::string a = ns_cls; auto bar = a.find('|'); uint64_t kb = br.klass(a.substr(0, bar).c_str(), a.substr(bar + 1).c_str()); if (!kb) continue;
+        uint64_t arr2 = br.invoke(find, 0, {br.type_object(kb), 0}); int m = arr2 ? mem.read<int32_t>(arr2 + 0x18) : 0;
+        for (int j = 0; j < m && j < 120; j++) { uint64_t c = mem.read<uint64_t>(arr2 + 0x20 + 8 * j); if (!c) continue;
+            uint64_t b = br.call_method(c, "get_isActiveAndEnabled"), p = b ? br.unbox(b) : 0; if (!p || !mem.read<uint8_t>(p)) continue;
+            uint64_t tr = br.call_method(c, "get_transform"); float r[4]; const char* why = ""; if (!tr || !project_rect(br, *machine_, tr, 0, r, &why)) continue;
+            if ((r[2] - r[0]) * (r[3] - r[1]) > 0.2f) continue;
+            if (nx >= r[0] && nx <= r[2] && ny >= r[1] && ny <= r[3]) return true; }
+    }
     return false;
 }
 // The scroll view under the pointer: its sensitivity says how far one wheel notch moves it (the shop's is much stronger than the garage's).
