@@ -125,6 +125,8 @@ void set_fullscreen(bool fs) {
         SetWindowPos(g_hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
     }
 }
+std::atomic<int> g_cursor_kind{2};   // the Windows pointer: 0 arrow, 1 hand (over a button), 2 busy (loading)
+float g_ptr_x = 0, g_ptr_y = 0; bool g_ptr_dirty = false;
 std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
 std::string g_capture_dir; bool g_debug = false; std::atomic<long> g_frames_done{0};
 gru_player::Splash g_splash; HWND g_vk_child = nullptr;
@@ -209,7 +211,10 @@ LONG WINAPI first_chance(EXCEPTION_POINTERS* e) {
 LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto pos = [&](float& x, float& y) { RECT r; GetClientRect(h, &r); x = float(GET_X_LPARAM(lp)) * g_w / std::max<LONG>(1, r.right); y = float(GET_Y_LPARAM(lp)) * g_h / std::max<LONG>(1, r.bottom); };
     float x, y;
+    auto pointer = [] { const int k = g_cursor_kind; return LoadCursorW(nullptr, MAKEINTRESOURCEW(k == 1 ? 32649 : k == 2 ? 32650 : 32512)); };   // IDC_HAND, IDC_APPSTARTING, IDC_ARROW
     switch (msg) {
+        case WM_SETCURSOR: if (LOWORD(lp) == HTCLIENT) { SetCursor(pointer()); return TRUE; } break;
+        case WM_APP + 7: { POINT pt; RECT cr; if (GetCursorPos(&pt) && ScreenToClient(h, &pt) && GetClientRect(h, &cr) && PtInRect(&cr, pt)) SetCursor(pointer()); return 0; }   // the main loop changed the pointer: apply it now, not at the next mouse move
         // A real mouse: the game gets hover, button and wheel events as a mouse (kinds 200..203), not as a finger.
         case WM_LBUTTONDOWN: SetCapture(h); g_mouse_down = true; pos(x, y); push(201, x, y); return 0;
         case WM_MOUSEMOVE: pos(x, y); push(200, x, y); return 0;
@@ -352,7 +357,7 @@ int main(int argc, char** argv) {
             auto running = [&] { return session.in_run() && !session.run_paused(); };   // a paused run is a menu: the keys then navigate it
             for (auto& e : in) { if (e.kind == -2) { g_focused = true; session.set_focus(true); } else if (e.kind == -1) { g_focused = false; session.set_focus(false); } else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
                 static float mx = 0, my = 0; static bool left = false, down_in_run = false; static int said = 0;
-                if (e.kind == 200) { if (e.x != mx || e.y != my) session.clear_highlight(); mx = e.x; my = e.y; if (!left && !running()) session.mouse(gru::kActionHoverMove, mx, my, 0); }   // a held-button drag is never sent, and the release lands where the press did: the game can never see a swipe
+                if (e.kind == 200) { g_ptr_x = e.x; g_ptr_y = e.y; g_ptr_dirty = true; if (e.x != mx || e.y != my) session.clear_highlight(); mx = e.x; my = e.y; if (!left && !running()) session.mouse(gru::kActionHoverMove, mx, my, 0); }   // a held-button drag is never sent, and the release lands where the press did: the game can never see a swipe
                 else if (e.kind == 201) { mx = e.x; my = e.y; left = true; g_down_x = int(mx); g_down_y = int(my); down_in_run = running() && !session.ui_button_at(mx / std::max(1.f, float(g_w)), my / std::max(1.f, float(g_h))); { static int n = 0; if (n++ < 200) std::fprintf(stderr, "[input] click at %.0f,%.0f%s\n", mx, my, down_in_run ? " (in a run, not on a button: only hits the robber)" : ""); } session.clear_highlight();
                     if (down_in_run) { session.nav_command(9); }   // in a run the game gets no mouse at all, so nothing can read it as a swipe or a steer; a click hits the robber, like R
                     else if (session.exit_dialog_click(mx / std::max(1.f, float(g_w)), my / std::max(1.f, float(g_h)))) { down_in_run = true; }   // pressed as a controller would; the up event is swallowed too
@@ -360,6 +365,12 @@ int main(int argc, char** argv) {
                 else if (e.kind == 202) { mx = e.x; my = e.y; left = false; if (!down_in_run) { session.mouse(gru::kActionButtonRelease, g_down_x, g_down_y, 0, 1); session.mouse(gru::kActionUp, g_down_x, g_down_y, 0); } }
                 else if (e.kind == 203) { session.clear_highlight(); static const float wheel = [] { const char* v = std::getenv("GRU_WHEEL_SCALE"); float f = v ? float(std::atof(v)) : 120.f; return f > 0 ? f : 120.f; }(); session.mouse(gru::kActionScroll, mx, my, 0, 0, e.x * wheel, 0); if (said < 8) { said++; std::fprintf(stderr, "[input] mouse wheel %.1f at %.0f,%.0f\n", e.x, mx, my); } }
             } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) session.nav_command(nav[e.kind - 100]); } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
+            {   // the Windows pointer follows what is under it: a hand over a button, busy while the game loads
+                static long last = -100; int kind = g_cursor_kind;
+                if (!g_shown) kind = 2;
+                else if (g_focused && (kind == 2 || frames - last >= (g_ptr_dirty ? 8 : 60))) { g_ptr_dirty = false; last = frames; kind = session.ui_button_at(g_ptr_x / std::max(1.f, float(g_w)), g_ptr_y / std::max(1.f, float(g_h))) ? 1 : 0; }
+                if (kind != g_cursor_kind) { g_cursor_kind = kind; if (g_hwnd) PostMessageW(g_hwnd, WM_APP + 7, 0, 0); }
+            }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
             if (gru::g_loading_hidden && hidden_at < 0) { hidden_at = frames; if (a.widescreen) session.widescreen(true); }
