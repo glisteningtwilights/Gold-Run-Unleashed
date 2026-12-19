@@ -149,6 +149,7 @@ void Session::key(int keycode, bool down, int repeat, int unicode, bool gamepad)
 
 void Session::mouse(int action, float x, float y, int buttons, int action_button, float vscroll, float hscroll) {
     if (!inject_) return; int64_t now = Machine::now_ns(); if (action == kActionDown) mouse_down_ns_ = now;
+    if (action != kActionHoverMove && action != kActionScroll) { static int n = 0; if (n++ < 80) std::fprintf(stderr, "[input] to the game: mouse action %d at %.0f,%.0f buttons %d\n", action, x, y, buttons); }
     auto ev = new_mouse_event(*jvm_, action, x, y, buttons, action_button, vscroll, hscroll, mouse_down_ns_, now);
     machine_->call(inject_, {jvm_->env(), player_, ev});
 }
