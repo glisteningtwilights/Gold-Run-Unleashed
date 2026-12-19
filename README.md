@@ -28,28 +28,16 @@ _If you have any issues, please open an issue and attach the latest log which ca
 
 ## Controls
 
-Keyboard:
-
-| Key | In a run | In menus |
-| --- | --- | --- |
-| A / D or Left / Right | Move left / right | Move the highlight |
-| W / Up | Jump | Move the highlight |
-| S / Down | Slide | Move the highlight |
-| Space | Jump | Press the highlighted button |
-| Enter | | Press the highlighted button |
-| Esc | Pause / resume (declines the Save Me screen) | Back |
-| Q / E | | Switch tabs |
-| H | Buy a head start | |
-| R | Hit the robber | |
-| B | | Garage: buy / select / watch ad. Character screen: equip |
-
-A yellow outline shows what is highlighted while you navigate with the direction keys.
-
-Mouse:
-
-- Click buttons in menus, and use the wheel to scroll lists.
-- In a run, clicking a real button (pause, skip ahead) presses it. Clicking anywhere else hits the robber, like R.
-- Dragging does nothing: there is no swipe emulation, so use the keyboard (or the on-screen arrows) where the game expects a swipe.
+**Keyboard:**
+| Action | Keybind |
+| --- | --- |
+| Move | WASD, Space & Arrow Keys |
+| UI Navigation | WASD, Space & Enter |
+| Pause/Close | ESC |
+| Q / E | Switch Tabs |
+| H | Head Start |
+| R | Hit Roy Rakoon |
+| B | Select Character/Mobility |
 
 ## Requirements
 
