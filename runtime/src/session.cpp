@@ -304,6 +304,7 @@ void Session::slots_tick() {
     const bool widewin = aspect > 1.45f;
     const float half = 1.5f * aspect, dw = std::min(1.3f, std::max(0.55f, (half + 0.75f) / 3));   // how far the window sees sideways; the outer slots sit just beyond that
     uint64_t mgr = mem.read<uint64_t>(c + 0x68); if (mgr) slots_mgr_ = mgr;
+    uint64_t convert_centre = 0;
     if (len0 == 5 || len1 == 5 || !patched) {   // a freshly opened screen (five slots), or one whose code is still the original
         if (!mgr) return;
         uint64_t centre_obj = br.call_method(mgr, "get_CurrentCenterCharacter");   // read with the code as it is now
@@ -324,11 +325,12 @@ void Session::slots_tick() {
         if (!patched) write_code(true);
         mem.write<uint64_t>(c + 0x28, newarr[0]); mem.write<uint64_t>(c + 0x30, newarr[1]); sets[0] = newarr[0]; sets[1] = newarr[1];
         std::fprintf(stderr, "[patch] character screen: seven slots (window %.2f:1)\n", aspect);
-        br.call_method(mgr, "SetCenterCharacter", {center});   // rebuild the shown list with seven characters
+        convert_centre = center;   // the shown list is rebuilt below, once the slots are where they belong: the characters take their places from the slot positions of the moment
     }
     if (mem.read<int32_t>(sets[0] + 0x18) == 7 && mem.read<int32_t>(sets[1] + 0x18) == 7) {   // lay the slots out (the game's own aspect fitters may move them again, so this is repeated)
         for (int s = 0; s < 2; s++) {
             uint64_t tr[7]; float lp[7][3]; bool ok = true; for (int i = 0; i < 7 && ok; i++) { tr[i] = mem.read<uint64_t>(sets[s] + 0x20 + 8 * i); ok = tr[i] && vec(tr[i], "get_localPosition", lp[i]); } if (!ok) continue;
+            if (std::getenv("GRU_SLOTS_DEBUG")) { std::fprintf(stderr, "[slots] set %d mode %d:", s, int(mem.read<uint8_t>(mgr + 0x98))); for (int i = 0; i < 7; i++) std::fprintf(stderr, " (%.2f %.2f %.2f)", lp[i][0], lp[i][1], lp[i][2]); std::fprintf(stderr, "\n"); }
             float want[7];
             if (widewin) { for (int i = 0; i < 7; i++) want[i] = lp[3][2] + (i - 3) * dw; }   // five visible, spread over the window, the outer two just past its edges
             else { for (int i = 1; i < 6; i++) want[i] = lp[i][2]; want[0] = lp[1][2] + (lp[1][2] - lp[2][2]); want[6] = lp[5][2] + (lp[5][2] - lp[4][2]); }   // as the original: only the two new slots are placed, beyond the old outer ones
@@ -340,6 +342,7 @@ void Session::slots_tick() {
             if (bt && vec(bt, "get_localScale", sc)) { if (slots_bg_x_ <= 0) slots_bg_x_ = sc[0]; const float w = std::max(slots_bg_x_, 3.0f * aspect + 0.5f); if (std::fabs(sc[0] - w) > 0.01f) { sc[0] = w; setvec(bt, "set_localScale", sc); } }
         }
     }
+    if (convert_centre && mgr) br.call_method(mgr, "SetCenterCharacter", {convert_centre});   // rebuild the shown list with seven characters
 }
 
 static void ui_tree_dump(Machine& machine, uint64_t patch_buf);

@@ -85,7 +85,14 @@ Cpu& Machine::cpu_at(int depth) {
 }
 
 namespace {
-int64_t real_steady() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+// The game's monotonic clock counts from the start of the player (plus an hour), not from the PC's boot. The game keeps milliseconds in 32-bit values in places,
+// which go wrong once a PC has been up for 24.8 days (the sign) or 49.7 days (the wrap); an Android phone's clock hardly ever gets there.
+// GRU_CLOCK_START_S sets the starting value in seconds, to test with a long uptime.
+int64_t real_steady() {
+    static const int64_t base = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    static const int64_t start = [] { const char* e = std::getenv("GRU_CLOCK_START_S"); return int64_t((e ? std::atof(e) : 3600.0) * 1e9); }();
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count() - base + start;
+}
 int64_t real_wall() { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
 std::atomic<int64_t> g_vt{real_steady()};
 const int64_t g_vt0 = g_vt.load(), g_wall0 = real_wall();
