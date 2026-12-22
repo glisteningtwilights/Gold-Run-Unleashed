@@ -113,12 +113,31 @@ void install_thread_shims(Machine& M) {
             case 98: {   // futex
                 uint64_t uaddr = a[1]; int op = int(a[2]) & 0x7f;
                 if (m.trace_shims) std::fprintf(stderr, "[futex t%d] op=%d uaddr=0x%llx val=0x%llx cur=0x%x\n", m.cur_tid(), op, (unsigned long long)uaddr, (unsigned long long)a[3], m.mem().read<uint32_t>(uaddr));
+                { static bool seen[16]; if ((op == 3 || op == 4 || op == 5) && !seen[op]) { seen[op] = true; std::fprintf(stderr, "[gru] futex op %d used (requeue/wake-op)\n", op); } }
                 if (op == 0 || op == 9) {
                     if (m.mem().read<uint32_t>(uaddr) != uint32_t(a[3])) return uint64_t(-EAGAIN);
                     int64_t to = -1; if (a[4]) to = (op == 9) ? abs_to_rel(timespec_ns(m, a[4])) : timespec_ns(m, a[4]);
                     m.block_current(uaddr, to); m.thread(m.cur_tid())->errno_style = true; return uint64_t(0);
                 }
                 if (op == 1 || op == 10) return uint64_t(m.wake(uaddr, int(a[3]), 0));
+                if (op == 3 || op == 4) {   // requeue: wake some waiters and move the rest to another address (a condition variable's notify-all hands its waiters to the mutex)
+                    if (op == 4 && m.mem().read<uint32_t>(uaddr) != uint32_t(a[6])) return uint64_t(-EAGAIN);
+                    int woken = m.wake(uaddr, int(int32_t(a[3])), 0);
+                    return uint64_t(woken + m.requeue(uaddr, a[5], int(int32_t(a[4]))));
+                }
+                if (op == 5) {   // wake-op: wake waiters on uaddr, change the word at uaddr2, and wake waiters there when the old value passes the test
+                    uint64_t uaddr2 = a[5]; uint32_t v3 = uint32_t(a[6]);
+                    int fop = int((v3 >> 28) & 7), cmp = int((v3 >> 24) & 15); uint32_t oparg = (v3 >> 12) & 0xfff, cmparg = v3 & 0xfff;
+                    if ((v3 >> 28) & 8) oparg = 1u << oparg;
+                    uint32_t old = m.mem().read<uint32_t>(uaddr2), now = old;
+                    switch (fop) { case 0: now = oparg; break; case 1: now = old + oparg; break; case 2: now = old | oparg; break; case 3: now = old & ~oparg; break; case 4: now = old ^ oparg; break; }
+                    m.mem().write<uint32_t>(uaddr2, now);
+                    int woken = m.wake(uaddr, int(int32_t(a[3])), 0);
+                    bool hit = false; int32_t so = int32_t(old), sc = int32_t(cmparg);
+                    switch (cmp) { case 0: hit = so == sc; break; case 1: hit = so != sc; break; case 2: hit = so < sc; break; case 3: hit = so <= sc; break; case 4: hit = so > sc; break; case 5: hit = so >= sc; break; }
+                    if (hit) woken += m.wake(uaddr2, int(int32_t(a[4])), 0);
+                    return uint64_t(woken);
+                }
                 return uint64_t(0);
             }
             case 178: return uint64_t(m.cur_tid() + 1000);   // gettid

@@ -50,7 +50,7 @@ public:
     }
     uint8_t* ptr(uint64_t addr, uint64_t len = 1) const {
         for (const auto& r : regions_)
-            if (addr >= r.base && addr + len <= r.base + r.size) return r.host + (addr - r.base);
+            if (addr >= r.base && len <= r.size && addr - r.base <= r.size - len) return r.host + (addr - r.base);
         return nullptr;
     }
     template <class T> T read(uint64_t addr) const { T v{}; if (auto p = ptr(addr, sizeof(T))) std::memcpy(&v, p, sizeof(T)); return v; }

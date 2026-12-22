@@ -82,6 +82,7 @@ public:
     int cur_tid() const { return cur_; }
     GThread* thread(int id) { return id >= 0 && id < int(threads_.size()) ? &threads_[id] : nullptr; }
     void block_current(uint64_t key, int64_t timeout_ns = -1, uint64_t mutex = 0, bool is_cond = false);
+    int requeue(uint64_t from, uint64_t to, int max);            // moves up to `max` waiters from one wait address to another, returns how many
     int wake(uint64_t key, int max, uint64_t result = 0);        // wakes up to `max` waiters, returns how many
     void fatal();   // stop the current top-level call (abort, bad memory access)
     void yield_current();

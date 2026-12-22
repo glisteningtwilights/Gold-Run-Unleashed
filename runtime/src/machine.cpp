@@ -206,7 +206,16 @@ void Machine::print_stack(const char* why) { dump_nested_label_ = why; dump_nest
 void Machine::print_threads_unsafe() {   // from the watchdog thread when a hang report finds nobody answering: what the scheduler believes (the state of the running thread is the one saved at its last switch, so it is old)
     auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
     std::fprintf(stderr, "[gru] hang report: running thread %d, depth %d, halt %d\n", cur_, depth_, int(halt_));
-    for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx wake_ns=%lld pc=%s lr=%s\n", t.id, int(t.state), (unsigned long long)t.key, (long long)t.wake_ns, where(t.st.pc).c_str(), where(t.st.x[30]).c_str());
+    int idle_shown = 0;
+    for (auto& t : threads_) {
+        if (t.id != 0 && t.state == GThread::Blocked && t.wake_ns < 0 && t.key == 0x478536cc && ++idle_shown > 2) continue;   // the pool of identical idle workers
+        std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx word=%08x wake_ns=%lld pc=%s lr=%s\n", t.id, int(t.state), (unsigned long long)t.key, mem_.read<uint32_t>(t.key), (long long)t.wake_ns, where(t.st.pc).c_str(), where(t.st.x[30]).c_str());
+    }
+    auto& t0 = threads_[0];   // a blocked thread's state is exact: where is the main thread waiting?
+    std::string bt = "[gru]   thread 0 stack:"; char b[40]; int n = 0;
+    for (uint64_t q = t0.st.sp; q < t0.st.sp + 0x6000 && n < 80; q += 8) { if (!mem_.ptr(q, 8)) break; uint64_t v = mem_.read<uint64_t>(q);
+        if ((v >= 0x10000000 && v < 0x1A000000) || (v >= 0x20000000 && v < 0x22000000)) { std::snprintf(b, sizeof b, " %s", where(v).c_str()); bt += b; n++; } }
+    std::fprintf(stderr, "%s\n", bt.c_str());
 }
 
 void Machine::invalidate_code(uint64_t addr, uint64_t size) { for (auto& c : cpus_) if (c) c->invalidate(addr, size); }
@@ -307,6 +316,11 @@ int Machine::wake(uint64_t key, int max, uint64_t result) {
     int n = 0;
     for (auto& t : threads_) if (n < max && t.state == GThread::Blocked && t.key == key) {
         t.state = GThread::Runnable; t.wake_ns = -1; t.errno_style = false; if (t.id != cur_) t.st.x[0] = result; n++; }
+    return n;
+}
+int Machine::requeue(uint64_t from, uint64_t to, int max) {
+    int n = 0;
+    for (auto& t : threads_) if (n < max && t.state == GThread::Blocked && t.key == from) { t.key = to; n++; }
     return n;
 }
 int Machine::create_parked_thread() {
