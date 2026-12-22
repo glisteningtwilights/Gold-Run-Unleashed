@@ -8,7 +8,7 @@
 #include <cstring>
 #include <functional>
 #include <vector>
-#include "astcenc.h"
+#include "astc_parallel.h"
 
 namespace gru {
 namespace {
@@ -26,14 +26,14 @@ astcenc_context* context_for(const Block& b) {
     static std::vector<std::pair<unsigned, astcenc_context*>> cache; const unsigned key = unsigned(b.w << 16 | b.h << 8 | (b.srgb ? 1 : 0));
     for (auto& c : cache) if (c.first == key) return c.second;
     astcenc_config cfg; astcenc_context* ctx = nullptr;
-    if (astcenc_config_init(b.srgb ? ASTCENC_PRF_LDR_SRGB : ASTCENC_PRF_LDR, unsigned(b.w), unsigned(b.h), 1, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY, &cfg) != ASTCENC_SUCCESS || astcenc_context_alloc(&cfg, 1, &ctx, nullptr) != ASTCENC_SUCCESS) ctx = nullptr;
+    if (astcenc_config_init(b.srgb ? ASTCENC_PRF_LDR_SRGB : ASTCENC_PRF_LDR, unsigned(b.w), unsigned(b.h), 1, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY, &cfg) != ASTCENC_SUCCESS || astcenc_context_alloc(&cfg, astc_threads(), &ctx, nullptr) != ASTCENC_SUCCESS) ctx = nullptr;
     cache.emplace_back(key, ctx); return ctx;
 }
 bool decode(const Block& b, const uint8_t* data, size_t size, int w, int h, uint8_t* out) {
     astcenc_context* c = context_for(b); if (!c) return false;
     astcenc_image img{}; img.dim_x = unsigned(w); img.dim_y = unsigned(h); img.dim_z = 1; img.data_type = ASTCENC_TYPE_U8; void* slice = out; img.data = &slice;
     const astcenc_swizzle sw{ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A};
-    astcenc_decompress_reset(c); const astcenc_error e = astcenc_decompress_image(c, data, size, &img, &sw, 0);
+    const astcenc_error e = astc_decompress(c, data, size, img, sw);
     return e == ASTCENC_SUCCESS;
 }
 size_t compressed_size(const Block& b, int w, int h) { return size_t((w + b.w - 1) / b.w) * size_t((h + b.h - 1) / b.h) * 16; }

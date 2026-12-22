@@ -13,7 +13,7 @@
 #include <memory>
 #include <unordered_map>
 #include <vector>
-#include "astcenc.h"
+#include "astc_parallel.h"
 
 namespace gru {
 
@@ -43,7 +43,7 @@ struct Decoder {
         size_t i = size_t(&b - kBlocks) / 2; astcenc_context*& c = ctx[b.srgb][i];
         if (!c) {
             astcenc_config cfg; if (astcenc_config_init(b.srgb ? ASTCENC_PRF_LDR_SRGB : ASTCENC_PRF_LDR, b.w, b.h, 1, ASTCENC_PRE_FASTEST, ASTCENC_FLG_DECOMPRESS_ONLY, &cfg) != ASTCENC_SUCCESS) return nullptr;
-            if (astcenc_context_alloc(&cfg, 1, &c, nullptr) != ASTCENC_SUCCESS) c = nullptr;
+            if (astcenc_context_alloc(&cfg, astc_threads(), &c, nullptr) != ASTCENC_SUCCESS) c = nullptr;
         }
         return c;
     }
@@ -51,8 +51,7 @@ struct Decoder {
         astcenc_context* c = get(b); if (!c) return false;
         astcenc_image img{}; img.dim_x = w; img.dim_y = h; img.dim_z = 1; img.data_type = ASTCENC_TYPE_U8; void* slice = out; img.data = &slice;
         const astcenc_swizzle sw{ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A};
-        astcenc_decompress_reset(c);
-        return astcenc_decompress_image(c, data, size, &img, &sw, 0) == ASTCENC_SUCCESS;
+        return astc_decompress(c, data, size, img, sw) == ASTCENC_SUCCESS;
     }
 };
 Decoder& decoder() { static Decoder d; return d; }
