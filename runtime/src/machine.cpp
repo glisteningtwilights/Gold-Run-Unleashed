@@ -6,6 +6,7 @@
 #include <windows.h>
 #endif
 #include <atomic>
+#include "lz4_block.h"
 #include "gru/machine.h"
 #include "gru/prof.h"
 #include "gru/audio.h"
@@ -192,6 +193,19 @@ static int simplify_atomics(std::vector<uint8_t>& image) {
     return done;
 }
 
+// Unity's LZ4 decompressor, which every asset load goes through, is replaced by a native one. It is found by how it starts (its argument checks):
+// mov w8, #-1 / cbz x0 / tbnz w3, #31 / cbz w3 / cbz w2
+static int use_native_lz4(std::vector<uint8_t>& image, uint64_t stub) {
+    int done = 0;
+    for (size_t at = 0; at + 20 <= image.size(); at += 4) {
+        uint32_t w[5]; std::memcpy(w, image.data() + at, sizeof w);
+        if (w[0] != 0x12800008u || (w[1] & 0xFF00001Fu) != 0xB4000000u || (w[2] & 0xFFF8001Fu) != 0x37F80003u || (w[3] & 0xFF00001Fu) != 0x34000003u || (w[4] & 0xFF00001Fu) != 0x34000002u) continue;
+        const uint32_t jump[4] = {0x58000050u, 0xD61F0200u, uint32_t(stub), uint32_t(stub >> 32)};   // ldr x16, #8 ; br x16 ; .quad stub
+        std::memcpy(image.data() + at, jump, sizeof jump); done++;
+    }
+    return done;
+}
+
 bool Machine::load_library(const std::string& path, uint64_t base, std::string& err) {
     std::ifstream in(path, std::ios::binary);
     if (!in) { err = "cannot open " + path; return false; }
@@ -211,6 +225,20 @@ bool Machine::load_library(const std::string& path, uint64_t base, std::string& 
     }
     const int atomics = simplify_atomics(img->memory);
     std::fprintf(stderr, "[gru] %s: %d atomic helpers simplified\n", name.c_str(), atomics);
+    if (name == "libunity.so") {
+        add_shim("gru_lz4_decompress", [](Machine& m, const uint64_t* a) -> uint64_t {   // (src, dst, src_size, dst_capacity), like LZ4_decompress_safe
+            const int in_size = int(a[2]), capacity = int(a[3]);
+            if (in_size <= 0 || capacity < 0) return uint64_t(uint32_t(-1));
+            const uint8_t* src = m.mem().ptr(a[0], in_size); uint8_t* dst = m.mem().ptr(a[1], capacity);
+            std::vector<uint8_t> in, out;   // only for a buffer that crosses two guest regions
+            if (!src) { in.resize(in_size); for (int i = 0; i < in_size; i++) in[i] = m.mem().read<uint8_t>(a[0] + i); src = in.data(); }
+            if (!dst) { out.resize(size_t(capacity) + 1); }
+            const int n = lz4_block_decompress(src, in_size, dst ? dst : out.data(), capacity);
+            if (!dst) for (int i = 0; i < n; i++) m.mem().write<uint8_t>(a[1] + i, out[i]);
+            return uint64_t(uint32_t(n)); });
+        const int lz4 = use_native_lz4(img->memory, stub_for("gru_lz4_decompress"));
+        std::fprintf(stderr, "[gru] %s: %d LZ4 decompressor(s) replaced with the native one\n", name.c_str(), lz4);
+    }
     mem_.map(base, img->memory.data(), img->memory.size());
     for (auto& [k, v] : img->exports) exports_[k] = v;
     images_.push_back(std::move(img));
