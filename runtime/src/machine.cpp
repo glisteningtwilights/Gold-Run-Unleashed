@@ -196,10 +196,12 @@ std::string Machine::cstr(uint64_t addr, size_t max) const {
 void Machine::dump_nested(Cpu& c) {   // the watchdog's report while the game is inside a callback that the host started (the main loop never sees these)
     CpuState st = c.save();
     auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
-    std::fprintf(stderr, "[gru] watchdog (inside a host-started callback, depth %d): thread %d pc=0x%llx (%s) lr=0x%llx (%s) sp=0x%llx\n[gru]   stack (code addresses found above sp):", depth_, cur_, (unsigned long long)st.pc, where(st.pc).c_str(), (unsigned long long)st.x[30], where(st.x[30]).c_str(), (unsigned long long)st.sp);
+    std::fprintf(stderr, "[gru] %s (depth %d): thread %d pc=0x%llx (%s) lr=0x%llx (%s) sp=0x%llx\n[gru]   stack (code addresses found above sp):", dump_nested_label_ ? dump_nested_label_ : "watchdog (inside a host-started callback", depth_, cur_, (unsigned long long)st.pc, where(st.pc).c_str(), (unsigned long long)st.x[30], where(st.x[30]).c_str(), (unsigned long long)st.sp);
     int n = 0; for (uint64_t q = st.sp; q < st.sp + 0x3000 && n < 40; q += 8) { if (!mem_.ptr(q, 8)) break; uint64_t v = mem_.read<uint64_t>(q); if ((v >= 0x10000000 && v < 0x1A000000) || (v >= 0x20000000 && v < 0x22000000)) { std::fprintf(stderr, " %s", where(v).c_str()); n++; } }
     std::fprintf(stderr, "\n");
 }
+
+void Machine::print_stack(const char* why) { dump_nested_label_ = why; dump_nested(*cur_cpu_); }
 
 void Machine::invalidate_code(uint64_t addr, uint64_t size) { for (auto& c : cpus_) if (c) c->invalidate(addr, size); }
 

@@ -274,8 +274,27 @@ void Session::slots_tick() {
     uint64_t obj = br.klass("UnityEngine", "Object"), tcls = br.klass("UnityEngine", "Transform");
     uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0, inst = obj ? br.method(obj, "Instantiate", 1) : 0; if (!find || !tcls || !inst) return;
     const ElfImage* img = machine_->image("libil2cpp.so"); if (!img) { slots_state_ = -1; return; } const uint64_t base = img->base;
-    auto code_is = [&](bool edited) { for (auto& e : kEdits) if (mem.read<uint32_t>(base + e.rva) != (edited ? e.now : e.was)) return false; return true; };
-    auto write_code = [&](bool edited) { for (auto& e : kEdits) mem.write<uint32_t>(base + e.rva, edited ? e.now : e.was); machine_->invalidate_code(base + 0x2b20000, 0x100000); };
+    std::vector<Edit> edits(std::begin(kEdits), std::end(kEdits));
+    {   // A second arrow press while the first move is still going (two clicks in two frames) makes the game animate a character whose animations are not ready: "AnimationState is null ... SelectionIdle", then a hang. The game only guards that with a flag set inside the move itself, so SwitchCharacters gets a guard in front: a small piece of code in guest memory that returns at once while the controller's browse flag (+0xae) is set, then runs the original body.
+        static uint64_t cave = 0; static bool cave_bad = false;
+        const uint64_t sw = 0x2daf234, co = 0x2daf254, sc = 0x310131c;
+        auto at = [&](int i) { return mem.read<uint32_t>(base + sw + 4 * i); };
+        auto target = [&](uint64_t rva, uint32_t w, uint32_t op) { return (w & 0xFC000000) == op ? rva + (int64_t(int32_t(w << 6) >> 6)) * 4 : 0ull; };
+        const bool orig = at(0) == 0xA9BF4FFE && at(1) == 0xAA0003F3 && target(sw + 8, at(2), 0x94000000) == co && at(3) == 0xAA0003E1 && at(4) == 0xAA1303E0 && at(5) == 0xAA1F03E2 && at(6) == 0xA8C14FFE && target(sw + 28, at(7), 0x14000000) == sc;
+        const bool done = at(0) == 0x58000050 && at(1) == 0xD61F0200;   // already switched on (the saved words below are what the edit table restores)
+        if (!cave && !cave_bad && orig) {
+            cave = machine_->alloc(96, 16);
+            const uint32_t w[] = {0x3942B808, 0x34000048, 0xD65F03C0, 0xA9BF4FFE, 0xAA0003F3, 0x58000130, 0xD63F0200, 0xAA0003E1, 0xAA1303E0, 0xAA1F03E2, 0xA8C14FFE, 0x580000B0, 0xD61F0200, 0xD503201F};
+            for (int i = 0; i < 14; i++) mem.write<uint32_t>(cave + 4 * i, w[i]);
+            mem.write<uint64_t>(cave + 56, base + co); mem.write<uint64_t>(cave + 64, base + sc);
+            std::fprintf(stderr, "[patch] character screen: arrow-press guard ready\n");
+        } else if (!cave && !done) { cave_bad = true; std::fprintf(stderr, "[patch] character screen: arrow-press guard skipped (code differs)\n"); }
+        if (cave) { const uint32_t was[] = {0xA9BF4FFE, 0xAA0003F3, 0x94000000 | uint32_t(((co - (sw + 8)) / 4) & 0x3FFFFFF), 0xAA0003E1};
+            const uint32_t now[] = {0x58000050, 0xD61F0200, uint32_t(cave), uint32_t(cave >> 32)};
+            for (int i = 0; i < 4; i++) edits.push_back({sw + 4 * i, was[i], now[i]}); }
+    }
+    auto code_is = [&](bool edited) { for (auto& e : edits) if (mem.read<uint32_t>(base + e.rva) != (edited ? e.now : e.was)) return false; return true; };
+    auto write_code = [&](bool edited) { for (auto& e : edits) mem.write<uint32_t>(base + e.rva, edited ? e.now : e.was); machine_->invalidate_code(base + 0x2b20000, 0x100000); machine_->invalidate_code(base + 0x2daf000, 0x1000); };
     const bool patched = code_is(true);
     uint64_t arr = br.invoke(find, 0, {br.type_object(ctl_class_), 0}); const int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
     if (n < 1) {   // the screen is closed: put the original code back, so that the next opening (which starts with five slots again) finds code and data that agree

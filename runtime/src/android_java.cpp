@@ -72,6 +72,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("com/outfit7/engine/billing/BillingBinding", "isStoreAvailable", "()Z", yes);
     reg("android/app/Activity", "dispatchException", "(Ljava/lang/String;[Ljava/lang/String;)V", [str](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[game] managed exception dispatched to Java: %s\n", str(j, a[0].i).c_str());
         if (auto* arr = j.get(a[1].i)) for (uint64_t it : arr->items) { std::string line = str(j, it); if (!line.empty()) std::fprintf(stderr, "[game]   %s\n", line.c_str()); }
+        j.machine().print_stack("game exception raised"); j.machine().dump_nested_label_ = nullptr;
         return V{}; });
     reg("com/unity3d/player/UnityPlayer", "forName", "(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;", for_name);
 
