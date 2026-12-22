@@ -315,7 +315,9 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
             threads_[cur_].st = st; halt_ = Halt::Switch; }
         if (halt_ == Halt::Sentinel && cur_ == 0) { if (fatal_) { fatal_ = false; std::fprintf(stderr, "[gru] guest call aborted\n"); } return c.reg(0); }
         if (halt_ == Halt::Sentinel) return 0;   // stray halt (abort etc.)
-        if (halt_ == Halt::Switch) threads_[cur_].st = c.save();
+        // A halt with no reason set is a time-slice or watchdog request that arrived after the flag for it had already been handled. The thread's place
+        // must still be saved before switching away, or it later resumes from where it was last switched out, on a stack that has been reused since.
+        if (halt_ == Halt::Switch || halt_ == Halt::None) threads_[cur_].st = c.save();
         if (halt_ == Halt::SigReturn) signal_return();
         if (halt_ == Halt::ThreadExit) { if (trace) std::fprintf(stderr, "[gru] thread %d exited\n", cur_); threads_[cur_].state = GThread::Done; wake(0x7000000000000000ull + cur_, 1 << 30); }
         if (!schedule_next()) {
