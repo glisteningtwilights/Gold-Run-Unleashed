@@ -278,6 +278,13 @@ void Session::slots_tick() {
     const ElfImage* img = machine_->image("libil2cpp.so"); if (!img) { slots_state_ = -1; return; } const uint64_t base = img->base;
     auto code_is = [&](bool edited) { for (auto& e : kEdits) if (mem.read<uint32_t>(base + e.rva) != (edited ? e.now : e.was)) return false; return true; };
     auto write_code = [&](bool edited) { for (auto& e : kEdits) mem.write<uint32_t>(base + e.rva, edited ? e.now : e.was); machine_->invalidate_code(base + 0x2b20000, 0x100000); };
+    {   // With the upgrades panel open the game pushes its two outer (hidden) slots further out, picking them by number. The character right of the centre can end up
+        // with that push (seen as standing too far right). A wide window needs no push at all, so the function is told to return none, open screen or not.
+        constexpr uint32_t kRva = 0x2db0dcc, kWas = 0x34000108, kNone = 0x14000008;   // cbz w8, +0x20  ->  b +0x20
+        const bool none = win_h_ <= 0 || float(win_w_) / float(win_h_) > 1.45f;
+        const uint32_t word = mem.read<uint32_t>(base + kRva), want = none ? kNone : kWas;
+        if ((word == kWas || word == kNone) && word != want) { mem.write<uint32_t>(base + kRva, want); machine_->invalidate_code(base + 0x2b20000, 0x100000); }
+    }
     const bool patched = code_is(true);
     uint64_t arr = br.invoke(find, 0, {br.type_object(ctl_class_), 0}); const int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
     if (n < 1) {   // the screen is closed: put the original code back, so that the next opening (which starts with five slots again) finds code and data that agree
