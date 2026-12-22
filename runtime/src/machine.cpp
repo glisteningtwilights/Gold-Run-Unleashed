@@ -158,6 +158,40 @@ void Machine::handle_svc(Cpu& c, uint32_t idx) {
     c.set_reg(0, r);
 }
 
+// The libraries' atomic helpers fall back to load-exclusive / store-exclusive loops when the CPU has no LSE atomics, and the translator makes those very
+// slow (a locked monitor and a call out for each one). Guest threads all run on one host thread and are only switched between translated blocks, so a
+// plain load, change and store in one straight block is just as atomic. Each helper is rewritten that way; they are found by their shape, not by address.
+static int simplify_atomics(std::vector<uint8_t>& image) {
+    int done = 0;
+    for (size_t at = 0; at + 48 <= image.size(); at += 4) {
+        uint32_t w[5]; std::memcpy(w, image.data() + at, sizeof w);
+        // adrp x16 / ldrb w16, [x16, #n] / cbz w16, +12 / <the LSE instruction> / ret
+        if ((w[0] & 0x9F00001Fu) != 0x90000010u || (w[1] & 0xFFC003FFu) != 0x39400210u || w[2] != 0x34000070u || w[4] != 0xD65F03C0u) continue;
+        const uint32_t op = w[3], size = op >> 30, sf = size == 3 ? 0x80000000u : 0;
+        const uint32_t kLoad[4] = {0x39400000u, 0x79400000u, 0xB9400000u, 0xF9400000u}, kStore[4] = {0x39000000u, 0x79000000u, 0xB9000000u, 0xF9000000u};
+        std::vector<uint32_t> code = {0xAA0003F0u};   // mov x16, x0
+        if ((op & 0x3F200C00u) == 0x38200000u && (op & 0x3FFu) == 0x20u && ((op >> 16) & 31) == 0) {   // ldadd/ldclr/ldeor/ldset/swp w0, w0, [x1]
+            const uint32_t kind = (op >> 12) & 15;
+            code.push_back(kLoad[size] | 0x20u);   // ldr x0, [x1]
+            if (kind == 8) code.push_back(kStore[size] | 0x30u);   // swp: str x16, [x1]
+            else if (kind <= 3) {
+                const uint32_t kOp[4] = {0x0B100011u, 0x0A300011u, 0x4A100011u, 0x2A100011u};   // add, bic, eor, orr  w17, w0, w16
+                code.push_back(kOp[kind] | sf); code.push_back(kStore[size] | 0x31u);   // str x17, [x1]
+            } else continue;
+        } else if ((op & 0x3FA07C00u) == 0x08A07C00u && (op & 0x3FFu) == 0x41u && ((op >> 16) & 31) == 0) {   // cas w0, w1, [x2]
+            const uint32_t kCmp[4] = {0x6B30001Fu, 0x6B30201Fu, 0x6B10001Fu, 0xEB10001Fu};   // cmp the old value with the expected one (byte, half, word, all 64 bits)
+            code.push_back(kLoad[size] | 0x40u);   // ldr x0, [x2]
+            code.push_back(kCmp[size]);
+            code.push_back(0x9A800031u);           // csel x17, x1, x0, eq: no branch, so the whole swap stays in one block
+            code.push_back(kStore[size] | 0x51u);  // str x17, [x2]
+        } else continue;
+        code.push_back(0xD65F03C0u);   // ret
+        std::memcpy(image.data() + at, code.data(), code.size() * 4);
+        done++; at += code.size() * 4 - 4;
+    }
+    return done;
+}
+
 bool Machine::load_library(const std::string& path, uint64_t base, std::string& err) {
     std::ifstream in(path, std::ios::binary);
     if (!in) { err = "cannot open " + path; return false; }
@@ -175,6 +209,8 @@ bool Machine::load_library(const std::string& path, uint64_t base, std::string& 
         if (r.type == 257) target += r.addend;
         std::memcpy(img->memory.data() + r.where, &target, 8);
     }
+    const int atomics = simplify_atomics(img->memory);
+    std::fprintf(stderr, "[gru] %s: %d atomic helpers simplified\n", name.c_str(), atomics);
     mem_.map(base, img->memory.data(), img->memory.size());
     for (auto& [k, v] : img->exports) exports_[k] = v;
     images_.push_back(std::move(img));
