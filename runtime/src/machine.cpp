@@ -203,6 +203,12 @@ void Machine::dump_nested(Cpu& c) {   // the watchdog's report while the game is
 
 void Machine::print_stack(const char* why) { dump_nested_label_ = why; dump_nested(*cur_cpu_); }
 
+void Machine::print_threads_unsafe() {   // from the watchdog thread when a hang report finds nobody answering: what the scheduler believes (the state of the running thread is the one saved at its last switch, so it is old)
+    auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
+    std::fprintf(stderr, "[gru] hang report: running thread %d, depth %d, halt %d\n", cur_, depth_, int(halt_));
+    for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx wake_ns=%lld pc=%s lr=%s\n", t.id, int(t.state), (unsigned long long)t.key, (long long)t.wake_ns, where(t.st.pc).c_str(), where(t.st.x[30]).c_str());
+}
+
 void Machine::invalidate_code(uint64_t addr, uint64_t size) { for (auto& c : cpus_) if (c) c->invalidate(addr, size); }
 
 uint64_t Machine::nested_call(uint64_t fn, std::initializer_list<uint64_t> args) {

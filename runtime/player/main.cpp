@@ -388,6 +388,7 @@ int main(int argc, char** argv) {
                 if (name) std::fprintf(stderr, "[hang] no frame has finished for %d s; the game is inside the host call '%s' (thread %d) for %lld s\n", still, name->c_str(), m.in_shim_thread.load(), (long long)((now - m.in_shim_since.load()) / 1000));
                 else std::fprintf(stderr, "[hang] no frame has finished for %d s; the game is running its own code\n", still);
                 if (dumps < 6) { dumps++; m.request_dump(); }
+                if (still == 13) m.print_threads_unsafe();
             }
         });
         auto next = Clock::now(); auto t0 = next; long frames = 0, hidden_at = -1; long long work_us = 0, wait_us = 0;
@@ -468,7 +469,10 @@ int main(int argc, char** argv) {
     struct Step { int frame; std::string what; float x, y; int code; }; std::vector<Step> steps;
     for (size_t p = 0; p < a.script.size();) { size_t e = a.script.find(',', p); if (e == std::string::npos) e = a.script.size(); std::string t = a.script.substr(p, e - p); p = e + 1;
         Step s{}; char w[16] = ""; if (std::sscanf(t.c_str(), "%d:%15[a-z]:%f:%f", &s.frame, w, &s.x, &s.y) >= 3) { s.what = w; s.code = int(s.x); steps.push_back(s); } }
+    static std::atomic<int> hl_frame{0};
+    std::thread([&session] { int last = -1, still = 0; for (;;) { std::this_thread::sleep_for(std::chrono::seconds(1)); int f = hl_frame; if (f != last) { last = f; still = 0; continue; } if (++still == 25 || still == 50) { std::fprintf(stderr, "[hang] headless: no frame has finished for %d s\n", still); session.machine().print_threads_unsafe(); session.machine().request_dump(); } } }).detach();
     for (int i = 0; i < (a.headless_frames ? a.headless_frames : 600); i++) {
+        hl_frame = i;
         if (a.widescreen && i == 450) { session.widescreen(true); session.widescreen_patches(a.widescreen_patches); }
         if (a.widescreen_patches && i > 450 && i % 30 == 0) session.patch_tick();
         if (a.widescreen_patches && i > 450 && i % 6 == 3) session.slots_tick();
