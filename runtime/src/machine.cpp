@@ -140,6 +140,7 @@ void Machine::handle_svc(Cpu& c, uint32_t idx) {
     if (idx == 0xFFFE) { threads_[cur_].retval = c.reg(0); halt_ = Halt::ThreadExit; c.halt(); return; }
     if (idx >= stub_names_.size()) { halt_ = Halt::Sentinel; c.halt(); return; }
     const std::string& n = stub_names_[idx];
+    last_stub_ = idx;
     uint64_t a[8]; for (int i = 0; i < 8; i++) a[i] = c.reg(i);
     auto it = shims_.find(n);
     uint64_t r = 0;
@@ -243,7 +244,12 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
     int i = 0; for (auto v : args) st.x[i++] = v;
     c.restore(st);
     for (;;) {
+        const uint64_t from_pc = c.pc();
         halt_ = Halt::None; c.run();
+        if (!null_reported_) {
+            const uint64_t at = c.pc(); ran_[ran_n_++ % 24] = {cur_, int(halt_), from_pc, at, c.reg(30), c.sp()};
+            if (at < 0x1000 && halt_ != Halt::Sentinel) report_null_pc();
+        }
         if ((sample_request.exchange(false) || sample_print.load()) && halt_ == Halt::None) {   // development aid: where does the game spend its time
             static std::map<std::tuple<int, std::string, std::string>, int> counts; static int total = 0;
             auto where2 = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } return std::string("?"); };
@@ -281,6 +287,14 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
             for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx pc=0x%llx lr=0x%llx\n", t.id, int(t.state), (unsigned long long)t.key, (unsigned long long)t.st.pc, (unsigned long long)t.st.x[30]);
             return 0; }
     }
+}
+
+void Machine::report_null_pc() {
+    null_reported_ = true;
+    auto where = [&](uint64_t pc) { for (auto& im : images_) if (pc >= im->base && pc < im->base + im->memory.size()) { char b[96]; std::snprintf(b, sizeof b, "%s+0x%llx", im->name.c_str(), (unsigned long long)(pc - im->base)); return std::string(b); } char b[24]; std::snprintf(b, sizeof b, "0x%llx", (unsigned long long)pc); return std::string(b); };
+    std::fprintf(stderr, "[gru] guest thread %d is at address 0 (nothing can run there). Last host call: %s. What ran last, oldest first:\n", cur_, last_stub_ < stub_names_.size() ? stub_names_[last_stub_].c_str() : "?");
+    for (unsigned k = 0; k < 24; k++) { const Ran& r = ran_[(ran_n_ + k) % 24]; if (r.sp) std::fprintf(stderr, "[gru]   thread %d from %s to %s lr %s sp 0x%llx halt %d\n", r.thread, where(r.from_pc).c_str(), where(r.pc).c_str(), where(r.lr).c_str(), (unsigned long long)r.sp, r.halt); }
+    std::fflush(stderr);
 }
 
 bool Machine::schedule_next() {

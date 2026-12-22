@@ -102,7 +102,9 @@ public:
     Shim shim(const std::string& name) const { auto it = shims_.find(name); return it == shims_.end() ? Shim{} : it->second; }   // the current implementation, for wrapping
     std::map<std::string, int> unimplemented;   // import name -> times called
     bool trace = false;
-    bool fatal_ = false;
+    bool fatal_ = false; void report_null_pc();
+    // What ran last, for the report when a guest thread ends up at address 0 (the game then stops drawing without any other message).
+    struct Ran { int thread, halt; uint64_t from_pc, pc, lr, sp; }; Ran ran_[24] = {}; unsigned ran_n_ = 0; uint32_t last_stub_ = 0; bool null_reported_ = false;
     bool trace_shims = false;   // GRU_TRACE=2: log every shim call
     std::string apk_path;   // host path of the player's APK; appears to the engine as /data/app/base.apk
     std::string host_path(std::string p) const {
