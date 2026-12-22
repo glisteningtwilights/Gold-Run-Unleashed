@@ -1,5 +1,7 @@
 #include "gru/session.h"
 #include "gru/prof.h"
+#include <array>
+#include <map>
 #include <algorithm>
 #include "gru/audio.h"
 #include "gru/gles.h"
@@ -340,15 +342,38 @@ void Session::slots_tick() {
     }
 }
 
+static void ui_tree_dump(Machine& machine, uint64_t patch_buf);
 void Session::patch_tick() {
     if (!patches_ || !wide_) return;
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    { static int tick = 0; if (std::getenv("GRU_UI_TREE") && ++tick % 6 == 0) ui_tree_dump(*machine_, patch_buf_); }
     uint64_t obj = br.klass("UnityEngine", "Object"), group = br.klass("UnityEngine.UI", "HorizontalLayoutGroup");
     uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !group) return;
     if (!patch_buf_) patch_buf_ = machine_->alloc(64);
     auto str = [&](uint64_t o) { std::string r; if (!o) return r; int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 40; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
     auto get = [&](uint64_t o, const char* n, float* out, int count) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; if (!p) return false; for (int i = 0; i < count; i++) out[i] = mem.read<float>(p + 4 * i); return true; };
     auto put = [&](uint64_t o, const char* n, float x, float y) { mem.write<float>(patch_buf_, x); mem.write<float>(patch_buf_ + 4, y); br.call_method(o, n, {patch_buf_}); };
+    {   // Full-screen backgrounds (the settings pages, the end-of-round screen) are a square picture with flat margins that portrait never shows; in a wide window the margins appear as blue bars. Scaled up a little they cover.
+        static std::map<uint64_t, std::array<float, 3>> bg_orig; constexpr float kCover = 1.22f;
+        uint64_t raw = br.klass("UnityEngine.UI", "RawImage"); uint64_t rarr = raw ? br.invoke(find, 0, {br.type_object(raw), 0}) : 0; int rn = rarr ? mem.read<int32_t>(rarr + 0x18) : 0;
+        for (int j = 0; j < rn && j < 200; j++) {
+            uint64_t c = mem.read<uint64_t>(rarr + 0x20 + 8 * j); uint64_t go = c ? br.call_method(c, "get_gameObject") : 0; if (!go || str(br.call_method(go, "get_name")) != "img_background") continue;
+            uint64_t ab = br.call_method(go, "get_activeInHierarchy"); uint64_t ap = ab ? br.unbox(ab) : 0; if (!ap || !mem.read<uint8_t>(ap)) continue;
+            uint64_t rt = br.call_method(c, "get_transform"), top = rt; if (!rt) continue;
+            for (int k = 0; k < 20; k++) { uint64_t up = br.call_method(top, "get_parent"); if (!up || br.class_name(up) != "RectTransform") break; top = up; }
+            float canvas[4], sc[3]; if (!get(top, "get_rect", canvas, 4) || !get(rt, "get_localScale", sc, 3) || canvas[3] < 1) continue;
+            const bool wide = canvas[2] / canvas[3] > 1.5f; auto it = bg_orig.find(c);
+            auto same = [&](float a, float b) { return std::fabs(a - b) < 0.002f; };
+            const bool ours = it != bg_orig.end() && same(sc[0], it->second[0] * kCover) && same(sc[1], it->second[1] * kCover);
+            if (wide && !ours) {
+                bg_orig[c] = {sc[0], sc[1], sc[2]};
+                mem.write<float>(patch_buf_, sc[0] * kCover); mem.write<float>(patch_buf_ + 4, sc[1] * kCover); mem.write<float>(patch_buf_ + 8, sc[2]); br.call_method(rt, "set_localScale", {patch_buf_});
+                std::fprintf(stderr, "[patch] background: scaled up to cover a %.0fx%.0f window\n", canvas[2], canvas[3]);
+            } else if (!wide && ours) {
+                mem.write<float>(patch_buf_, it->second[0]); mem.write<float>(patch_buf_ + 4, it->second[1]); mem.write<float>(patch_buf_ + 8, it->second[2]); br.call_method(rt, "set_localScale", {patch_buf_}); bg_orig.erase(it);
+            }
+        }
+    }
     uint64_t arr = br.invoke(find, 0, {br.type_object(group), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
     for (int j = 0; j < n && j < 80; j++) {
         uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); uint64_t go = c ? br.call_method(c, "get_gameObject") : 0;
@@ -379,6 +404,29 @@ void Session::patch_tick() {
             std::fprintf(stderr, "[patch] bottom buttons: window is no longer wide, layout put back\n");
         }
         continue;
+    }
+}
+static void ui_tree_dump(Machine& machine, uint64_t patch_buf) {   // temporary: backgrounds and aspect fitters that are showing, with their paths and rectangles
+    Il2cppBridge br(machine); auto& mem = machine.mem(); (void)patch_buf;
+    uint64_t obj = br.klass("UnityEngine", "Object"); uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find) return;
+    auto str = [&](uint64_t o) { std::string r; if (!o) return std::string("-"); int n = mem.read<int32_t>(o + 0x10); for (int k = 0; k < n && k < 60; k++) { uint16_t c = mem.read<uint16_t>(o + 0x14 + 2 * k); r += c < 128 ? char(c) : '?'; } return r; };
+    auto fl = [&](uint64_t o, const char* n, float* out, int count) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; if (!p) return false; for (int i = 0; i < count; i++) out[i] = mem.read<float>(p + 4 * i); return true; };
+    auto geti = [&](uint64_t o, const char* n) { uint64_t b = br.call_method(o, n); uint64_t p = b ? br.unbox(b) : 0; return p ? mem.read<int32_t>(p) : -1; };
+    auto ratio = [&](uint64_t o) { uint64_t b = br.call_method(o, "get_aspectRatio"); uint64_t p = b ? br.unbox(b) : 0; return p ? mem.read<float>(p) : -1.0f; };
+    auto rect_line = [&](uint64_t rt) { float r[4] = {0}, a0[2] = {0}, a1[2] = {0}, sd[2] = {0}, ap[2] = {0}, sc[3] = {1, 1, 1}; fl(rt, "get_rect", r, 4); fl(rt, "get_anchorMin", a0, 2); fl(rt, "get_anchorMax", a1, 2); fl(rt, "get_sizeDelta", sd, 2); fl(rt, "get_anchoredPosition", ap, 2); fl(rt, "get_localScale", sc, 3);
+        char b[300]; std::snprintf(b, sizeof b, "rect %.0fx%.0f anchors (%.2f,%.2f)-(%.2f,%.2f) sizeDelta %.0f,%.0f pos %.0f,%.0f scale %.2f,%.2f", r[2], r[3], a0[0], a0[1], a1[0], a1[1], sd[0], sd[1], ap[0], ap[1], sc[0], sc[1]); return std::string(b); };
+    for (const char* cls : {"Image", "RawImage", "AspectRatioFitter"}) {
+        uint64_t k = br.klass(std::string(cls) == "AspectRatioFitter" ? "UnityEngine.UI" : "UnityEngine.UI", cls); if (!k) continue;
+        uint64_t arr = br.invoke(find, 0, {br.type_object(k), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+        for (int j = 0; j < n && j < 400; j++) {
+            uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); uint64_t go = c ? br.call_method(c, "get_gameObject") : 0; if (!go) continue;
+            std::string nm = str(br.call_method(go, "get_name")); std::string low = nm; for (auto& ch : low) ch = char(std::tolower((unsigned char)ch));
+            bool isfit = std::string(cls) == "AspectRatioFitter"; if (!isfit && low.find("back") == std::string::npos && low.find("bg") == std::string::npos) continue;
+            uint64_t b = br.call_method(go, "get_activeInHierarchy"); uint64_t pb = b ? br.unbox(b) : 0; if (!pb || !mem.read<uint8_t>(pb)) continue;
+            uint64_t rt = br.call_method(c, "get_transform"); std::string path = nm; std::string chain;
+            for (uint64_t up = rt; up;) { uint64_t par = br.call_method(up, "get_parent"); if (!par) break; uint64_t pgo = br.call_method(par, "get_gameObject"); path = str(br.call_method(pgo, "get_name")) + "/" + path; if (br.class_name(par) == "RectTransform") { float r[4] = {0}; fl(par, "get_rect", r, 4); char t[64]; std::snprintf(t, sizeof t, " [%s %.0fx%.0f]", str(br.call_method(pgo, "get_name")).c_str(), r[2], r[3]); chain += t; } up = par; }
+            std::fprintf(stderr, "[tree] %s %s: %s\n[tree]    %s%s\n", cls, path.c_str(), rect_line(rt).c_str(), isfit ? (std::string("mode ") + std::to_string(geti(c, "get_aspectMode")) + " ratio " + std::to_string(ratio(c)) + "  ").c_str() : "", chain.c_str());
+        }
     }
 }
 void Session::safer_area_kick() {
