@@ -377,6 +377,37 @@ void Session::patch_tick() {
             }
         }
     }
+    {   // Effects fixed to the run camera (the white and black fades, the skip-ahead burst) are sized for a narrower view: in a wide window they stop short of the sides. Stretched sideways to cover.
+        struct Fx { const char* name; float covers; const char* counter; bool both; };   // covers = the widest aspect the original just fills; counter = child that must not stretch
+        static const Fx fxs[] = {{"DipToWhiteController", 1.50f, nullptr, true}, {"DipToWhiteFinishLineController", 1.50f, nullptr, true}, {"DipToWhiteHeadStartEnd", 1.50f, nullptr, true}, {"DipToWhiteControllerHeadStart", 1.50f, nullptr, true},
+                                 {"DipToBlackController", 1.50f, nullptr, true}, {"DipToBlackController2", 1.50f, nullptr, true}, {"HeadStartEffect", 1.59f, "Outter", false}};
+        static std::map<std::string, uint64_t> cbuf; auto cstr = [&](const char* t) { auto& b = cbuf[t]; if (!b) b = machine_->alloc_cstr(t); return b; };
+        static std::map<uint64_t, std::array<float, 3>> fx_orig;   // transform -> its own scale before we touched it
+        uint64_t cams = br.call_static("UnityEngine", "Camera", "get_allCameras"); const int cn = cams ? int(mem.read<uint64_t>(cams + 0x18)) : 0;
+        for (int ci = 0; ci < cn && ci < 16; ci++) {
+            uint64_t cam = mem.read<uint64_t>(cams + 0x20 + 8 * ci); if (!cam) continue;
+            if (str(br.call_method(cam, "get_name")) != "RunnerCamera") continue;
+            uint64_t ab = br.call_method(cam, "get_aspect"), ap = ab ? br.unbox(ab) : 0; if (!ap) continue; const float aspect = mem.read<float>(ap);
+            uint64_t ctr = br.call_method(cam, "get_transform"); if (!ctr) continue;
+            for (const Fx& fx : fxs) {
+                uint64_t nm = cstr(fx.name), t = br.call_method(ctr, "Find", {br.call_raw("il2cpp_string_new", {nm})}); if (!t) continue;
+                float sc[3]; if (!get(t, "get_localScale", sc, 3)) continue;
+                auto it = fx_orig.find(t); float f = aspect > fx.covers ? aspect / fx.covers * 1.04f : 1.0f;
+                auto setx = [&](uint64_t tr, const float* base, float k) { mem.write<float>(patch_buf_, base[0] * k); mem.write<float>(patch_buf_ + 4, base[1] * (fx.both ? k : 1.f)); mem.write<float>(patch_buf_ + 8, base[2]); br.call_method(tr, "set_localScale", {patch_buf_}); };
+                auto child = [&]() -> uint64_t { if (!fx.counter) return 0; uint64_t cn2 = cstr(fx.counter); return br.call_method(t, "Find", {br.call_raw("il2cpp_string_new", {cn2})}); };
+                const bool ours = it != fx_orig.end() && std::fabs(sc[0] - it->second[0] * f) < 0.001f * it->second[0] && f != 1.0f;
+                if (f != 1.0f && !ours) {
+                    if (it == fx_orig.end()) fx_orig[t] = {sc[0], sc[1], sc[2]};
+                    const auto& o = fx_orig[t]; setx(t, o.data(), f);
+                    if (uint64_t ch = child()) { float cs[3]; if (get(ch, "get_localScale", cs, 3) && fx_orig.find(ch) == fx_orig.end()) fx_orig[ch] = {cs[0], cs[1], cs[2]}; if (fx_orig.count(ch)) setx(ch, fx_orig[ch].data(), 1.0f / f); }
+                    std::fprintf(stderr, "[patch] %s: stretched x%.2f for a %.2f window\n", fx.name, f, aspect);
+                } else if (f == 1.0f && it != fx_orig.end()) {
+                    setx(t, it->second.data(), 1.0f); if (uint64_t ch = child()) if (fx_orig.count(ch)) setx(ch, fx_orig[ch].data(), 1.0f);
+                    fx_orig.erase(it);
+                }
+            }
+        }
+    }
     uint64_t arr = br.invoke(find, 0, {br.type_object(group), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
     for (int j = 0; j < n && j < 80; j++) {
         uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); uint64_t go = c ? br.call_method(c, "get_gameObject") : 0;
