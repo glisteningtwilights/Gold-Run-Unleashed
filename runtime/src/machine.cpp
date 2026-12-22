@@ -246,7 +246,7 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
             {   // what is the running thread executing? (a thread that stays at one address is the usual sign of a jump into data)
                 auto kind = [&](uint64_t a) -> std::string { if (a >= kStubBase && a < kStubBase + 0x1000000) return "stub"; if (a >= kArenaBase && a < kArenaBase + kArenaSize) return mem_.ptr(a, 4) ? "arena (mapped)" : "arena (nothing mapped)"; return mem_.ptr(a, 4) ? "mapped" : "unmapped"; };
                 std::fprintf(stderr, "[gru]   running thread %d: pc is in %s; words at pc:", cur_, kind(st.pc).c_str());
-                for (int w = -2; w < 6; w++) std::fprintf(stderr, " %08x", mem_.read<uint32_t>(st.pc + 4 * w));
+                for (int w = -2; w < 6; w++) { uint64_t a = st.pc + 4 * int64_t(w); if (st.pc < 0x1000 || a > (1ull << 47)) std::fprintf(stderr, " --------"); else std::fprintf(stderr, " %08x", mem_.read<uint32_t>(a)); }
                 std::fprintf(stderr, "\n[gru]   x0-x30:");
                 for (int r = 0; r < 31; r++) std::fprintf(stderr, "%s%llx", r % 8 == 0 ? "\n[gru]    " : " ", (unsigned long long)st.x[r]);
                 std::fprintf(stderr, "\n[gru]   stack (code addresses found above sp):");
