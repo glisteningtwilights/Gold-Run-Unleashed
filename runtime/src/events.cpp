@@ -137,6 +137,7 @@ constexpr SideWorld kSideWorlds[] = {{"ancientworld", "ancientworld", ""}, {"oly
     {"extractionmedievalworld", "medievalworld", "extractionmedievalworld"}, {"extractionwackyplanet", "wackyplanet", "extractionwackyplanet"}};
 constexpr uint64_t kPools = 0xb8, kTunnelOut = 0x58;   // WorldConfig.WorldPrefabPoolsConfigRef, BigTransitionStages
 std::vector<uint64_t> g_side_worlds; bool g_side_done = false;
+std::set<uint64_t> g_lent;   // the worlds whose scenery list was added to
 
 std::vector<uint64_t> loaded(Il2cppBridge& il, GuestMemory& g, const char* ns, const char* cls) {   // every object of a class that the game has in memory
     std::vector<uint64_t> out; const uint64_t k = il.klass(ns, cls), all = k ? il.call_static("UnityEngine", "Resources", "FindObjectsOfTypeAll", {il.type_object(k)}) : 0;
@@ -151,11 +152,14 @@ void set_items(Il2cppBridge& il, GuestMemory& g, uint64_t list, const std::vecto
 std::vector<uint64_t> items_of(GuestMemory& g, uint64_t list) {
     std::vector<uint64_t> out; const uint64_t a = list ? g.read<uint64_t>(list + 0x10) : 0; for (int i = 0, n = a ? g.read<int32_t>(list + 0x18) : 0; i < n; i++) out.push_back(g.read<uint64_t>(a + 0x20 + 8 * i)); return out;
 }
-const char* lend(Il2cppBridge& il, GuestMemory& g, uint64_t world, uint64_t scenery, uint64_t other) {   // make a leftover world complete; returns what is missing, or nothing
+const char* lend(Machine& m, Il2cppBridge& il, GuestMemory& g, uint64_t world, uint64_t scenery, uint64_t other) {   // make a leftover world complete; returns what is missing, or nothing
     const uint64_t pool_type = il.klass("Outfit7.TalkingTomGoldRun.Utils.Pooling", "WorldPrefabPoolsConfig"); if (!pool_type) return "the scenery list's class";
     auto pools = [&](uint64_t w) { const uint64_t ref = g.read<uint64_t>(w + kPools); return ref ? il.call_method(ref, "Load", {il.type_object(pool_type)}) : 0; };
     const uint64_t mine = pools(scenery), theirs = pools(other); if (!mine) return "its scenery list"; if (!theirs) return "the tunnel world's scenery list";
-    il.call_raw("il2cpp_gchandle_new", {mine, 0});   // stays loaded, with what is added here
+    // What is added here is lost if the list is ever read from the game's files again, so it has to stay loaded: HideFlags.DontUnloadUnusedAsset for when the engine tidies up (between
+    // menus), and see choose_side_worlds for when the game puts a world away after a run.
+    il.call_raw("il2cpp_gchandle_new", {mine, 0}); const uint64_t keep = m.alloc(8); g.write<uint64_t>(keep, 32);
+    bool can = false; il.call_method(mine, "set_hideFlags", {keep}, &can); if (!can) return "a way to keep its scenery list loaded";
     auto all = items_of(g, g.read<uint64_t>(mine + 0x20)); size_t added = 0;   // PoolValues
     for (uint64_t pool : items_of(g, g.read<uint64_t>(theirs + 0x20))) {
         const uint64_t prefab = g.read<uint64_t>(pool + 0x10), name = prefab ? il.call_method(prefab, "get_name") : 0; std::string t;
@@ -165,12 +169,13 @@ const char* lend(Il2cppBridge& il, GuestMemory& g, uint64_t world, uint64_t scen
     }
     if (added < 2) return "the big tunnel";
     set_items(il, g, g.read<uint64_t>(mine + 0x20), all);
-    g.write<uint64_t>(world + kPools, g.read<uint64_t>(scenery + kPools)); g.write<uint64_t>(world + kTunnelOut, g.read<uint64_t>(other + kTunnelOut)); return nullptr;
+    g.write<uint64_t>(world + kPools, g.read<uint64_t>(scenery + kPools)); g.write<uint64_t>(world + kTunnelOut, g.read<uint64_t>(other + kTunnelOut)); g_lent.insert(world); g_lent.insert(scenery); return nullptr;
 }
 
 bool choose_side_worlds(Machine& m, uint64_t base) {
     if (g_active.side_worlds->empty()) {   // none at all: SpecialSideWorldLevelBlockGenerator.CanSpawnSpecialWorldEntrance ends in "no"
         const uint64_t at = base + 0x2ca8bf4; if (m.mem().read<uint32_t>(at) != 0x1A9F87E0u) return false; m.mem().write<uint32_t>(at, 0x52800000u); m.invalidate_code(at, 4); g_side_done = true; return true; }
+    if (!detour(m, base + 0x2c0defc, {0xD100C3FFu, 0xA90157FEu, 0xA9024FF4u, 0xB0006AF5u}, "gru_keep_world", [](Machine&, const uint64_t* a) -> uint64_t { return g_lent.count(a[1]); })) return false;   // PrefabPoolManager.UnloadWorldPrefabPools
     return detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine&, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
         static std::mt19937 dice{std::random_device{}()}; static size_t last = size_t(-1); const size_t n = g_side_worlds.size(); if (!n) return 0;
         size_t i = dice() % n; if (n > 1 && i == last) i = (i + 1 + dice() % (n - 1)) % n; last = i; return g_side_worlds[i]; });   // never the same one twice in a row, like the game
@@ -186,7 +191,7 @@ void events_between_frames(Machine& m) {
     static std::set<std::string> ready; const uint64_t other = find("ancientworld"); const size_t before = ready.size(); std::string missing; tries++;
     for (auto& s : kSideWorlds) if (g_active.side_worlds->count(s.id) && !ready.count(s.id)) {
         const uint64_t w = find(s.name), scenery = *s.scenery ? find(s.scenery) : 0;
-        const char* gap = !w ? "the world" : !*s.scenery ? nullptr : !scenery ? "the world its scenery comes from" : !other ? "the world its tunnel comes from" : lend(il, g, w, scenery, other);
+        const char* gap = !w ? "the world" : !*s.scenery ? nullptr : !scenery ? "the world its scenery comes from" : !other ? "the world its tunnel comes from" : lend(m, il, g, w, scenery, other);
         if (gap) { missing += std::string(missing.empty() ? "" : ", ") + s.name + ": " + gap; continue; }
         ready.insert(s.id); g_side_worlds.push_back(w); il.call_raw("il2cpp_gchandle_new", {w, 0}); std::fprintf(stderr, "[events] side-world %s: in the rotation\n", s.name);
     }

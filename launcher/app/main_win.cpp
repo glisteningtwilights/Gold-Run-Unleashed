@@ -7,6 +7,7 @@
 #include "mods_create.h"
 #include "mods.h"
 #include "rewards_win.h"
+#include "worlds_win.h"
 #include "saves.h"
 #include "settings.h"
 #include "sha256.h"
@@ -39,7 +40,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kSideMode, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kSideMode, kSideEdit, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
 struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
@@ -74,7 +75,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[6];   // Home, Options, Patches, Events, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 412; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 384; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -316,7 +317,7 @@ void begin_update_download() {
 void check_for_update(std::string channel) {
     if (channel_of(g_version) == "dev") { PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Dev), 0); return; }
     std::string body, err;
-    if (!http_get(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=30", body, err)) { g_check_error = err; PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
+    if (!http_get(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=100", body, err)) { g_check_error = err; PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
     if (auto up = pick_update(parse_releases(body), g_version, channel)) PostMessageW(g_win, WM_UPDATE_FOUND, 0, LPARAM(new ReleaseInfo(*up)));
     else PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Yes), 0);
 }
@@ -342,14 +343,10 @@ void show_events() {
     if (HWND c = GetDlgItem(g_win, kRewards)) { EnableWindow(c, !g_events.track.event.empty()); InvalidateRect(c, nullptr, FALSE); }
 }
 void save_events_ui() { std::string e; if (!save_events(g_layout, g_events, e)) MessageBoxW(g_win, widen("Your event choices could not be saved:\n" + e).c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
-// Side worlds: the game's own rotation, the player's pick (the only one whose boxes can be ticked), or none.
+// Side worlds: the game's own rotation, the player's pick (made in a window of its own), or none.
 enum SideMode { kSideDefault, kSideCustom, kSideNone };
-std::set<std::string> g_side_pick;   // what was ticked, for coming back to it
-std::set<std::string> ticked_worlds() { std::set<std::string> on; for (size_t i = 0; i < side_worlds().size(); i++) if (checked(kSideWorld + int(i))) on.insert(side_worlds()[i].id); return on; }
-void show_side_worlds() {
-    const int mode = sel(kSideMode); const std::set<std::string> on = mode == kSideDefault ? default_side_worlds() : mode == kSideCustom ? g_side_pick : std::set<std::string>{};
-    for (size_t i = 0; i < side_worlds().size(); i++) if (HWND c = GetDlgItem(g_win, kSideWorld + int(i))) { SetWindowLongPtrW(c, GWLP_USERDATA, on.count(side_worlds()[i].id)); EnableWindow(c, mode == kSideCustom); InvalidateRect(c, nullptr, FALSE); }
-}
+std::set<std::string> g_side_pick;   // the player's pick, kept while another choice is on
+std::set<std::string> wanted_worlds() { const int mode = sel(kSideMode); return mode == kSideDefault ? default_side_worlds() : mode == kSideCustom ? g_side_pick : std::set<std::string>{}; }
 std::string chosen(int id, const std::vector<Named>& all) { return all[size_t(std::clamp(sel(id), 0, int(all.size()) - 1))].id; }
 void read_events() {   // changing an event or how long it lasts starts it from now
     if (!GetDlgItem(g_win, kMainEvent)) return; bool changed = false;
@@ -359,7 +356,7 @@ void read_events() {   // changing an event or how long it lasts starts it from 
         if (r.slot == &Events::track && !event.empty() && event != s.event) { const std::string other = event == "relic-rush" ? "lava-escape" : "relic-rush"; if (g_events.rewards == original_track(other)) g_events.rewards = original_track(event); }   // the player's own rewards are kept
         s = {event, days, now_ms()}; changed = true;
     }
-    const std::set<std::string> side = ticked_worlds(); if (sel(kSideMode) == kSideCustom) g_side_pick = side;
+    const std::set<std::string> side = wanted_worlds();
     const std::string city = chosen(kCity, city_looks()), soccer = chosen(kSoccer, soccer_rates()); const bool arena = sel(kArena) > 0, outfits = checked(kOutfits);
     std::set<std::string> offers; for (size_t i = 0; i < shop_offers().size(); i++) if (checked(kOffer + int(i))) offers.insert(shop_offers()[i].id);
     if (offers != g_events.offers || outfits != g_events.outfits) { g_events.offers = offers; g_events.outfits = outfits; changed = true; }
@@ -367,8 +364,13 @@ void read_events() {   // changing an event or how long it lasts starts it from 
     if (changed) { save_events_ui(); show_events(); }
 }
 void draw_button(const DRAWITEMSTRUCT* d);
+WindowLook window_look() { return {g_win, g_dpi, g_font, g_bold, g_small, g_p.bg, g_p.surface, g_p.text, g_p.muted, g_p.bad, g_bg_brush, g_surface_brush, g_p.dark, draw_button}; }
+void side_worlds_ui() {   // choosing worlds also switches to them; none ticked is the same as None
+    if (!pick_side_worlds(window_look(), kSideWorld, g_side_pick)) return;
+    SendDlgItemMessageW(g_win, kSideMode, CB_SETCURSEL, g_side_pick.empty() ? kSideNone : kSideCustom, 0); if (g_side_pick.empty()) g_side_pick = default_side_worlds(); read_events();
+}
 void rewards_ui() {
-    const WindowLook look{g_win, g_dpi, g_font, g_bold, g_small, g_p.bg, g_p.surface, g_p.text, g_p.muted, g_p.bad, g_bg_brush, g_surface_brush, g_p.dark, draw_button};
+    const WindowLook look = window_look();
     if (!edit_rewards(look, g_events.track.event, g_events.rewards)) return;
     g_events.track.started = now_ms(); save_events_ui(); show_events();   // the game starts an event with different rewards from the beginning anyway
 }
@@ -604,6 +606,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kCheckUpdate && code == BN_CLICKED) { if (!g_updating && g_latest != Latest::Checking) { g_manual_check = true; g_latest = Latest::Checking; refresh_version(); std::thread(check_for_update, update_channel()).detach(); } }
             else if (id == kOpenFolder) ShellExecuteW(h, L"open", g_layout.root.c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kRewards && code == BN_CLICKED) rewards_ui();
+            else if (id == kSideEdit && code == BN_CLICKED) side_worlds_ui();
             else if (id == kRestartEvents && code == BN_CLICKED) restart_events_ui();
             else if (id == kExportSaves && code == BN_CLICKED) export_saves_ui();
             else if (id == kImportSaves && code == BN_CLICKED) import_saves_ui();
@@ -619,7 +622,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 if (GetOpenFileNameW(&o)) { std::error_code ec; std::filesystem::copy_file(file, g_layout.mods() / std::filesystem::path(file).filename(), std::filesystem::copy_options::overwrite_existing, ec); refresh_mods(); }
             } else if (id == kVsync || id == kWide || id == kWidePatches || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDiscord || id == kAutoUpdate) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
-            } else if (code == CBN_SELCHANGE) { if (id == kSideMode) show_side_worlds(); read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
+            } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
         case WM_UPDATE_CHECKED: g_manual_check = false; g_latest = Latest(wp); refresh_version(); return 0;
         case WM_UPDATE_FOUND: {
@@ -732,12 +735,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city); ey += 32;
     label(3, L"Soccer zones", M, ey, 96); combo_named(3, kSoccer, M + 100, ey, 220, soccer_rates(), g_events.soccer); ey += 32;
     label(3, L"Side worlds", M, ey, 96); g_side_pick = g_events.side_worlds.empty() ? default_side_worlds() : g_events.side_worlds;
-    combo(3, kSideMode, M + 100, ey, 220, {L"Default rotation", L"Custom rotation", L"None"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom); ey += 32;
-    { HDC dc = GetDC(g_win); HGDIOBJ old = SelectObject(dc, g_font); std::vector<int> wide; int all = 0;   // one row, spread by how long the names are
-      for (auto& n : side_worlds()) { const std::wstring t = widen(n.name); SIZE z{}; GetTextExtentPoint32W(dc, t.c_str(), int(t.size()), &z); wide.push_back(MulDiv(z.cx, 96, g_dpi) + 30); all += wide.back(); }
-      SelectObject(dc, old); ReleaseDC(g_win, dc); const int gap = std::clamp((cw - 100 - all) / int(wide.size() - 1), 0, 18);
-      for (size_t i = 0, x = M + 100; i < wide.size(); i++) { check(3, widen(side_worlds()[i].name).c_str(), int(x), ey, wide[i], kSideWorld + int(i), false); x += size_t(wide[i] + gap); } }
-    show_side_worlds(); ey += 32;
+    combo(3, kSideMode, M + 100, ey, 220, {L"Default rotation", L"Custom rotation", L"None"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom);
+    button(3, L"Choose worlds...", M + 330, ey - 2, 180, 28, kSideEdit); ey += 32;
     show_events();
     if (kShowUnfinished) {
     // Mods

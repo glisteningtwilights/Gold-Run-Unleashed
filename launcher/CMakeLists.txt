@@ -25,7 +25,7 @@ if(WIN32)
   if(TRUE)
     set(GRU_LAUNCHER_RC app/launcher.rc)   # the manifest turns on modern controls and sharp text on high-DPI screens
   endif()
-  add_executable(GoldRunUnleashed WIN32 app/main_win.cpp app/update_win.cpp app/rewards_win.cpp ${GRU_LAUNCHER_RC})
+  add_executable(GoldRunUnleashed WIN32 app/main_win.cpp app/update_win.cpp app/rewards_win.cpp app/worlds_win.cpp ${GRU_LAUNCHER_RC})
   target_compile_definitions(GoldRunUnleashed PRIVATE GRU_VERSION="${GRU_VERSION}" GRU_COMMIT="${GRU_COMMIT}")   # the release tag this build belongs to; "dev" for local builds
   target_include_directories(GoldRunUnleashed PRIVATE app ${stb_SOURCE_DIR})
   target_link_libraries(GoldRunUnleashed PRIVATE gru_launcher_core comctl32 comdlg32 shell32 uxtheme msimg32 winhttp)

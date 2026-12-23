@@ -15,6 +15,7 @@ const std::vector<Named>& meowathon_editions();
 const std::vector<Named>& road_events();
 const std::vector<Named>& side_worlds();        // any of them can take turns
 const std::set<std::string>& default_side_worlds();   // the game's own rotation
+const std::vector<std::string>& missing_side_worlds();   // side worlds the game once had, whose art is not in the supported APK
 const std::vector<Named>& soccer_rates();       // how often a soccer pitch comes along
 const std::vector<Named>& shop_offers();        // bundles for the shop's special offers
 const std::vector<Named>& city_looks();
