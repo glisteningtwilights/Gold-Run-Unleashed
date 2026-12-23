@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <nlohmann/json.hpp>
 #include "gru/detour.h"
+#include "gru/il2cpp_bridge.h"
 
 namespace gru {
 namespace {
@@ -88,22 +89,56 @@ const std::string& active_event_settings() { return g_active.text; }
 
 namespace {
 uint64_t g_universe = 0;   // the game's list of worlds
+constexpr uint64_t kSpecial = 0x38, kMeowathon = 0x70;   // UniverseConfig.SpecialWorlds, ExtractionModeWorlds
 std::string world_name(GuestMemory& g, uint64_t world) {
     const uint64_t s = world ? g.read<uint64_t>(world + 0x18) : 0; std::string t; if (!s) return t;   // WorldConfig.WorldName
     for (int i = 0, n = std::min(g.read<int32_t>(s + 0x10), 64); i < n; i++) t += char(g.read<uint16_t>(s + 0x14 + 2 * i)); return t;
 }
-uint64_t find_world(GuestMemory& g, const std::string& name) {   // in UniverseConfig.SpecialWorlds
-    const uint64_t list = g.read<uint64_t>(g_universe + 0x38), items = list ? g.read<uint64_t>(list + 0x10) : 0;
+uint64_t find_world(GuestMemory& g, uint64_t field, const std::string& name) {   // in one of the universe's lists
+    const uint64_t list = g.read<uint64_t>(g_universe + field), items = list ? g.read<uint64_t>(list + 0x10) : 0;
     for (int i = 0, n = items ? g.read<int32_t>(list + 0x18) : 0; i < n; i++) { const uint64_t w = g.read<uint64_t>(items + 0x20 + 8 * i); if (world_name(g, w) == name) return w; }
     return 0;
 }
 
+// Meowathon's worlds have no way back to the city: runs in them end at an extraction point. The side-world is a copy with ordinary streets where the tunnel out and the
+// checkpoints would be, so Meowathon itself keeps its own.
+uint64_t g_side_copy = 0;
+uint64_t side_copy(Machine& m, uint64_t world) {
+    Il2cppBridge il(m); auto& g = m.mem();
+    auto copy = [&](uint64_t object) {   // field by field, and never collected
+        const uint64_t klass = g.read<uint64_t>(object); const uint32_t size = uint32_t(il.call_raw("il2cpp_class_instance_size", {klass})); const uint64_t made = size < 0x1000 ? il.call_raw("il2cpp_object_new", {klass}) : 0;
+        if (made) { il.call_raw("il2cpp_gchandle_new", {made, 1}); for (uint32_t i = 0x10; i + 4 <= size; i += 4) g.write<uint32_t>(made + i, g.read<uint32_t>(object + i)); } return made; };
+    const uint64_t made = copy(world), stages = g.read<uint64_t>(world + 0x38), exits = stages ? copy(stages) : 0; if (!made || !exits) return 0;   // WorldConfig.Stages
+    const uint64_t old = g.read<uint64_t>(stages + 0x10); const int count = g.read<int32_t>(stages + 0x18);
+    const uint64_t items = il.call_raw("il2cpp_array_new_specific", {g.read<uint64_t>(old), uint64_t(count)}); if (!items) return 0; il.call_raw("il2cpp_gchandle_new", {items, 1});
+    for (int i = 0; i < count; i++) { const uint64_t stage = copy(g.read<uint64_t>(old + 0x20 + 8 * i)); if (!stage) return 0; g.write<int32_t>(stage + 0x14, 1); g.write<uint64_t>(items + 0x20 + 8 * i, stage); }   // each one street long
+    g.write<uint64_t>(exits + 0x10, items); g.write<uint64_t>(made + 0x50, exits); g.write<uint64_t>(made + 0x58, exits);   // CheckpointStages, BigTransitionStages
+    return made;
+}
+
 bool choose_side_world(Machine& m, uint64_t base) {
-    if (!detour(m, base + 0x2c67b70, {0xA9BE57FEu, 0xA9014FF4u, 0xF0006815u, 0x2A0103F3u}, "gru_universe", [](Machine&, const uint64_t* a) -> uint64_t { g_universe = a[0]; return 0; })) return false;   // UniverseConfig.GetWorldByIndex
-    return detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine& mc, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
-            return g_universe ? find_world(mc.mem(), g_active.side_world) : 0; });
+        if (!detour(m, base + 0x2c67b70, {0xA9BE57FEu, 0xA9014FF4u, 0xF0006815u, 0x2A0103F3u}, "gru_universe", [](Machine&, const uint64_t* a) -> uint64_t { g_universe = a[0]; return 0; })) return false;   // UniverseConfig.GetWorldByIndex
+    if (!detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine& mc, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
+            auto& g = mc.mem(); if (!g_universe) return 0;
+            if (uint64_t w = find_world(g, kSpecial, g_active.side_world)) return w;
+            const uint64_t w = g_side_copy;   // Meowathon's worlds work as side-worlds too, once the game counts them as such (it only lets the player out of those)
+            if (w) g.write<uint64_t>(g.read<uint64_t>(g.read<uint64_t>(g_universe + kSpecial) + 0x10) + 0x20, w);
+            return w; })) return false;
+    if (g_active.side_world.rfind("extraction", 0) != 0) return true;
+    // Those worlds have no tunnel exit at their start, which is what brings the light back after the gate. If it stays dark, bring it back ourselves.
+    return detour(m, base + 0x2c20b58, {0x6DBC2BEBu, 0x6D0123E9u, 0xA90257FEu, 0xA9034FF4u}, "gru_tunnel_light", [](Machine& mc, const uint64_t* a) -> uint64_t {   // CameraFollowPlayer.UpdateSmallTunnelTransitionStepUp
+        using clock = std::chrono::steady_clock; static float last = -1; static clock::time_point changed, before;
+        auto& g = mc.mem(); const auto now = clock::now(); float p = g.read<float>(a[0] + 0x128);
+        if (p != last || now - before > std::chrono::milliseconds(500)) changed = now;
+        else if (now - changed > std::chrono::milliseconds(300)) { p = std::min(1.0f, p + std::min(0.1f, std::chrono::duration<float>(now - before).count()) / 0.6f); g.write<float>(a[0] + 0x128, p); }
+        last = p; before = now; return 0; });
 }
 }  // namespace
+
+void events_between_frames(Machine& m) {
+    if (g_side_copy || !g_universe || g_active.side_world.rfind("extraction", 0) != 0) return;
+    if (const uint64_t w = find_world(m.mem(), kMeowathon, g_active.side_world)) g_side_copy = side_copy(m, w); else g_active.side_world.clear();
+}
 
 void install_events(Machine& m, const std::string& plan_json) {
     using namespace std::chrono;

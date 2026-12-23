@@ -23,7 +23,7 @@ const std::vector<Named>& meowathon_editions() {
     static const std::vector<Named> v = {{"", "Off"}, {"wacky-space", "Wacky Planet: Space Tom"}, {"wacky-moon", "Wacky Planet: Moonlight Angela"}, {"medieval-toadstool", "Medieval: Toadstool Angela"}, {"medieval-mushroom", "Medieval: Mushroom Angela"}}; return v; }
 const std::vector<Named>& road_events() { static const std::vector<Named> v = {{"", "Off"}, {"reward-track", "Road to Rewards"}, {"xmas-reward-track", "Present Path"}}; return v; }
 const std::vector<Named>& side_worlds() {
-    static const std::vector<Named> v = {{"", "Random (default)"}, {"ancientworld", "Ancient"}, {"olympicworld", "Olympic"}, {"santaworld", "Santa's Village"}}; return v; }
+    static const std::vector<Named> v = {{"", "Random (default)"}, {"ancientworld", "Ancient"}, {"extractionmedievalworld", "Medieval"}, {"olympicworld", "Olympic"}, {"santaworld", "Santa's Village"}, {"extractionwackyplanet", "Wacky Planet"}}; return v; }
 const std::vector<Named>& city_looks() { static const std::vector<Named> v = {{"", "Christmas (default)"}, {"carnival", "Carnival"}}; return v; }
 const std::vector<Named>& reward_types() {
     static const std::vector<Named> v = {{"bar-gold", "Gold"}, {"diamond", "Diamonds"}, {"dynamite", "Dynamite"}, {"magnet", "Magnet"}, {"helmet", "Helmet"}, {"plane", "Plane"}, {"doubler", "Doubler"},

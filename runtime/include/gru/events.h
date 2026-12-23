@@ -21,5 +21,6 @@ EventSettings event_settings(const std::string& plan_json, int64_t now_ms);
 // Hands the settings to the game, and only to the managers named above: the rest of the game would otherwise read everything the text leaves out as switched off.
 // Call once the game's own code is running but before it asks for its settings.
 void install_events(Machine& m, const std::string& plan_json);
+void events_between_frames(Machine& m);   // finishes what needs the game's own code; call while no game code is running
 const std::string& active_event_settings();   // what the game is given when it asks; empty until installed
 }  // namespace gru
