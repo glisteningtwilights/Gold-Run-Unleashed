@@ -157,8 +157,43 @@ void Session::carry_on_after_errors() {
     mem.write<uint32_t>(code, jump[0]); mem.write<uint32_t>(code + 4, jump[1]); mem.write<uint64_t>(code + 8, machine_->stub_for("gru_fatal_error"));
     machine_->invalidate_code(code, 16);
 }
+// Debugging aid: a FormatException reaches the log with no callers ("at System.Number.ThrowOverflowOrFormatException" and nothing above), which says nothing
+// about what could not be parsed. The throwing function is made to report the game functions on the stack first; it then throws as it always did.
+void Session::trace_format_errors() {
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t k = br.klass("System", "Number");
+    uint64_t method = k ? br.method(k, "ThrowOverflowOrFormatException", 2) : 0;
+    const uint64_t code = method ? mem.read<uint64_t>(method) : 0;
+    constexpr uint64_t rva = 0x34cf6fc, text_begin = 0x14e4af0, text_end = 0x355f650;   // this build's library
+    if (!code || mem.read<uint32_t>(code) != 0xF81E0FFEu || mem.read<uint32_t>(code + 4) != 0xA9014FF4u || mem.read<uint32_t>(code + 8) != 0x36000220u || mem.read<uint32_t>(code + 12) != 0xAA0103E0u) {
+        std::fprintf(stderr, "[gru] format errors will not be traced: the game is not as expected\n"); return; }
+    const uint64_t base = code - rva;
+    machine_->add_shim("gru_format_error", [base](Machine& m, const uint64_t* a) -> uint64_t {   // (-, -, stack pointer, return address)
+        static int reports = 0; if (reports >= 8) return 0; reports++;
+        std::string out = "[game] a number could not be read; called from libil2cpp+0x"; char b[24];
+        std::snprintf(b, sizeof b, "%llx", static_cast<unsigned long long>(a[3] - base)); out += b;
+        int found = 0;
+        for (uint64_t at = a[2]; at < a[2] + 0x1000 && found < 24; at += 8) {   // no frame pointers to follow: every saved value that returns to just after a call
+            const uint64_t v = m.mem().read<uint64_t>(at);
+            if (v < base + text_begin || v >= base + text_end || (v & 3)) continue;
+            const uint32_t w = m.mem().read<uint32_t>(v - 4);
+            if ((w & 0xFC000000u) != 0x94000000u && (w & 0xFFFFFC1Fu) != 0xD63F0000u) continue;
+            std::snprintf(b, sizeof b, " 0x%llx", static_cast<unsigned long long>(v - base)); out += b; found++; }
+        std::fprintf(stderr, "%s\n", out.c_str());
+        return 0; });
+    // keep the arguments, call the report, put them back, then do what the four replaced instructions did and carry on
+    const uint32_t body[18] = {0xa9bd07e0u, 0xa9010fe2u, 0xf90013feu, 0x9100c3e2u, 0xaa1e03e3u, 0x580001b0u, 0xd63f0200u, 0xf94013feu, 0xa9410fe2u, 0xa8c307e0u,
+                               0xf81e0ffeu, 0xa9014ff4u, 0x36000080u, 0xaa0103e0u, 0x580000d0u, 0xd61f0200u, 0x580000d0u, 0xd61f0200u};
+    const uint64_t at = machine_->alloc(96, 16);
+    for (int i = 0; i < 18; i++) mem.write<uint32_t>(at + i * 4, body[i]);
+    mem.write<uint64_t>(at + 72, machine_->stub_for("gru_format_error")); mem.write<uint64_t>(at + 80, code + 16); mem.write<uint64_t>(at + 88, code + 0x4c);
+    machine_->invalidate_code(at, 96);
+    mem.write<uint32_t>(code, 0x58000050u); mem.write<uint32_t>(code + 4, 0xD61F0200u); mem.write<uint64_t>(code + 8, at);   // ldr x16, #8; br x16
+    machine_->invalidate_code(code, 16);
+}
+
 void Session::frame() {
-    if (!errors_patched_ && g_loading_hidden) { errors_patched_ = true; carry_on_after_errors(); }
+    if (!errors_patched_ && g_loading_hidden) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); }
     if (esc_recent_ > 0) esc_recent_--;
     if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
