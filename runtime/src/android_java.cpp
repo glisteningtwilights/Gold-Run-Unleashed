@@ -201,10 +201,27 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         std::string dir = jvm.machine().user_dir + "/preferences";
         auto esc = [](const std::string& x) { std::string o; for (char c : x) { if (c == '\\') o += "\\\\"; else if (c == '\n') o += "\\n"; else if (c == '\t') o += "\\t"; else if (c == '\r') o += "\\r"; else o += c; } return o; };
         auto unesc = [](const std::string& x) { std::string o; for (size_t i = 0; i < x.size(); i++) { if (x[i] == '\\' && i + 1 < x.size()) { char c = x[++i]; o += c == 'n' ? '\n' : c == 't' ? '\t' : c == 'r' ? '\r' : c; } else o += x[i]; } return o; };
-        auto get = [stores, dir, unesc](const std::string& name) -> Store& {
+        // The game averages your last race placings from this list, and one entry it cannot read (an empty one is enough) throws in the middle of starting a
+        // run, which leaves the run with no HUD. Such entries are dropped; with none left the key goes, and the game starts the list again.
+        auto tidy = [](Store& st) {
+            auto it = st.v.find("GameController.AverageRunRankList");
+            if (it == st.v.end()) return;
+            const std::string was = it->second.second; std::string kept; bool dropped = false;
+            for (size_t from = 0; from <= was.size();) {
+                size_t to = was.find(',', from); if (to == std::string::npos) to = was.size();
+                const std::string one = was.substr(from, to - from); char* end = nullptr; std::strtof(one.c_str(), &end);
+                if (!one.empty() && end == one.c_str() + one.size()) { if (!kept.empty()) kept += ','; kept += one; } else dropped = true;
+                from = to + 1;
+            }
+            if (!dropped) return;
+            std::fprintf(stderr, "[save] dropped unreadable race placings from the save: it held '%s'\n", was.substr(0, 200).c_str());
+            if (kept.empty()) st.v.erase(it); else it->second.second = kept;
+        };
+        auto get = [stores, dir, unesc, tidy](const std::string& name) -> Store& {
             Store& st = (*stores)[name];
             if (!st.loaded) { st.loaded = true; std::ifstream f(dir + "/" + name + ".prefs", std::ios::binary); std::string line;
-                while (std::getline(f, line)) { if (!line.empty() && line.back() == '\r') line.pop_back(); size_t a = line.find('\t'), b = a == std::string::npos ? a : line.find('\t', a + 1); if (b == std::string::npos || a != 1) continue; st.v[unesc(line.substr(a + 1, b - a - 1))] = {line[0], unesc(line.substr(b + 1))}; } }
+                while (std::getline(f, line)) { if (!line.empty() && line.back() == '\r') line.pop_back(); size_t a = line.find('\t'), b = a == std::string::npos ? a : line.find('\t', a + 1); if (b == std::string::npos || a != 1) continue; st.v[unesc(line.substr(a + 1, b - a - 1))] = {line[0], unesc(line.substr(b + 1))}; }
+                tidy(st); }
             return st; };
         auto save = [dir, esc](const std::string& name, Store& st) {
             std::error_code ec; std::filesystem::create_directories(dir, ec);
@@ -214,7 +231,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         using Fn = std::function<V(Jvm&, uint64_t, Args&)>;
         // the game's Preferences class (string values only)
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "init", "(Landroid/content/Context;)V", none);
-        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "set", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v[str(j, a[1].i)] = {'s', str(j, a[2].i)}; save(n, st); return V{}; });
+        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "set", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v[str(j, a[1].i)] = {'s', str(j, a[2].i)}; tidy(st); save(n, st); return V{}; });
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "remove", "(Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); if (st.v.erase(str(j, a[1].i))) save(n, st); return V{}; });
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "clear", "(Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v.clear(); save(n, st); return V{}; });
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "loadPreferences", "(Ljava/lang/String;)Ljava/lang/String;", [=](Jvm& j, uint64_t, Args& a) {
