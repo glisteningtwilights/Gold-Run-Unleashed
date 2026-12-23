@@ -1,10 +1,12 @@
 #include "offers.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <nlohmann/json.hpp>
 
 namespace gru {
 Offers g_offers;
+std::atomic<int> g_patch_soon{0};
 namespace {
 using nlohmann::json;
 std::string product_name(const std::string& id) {   // "com.outfit7.talkingtomgoldrun.lava_pass" -> "Lava Pass"
@@ -13,6 +15,11 @@ std::string product_name(const std::string& id) {   // "com.outfit7.talkingtomgo
     return out;
 }
 bool accepted(Offer mode, const char* title, const std::string& question) { return mode == Offer::Give || (mode == Offer::Ask && (!g_offers.ask || g_offers.ask(title, question))); }
+// Characters the game says are unlocked during an event, although it still knows a product for them.
+bool event_only(const std::string& id) {
+    static const char* const names[] = {"bright_angela", "god_of_war_ben", "chang_e_angela", "hanfu_angela", "mooncake_ginger", "tang_suit_ginger", "toadstool_angela", "xmas_ginger"};
+    const std::string name = id.substr(id.rfind('.') + 1); return id.find(".unlock.") != std::string::npos && std::find(std::begin(names), std::end(names), name) != std::end(names);
+}
 constexpr int64_t kMoment = 100'000'000;   // the game expects answers after the call has returned, never during it
 }  // namespace
 
@@ -23,22 +30,24 @@ void open_offers(Machine& m) {
     auto& mem = m.mem(); const uint64_t at = img->base + 0x30ca5cc;   // Application.get_internetReachability
     const bool ok = mem.read<uint32_t>(at) == 0xA9BF4FFEu && mem.read<uint32_t>(at + 4) == 0xF0004513u;
     if (ok) { mem.write<uint32_t>(at, 0x52800040u); mem.write<uint32_t>(at + 4, 0xD65F03C0u); m.invalidate_code(at, 8); }   // 2: over a local network
-    // Online races do need the server, so for those two buttons there is still no connection: BaseHomeState.OpenConsumableSelectionUi (a race), HomeState.ActionWeeklyRacing.
-    const std::pair<uint64_t, uint32_t> races[] = {{0x2dc11c4, 0x97EFBD89u}, {0x2dd88f0, 0x97EF5FBEu}};
-    if (ok) for (auto [where, was] : races) if (const uint64_t call = img->base + where; mem.read<uint32_t>(call) == was) { mem.write<uint32_t>(call, 0x52800000u); m.invalidate_code(call, 4); }
     // PurchaseManager.GetValidPurchasePacks: sells only what the settings from the server list. Ask that only of consumables (shop_packs), whose amounts are in that list; the rest
     // (characters, worlds, passes) needs nothing from it.
     const uint64_t list = img->base + 0x283e038;
     if (g_offers.purchases != Offer::Off && mem.read<uint32_t>(list) == 0x3940E268u) { mem.write<uint32_t>(list, 0x3940A288u); m.invalidate_code(list, 4); }   // RequireBackendIapPack -> IapPack.IsConsumable
+    // Places that wait for the server's settings to have arrived before they offer anything. Those settings are ours, and there from the start: the shop's special offers (ShopConfigurationManager
+    // .ParseBackendConfiguration) and outfit sets (ShopState.InitCharacterOfferData), and the price button below a character (CharacterSelectionState.SetGridAndStoreDataReady, twice).
+    const std::pair<uint64_t, uint32_t> waits[] = {{0x2ae6ca4, 0x97FB78F0u}, {0x2de3d38, 0x97EF84CBu}, {0x2dc64e4, 0x97EFFAE0u}, {0x2dc652c, 0x97EFFACEu}};
+    if (g_offers.purchases != Offer::Off) for (auto [where, was] : waits) if (const uint64_t call = img->base + where; mem.read<uint32_t>(call) == was) { mem.write<uint32_t>(call, 0x52800020u); m.invalidate_code(call, 4); }
     std::fprintf(stderr, "[offers] ads and purchases: %s\n", ok ? "on" : "not possible in this game build");
 }
 
-// What the shop's packs hold. The dynamite amounts are the game's own (it has a list for stores without payments); the others are this project's.
+// What the shop's packs hold. The diamond vault is left out on purpose: without a pack it costs dynamite, as it does on a phone.
+// The dynamite amounts are the game's own (it has a list for stores without payments); the others are this project's.
 std::string shop_packs() {
     struct Pack { const char *id, *holds; int amount; };
     static const Pack kPacks[] = {{"dynamite.pack", "dynamite", 30}, {"dynamite.batch", "dynamite", 80}, {"dynamite.pile", "dynamite", 220}, {"dynamite.box", "dynamite", 450}, {"dynamite.crate", "dynamite", 1500},
         {"dynamite.truck", "dynamite", 5400}, {"diamonds.small", "diamond", 10}, {"diamonds.medium", "diamond", 30}, {"diamonds.large", "diamond", 80}, {"obstaclearena.tickets.small", "obstacle-arena-ticket", 3},
-        {"obstaclearena.tickets.medium", "obstacle-arena-ticket", 10}, {"obstaclearena.tickets.large", "obstacle-arena-ticket", 25}, {"diamond.vault", "diamond-vault", 1}, {"saveme.bonus1", "dynamite", 30}};
+        {"obstaclearena.tickets.medium", "obstacle-arena-ticket", 10}, {"obstaclearena.tickets.large", "obstacle-arena-ticket", 25}, {"saveme.bonus1", "dynamite", 30}};
     json out = json::array();
     for (const Pack& p : kPacks) for (const char* kind : {"", ".upsale"}) {   // .upsale is the bigger one offered in its place. The same packs also exist at other prices, which would only show each one twice
         const std::string id = "com.outfit7.talkingtomgoldrun." + std::string(p.id) + kind; const int amount = std::string(kind) == ".upsale" ? p.amount * 3 / 2 : p.amount;
@@ -56,7 +65,7 @@ void install_offers(Jvm& jvm, PostTask post, SendMessage send) {
     // Rewarded videos: always one ready, and "watching" it is the question.
     jvm.register_method(ads, "loadRewardedAd", "()V", [tell](Jvm&, uint64_t, Args&) { if (g_offers.ads != Offer::Off) tell("_OnRewardedAdLoaded", ""); return V{}; });
     jvm.register_method(ads, "showRewardedAd", "()V", [post, tell](Jvm&, uint64_t, Args&) {
-        post(kMoment, [tell] {
+        g_patch_soon = 20; post(3 * kMoment, [tell] {   // the game's waiting page stays behind the question, so it needs a moment to be laid out for the window
             const bool yes = accepted(g_offers.ads, "Ad reward", "The game wants to show an ad for a reward.\n\nThere are no ads here. Claim the reward?");
             std::fprintf(stderr, "[offers] ad reward: %s\n", yes ? "claimed" : "declined");
             tell("_OnRewardedAdClosed", json{{"result", "success"}, {"reward", yes}, {"adProvider", "local"}}.dump()); });
@@ -68,7 +77,7 @@ void install_offers(Jvm& jvm, PostTask post, SendMessage send) {
     jvm.register_method(shop, "startLoadingStoreDataWithType", "(Ljava/lang/String;)V", [text, tell](Jvm& j, uint64_t, Args& a) {
         if (g_offers.purchases == Offer::Off || a.empty()) return V{};
         const json asked = json::parse(text(j, a[0].i), nullptr, false); json list = json::array();
-        if (asked.is_array()) for (auto& p : asked) if (p.is_object() && p.contains("id") && p["id"].is_string()) list.push_back({{"id", p["id"]}, {"formattedPrice", "Free"}, {"price", 0.0}, {"currencyId", "USD"}, {"subscribed", false}, {"pending", false}});
+        if (asked.is_array()) for (auto& p : asked) if (p.is_object() && p.contains("id") && p["id"].is_string() && !event_only(p["id"].get<std::string>())) list.push_back({{"id", p["id"]}, {"formattedPrice", "FREE"}, {"price", 0.0}, {"currencyId", "USD"}, {"subscribed", false}, {"pending", false}});
         std::fprintf(stderr, "[offers] shop: %d items, all free\n", int(list.size())); tell("_OnStoreDataLoad", list.dump()); return V{}; });
     auto buy = [text, post, tell](Jvm& j, uint64_t, Args& a) {
         const std::string id = a.empty() ? "" : text(j, a[0].i);

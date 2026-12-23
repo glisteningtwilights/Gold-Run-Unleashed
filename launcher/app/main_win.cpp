@@ -39,7 +39,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kArena, kSideWorld, kCity, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kSideWorld, kCity, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
 struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
@@ -74,7 +74,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[6];   // Home, Options, Patches, Events, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 396; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 424, kPatchesTabH = 404; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -120,7 +120,7 @@ void apply_theme() {
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     SetClassLongPtrW(g_win, GCLP_HBRBACKGROUND, LONG_PTR(g_bg_brush));
     const wchar_t* combo_theme = g_p.dark ? L"DarkMode_CFD" : L"Explorer"; const wchar_t* list_theme = g_p.dark ? L"DarkMode_Explorer" : L"Explorer";
-    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kSideWorld, kCity}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
+    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kSideWorld, kCity, kSoccer}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kName, kModId, kAuthor, kDescription}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     if (g_mods) SetWindowTheme(g_mods, list_theme, nullptr);
     if (g_progress) { SendMessageW(g_progress, PBM_SETBARCOLOR, 0, g_p.accent); SendMessageW(g_progress, PBM_SETBKCOLOR, 0, g_p.surface); }
@@ -130,7 +130,7 @@ void apply_theme() {
 }
 
 void fit_window(int t) {   // the Events and Mods tabs need more room than the others
-    RECT r{0, 0, S(W), S(kTop + (t == 4 ? kModsTabH : t == 3 ? kEventsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
+    RECT r{0, 0, S(W), S(kTop + (t == 4 ? kModsTabH : t == 3 ? kEventsTabH : t == 2 ? kPatchesTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
     SetWindowPos(g_win, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
@@ -357,7 +357,9 @@ void read_events() {   // changing an event or how long it lasts starts it from 
         if (r.slot == &Events::track && !event.empty() && event != s.event) { const std::string other = event == "relic-rush" ? "lava-escape" : "relic-rush"; if (g_events.rewards == original_track(other)) g_events.rewards = original_track(event); }   // the player's own rewards are kept
         s = {event, days, now_ms()}; changed = true;
     }
-    const std::string side = world_choice(kSideWorld, side_worlds(), g_events.side_world), city = world_choice(kCity, city_looks(), g_events.city); const bool soccer = checked(kSoccer), arena = checked(kArena);
+    const std::string side = world_choice(kSideWorld, side_worlds(), g_events.side_world), city = world_choice(kCity, city_looks(), g_events.city), soccer = world_choice(kSoccer, soccer_rates(), g_events.soccer); const bool arena = checked(kArena), outfits = checked(kOutfits);
+    std::set<std::string> offers; for (size_t i = 0; i < shop_offers().size(); i++) if (checked(kOffer + int(i))) offers.insert(shop_offers()[i].id);
+    if (offers != g_events.offers || outfits != g_events.outfits) { g_events.offers = offers; g_events.outfits = outfits; changed = true; }
     if (side != g_events.side_world || city != g_events.city || soccer != g_events.soccer || arena != g_events.arena) { g_events.side_world = side; g_events.city = city; g_events.soccer = soccer; g_events.arena = arena; changed = true; }
     if (changed) { save_events_ui(); show_events(); }
 }
@@ -426,10 +428,11 @@ void stop_game() {   // ask the game window to close (it saves as it goes); end 
 }
 void play() {
     if (game_running()) { stop_game(); return; }
-    read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
+    read_controls(); const bool plan = g_events.any() || g_set.purchases != "off"; if (std::error_code none; plan && !std::filesystem::exists(events_file(g_layout), none)) save_events_ui();   // the shop's extras are on from the start
+    std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
-        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (g_events.any() ? L" --event-plan \"" + events_file(g_layout).wstring() + L"\"" : L"") + L" --ads " + widen(g_set.ads) + L" --purchases " + widen(g_set.purchases) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
+        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (plan ? L" --event-plan \"" + events_file(g_layout).wstring() + L"\"" : L"") + L" --ads " + widen(g_set.ads) + L" --purchases " + widen(g_set.purchases) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
@@ -497,7 +500,7 @@ void draw_button(const DRAWITEMSTRUCT* d) {
         if (on) { RECT u{r.left + S(10), r.bottom - S(3), r.right - S(10), r.bottom}; HBRUSH b = CreateSolidBrush(g_p.accent); FillRect(dc, &u, b); DeleteObject(b); }
         return;
     }
-    if (id == kVsync || id == kWide || id == kWidePatches || id == kSoccer || id == kArena || id == kDebug || id == kDiscord || id == kAutoUpdate) {   // checkbox
+    if (id == kVsync || id == kWide || id == kWidePatches || id == kArena || (id >= kOffer && id <= kOutfits) || id == kDebug || id == kDiscord || id == kAutoUpdate) {   // checkbox
         FillRect(dc, &r, g_bg_brush); bool on = GetWindowLongPtrW(d->hwndItem, GWLP_USERDATA) != 0;
         int bs = S(16), top = (r.bottom - r.top - bs) / 2; RECT box{r.left, top, r.left + bs, top + bs};
         HBRUSH b = CreateSolidBrush(on ? g_p.accent : (hot ? g_p.hot : g_p.surface)); FillRect(dc, &box, b); DeleteObject(b);
@@ -611,7 +614,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kImportMod) {
                 wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = h; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Mods (*.tompack)\0*.tompack\0"; o.Flags = OFN_FILEMUSTEXIST;
                 if (GetOpenFileNameW(&o)) { std::error_code ec; std::filesystem::copy_file(file, g_layout.mods() / std::filesystem::path(file).filename(), std::filesystem::copy_options::overwrite_existing, ec); refresh_mods(); }
-            } else if (id == kVsync || id == kWide || id == kWidePatches || id == kSoccer || id == kArena || id == kDebug || id == kDiscord || id == kAutoUpdate) {
+            } else if (id == kVsync || id == kWide || id == kWidePatches || id == kArena || (id >= kOffer && id <= kOutfits) || id == kDebug || id == kDiscord || id == kAutoUpdate) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
             } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
@@ -712,7 +715,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     heading(2, L"ADS AND PURCHASES (EXPERIMENTAL)", M, y + 198, 400);
     label(2, L"Watching an ad", M, y + 224, 124); combo(2, kAds, M + 132, y + 224, 220, {L"Ask me first", L"Give the reward at once", L"Off"}, find(g_set.ads, {"ask", "give", "off"}));
     label(2, L"Buying something", M, y + 258, 124); combo(2, kPurchases, M + 132, y + 258, 220, {L"Ask me first", L"Claim it at once", L"Off"}, find(g_set.purchases, {"ask", "give", "off"}));
-    make(2, L"STATIC", L"No ads are shown and no money is involved: rewards and shop items are simply handed out. Off leaves those buttons without anything to give, like a phone without a connection.", SS_NOPREFIX, M, y + 296, cw, 40, 0, g_small);
+    label(2, L"Show in the shop", M, y + 294, 124);
+    for (size_t i = 0; i <= shop_offers().size(); i++) { const bool sets = i == shop_offers().size();   // three to a row
+        check(2, sets ? L"Outfit sets" : widen(shop_offers()[i].name).c_str(), M + 132 + int(i % 3) * 150, y + 292 + int(i / 3) * 28, 146, kOffer + int(i), sets ? g_events.outfits : g_events.offers.count(shop_offers()[i].id) != 0); }
+    make(2, L"STATIC", L"No ads are shown and no money is involved: rewards and shop items are simply handed out. Off leaves those buttons without anything to give, like a phone without a connection.", SS_NOPREFIX, M, y + 354, cw, 40, 0, g_small);
     // Events
     heading(3, L"EVENTS (EXPERIMENTAL)", M, y, 300); int ey = y + 26; static const wchar_t* rows[] = {L"Main event", L"Track event", L"Meowathon", L"Reward path"};
     for (int i = 0; i < 4; i++) {
@@ -724,7 +730,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     button(3, L"Start events again", M + 100, ey, 220, 30, kRestartEvents); check(3, L"Arena Wipeout", M + 344, ey + 3, 200, kArena, g_events.arena); ey += 46;
     heading(3, L"WORLDS (EXPERIMENTAL)", M, ey, 300); ey += 26;
     label(3, L"Side world", M, ey, 96); combo_named(3, kSideWorld, M + 100, ey, 220, side_worlds(), g_events.side_world, missing_side_worlds()); ey += 34;
-    label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city, missing_city_looks()); check(3, L"Soccer zones", M + 344, ey, 200, kSoccer, g_events.soccer); ey += 40;
+    label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city, missing_city_looks()); ey += 34;
+    label(3, L"Soccer zones", M, ey, 96); combo_named(3, kSoccer, M + 100, ey, 220, soccer_rates(), g_events.soccer); ey += 40;
     make(3, L"STATIC", L"Everything here runs on this computer, without a connection. When an event is over it starts again. Changes count from the next time you press Play.", SS_NOPREFIX, M, ey, cw, 34, 0, g_small); show_events();
     if (kShowUnfinished) {
     // Mods

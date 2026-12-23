@@ -19,8 +19,12 @@ struct Offers {
     Offer ads = Offer::Off, purchases = Offer::Off;
     std::function<bool(const std::string& title, const std::string& question)> ask;   // shows the question and waits for the answer; without it the answer is yes
 };
+extern std::atomic<int> g_patch_soon;   // counts down the frames in which the widescreen patches look for something new right away: a page is about to open that stays only briefly
 extern Offers g_offers;   // set before the session starts
 void open_offers(Machine& m);   // once the game's code is running: lets it show them at all
+// What the phone's on-screen keyboard would do: the game opens it for a text field, and the PC's keyboard then types into it (Session::type).
+struct TextInput { bool open = false; std::string text; int limit = 0; };
+extern TextInput g_text_input;
 void install_android_java(Jvm& jvm, const std::string& data_dir);
 
 // Touch input: builds a Java MotionEvent stand-in the engine can read through JNI (pass it to UnityPlayer.nativeInjectEvent).

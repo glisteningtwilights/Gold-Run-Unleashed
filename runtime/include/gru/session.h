@@ -49,6 +49,8 @@ public:
     void time_probe();   // logs the game's time scale, frame times and screen size
     void set_quit_callback(std::function<void()> f) { if (machine_) machine_->quit_hook = std::move(f); }   // the game asked to leave
     void garage_action();                         // B: the garage's buy / select / watch-ad button, which the direction keys cannot reach
+    bool typing() const;                          // a text field is waiting for the keyboard
+    void type(uint32_t character);                // a typed character for it; 8 deletes, 13 is done, 27 gives up
     void escape();                                // Esc: declines the Save Me screen, else pauses in a run, else goes back in a menu
     bool toggle_pause();                          // Esc: the game's own pause / resume (returns false if nothing to do)
     void canvas_probe();

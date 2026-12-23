@@ -15,6 +15,7 @@ struct EventSettings {
     std::string side_world;           // the world behind every special side-world gate; empty: the game's own choice
     bool arena = false;               // Arena Wipeout
     bool soccer = false;              // soccer pitches along the way
+    std::string soccer_rate;          // "rare", "some" or "often" (whenever the game picks one)
     bool carnival_city = false;       // the first world in its Carnival decorations
 };
 // An event lasts as many days as the plan says from the moment it was chosen, and then starts again as a new one. A broken or empty plan switches nothing on.

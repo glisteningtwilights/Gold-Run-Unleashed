@@ -5,6 +5,7 @@
 #include <algorithm>
 #include "gru/android_java.h"
 #include "gru/audio.h"
+#include "gru/links.h"
 #include "gru/events.h"
 #include "gru/gles.h"
 #include "gru/vk.h"
@@ -220,7 +221,7 @@ void Session::keep_animations_loaded(uint64_t base) {
 
 void Session::frame() {
     // As soon as the game's own code is running (it reports loading progress): an error during loading froze it just the same.
-    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); if (!event_plan_.empty() || g_offers.purchases != Offer::Off) install_events(*machine_, event_plan_); }
+    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); install_links(*machine_); if (!event_plan_.empty() || g_offers.purchases != Offer::Off) install_events(*machine_, event_plan_); }
     if (!event_plan_.empty()) events_between_frames(*machine_);
     if (esc_recent_ > 0) esc_recent_--;
     if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }
@@ -498,6 +499,22 @@ void Session::patch_tick() {
             } else if (!wide && ours) {
                 mem.write<float>(patch_buf_, it->second[0]); mem.write<float>(patch_buf_ + 4, it->second[1]); mem.write<float>(patch_buf_ + 8, it->second[2]); br.call_method(rt, "set_localScale", {patch_buf_}); bg_orig.erase(it);
             }
+        }
+    }
+    {   // The two panels before a race are as wide as the window and together taller than a wide one: drawn at half size, in an area twice as large so that they still reach the edges.
+        static std::map<uint64_t, std::array<float, 2>> size_orig; constexpr float kSmaller = 0.5f;   // their area -> its own sizeDelta
+        uint64_t ck = br.klass("UnityEngine", "Canvas"), carr = ck ? br.invoke(find, 0, {br.type_object(ck), 0}) : 0; const int cn = carr ? mem.read<int32_t>(carr + 0x18) : 0;
+        for (int j = 0; j < cn && j < 200; j++) {
+            uint64_t c = mem.read<uint64_t>(carr + 0x20 + 8 * j); if (!c || str(br.call_method(c, "get_name")) != "Canvas_Race") continue;
+            uint64_t root = br.call_method(c, "get_transform"); float rect[4]; if (!root || !get(root, "get_rect", rect, 4) || rect[3] < 1) continue;
+            const bool wide = rect[2] / rect[3] > 1.2f;
+            static uint64_t name = 0; if (!name) name = machine_->alloc_cstr("pnl_content");
+            uint64_t t = br.call_method(root, "Find", {br.call_raw("il2cpp_string_new", {name})}); float size[2]; if (!t || !get(t, "get_sizeDelta", size, 2)) continue;
+            const float extra[2] = {rect[2] * (1 / kSmaller - 1), rect[3] * (1 / kSmaller - 1)}; auto it = size_orig.find(t);
+            const bool ours = it != size_orig.end() && std::fabs(size[0] - it->second[0] - extra[0]) < 1 && std::fabs(size[1] - it->second[1] - extra[1]) < 1;
+            auto set = [&](float width, float height, float scale) { put(t, "set_sizeDelta", width, height); for (int k = 0; k < 3; k++) mem.write<float>(patch_buf_ + 4 * k, k < 2 ? scale : 1.0f); br.call_method(t, "set_localScale", {patch_buf_}); };
+            if (wide && !ours) { if (it == size_orig.end()) size_orig[t] = {size[0], size[1]}; const auto& o = size_orig[t]; set(o[0] + extra[0], o[1] + extra[1], kSmaller); }
+            else if (!wide && it != size_orig.end()) { set(it->second[0], it->second[1], 1.0f); size_orig.erase(it); }
         }
     }
     {   // Effects fixed to the run camera (the white and black fades, the skip-ahead burst) are sized for a narrower view: in a wide window they stop short of the sides. Stretched sideways to cover.
@@ -900,6 +917,25 @@ void Session::garage_action() {
         if (ok == 1) return;
     }
     if (say) { said++; std::fprintf(stderr, "[input] garage action: nothing to buy, select or watch here\n"); }
+}
+bool Session::typing() const { return g_text_input.open; }
+void Session::type(uint32_t c) {
+    auto& in = g_text_input; if (!in.open) return;
+    if (c == 13 || c == 27) {
+        in.open = false; const char* name = c == 13 ? ".nativeSoftInputClosed()V" : ".nativeSoftInputCanceled()V";
+        for (auto& [k, v] : jvm_->natives) if (k.find(name) != std::string::npos) { machine_->call(v, {jvm_->env(), player_}); break; }
+        return;
+    }
+    auto letters = [&] { int n = 0; for (unsigned char b : in.text) n += (b & 0xC0) != 0x80; return n; };
+    if (c == 8) { while (!in.text.empty() && (static_cast<unsigned char>(in.text.back()) & 0xC0) == 0x80) in.text.pop_back(); if (!in.text.empty()) in.text.pop_back(); }
+    else if (c < 32 || c == 127 || (c >= 0xD800 && c < 0xE000) || c > 0xFFFF || (in.limit > 0 && letters() >= in.limit)) return;
+    else if (c < 0x80) in.text += char(c);
+    else if (c < 0x800) { in.text += char(0xC0 | c >> 6); in.text += char(0x80 | (c & 63)); }
+    else { in.text += char(0xE0 | c >> 12); in.text += char(0x80 | (c >> 6 & 63)); in.text += char(0x80 | (c & 63)); }
+    // The field copies what its on-screen keyboard holds, so the text goes there.
+    Il2cppBridge br(*machine_); const uint64_t field = find_active(br, *machine_, "UnityEngine.UI", "InputField"), board = field ? br.call_method(field, "get_touchScreenKeyboard") : 0; if (!board) return;
+    const uint64_t p = machine_->heap().alloc(in.text.size() + 1); std::memcpy(machine_->mem().ptr(p, in.text.size() + 1), in.text.c_str(), in.text.size() + 1);
+    br.call_method(board, "set_text", {br.call_raw("il2cpp_string_new", {p})}); machine_->heap().free(p);
 }
 void Session::escape() {
     Il2cppBridge br(*machine_); static int said = 0; const bool say = said < 30;

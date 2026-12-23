@@ -5,6 +5,7 @@
 #include "gru/vk.h"
 #include "gru/session.h"
 #include "gru/events.h"
+#include "gru/links.h"
 #include "gru/prof.h"
 #include "gru/il2cpp_bridge.h"
 #include <atomic>
@@ -25,6 +26,7 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <windowsx.h>
+#include <shellapi.h>
 #include <fcntl.h>
 #include <io.h>
 #endif
@@ -281,6 +283,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             if (wp == VK_ESCAPE) { push(110); return 0; }
             switch (wp) { case 'A': case VK_LEFT: push(100); break; case 'D': case VK_RIGHT: push(101); break; case 'W': case VK_UP: push(102); break; case VK_SPACE: push(105); break; case 'Q': push(106); break; case 'E': push(107); break; case 'H': push(108); break; case 'R': push(109); break; case 'B': push(115); break; case VK_RETURN: push(104); break; case 'S': case VK_DOWN: push(103); break; }
             return 0; }
+        case WM_CHAR: push(120, float(wp)); return 0;   // for a text field; ignored otherwise
         case WM_GETMINMAXINFO: { auto* mm = reinterpret_cast<MINMAXINFO*>(lp); RECT fr{0, 0, 320, int(320 / (g_free ? 1.0 : g_ratio) * (g_free ? 0.5625 : 1.0))}; if (g_free) fr.bottom = 180; AdjustWindowRect(&fr, windowed_style(), FALSE); mm->ptMinTrackSize.x = fr.right - fr.left; mm->ptMinTrackSize.y = fr.bottom - fr.top; return 0; }
         case WM_SIZING: {   // a locked shape keeps its ratio while the edge is dragged
             if (g_free || g_fullscreen) break;
@@ -376,6 +379,10 @@ int main(int argc, char** argv) {
         gru::g_offers.ask = [](const std::string& title, const std::string& question) {
             auto wide = [](const std::string& s) { std::wstring w(size_t(MultiByteToWideChar(CP_UTF8, 0, s.c_str(), int(s.size()), nullptr, 0)), L'\0'); MultiByteToWideChar(CP_UTF8, 0, s.c_str(), int(s.size()), w.data(), int(w.size())); return w; };
             g_asking = true; const bool yes = MessageBoxW(g_hwnd, wide(question).c_str(), wide(title).c_str(), MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES; g_asking = false; return yes; };
+        gru::g_open_link = [](const std::string& url) {
+            const std::wstring address(url.begin(), url.end());   // plain ASCII, checked where it comes from
+            g_asking = true; const bool yes = MessageBoxW(g_hwnd, (L"Open this link in your browser?\n\n" + address).c_str(), L"Open link", MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES; g_asking = false;
+            if (yes) ShellExecuteW(nullptr, L"open", address.c_str(), nullptr, nullptr, SW_SHOWNORMAL); };
         gru::Session session; std::string err;
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
         session.set_fatal_error_callback([](const std::string& message) {
@@ -427,7 +434,7 @@ int main(int argc, char** argv) {
             if (g_focused) poll_pad(session.in_run() && !session.run_paused());
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
             auto running = [&] { return session.in_run() && !session.run_paused(); };   // a paused run is a menu: the keys then navigate it
-            for (auto& e : in) { if (e.kind == -2 || e.kind == -1) std::fprintf(stderr, "[window] focus %s at frame %ld\n", e.kind == -2 ? "gained" : "lost", frames); if (e.kind == -2) { g_focused = true; session.set_focus(true); } else if (e.kind == -1) { g_focused = false; session.set_focus(false); } else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
+            for (auto& e : in) { if (e.kind == -2 || e.kind == -1) std::fprintf(stderr, "[window] focus %s at frame %ld\n", e.kind == -2 ? "gained" : "lost", frames); if (e.kind == -2) { g_focused = true; session.set_focus(true); } else if (e.kind == -1) { g_focused = false; session.set_focus(false); } else if (e.kind == 120) session.type(uint32_t(e.x)); else if (e.kind >= 100 && e.kind <= 110 && session.typing()) {} else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
                 static float mx = 0, my = 0; static bool left = false, down_in_run = false; static int said = 0;
                 if (e.kind == 200) { g_ptr_x = e.x; g_ptr_y = e.y; g_ptr_dirty = true; if (e.x != mx || e.y != my) session.clear_highlight(); mx = e.x; my = e.y; if (!left && !running()) session.mouse(gru::kActionHoverMove, mx, my, 0); }   // a held-button drag is never sent, and the release lands where the press did: the game can never see a swipe
                 else if (e.kind == 201) { mx = e.x; my = e.y; left = true; g_down_x = int(mx); g_down_y = int(my); down_in_run = running() && !session.ui_button_at(mx / std::max(1.f, float(g_w)), my / std::max(1.f, float(g_h))); { static int n = 0; if (n++ < 200) std::fprintf(stderr, "[input] click at %.0f,%.0f%s\n", mx, my, down_in_run ? " (in a run, not on a button: only hits the robber)" : ""); } session.clear_highlight();
@@ -455,7 +462,7 @@ int main(int argc, char** argv) {
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
             if (gru::g_loading_hidden && hidden_at < 0) { hidden_at = frames; if (a.widescreen) { session.widescreen(true); session.widescreen_patches(a.widescreen_patches); } }
-            if (hidden_at >= 0 && a.widescreen_patches && frames % 30 == 0) session.patch_tick();
+            if (hidden_at >= 0 && a.widescreen_patches && (frames % 30 == 0 || (gru::g_patch_soon > 0 && gru::g_patch_soon-- % 4 == 0))) session.patch_tick();
             if (hidden_at >= 0 && a.widescreen_patches && (frames % 6 == 3 || session.slots_closed())) session.slots_tick();
             if (hidden_at >= 0) { if (frames - hidden_at < 600 ? frames % 2 == 0 : frames % 20 == 0) session.quality(true); if (frames - hidden_at >= 45) gru::g_ui_settled = true; }
             if (hidden_at >= 0 && frames % 20 == 0) session.frame_rate(a.fps);   // the game sets its own limit (60) and may do so again
@@ -500,7 +507,7 @@ int main(int argc, char** argv) {
     for (int i = 0; i < (a.headless_frames ? a.headless_frames : 600); i++) {
         hl_frame = i;
         if (a.widescreen && i == 450) { session.widescreen(true); session.widescreen_patches(a.widescreen_patches); }
-        if (a.widescreen_patches && i > 450 && i % 30 == 0) session.patch_tick();
+        if (a.widescreen_patches && i > 450 && (i % 30 == 0 || (gru::g_patch_soon > 0 && gru::g_patch_soon-- % 4 == 0))) session.patch_tick();
         if (a.widescreen_patches && i > 450 && (i % 6 == 3 || session.slots_closed())) session.slots_tick();
         if (i >= 450 && i % 20 == 0) session.frame_rate(a.fps);
         for (auto& st : steps) {
@@ -514,6 +521,7 @@ int main(int argc, char** argv) {
             else if (st.what == "capture") { if (i == st.frame) gru::request_capture(st.code ? st.code : 30, "/tmp/capture_test"); }
             else if (st.what == "move") { if (i == st.frame) std::fprintf(stderr, "[move %d] -> %d\n", st.code, session.move_character(st.code)); }
             else if (st.what == "pause") { if (i == st.frame) std::fprintf(stderr, "[pause] toggle -> %d\n", session.toggle_pause()); }
+            else if (st.what == "type") { if (i == st.frame) session.type(uint32_t(st.code)); }
             else if (st.what == "pad") { if (i == st.frame) session.key(st.code, true, 0, 0, true); if (i == st.frame + 3) session.key(st.code, false, 0, 0, true); }
             else if (st.what == "key") { if (i == st.frame) session.key(st.code, true); if (i == st.frame + 3) session.key(st.code, false); }
             else if (st.what == "hover") { if (i == st.frame) session.mouse(gru::kActionHoverMove, st.x, st.y, 0); }

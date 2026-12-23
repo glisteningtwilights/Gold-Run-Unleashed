@@ -16,7 +16,8 @@
 #include <cstdlib>
 
 namespace gru {
-std::atomic<float> g_game_progress{0.0f}; std::atomic<bool> g_loading_hidden{false}; std::atomic<bool> g_ui_settled{false};
+std::atomic<float> g_game_progress{0.0f}; TextInput g_text_input;
+std::atomic<bool> g_loading_hidden{false}; std::atomic<bool> g_ui_settled{false};
 static int g_display_w = 540, g_display_h = 960;
 void set_display_size(int w, int h) { g_display_w = w; g_display_h = h; }
 
@@ -196,6 +197,10 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         uint64_t pa = jvm.new_byte_array(payload);
         m.call_on_thread(*java_thread, fn, {jvm.env(), jvm.new_class("com/unity3d/player/UnityPlayer"), jvm.new_string(obj), jvm.new_string(method), pa}); };
     install_offers(jvm, post, send_message);
+    jvm.register_method("com/unity3d/player/UnityPlayer", "showSoftInput", "(Ljava/lang/String;IZZZZLjava/lang/String;IZZ)V", [](Jvm& j, uint64_t, std::vector<Jvm::Value>& a) {
+        auto* o = a.empty() ? nullptr : j.get(a[0].i); g_text_input = {true, o && o->kind == Jvm::Object::String ? o->s : std::string(), a.size() > 7 ? int(int32_t(a[7].i)) : 0}; return Jvm::Value{}; });
+    jvm.register_method("com/unity3d/player/UnityPlayer", "hideSoftInput", "()V", [](Jvm&, uint64_t, std::vector<Jvm::Value>&) { g_text_input.open = false; return Jvm::Value{}; });
+    jvm.register_method("com/unity3d/player/UnityPlayer", "setSoftInputStr", "(Ljava/lang/String;)V", [](Jvm&, uint64_t, std::vector<Jvm::Value>&) { return Jvm::Value{}; });
     // The game's saves. Its C# layer keeps everything (progress, coins, settings) in Android SharedPreferences through its own Preferences class, and Unity keeps
     // PlayerPrefs in another one. Each named preference file lives in the saves folder as <name>.prefs: one "type<TAB>key<TAB>value" line per entry.
     {

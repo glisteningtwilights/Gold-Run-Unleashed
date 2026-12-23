@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <map>
 #include <nlohmann/json.hpp>
 #include "gru/detour.h"
 #include "offers.h"
@@ -79,11 +80,28 @@ EventSettings event_settings(const std::string& plan_json, int64_t now, const st
         if (Slot s = slot(plan, "track", now); !s.event.empty()) if (json e = track(s, plan); !e.is_null()) { live["lOFILEs"] = {e}; out.managers.insert("FloorIsLavaManager"); }
         if (Slot s = slot(plan, "meowathon", now); !s.event.empty()) if (json e = meowathon(s); !e.is_null()) { live["eMv2"] = {e}; out.managers.insert("ExtractionModeManager"); }
         if (Slot s = slot(plan, "road", now); !s.event.empty()) { live["cOs"] = {road(s)}; out.managers.insert("CascadeOfferManager"); }
-        out.soccer = plan.value("soccer", false); out.arena = plan.value("arena", false);
+        out.soccer = plan.value("soccer", false); out.soccer_rate = text_at(plan, "soccer_rate"); out.arena = plan.value("arena", false);
         out.side_world = text_at(plan, "side_world"); out.carnival_city = text_at(plan, "city") == "carnival";
     } catch (const json::exception& e) { std::fprintf(stderr, "[events] the event plan could not be read: %s\n", e.what()); return {}; }
+    json shop = json::object();
+    if (!packs.empty() && plan.contains("shop") && plan["shop"].is_object()) {   // what the shop shows besides its ordinary packs. More bundles exist, but their pictures were on the server
+        static const std::map<std::string, std::string> kOffers = {{"ultimate", "unlock.fullgame.low"}, {"mega", "unlock.mega.sale.v2"}, {"vip", "unlock.vip.characters"}, {"worlds", "unlock.all.worlds"}};
+        json offers = json::array(), outfits = json::array();
+        for (auto& o : plan["shop"].value("offers", json::array())) if (o.is_string()) {
+            const auto known = kOffers.find(o.get<std::string>()); if (known == kOffers.end()) continue;
+            const std::string id = "com.outfit7.talkingtomgoldrun." + known->second; offers.push_back({{"id", id}, {"iId", id}, {"iN", false}});
+        }
+        if (plan["shop"].value("outfits", false)) for (const char* who : {"agent_tom", "astronaut_tom", "captain_tom", "carnival_angela", "carnival_tom", "champion_tom", "cowboy_angela", "cowboy_tom", "cyber_angela", "cyclist_angela", "digi_angela",
+            "dino_tom", "elf_angela", "fireman_tom", "football_tom", "general_tom", "genie_angela", "gingerbread_ben", "goalkeeper_ginger", "gymnast_angela", "hyper_tom", "iron_ben", "king_tom", "kpop2_angela", "kungfu_hank", "lucky_angela",
+            "mighty_angela", "mighty_tom", "mummy_tom", "persimmon_angela", "phoenix_angela", "pirate_angela", "pirate_ginger", "police_angela", "police_hank", "police_tom", "princess_angela", "recycling_angela", "robo_tom", "santa_tom",
+            "shark_hank", "skater_angela", "snowman_tom", "splashy_tom", "stone_age_hank", "storm_becca", "super_angela", "super_ginger", "super_tom", "tarantula_tom", "unicorn_angela", "valentine_angela", "valkyrie_angela", "vr_gamer_tom",
+            "witch_angela", "zombie_ben"}) outfits.push_back({{"id", who}, {"sh", true}, {"n", false}, {"s", false}, {"p", false}});   // the game picks four of those not owned yet
+        if (!offers.empty()) ext["sIS"] = offers;
+        if (!outfits.empty()) shop["cIO"] = outfits;
+        out.managers.insert("ShopConfigurationManager");
+    }
     if (!packs.empty()) { ext["sIts"] = json::parse(packs); out.managers.insert("BackendIapPackManager"); }
-    if (!out.managers.empty()) { json all = {{"c7", {{"loe", live}}}}; if (!ext.empty()) all["ext"] = ext; out.text = all.dump(); }
+    if (!out.managers.empty()) { json all = {{"c7", {{"loe", live}}}}; if (!shop.empty()) all["c7"]["iSBC"] = shop; if (!ext.empty()) all["ext"] = ext; out.text = all.dump(); }
     return out;
 }
 
@@ -165,9 +183,12 @@ void install_events(Machine& m, const std::string& plan_json) {
         std::fprintf(stderr, "[events] arena wipeout: %s\n", ok ? "on" : "not possible in this game build");
     }
     if (g_active.soccer) {
-        // SpecialSegmentLevelBlockGenerator.IsFootballLevelBlockValid: the pitches come with the Sports League event, or with a switch that always says no in this build. Say yes for it.
-        const uint64_t at = base + 0x2caabb4; const bool ok = mem.read<uint32_t>(at) == 0x97F8C005u;
-        if (ok) { mem.write<uint32_t>(at, 0x52800020u); m.invalidate_code(at, 4); }
+        // SpecialSegmentLevelBlockGenerator.IsFootballLevelBlockValid: the pitches come with the Sports League event or with a switch that always says no in this build, and otherwise
+        // by a chance that is 0 without the server's settings. "often" turns the switch to yes; the others give the chance, for the event too.
+        const uint64_t at = base + 0x2caaba4; const bool ok = mem.read<uint32_t>(at) == 0x370000C0u && mem.read<uint32_t>(at + 0x10) == 0x97F8C005u && mem.read<uint32_t>(at + 0x60) == 0xBD401101u;
+        if (ok && g_active.soccer_rate == "often") mem.write<uint32_t>(at + 0x10, 0x52800020u);
+        else if (ok) { mem.write<uint32_t>(at, 0xD503201Fu); mem.write<uint32_t>(at + 0x10, 0x52800000u); mem.write<uint32_t>(at + 0x60, g_active.soccer_rate == "some" ? 0x1E2C1001u : 0x1E281001u); }   // fmov s1, 0.5 or 0.125
+        if (ok) m.invalidate_code(at, 0x64);
         std::fprintf(stderr, "[events] soccer zones: %s\n", ok ? "on" : "not possible in this game build");
     }
     if (g_active.carnival_city) {
