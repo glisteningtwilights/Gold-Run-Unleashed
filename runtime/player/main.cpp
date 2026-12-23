@@ -36,12 +36,15 @@ struct Args {
     gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log, cache; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon; float render_scale = 1.0f; std::string window_mode = "windowed"; bool free_window = false, widescreen = false, widescreen_patches = false;
 };
 
+// Paths come in the system's own encoding, like the other options.
+std::string read_text(const std::string& path) { std::ifstream f(path, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
+
 bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; i++) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
         else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--icon") a.icon = val(); else if (k == "--cache") a.opt.cache_dir = val(); else if (k == "--render-scale") a.render_scale = float(std::atof(val().c_str())); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
-        else if (k == "--fps") { int f = std::atoi(val().c_str()); a.fps = (f <= 0 || f > 120) ? 120 : f; } else if (k == "--window-mode") a.window_mode = val(); else if (k == "--free") a.free_window = true; else if (k == "--widescreen") a.widescreen = true; else if (k == "--widescreen-patches") a.widescreen_patches = true; else if (k == "--events") a.opt.events = gru::split_event_list(val());
+        else if (k == "--fps") { int f = std::atoi(val().c_str()); a.fps = (f <= 0 || f > 120) ? 120 : f; } else if (k == "--window-mode") a.window_mode = val(); else if (k == "--free") a.free_window = true; else if (k == "--widescreen") a.widescreen = true; else if (k == "--widescreen-patches") a.widescreen_patches = true; else if (k == "--event-plan") a.opt.event_plan = read_text(val());
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
     if (a.opt.lib_dir.empty() || a.opt.data_dir.empty() || a.opt.user_dir.empty() || a.opt.apk_path.empty()) {

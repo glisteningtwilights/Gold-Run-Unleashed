@@ -57,7 +57,7 @@ uint64_t Session::native(const char* tail) const {
 }
 
 bool Session::start(const SessionOptions& opt, std::string& err) {
-    events_ = opt.events;
+    event_plan_ = opt.event_plan;
     auto step = [&](const char* text, double f) { std::fprintf(stderr, "step: %s\n", text); if (opt.on_step) opt.on_step(text, f); };
     machine_ = std::make_unique<Machine>();
     Machine& m = *machine_; m.start_preemption();
@@ -219,7 +219,7 @@ void Session::keep_animations_loaded(uint64_t base) {
 
 void Session::frame() {
     // As soon as the game's own code is running (it reports loading progress): an error during loading froze it just the same.
-    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); if (!events_.empty()) install_events(*machine_, events_); }
+    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); if (!event_plan_.empty()) install_events(*machine_, event_plan_); }
     if (esc_recent_ > 0) esc_recent_--;
     if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };

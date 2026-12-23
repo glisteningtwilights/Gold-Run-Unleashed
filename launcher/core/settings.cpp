@@ -56,18 +56,14 @@ bool save_graphics(const Layout& l, const Graphics& g, std::string& error) {
               {"anti_aliasing", g.anti_aliasing}, {"vsync", g.vsync}, {"widescreen", g.widescreen}, {"widescreen_patches", g.widescreen_patches}, {"frame_limit", g.frame_limit}};
     return write(l.settings() / "graphics.json", j, error);
 }
-std::string event_list(const LauncherSettings& s) {
-    std::string out; if (s.event_lava_escape) out = "lava-escape"; if (s.event_relic_rush) out += (out.empty() ? "" : ",") + std::string("relic-rush"); return out;
-}
 LauncherSettings load_launcher(const Layout& l) {
     LauncherSettings s; json j = read(l.settings() / "launcher.json");
     s.theme = j.value("theme", s.theme); s.accent = j.value("accent", s.accent); s.discord_presence = j.value("discord_presence", s.discord_presence); s.debug_console = j.value("debug_console", s.debug_console); s.purchases_enabled = j.value("purchases_enabled", s.purchases_enabled); s.ads_mode = j.value("ads_mode", s.ads_mode); s.auto_update = j.value("auto_update", s.auto_update); s.update_channel = j.value("update_channel", s.update_channel);
-    s.event_lava_escape = j.value("event_lava_escape", s.event_lava_escape); s.event_relic_rush = j.value("event_relic_rush", s.event_relic_rush);
     s.last_tab = j.value("last_tab", s.last_tab); s.window_x = j.value("window_x", s.window_x); s.window_y = j.value("window_y", s.window_y);
     return s;
 }
 bool save_launcher(const Layout& l, const LauncherSettings& s, std::string& error) {
-    json j = {{"theme", s.theme}, {"accent", s.accent}, {"discord_presence", s.discord_presence}, {"debug_console", s.debug_console}, {"purchases_enabled", s.purchases_enabled}, {"ads_mode", s.ads_mode}, {"auto_update", s.auto_update}, {"update_channel", s.update_channel}, {"event_lava_escape", s.event_lava_escape}, {"event_relic_rush", s.event_relic_rush},
+    json j = {{"theme", s.theme}, {"accent", s.accent}, {"discord_presence", s.discord_presence}, {"debug_console", s.debug_console}, {"purchases_enabled", s.purchases_enabled}, {"ads_mode", s.ads_mode}, {"auto_update", s.auto_update}, {"update_channel", s.update_channel},
               {"last_tab", s.last_tab}, {"window_x", s.window_x}, {"window_y", s.window_y}};
     return write(l.settings() / "launcher.json", j, error);
 }

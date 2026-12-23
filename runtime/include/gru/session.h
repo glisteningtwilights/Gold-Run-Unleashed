@@ -17,7 +17,7 @@ struct SessionOptions {
     std::string cache_dir;   // shader and system-info caches (the launcher's cache folder); falls back to <user_dir>/cache
     std::string user_dir;   // where saves and caches live; created if missing
     std::string apk_path;   // the player's APK, for resources the engine reads from it
-    std::vector<std::string> events;   // limited-time events to switch on (see events.h)
+    std::string event_plan;   // the launcher's event and world choices as text (see events.h)
     int width = 540, height = 960;
     std::function<void(const std::string& status, double fraction)> on_step;   // start-up progress, 0..1
 };
@@ -61,7 +61,7 @@ public:
     void carry_on_after_errors();       // once the game is up: its fatal errors go to the callback instead of putting it to sleep for good
     void trace_format_errors();
     void keep_animations_loaded(uint64_t base);
-    bool errors_patched_ = false; std::vector<std::string> events_;
+    bool errors_patched_ = false; std::string event_plan_;
     void patch_tick();                  // call every half second or so once the game is showing: applies / undoes the patches as the window shape changes
     void ui_probe();
     void input_probe();   // debug aid (F8): the game's own movement/input methods, their parameter types and enum values

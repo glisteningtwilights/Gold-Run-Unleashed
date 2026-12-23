@@ -28,7 +28,6 @@ struct LauncherSettings {
     bool debug_console = false;         // open a console window with live log output while the game runs
     bool purchases_enabled = false;     // off by default: purchases are claimed for free instead
     std::string ads_mode = "instant_reward";   // "instant_reward" or "offline"
-    bool event_lava_escape = false, event_relic_rush = false;   // limited-time events, run locally (off: the game as it is without a connection)
     bool auto_update = true;            // look for a newer release at start; the installed version also installs it
     std::string update_channel;         // "stable" or "nightly"; empty follows the kind of build that is running
     int last_tab = 0;                   // the tab that was open when the launcher closed
@@ -44,7 +43,6 @@ WindowSize window_size(const Graphics& g);
 
 Graphics load_graphics(const Layout& l);
 bool save_graphics(const Layout& l, const Graphics& g, std::string& error);
-std::string event_list(const LauncherSettings& s);   // the chosen events for the player's --events option, comma separated; empty if none
 LauncherSettings load_launcher(const Layout& l);
 bool save_launcher(const Layout& l, const LauncherSettings& s, std::string& error);
 

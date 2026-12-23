@@ -2,9 +2,11 @@
 // Flat design drawn with plain Win32. Buttons, checkboxes and tabs are owner-drawn so they follow the chosen theme and accent colour.
 #include <miniz.h>
 #include <fstream>
+#include "events.h"
 #include "installer.h"
 #include "mods_create.h"
 #include "mods.h"
+#include "rewards_win.h"
 #include "saves.h"
 #include "settings.h"
 #include "sha256.h"
@@ -18,9 +20,13 @@
 #include <windowsx.h>
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cwchar>
 #include <cwctype>
+#include <ctime>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -31,9 +37,9 @@
 using namespace gru_launcher;
 
 namespace {
-enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabMods, kTabCreator,
+enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kLavaEscape, kRelicRush, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kSideWorld, kCity, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
 struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
@@ -54,7 +60,7 @@ Palette make_palette(const std::string& theme, const std::string& accent) {
     return p;
 }
 
-Layout g_layout; Graphics g_gfx; LauncherSettings g_set;
+Layout g_layout; Graphics g_gfx; LauncherSettings g_set; Events g_events;
 const std::string g_version = GRU_VERSION;   // the release this launcher belongs to ("dev" for a local build, which never updates)
 enum class Latest { Unknown, Checking, Yes, No, Failed, Dev };   // is this build the newest one on its channel?
 std::string g_check_error; Latest g_latest = Latest::Unknown; HWND g_version_text;
@@ -66,9 +72,9 @@ HWND g_win, g_status, g_detail, g_progress, g_play, g_install, g_mods, g_hover, 
 HFONT g_font, g_bold, g_big, g_small;
 std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g_dpi = 96;
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
-std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[5];   // Home, Options, Patches, Mods, Creator
+std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[6];   // Home, Options, Patches, Events, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 396; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -93,6 +99,10 @@ HWND combo(int pg, int id, int x, int y, int w, std::initializer_list<const wcha
     SendMessageW(c, CB_SETCURSEL, sel, 0); return c;
 }
 HWND edit(int pg, int id, int x, int y, int w, int h = 24) { return make(pg, L"EDIT", L"", WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, x, y, w, h, id); }
+HWND combo_named(int pg, int id, int x, int y, int w, const std::vector<Named>& items, const std::string& chosen) {
+    HWND c = combo(pg, id, x, y, w, {}, 0); int at = 0; for (size_t i = 0; i < items.size(); i++) { SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(items[i].name).c_str())); if (chosen == items[i].id) at = int(i); }
+    SendMessageW(c, CB_SETCURSEL, WPARAM(at), 0); return c;
+}
 int sel(int id) { return int(SendDlgItemMessageW(g_win, id, CB_GETCURSEL, 0, 0)); }
 bool checked(int id) { return GetWindowLongPtrW(GetDlgItem(g_win, id), GWLP_USERDATA) != 0; }
 std::string text_of(int id) { wchar_t b[256] = L""; GetDlgItemTextW(g_win, id, b, 256); return narrow(b); }
@@ -109,7 +119,7 @@ void apply_theme() {
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     SetClassLongPtrW(g_win, GCLP_HBRBACKGROUND, LONG_PTR(g_bg_brush));
     const wchar_t* combo_theme = g_p.dark ? L"DarkMode_CFD" : L"Explorer"; const wchar_t* list_theme = g_p.dark ? L"DarkMode_Explorer" : L"Explorer";
-    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kTheme, kAccent, kChannel}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
+    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kSideWorld, kCity}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kName, kModId, kAuthor, kDescription}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     if (g_mods) SetWindowTheme(g_mods, list_theme, nullptr);
     if (g_progress) { SendMessageW(g_progress, PBM_SETBARCOLOR, 0, g_p.accent); SendMessageW(g_progress, PBM_SETBKCOLOR, 0, g_p.surface); }
@@ -118,8 +128,8 @@ void apply_theme() {
     rebuild_banner(); RedrawWindow(g_win, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);   // tabs included
 }
 
-void fit_window(int t) {   // the Mods tab needs more room than the others
-    RECT r{0, 0, S(W), S(kTop + (t == 3 ? kModsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
+void fit_window(int t) {   // the Events and Mods tabs need more room than the others
+    RECT r{0, 0, S(W), S(kTop + (t == 4 ? kModsTabH : t == 3 ? kEventsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
     SetWindowPos(g_win, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
@@ -140,7 +150,7 @@ HBITMAP make_icon(const std::vector<unsigned char>& png, int sz) {   // the mod'
     stbi_image_free(px); return bmp;
 }
 
-void update_mods_widgets() { if (g_mods_empty) ShowWindow(g_mods_empty, g_tab == 3 && g_mod_list.empty() ? SW_SHOW : SW_HIDE); }
+void update_mods_widgets() { if (g_mods_empty) ShowWindow(g_mods_empty, g_tab == 4 && g_mod_list.empty() ? SW_SHOW : SW_HIDE); }
 
 void refresh_mods() {
     if (!g_mods) return;
@@ -251,9 +261,9 @@ void draw_mod_row(const DRAWITEMSTRUCT* d) {
 
 void refresh_update_ui();
 void show_tab(int t) {
-    g_tab = t; fit_window(t); for (int i = 0; i < 5; i++) for (HWND c : g_pages[i]) ShowWindow(c, i == t ? SW_SHOW : SW_HIDE);
+    g_tab = t; fit_window(t); for (int i = 0; i < 6; i++) for (HWND c : g_pages[i]) ShowWindow(c, i == t ? SW_SHOW : SW_HIDE);
     if (g_progress) ShowWindow(g_progress, t == 0 && g_busy ? SW_SHOW : SW_HIDE);
-    if (t == 3) refresh_mods();
+    if (t == 4) refresh_mods();
     update_mods_widgets(); refresh_update_ui(); InvalidateRect(g_win, nullptr, FALSE);
 }
 
@@ -316,6 +326,45 @@ void sync_widescreen() {
     if (HWND c = GetDlgItem(g_win, kWidePatches)) EnableWindow(c, inWidescreen); 
 }
 
+// ---- the Events tab
+constexpr int kDays[] = {1, 2, 3, 5, 7, 10, 14, 21, 30};
+struct EventRow { int event, days, ends; Slot Events::*slot; const std::vector<Named>& (*all)(); };
+const EventRow kEventRows[] = {{kMainEvent, kMainDays, kMainEnds, &Events::main, main_events}, {kTrackEvent, kTrackDays, kTrackEnds, &Events::track, track_events},
+                               {kMeowathon, kMeowathonDays, kMeowathonEnds, &Events::meowathon, meowathon_editions}, {kRoad, kRoadDays, kRoadEnds, &Events::road, road_events}};
+int64_t now_ms() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count(); }
+std::wstring ends_text(const Slot& s) {   // when the current round is over, in local time
+    if (s.event.empty()) return L""; const int64_t length = s.days * int64_t(86400000), now = now_ms(), first = std::min(s.started, now), end = first + ((now - first) / length + 1) * length;
+    const std::time_t t = std::time_t(end / 1000); wchar_t b[64] = L""; if (const std::tm* l = std::localtime(&t)) std::wcsftime(b, 64, L"until %d %b, %H:%M", l); return b;
+}
+void show_events() {
+    for (auto& r : kEventRows) if (HWND c = GetDlgItem(g_win, r.ends)) { SetWindowTextW(c, ends_text(g_events.*r.slot).c_str()); EnableWindow(GetDlgItem(g_win, r.days), !(g_events.*r.slot).event.empty()); }
+    bool any = false; for (auto& r : kEventRows) any |= !(g_events.*r.slot).event.empty(); if (HWND c = GetDlgItem(g_win, kRestartEvents)) { EnableWindow(c, any); InvalidateRect(c, nullptr, FALSE); }
+    if (HWND c = GetDlgItem(g_win, kRewards)) { EnableWindow(c, !g_events.track.event.empty()); InvalidateRect(c, nullptr, FALSE); }
+}
+void save_events_ui() { std::string e; if (!save_events(g_layout, g_events, e)) MessageBoxW(g_win, widen("Your event choices could not be saved:\n" + e).c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
+void read_events() {   // changing an event or how long it lasts starts it from now
+    if (!GetDlgItem(g_win, kMainEvent)) return; bool changed = false;
+    for (auto& r : kEventRows) {
+        Slot& s = g_events.*r.slot; const std::string event = r.all()[size_t(std::max(0, sel(r.event)))].id; const int days = kDays[std::clamp(sel(r.days), 0, int(std::size(kDays)) - 1)];
+        if (event == s.event && days == s.days) continue;
+        if (r.slot == &Events::track && !event.empty() && event != s.event) { const std::string other = event == "relic-rush" ? "lava-escape" : "relic-rush"; if (g_events.rewards == original_track(other)) g_events.rewards = original_track(event); }   // the player's own rewards are kept
+        s = {event, days, now_ms()}; changed = true;
+    }
+    const std::string side = side_worlds()[size_t(std::max(0, sel(kSideWorld)))].id, city = city_looks()[size_t(std::max(0, sel(kCity)))].id; const bool soccer = checked(kSoccer);
+    if (side != g_events.side_world || city != g_events.city || soccer != g_events.soccer) { g_events.side_world = side; g_events.city = city; g_events.soccer = soccer; changed = true; }
+    if (changed) { save_events_ui(); show_events(); }
+}
+void draw_button(const DRAWITEMSTRUCT* d);
+void rewards_ui() {
+    const WindowLook look{g_win, g_dpi, g_font, g_bold, g_small, g_p.bg, g_p.surface, g_p.text, g_p.muted, g_p.bad, g_bg_brush, g_surface_brush, g_p.dark, draw_button};
+    if (!edit_rewards(look, g_events.track.event, g_events.rewards)) return;
+    g_events.track.started = now_ms(); save_events_ui(); show_events();   // the game starts an event with different rewards from the beginning anyway
+}
+void restart_events_ui() {
+    if (MessageBoxW(g_win, L"Start every chosen event again from now?\n\nTokens and rewards you have not claimed in them are lost.", L"Start events again", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    for (auto& r : kEventRows) (g_events.*r.slot).started = now_ms(); save_events_ui(); show_events();
+}
+
 void read_controls() {   // only controls that are on screen are read; everything else keeps its saved value
     static const char* apis[] = {"d3d11", "native-opengl", "native-vulkan"}; static const char* themes[] = {"dark", "light", "system"};
     static const char* accents[] = {"blue", "teal", "green", "violet", "coral", "gold"}; static const double scales[] = {0.75, 1.0, 1.25, 1.5, 2.0}; static const double renders[] = {1.0, 1.5, 2.0, 3.0}; static const char* aas[] = {"off", "lite", "fxaa", "smaa"};
@@ -330,8 +379,7 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kWide)) g_gfx.widescreen = checked(kWide); sync_widescreen();
     if (has(kWidePatches)) g_gfx.widescreen_patches = checked(kWidePatches);
     if (has(kFps)) { static const int caps[] = {30, 60, 90, 120}; g_gfx.frame_limit = caps[std::clamp(sel(kFps), 0, 3)]; }
-    if (has(kLavaEscape)) g_set.event_lava_escape = checked(kLavaEscape);
-    if (has(kRelicRush)) g_set.event_relic_rush = checked(kRelicRush);
+    read_events();
     if (has(kDiscord)) g_set.discord_presence = checked(kDiscord);
     if (has(kPurchases)) g_set.purchases_enabled = checked(kPurchases);
     if (has(kDebug)) g_set.debug_console = checked(kDebug);
@@ -373,7 +421,7 @@ void play() {
     read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
-        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (event_list(g_set).empty() ? L"" : L" --events " + widen(event_list(g_set))) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
+        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (g_events.any() ? L" --event-plan \"" + events_file(g_layout).wstring() + L"\"" : L"") + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
@@ -441,7 +489,7 @@ void draw_button(const DRAWITEMSTRUCT* d) {
         if (on) { RECT u{r.left + S(10), r.bottom - S(3), r.right - S(10), r.bottom}; HBRUSH b = CreateSolidBrush(g_p.accent); FillRect(dc, &u, b); DeleteObject(b); }
         return;
     }
-    if (id == kVsync || id == kWide || id == kWidePatches || id == kLavaEscape || id == kRelicRush || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {   // checkbox
+    if (id == kVsync || id == kWide || id == kWidePatches || id == kSoccer || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {   // checkbox
         FillRect(dc, &r, g_bg_brush); bool on = GetWindowLongPtrW(d->hwndItem, GWLP_USERDATA) != 0;
         int bs = S(16), top = (r.bottom - r.top - bs) / 2; RECT box{r.left, top, r.left + bs, top + bs};
         HBRUSH b = CreateSolidBrush(on ? g_p.accent : (hot ? g_p.hot : g_p.surface)); FillRect(dc, &box, b); DeleteObject(b);
@@ -453,7 +501,7 @@ void draw_button(const DRAWITEMSTRUCT* d) {
         if (d->itemState & ODS_FOCUS) { RECT fr{box.left - 2, box.top - 2, box.right + 2, box.bottom + 2}; DrawFocusRect(dc, &fr); }
         return;
     }
-    bool primary = id == kPlay || id == kCreate || id == kUpdate || id == kPopInstall;
+    bool primary = id == kPlay || id == kCreate || id == kUpdate || id == kPopInstall || id == IDOK;
     COLORREF fill = off ? (primary ? mix(g_p.accent, g_p.bg, 65) : g_p.surface) : primary ? (down ? g_p.accent_down : hot ? g_p.accent_hot : g_p.accent) : (down ? g_p.line : hot ? g_p.hot : g_p.surface);
     HBRUSH b = CreateSolidBrush(fill); FillRect(dc, &r, b); DeleteObject(b);
     if (!primary) { HBRUSH fb = CreateSolidBrush(g_p.line); FrameRect(dc, &r, fb); DeleteObject(fb); }
@@ -528,7 +576,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             HPEN p = CreatePen(PS_SOLID, 1, g_p.line); HGDIOBJ o = SelectObject(dc, p); MoveToEx(dc, 0, S(kHeader + kTabs), nullptr); LineTo(dc, r.right, S(kHeader + kTabs)); SelectObject(dc, o); DeleteObject(p);
             EndPaint(h, &ps); return 0; }
         case WM_CTLCOLORSTATIC: { HDC dc = HDC(wp); HWND c = HWND(lp); int id = GetDlgCtrlID(c); SetBkColor(dc, id == kModsEmpty ? g_p.surface : g_p.bg);
-            SetTextColor(dc, id == kVersion ? (g_latest == Latest::Yes ? g_p.good : (g_latest == Latest::No || g_latest == Latest::Failed) ? g_p.bad : g_p.muted) : id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
+            SetTextColor(dc, id == kVersion ? (g_latest == Latest::Yes ? g_p.good : (g_latest == Latest::No || g_latest == Latest::Failed) ? g_p.bad : g_p.muted) : id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || (id >= kMainEnds && id <= kRoadEnds) || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
         case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
         case WM_MEASUREITEM: { auto* mi = reinterpret_cast<MEASUREITEMSTRUCT*>(lp); if (mi->CtlID == kModList) { mi->itemHeight = UINT(S(kRow)); return TRUE; } break; }
         case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else draw_button(di); return TRUE; }
@@ -541,6 +589,8 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kUpdate && code == BN_CLICKED) { if (g_layout.installed) { if (game_running()) MessageBoxW(h, L"Close the game first, then update.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else begin_update_download(); } else ShellExecuteW(h, L"open", widen(g_update.page_url).c_str(), nullptr, nullptr, SW_SHOW); }
             else if (id == kCheckUpdate && code == BN_CLICKED) { if (!g_updating && g_latest != Latest::Checking) { g_manual_check = true; g_latest = Latest::Checking; refresh_version(); std::thread(check_for_update, update_channel()).detach(); } }
             else if (id == kOpenFolder) ShellExecuteW(h, L"open", g_layout.root.c_str(), nullptr, nullptr, SW_SHOW);
+            else if (id == kRewards && code == BN_CLICKED) rewards_ui();
+            else if (id == kRestartEvents && code == BN_CLICKED) restart_events_ui();
             else if (id == kExportSaves && code == BN_CLICKED) export_saves_ui();
             else if (id == kImportSaves && code == BN_CLICKED) import_saves_ui();
             else if (id == kOpenLogs) ShellExecuteW(h, L"open", g_layout.logs().c_str(), nullptr, nullptr, SW_SHOW);
@@ -553,7 +603,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kImportMod) {
                 wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = h; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Mods (*.tompack)\0*.tompack\0"; o.Flags = OFN_FILEMUSTEXIST;
                 if (GetOpenFileNameW(&o)) { std::error_code ec; std::filesystem::copy_file(file, g_layout.mods() / std::filesystem::path(file).filename(), std::filesystem::copy_options::overwrite_existing, ec); refresh_mods(); }
-            } else if (id == kVsync || id == kWide || id == kWidePatches || id == kLavaEscape || id == kRelicRush || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {
+            } else if (id == kVsync || id == kWide || id == kWidePatches || id == kSoccer || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
             } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
@@ -594,15 +644,15 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     std::string err; if (!g_layout.create(err)) { MessageBoxW(nullptr, widen("This folder is not writable. Move Gold Run: Unleashed somewhere you can write to.\n\n" + err).c_str(), L"Gold Run: Unleashed", MB_ICONERROR); return 1; }
     INITCOMMONCONTROLSEX icc{sizeof icc, ICC_PROGRESS_CLASS | ICC_STANDARD_CLASSES}; InitCommonControlsEx(&icc);
     g_font = font(10, FW_NORMAL); g_bold = font(10, FW_SEMIBOLD); g_big = font(13, FW_SEMIBOLD); g_small = font(8, FW_SEMIBOLD);
-    g_gfx = load_graphics(g_layout); g_set = load_launcher(g_layout); load_banner(); g_p = make_palette(g_set.theme, g_set.accent);
+    g_gfx = load_graphics(g_layout); g_set = load_launcher(g_layout); g_events = load_events(g_layout); load_banner(); g_p = make_palette(g_set.theme, g_set.accent);
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = inst; wc.lpszClassName = L"GoldRunUnleashedLauncher"; wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); wc.hbrBackground = g_bg_brush; RegisterClassW(&wc);
     const int H = kTop + kPlainH;
     DWORD style = g_style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN; RECT r{0, 0, S(W), S(H)}; AdjustWindowRect(&r, style, FALSE);
     g_win = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
 
-    const wchar_t* names[] = {L"Home", L"Options", L"Patches", L"Mods", L"Creator"};   // tabs
-    for (int i = 0; i < (kShowUnfinished ? 5 : 3); i++) button(-1, names[i], M + i * 96, kHeader, 92, kTabs, kTabHome + i);
+    const wchar_t* names[] = {L"Home", L"Options", L"Patches", L"Events", L"Mods", L"Creator"};   // tabs
+    for (int i = 0; i < (kShowUnfinished ? 6 : 4); i++) button(-1, names[i], M + i * 96, kHeader, 92, kTabs, kTabHome + i);
     const int y = kTop, cw = W - 2 * M;
 
     // Home
@@ -653,29 +703,39 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     make(2, L"STATIC", L"Lets a wide window show more of the scene at the sides instead of black bars. Wide windows look best with the Free or Desktop window ratio.", SS_NOPREFIX, M + 28, y + 54, cw - 28, 40, 0, g_small);
     check(2, L"Widescreen Patches (experimental)", M, y + 110, 300, kWidePatches, g_gfx.widescreen_patches); sync_widescreen();
     make(2, L"STATIC", L"Fixes how some screens look in a wide window. Needs Allow Widescreen. Leave it off to keep the game laid out exactly like the original.", SS_NOPREFIX, M + 28, y + 138, cw - 28, 40, 0, g_small);
-    heading(2, L"EVENTS (EXPERIMENTAL)", M, y + 196, 300);
-    check(2, L"Lava Escape", M, y + 222, 200, kLavaEscape, g_set.event_lava_escape); check(2, L"Relic Rush", M + 210, y + 222, 200, kRelicRush, g_set.event_relic_rush);
-    make(2, L"STATIC", L"Limited-time events, run on this computer without a connection. Each lasts a week, then starts again. With both on, they take turns. Rewards are our own and may differ from the original.", SS_NOPREFIX, M + 28, y + 250, cw - 28, 54, 0, g_small);
+    // Events
+    heading(3, L"EVENTS (EXPERIMENTAL)", M, y, 300); int ey = y + 26; static const wchar_t* rows[] = {L"Main event", L"Track event", L"Meowathon", L"Reward path"};
+    for (int i = 0; i < 4; i++) {
+        const EventRow& r = kEventRows[i]; const Slot& s = g_events.*r.slot; label(3, rows[i], M, ey, 96); combo_named(3, r.event, M + 100, ey, 220, r.all(), s.event);
+        int di = 4; for (int d = 0; d < int(std::size(kDays)); d++) if (kDays[d] == s.days) di = d;
+        combo(3, r.days, M + 330, ey, 92, {L"1 day", L"2 days", L"3 days", L"5 days", L"7 days", L"10 days", L"14 days", L"21 days", L"30 days"}, di); label(3, L"", M + 432, ey, cw - 432, r.ends); ey += 34;
+        if (i == 1) { button(3, L"Customise rewards...", M + 100, ey, 220, 30, kRewards); ey += 40; }
+    }
+    button(3, L"Start events again", M + 100, ey, 220, 30, kRestartEvents); ey += 46;
+    heading(3, L"WORLDS (EXPERIMENTAL)", M, ey, 300); ey += 26;
+    label(3, L"Side world", M, ey, 96); combo_named(3, kSideWorld, M + 100, ey, 220, side_worlds(), g_events.side_world); ey += 34;
+    label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city); check(3, L"Soccer zones", M + 344, ey, 200, kSoccer, g_events.soccer); ey += 40;
+    make(3, L"STATIC", L"Everything here runs on this computer, without a connection. When an event is over it starts again. Changes count from the next time you press Play.", SS_NOPREFIX, M, ey, cw, 34, 0, g_small); show_events();
     if (kShowUnfinished) {
     // Mods
-    heading(3, L"MODS", M, y, 300);
-    g_mods = make(3, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS | LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, M, y + 26, cw, kModsH, kModList);
+    heading(4, L"MODS", M, y, 300);
+    g_mods = make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS | LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, M, y + 26, cw, kModsH, kModList);
     SendMessageW(g_mods, LB_SETITEMHEIGHT, 0, S(kRow)); SetWindowSubclass(g_mods, list_proc, 1, 0);
-    g_mods_empty = make(3, L"STATIC", L"No mods yet.\nUse Import mod to add a .tompack file, or build your own on the Creator tab.", SS_CENTER | SS_NOPREFIX | WS_CLIPSIBLINGS, M + 40, y + 26 + 96, cw - 80, 54, kModsEmpty);
+    g_mods_empty = make(4, L"STATIC", L"No mods yet.\nUse Import mod to add a .tompack file, or build your own on the Creator tab.", SS_CENTER | SS_NOPREFIX | WS_CLIPSIBLINGS, M + 40, y + 26 + 96, cw - 80, 54, kModsEmpty);
     const int by = y + 26 + kModsH + 12;
-    button(3, L"Move up", M, by, 80, 32, kModUp); button(3, L"Move down", M + 90, by, 96, 32, kModDown);
-    button(3, L"Import mod...", M + 214, by, 116, 32, kImportMod); button(3, L"Remove", M + 340, by, 80, 32, kRemoveMod); button(3, L"Open folder", M + 430, by, 110, 32, kOpenMods);
-    make(3, L"STATIC", L"Tick a mod to switch it on. Mods lower in the list load later and win when two change the same thing. Drag a mod to reorder it, or press Ctrl + Up or Down.", SS_NOPREFIX, M, by + 42, cw, 36, kModsHint, g_small);
+    button(4, L"Move up", M, by, 80, 32, kModUp); button(4, L"Move down", M + 90, by, 96, 32, kModDown);
+    button(4, L"Import mod...", M + 214, by, 116, 32, kImportMod); button(4, L"Remove", M + 340, by, 80, 32, kRemoveMod); button(4, L"Open folder", M + 430, by, 110, 32, kOpenMods);
+    make(4, L"STATIC", L"Tick a mod to switch it on. Mods lower in the list load later and win when two change the same thing. Drag a mod to reorder it, or press Ctrl + Up or Down.", SS_NOPREFIX, M, by + 42, cw, 36, kModsHint, g_small);
     // Creator
-    heading(4, L"NEW MOD", M, y, 300); int cy = y + 26;
-    label(4, L"Name", M, cy, 90); edit(4, kName, M + 100, cy, 300); cy += 34;
-    label(4, L"Mod id", M, cy, 90); edit(4, kModId, M + 100, cy, 300); label(4, L"like yourname.coolmod", M + 412, cy, 170, kHeading); cy += 34;
-    label(4, L"Author", M, cy, 90); edit(4, kAuthor, M + 100, cy, 300); cy += 34;
-    label(4, L"Description", M, cy, 90); edit(4, kDescription, M + 100, cy, 456); cy += 42;
-    button(4, L"Create mod", M, cy, 140, 34, kCreate); button(4, L"Open dev folder", M + 152, cy, 150, 34, kOpenDev);
-    g_create_result = label(4, L"", M, cy + 44, cw, kCreateResult);
+    heading(5, L"NEW MOD", M, y, 300); int cy = y + 26;
+    label(5, L"Name", M, cy, 90); edit(5, kName, M + 100, cy, 300); cy += 34;
+    label(5, L"Mod id", M, cy, 90); edit(5, kModId, M + 100, cy, 300); label(5, L"like yourname.coolmod", M + 412, cy, 170, kHeading); cy += 34;
+    label(5, L"Author", M, cy, 90); edit(5, kAuthor, M + 100, cy, 300); cy += 34;
+    label(5, L"Description", M, cy, 90); edit(5, kDescription, M + 100, cy, 456); cy += 42;
+    button(5, L"Create mod", M, cy, 140, 34, kCreate); button(5, L"Open dev folder", M + 152, cy, 150, 34, kOpenDev);
+    g_create_result = label(5, L"", M, cy + 44, cw, kCreateResult);
     }
-    apply_theme(); refresh_mods(); show_tab(std::clamp(g_set.last_tab, 0, kShowUnfinished ? 4 : 2));
+    apply_theme(); refresh_mods(); show_tab(std::clamp(g_set.last_tab, 0, kShowUnfinished ? 5 : 3));
     if (g_set.window_x != -32768) { POINT pt{g_set.window_x + 40, g_set.window_y + 20}; if (MonitorFromPoint(pt, MONITOR_DEFAULTTONULL)) SetWindowPos(g_win, nullptr, g_set.window_x, g_set.window_y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); }
      refresh_status(); ShowWindow(g_win, show); UpdateWindow(g_win); SetTimer(g_win, 1, 60, nullptr);
     if (g_set.auto_update && channel_of(g_version) != "dev") std::thread(check_for_update, update_channel()).detach();

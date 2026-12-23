@@ -2,91 +2,150 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
-#include <cstdlib>
-#include <sstream>
-#include "gru/il2cpp_bridge.h"
-#include "gru/machine.h"
+#include <nlohmann/json.hpp>
+#include "gru/detour.h"
 
 namespace gru {
 namespace {
-std::string g_settings;
-constexpr int64_t kDay = 86400000, kWeek = 7 * kDay, kFirstMonday = 4 * kDay;   // Unix time began on a Thursday
+using nlohmann::json;
+EventSettings g_active;
+constexpr int64_t kDay = 86400000;
 
-// Lava Escape and Relic Rush are two themes of one event. Each edition offers two characters: the last reward for everyone, and the pass holder's.
-// The game wants at least three steps, a character on both sides of the last one, and the pass's full shop name (it fails to start without).
-struct Characters { const char *free, *pass; };
-struct Theme { const char *name, *key, *pass; std::vector<Characters> editions; };   // the editions follow each other
-const Theme kThemes[] = {{"lava-escape", "LAVA", "com.outfit7.talkingtomgoldrun.lava_pass", {{"explorer_hank", "streamer_tom"}, {"skater_becca", "biker_tom"}, {"magma_ben", "aqua_hank"}}},
-                         {"relic-rush", "RELIC", "com.outfit7.talkingtomgoldrun.lava_pass_relic", {{"relic_becca", "relic_angela"}}}};
-// The original Lava Escape's steps, as players recorded them (talkingtomgoldrun.fandom.com/wiki/Lava_Escape): tokens needed, reward for everyone, pass reward.
-// Relic Rush's own are not known, so it uses the same.
-constexpr const char *kGold = "bar-gold", *kDiamonds = "diamond", *kDynamite = "dynamite", *kCards = "lucky-cards", *kVault = "free-vault", *kDiamondVault = "diamond-vault";
-struct Reward { const char* type; int amount; };
-struct Step { int tokens; Reward reward, pass_reward; };
-constexpr Step kSteps[] = {
-    {50, {kVault, 1}, {kDiamondVault, 1}}, {550, {kGold, 45}, {kDiamonds, 20}}, {1100, {kDiamonds, 1}, {kCards, 1}},
-    {1700, {kGold, 60}, {kGold, 830}}, {2300, {kCards, 1}, {kDynamite, 20}}, {2900, {kGold, 155}, {kDiamonds, 30}},
-    {3500, {kGold, 80}, {kGold, 900}}, {4200, {kDiamonds, 2}, {kGold, 920}}, {5200, {kGold, 95}, {kDiamonds, 30}},
-    {6200, {kCards, 1}, {"magnet", 1}}, {7000, {kGold, 105}, {kGold, 980}}, {7800, {kDiamonds, 3}, {kDiamonds, 30}},
-    {9400, {kGold, 120}, {kCards, 1}}, {10700, {kDiamonds, 3}, {kGold, 1000}}, {11700, {"helmet", 1}, {kDynamite, 30}},
-    {12700, {kGold, 140}, {kCards, 1}}, {13700, {kGold, 150}, {kGold, 1100}}, {14800, {kDiamonds, 4}, {kDiamonds, 30}},
-    {16300, {kGold, 165}, {kGold, 1100}}, {17200, {kCards, 1}, {"plane", 1}}, {18200, {kGold, 175}, {kCards, 1}},
-    {19200, {kDiamonds, 5}, {kDynamite, 20}}, {20300, {kGold, 190}, {kGold, 1100}}, {21900, {kGold, 200}, {kDiamonds, 40}},
-    {23000, {"doubler", 1}, {kDiamondVault, 1}}, {24100, {kGold, 210}, {kDynamite, 30}}, {25700, {kGold, 220}, {kCards, 1}},
-    {26800, {kDiamonds, 5}, {kDiamonds, 40}}, {28000, {kGold, 235}, {kGold, 1400}}, {29500, {kDynamite, 15}, {kDynamite, 50}},
-    {31200, {kGold, 245}, {kGold, 1400}}, {32200, {kDiamonds, 5}, {kDiamonds, 40}}, {33200, {kGold, 260}, {kDynamite, 30}},
-    {35000, {kGold, 270}, {kCards, 1}},
-};
-constexpr int kLastStep = 37200;
+std::string text_at(const json& j, const char* key) { auto i = j.find(key); return i != j.end() && i->is_string() ? i->get<std::string>() : std::string(); }
+int64_t number_at(const json& j, const char* key, int64_t fallback) { auto i = j.find(key); return i != j.end() && i->is_number() ? i->get<int64_t>() : fallback; }
 
-std::string floor_is_lava(const Theme& t, int64_t week, int64_t edition, int64_t start) {
-    if (const char* e = std::getenv("GRU_EVENT_EDITION")) edition = std::atoi(e);   // development aid
-    const Characters& c = t.editions[size_t(edition) % t.editions.size()];
-    std::ostringstream o;
-    o << "{\"id\":\"local-" << t.name << "-" << week << "\",\"sT\":" << start << ",\"eT\":" << start + kWeek << ",\"dID\":7,\"iAPID\":\"" << t.pass << "\",\"aFAC\":2,\"fCD\":2.0,\"sSXI\":false,\"rNOR\":0,\"t\":\"" << t.key << "\",\"fLMC\":[";
-    int reached = 0;   // the game counts each step from the one before
-    for (auto& s : kSteps) { o << "{\"tRTU\":" << s.tokens - reached << ",\"fRT\":\"" << s.reward.type << "\",\"fRA\":\"" << s.reward.amount << "\",\"sRT\":\"" << s.pass_reward.type << "\",\"sRA\":\"" << s.pass_reward.amount << "\"},"; reached = s.tokens; }
-    o << "{\"tRTU\":" << kLastStep - reached << ",\"fRT\":\"character\",\"fRA\":\"" << c.free << "\",\"sRT\":\"character\",\"sRA\":\"" << c.pass << "\"}]}";
-    return o.str();
+struct Slot { std::string event; int64_t start = 0, end = 0; int days = 7; };   // one chosen event and its current round
+Slot slot(const json& plan, const char* key, int64_t now) {
+    Slot s; auto i = plan.find(key); if (i == plan.end() || !i->is_object()) return s;
+    s.event = text_at(*i, "event"); s.days = int(std::clamp<int64_t>(number_at(*i, "days", 7), 1, 60));
+    const int64_t length = s.days * kDay, first = std::min(number_at(*i, "started", now), now);
+    s.start = first + (now - first) / length * length; s.end = s.start + length; return s;
+}
+json timed(const Slot& s) { return {{"sT", s.start}, {"eT", s.end}, {"dID", s.days}}; }
+
+// Lava Escape and Relic Rush: two themes of one event, a ladder of rewards for everyone and for pass holders.
+// The game wants at least three steps, a character on both sides of the last one, and the pass's full shop name (it fails to start without). It counts each step from the one before.
+json track(const Slot& s, const json& plan) {
+    const bool relic = s.event == "relic-rush"; const json& p = plan.at("track"); json steps = json::array(); int64_t reached = 0;
+    auto add = [&](int64_t tokens, const std::string& ft, const std::string& fa, const std::string& pt, const std::string& pa) {
+        if (tokens <= reached) return; steps.push_back({{"tRTU", tokens - reached}, {"fRT", ft}, {"fRA", fa}, {"sRT", pt}, {"sRA", pa}}); reached = tokens; };
+    for (auto& e : p.value("steps", json::array())) {
+        const json f = e.value("free", json::object()), h = e.value("pass", json::object());
+        add(number_at(e, "tokens", 0), text_at(f, "type"), std::to_string(number_at(f, "amount", 1)), text_at(h, "type"), std::to_string(number_at(h, "amount", 1)));
+    }
+    add(number_at(p, "character_tokens", 0), "character", text_at(p, "free_character"), "character", text_at(p, "pass_character"));
+    if (steps.size() < 3 || steps.back()["fRT"] != "character" || text_at(p, "free_character").empty() || text_at(p, "pass_character").empty()) return nullptr;
+    json e = timed(s); e.update({{"id", "local-" + s.event + "-" + std::to_string(s.start)}, {"iAPID", std::string("com.outfit7.talkingtomgoldrun.lava_pass") + (relic ? "_relic" : "")}, {"aFAC", 2}, {"fCD", 2.0},
+                                 {"sSXI", false}, {"rNOR", 0}, {"t", relic ? "RELIC" : "LAVA"}, {"fLMC", steps}});
+    return e;
+}
+
+// Meowathon: run through a special world, collect character shards and bring them out. Each edition's shards belong to two characters.
+json meowathon(const Slot& s) {
+    struct Edition { const char *name, *id, *first, *second; };
+    static const Edition kEditions[] = {{"wacky-space", "wacky_planet", "space_tom", "star_angela"}, {"wacky-moon", "wacky_planet_2a", "chang_e_angela", "mooncake_ginger"},
+                                        {"medieval-toadstool", "medieval_1a", "toadstool_angela", "warrior_ben"}, {"medieval-mushroom", "medieval_2a", "mushroom_angela", "warrior_ben"}};
+    auto e = std::find_if(std::begin(kEditions), std::end(kEditions), [&](const Edition& x) { return s.event == x.name; }); if (e == std::end(kEditions)) return nullptr;
+    auto prize = [](const char* type, const char* value, int amount, int price) { return json{{"t", type}, {"v", value}, {"amt", amount}, {"p", price}}; };
+    auto list = [&](const char* character) { return json{   // first the prizes that keep coming back, then the ones along the way to the character (a character is refused in the first list)
+        {"r", {prize("CURRENCY", "bar-gold", 200, 10), prize("CURRENCY", "diamond", 5, 10), prize("CURRENCY", "dynamite", 5, 10)}},
+        {"nR", {prize("CURRENCY", "bar-gold", 300, 5), prize("CURRENCY", "dynamite", 5, 15), prize("CURRENCY", "diamond", 10, 30), prize("ADDON", character, 1, 50)}}}; };
+    json out = timed(s); out.update({{"eid", e->id}, {"tC", e->first}, {"pO", {0, 1}}, {"p", {list(e->first), list(e->second)}},
+        {"gP", {{"m", "hybrid"}, {"lG", {{{"sid", 1}, {"bn", 5}, {"rn", 3}}, {{"sid", 2}, {"bn", 6}, {"rn", 3}}, {{"sid", 3}, {"bn", 6}, {"rn", 3}}}}}}});
+    return out;
+}
+
+// Road to Rewards: a path of small gifts, claimed one after another; some want a video or dynamite first.
+json road(const Slot& s) {
+    auto deal = [](int videos, int dynamite, const char* what, int amount) { return json{{"vR", videos}, {"dR", dynamite}, {"r", {{{"t", "CURRENCY"}, {"v", what}, {"a", amount}}}}}; };
+    json out = timed(s); out.update({{"t", s.event}, {"cSDI", 0}, {"d", {deal(0, 0, "bar-gold", 100), deal(1, 0, "dynamite", 3), deal(0, 5, "bar-gold", 500), deal(1, 0, "magnet", 2), deal(0, 0, "diamond", 2),
+        deal(1, 0, "helmet", 2), deal(0, 10, "bar-gold", 1000), deal(1, 0, "plane", 1), deal(0, 0, "dynamite", 5), deal(1, 0, "diamond", 10)}}});
+    return out;
 }
 }  // namespace
 
-std::vector<std::string> split_event_list(const std::string& s) {
-    std::vector<std::string> out; std::stringstream in(s); std::string e; while (std::getline(in, e, ',')) if (!e.empty()) out.push_back(e); return out;
+EventSettings event_settings(const std::string& plan_json, int64_t now) {
+    EventSettings out; const json plan = json::parse(plan_json, nullptr, false); if (!plan.is_object()) return out;
+    json ext = json::object(), live = json::object();
+    try {
+        if (Slot s = slot(plan, "main", now); s.event == "pirate-treasures") {   // the game itself lets the digging event take the main event's place
+            json e = timed(s); e["t"] = s.event; live["dEC"] = {e}; out.managers.insert({"DiggingEventManager", "TokenEventManager"});
+        } else if (!s.event.empty()) {
+            json e = timed(s); e["t"] = s.event; e["pLE"] = false; if (s.event == "carnival") { e["rWTEC"] = {{"nOTpJ", 1}, {"nOTpRB", 1}, {"nOTpBI", 1}}; out.managers.insert("RunnerReskinManager"); }
+            ext["tLOEs"] = {e}; out.managers.insert("TokenEventManager");
+        }
+        if (Slot s = slot(plan, "track", now); !s.event.empty()) if (json e = track(s, plan); !e.is_null()) { live["lOFILEs"] = {e}; out.managers.insert("FloorIsLavaManager"); }
+        if (Slot s = slot(plan, "meowathon", now); !s.event.empty()) if (json e = meowathon(s); !e.is_null()) { live["eMv2"] = {e}; out.managers.insert("ExtractionModeManager"); }
+        if (Slot s = slot(plan, "road", now); !s.event.empty()) { live["cOs"] = {road(s)}; out.managers.insert("CascadeOfferManager"); }
+        out.soccer = plan.value("soccer", false);
+        out.side_world = text_at(plan, "side_world"); out.carnival_city = text_at(plan, "city") == "carnival";
+    } catch (const json::exception& e) { std::fprintf(stderr, "[events] the event plan could not be read: %s\n", e.what()); return {}; }
+    if (!out.managers.empty()) { json all = {{"c7", {{"loe", live}}}}; if (!ext.empty()) all["ext"] = ext; out.text = all.dump(); }
+    return out;
 }
 
-std::string event_settings(const std::vector<std::string>& events, int64_t now_ms) {
-    const int64_t week = (now_ms - kFirstMonday) / kWeek, start = kFirstMonday + week * kWeek;
-    std::vector<const Theme*> themes;
-    for (auto& t : kThemes) if (std::find(events.begin(), events.end(), t.name) != events.end()) themes.push_back(&t);
-    if (themes.empty()) return {};
-    return "{\"c7\":{\"loe\":{\"lOFILEs\":[" + floor_is_lava(*themes[size_t(week) % themes.size()], week, week / int64_t(themes.size()), start) + "]}}}";
+const std::string& active_event_settings() { return g_active.text; }
+
+namespace {
+uint64_t g_universe = 0;   // the game's list of worlds
+std::string world_name(GuestMemory& g, uint64_t world) {
+    const uint64_t s = world ? g.read<uint64_t>(world + 0x18) : 0; std::string t; if (!s) return t;   // WorldConfig.WorldName
+    for (int i = 0, n = std::min(g.read<int32_t>(s + 0x10), 64); i < n; i++) t += char(g.read<uint16_t>(s + 0x14 + 2 * i)); return t;
+}
+uint64_t find_world(GuestMemory& g, uint64_t field, const std::string& name) {   // in one of the universe's lists
+    const uint64_t list = g.read<uint64_t>(g_universe + field), items = list ? g.read<uint64_t>(list + 0x10) : 0;
+    for (int i = 0, n = items ? g.read<int32_t>(list + 0x18) : 0; i < n; i++) { const uint64_t w = g.read<uint64_t>(items + 0x20 + 8 * i); if (world_name(g, w) == name) return w; }
+    return 0;
 }
 
-const std::string& active_event_settings() { return g_settings; }
+bool choose_side_world(Machine& m, uint64_t base) {
+    constexpr uint64_t kSpecial = 0x38, kMeowathon = 0x70;   // UniverseConfig.SpecialWorlds, ExtractionModeWorlds
+    if (!detour(m, base + 0x2c67b70, {0xA9BE57FEu, 0xA9014FF4u, 0xF0006815u, 0x2A0103F3u}, "gru_universe", [](Machine&, const uint64_t* a) -> uint64_t { g_universe = a[0]; return 0; })) return false;   // UniverseConfig.GetWorldByIndex
+    if (!detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine& mc, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
+            auto& g = mc.mem(); if (!g_universe) return 0;
+            if (uint64_t w = find_world(g, kSpecial, g_active.side_world)) return w;
+            const uint64_t w = find_world(g, kMeowathon, g_active.side_world);   // Meowathon's worlds work as side-worlds too, once the game counts them as such (it only lets the player out of those)
+            if (w) g.write<uint64_t>(g.read<uint64_t>(g.read<uint64_t>(g_universe + kSpecial) + 0x10) + 0x20, w);
+            return w; })) return false;
+    if (g_active.side_world.rfind("extraction", 0) != 0) return true;
+    // Those worlds have no tunnel exit at their start, which is what brings the light back after the gate. If it stays dark, bring it back ourselves.
+    return detour(m, base + 0x2c20b58, {0x6DBC2BEBu, 0x6D0123E9u, 0xA90257FEu, 0xA9034FF4u}, "gru_tunnel_light", [](Machine& mc, const uint64_t* a) -> uint64_t {   // CameraFollowPlayer.UpdateSmallTunnelTransitionStepUp
+        using clock = std::chrono::steady_clock; static float last = -1; static clock::time_point changed, before;
+        auto& g = mc.mem(); const auto now = clock::now(); float p = g.read<float>(a[0] + 0x128);
+        if (p != last || now - before > std::chrono::milliseconds(500)) changed = now;
+        else if (now - changed > std::chrono::milliseconds(300)) { p = std::min(1.0f, p + std::min(0.1f, std::chrono::duration<float>(now - before).count()) / 0.6f); g.write<float>(a[0] + 0x128, p); }
+        last = p; before = now; return 0; });
+}
+}  // namespace
 
-bool install_events(Machine& m, const std::vector<std::string>& events) {
+void install_events(Machine& m, const std::string& plan_json) {
     using namespace std::chrono;
-    const std::string text = event_settings(events, duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count());
-    if (text.empty()) return false;
-    const ElfImage* img = m.image("libil2cpp.so"); if (!img) return false;
-    auto& mem = m.mem(); const uint64_t base = img->base, code = base + 0x1938db0, ready = base + 0x29c5064;   // BackendConfigurationManager.RegisterAndTriggerConfigurationChanged, get_Ready
-    const uint32_t was[4] = {0xD101C3FFu, 0xF90023FEu, 0xA90557F6u, 0xA9064FF4u}, ready_was[2] = {0xF9401808u, 0xF100011Fu};
-    for (int i = 0; i < 4; i++) if (mem.read<uint32_t>(code + i * 4) != was[i]) { std::fprintf(stderr, "[events] this game build differs: events stay off\n"); return false; }
-    for (int i = 0; i < 2; i++) if (mem.read<uint32_t>(ready + i * 4) != ready_was[i]) { std::fprintf(stderr, "[events] this game build differs: events stay off\n"); return false; }
-    // Every manager signs up for the settings through that one function. (listener delegate) -> may it?
-    m.add_shim("gru_event_gate", [](Machine& mc, const uint64_t* a) -> uint64_t {
-        auto& g = mc.mem(); const uint64_t target = a[0] ? g.read<uint64_t>(a[0] + 0x20) : 0, klass = target ? g.read<uint64_t>(target) : 0;   // Delegate.m_target, its class, the class's name
-        const std::string name = klass ? mc.cstr(g.read<uint64_t>(klass + 0x10)) : "";
-        return name == "FloorIsLavaManager" ? 1 : 0; });
-    // keep the arguments, ask, and either return "nothing new" or do what the four replaced instructions did and carry on
-    const uint32_t body[18] = {0xA9BE07E0u, 0xA9017BE2u, 0xAA0103E0u, 0x580001F0u, 0xD63F0200u, 0x34000120u, 0xA9417BE2u, 0xA8C207E0u, was[0], was[1], was[2], was[3], 0x58000110u, 0xD61F0200u,
-                               0xA9417BE2u, 0x910083FFu, 0xD65F03C0u, 0xD503201Fu};
-    const uint64_t at = m.alloc(96, 16);
-    for (int i = 0; i < 18; i++) mem.write<uint32_t>(at + i * 4, body[i]);
-    mem.write<uint64_t>(at + 72, m.stub_for("gru_event_gate")); mem.write<uint64_t>(at + 80, code + 16); m.invalidate_code(at, 96);
-    mem.write<uint32_t>(code, 0x58000050u); mem.write<uint32_t>(code + 4, 0xD61F0200u); mem.write<uint64_t>(code + 8, at); m.invalidate_code(code, 16);   // ldr x16, #8; br x16
-    mem.write<uint32_t>(ready, 0x52800000u); mem.write<uint32_t>(ready + 4, 0xD65F03C0u); m.invalidate_code(ready, 8);   // "are there settings from the server?": no, as without events
-    g_settings = text; std::fprintf(stderr, "[events] on: %s\n", text.c_str()); return true;
+    g_active = event_settings(plan_json, duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count());
+    const ElfImage* img = m.image("libil2cpp.so"); if (!img) { g_active = {}; return; }
+    auto& mem = m.mem(); const uint64_t base = img->base;
+    if (!g_active.text.empty()) {
+        // Every manager signs up for the settings through RegisterAndTriggerConfigurationChanged(listener); the ones without an event on are not signed up at all.
+        const uint64_t ready = base + 0x29c5064;   // get_Ready, "are there settings from the server?": keeps saying no, as without events
+        if (mem.read<uint32_t>(ready) == 0xF9401808u && mem.read<uint32_t>(ready + 4) == 0xF100011Fu &&
+            detour(m, base + 0x1938db0, {0xD101C3FFu, 0xF90023FEu, 0xA90557F6u, 0xA9064FF4u}, "gru_event_gate", [](Machine& mc, const uint64_t* a) -> uint64_t {
+                auto& g = mc.mem(); const uint64_t target = a[1] ? g.read<uint64_t>(a[1] + 0x20) : 0, klass = target ? g.read<uint64_t>(target) : 0;   // Delegate.m_target, its class, the class's name
+                return klass && g_active.managers.count(mc.cstr(g.read<uint64_t>(klass + 0x10))) ? 0 : 1; })) {
+            mem.write<uint32_t>(ready, 0x52800000u); mem.write<uint32_t>(ready + 4, 0xD65F03C0u); m.invalidate_code(ready, 8);
+            std::fprintf(stderr, "[events] on: %s\n", g_active.text.c_str());
+        } else { g_active.text.clear(); std::fprintf(stderr, "[events] this game build differs: events stay off\n"); }
+    }
+    if (!g_active.side_world.empty()) std::fprintf(stderr, "[events] side-world %s: %s\n", g_active.side_world.c_str(), choose_side_world(m, base) ? "chosen" : "not possible in this game build");
+    if (g_active.soccer) {
+        // SpecialSegmentLevelBlockGenerator.IsFootballLevelBlockValid: the pitches come with the Sports League event, or with a switch that always says no in this build. Say yes for it.
+        const uint64_t at = base + 0x2caabb4; const bool ok = mem.read<uint32_t>(at) == 0x97F8C005u;
+        if (ok) { mem.write<uint32_t>(at, 0x52800020u); m.invalidate_code(at, 4); }
+        std::fprintf(stderr, "[events] soccer zones: %s\n", ok ? "on" : "not possible in this game build");
+    }
+    if (g_active.carnival_city) {
+        const uint64_t at = base + 0x2adabd0;   // RunnerReskinManager.get_EnableCarnivalReskins
+        const bool ok = mem.read<uint32_t>(at) == 0xA9BF4FFEu && mem.read<uint32_t>(at + 4) == 0xAA0003F3u;
+        if (ok) { mem.write<uint32_t>(at, 0x52800020u); mem.write<uint32_t>(at + 4, 0xD65F03C0u); m.invalidate_code(at, 8); }
+        std::fprintf(stderr, "[events] carnival city: %s\n", ok ? "on" : "not possible in this game build");
+    }
 }
 }  // namespace gru
