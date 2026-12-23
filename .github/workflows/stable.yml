@@ -1,13 +1,10 @@
+# The update log comes from packaging/update-log.md: edit that file before running this.
 name: stable
 on:
   workflow_dispatch:
     inputs:
       version:
         description: Version number, for example 1.0.0
-        required: true
-        type: string
-      notes:
-        description: Update log (Markdown)
         required: true
         type: string
 permissions:
@@ -17,6 +14,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check the update log
+        shell: bash
+        run: |
+          grep -q '[^[:space:]]' packaging/update-log.md || { echo "packaging/update-log.md is empty" >&2; exit 1; }
       - uses: ./.github/actions/build
         with:
           version: v${{ inputs.version }}
@@ -24,9 +25,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTES: ${{ inputs.notes }}
           VERSION: ${{ inputs.version }}
         run: |
-          printf '%s\n' "$NOTES" > body.md
-          bash scripts/release-notes.sh "v$VERSION" body.md > notes.md
+          bash scripts/release-notes.sh "v$VERSION" packaging/update-log.md > notes.md
           gh release create "v$VERSION" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --latest --title "$VERSION" --notes-file notes.md
