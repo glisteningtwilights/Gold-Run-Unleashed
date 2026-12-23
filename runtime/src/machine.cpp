@@ -27,7 +27,26 @@ namespace gru {
 Machine::~Machine() { if (current == this) current = nullptr; preempt_stop = true; if (preempt_thread.joinable()) preempt_thread.join(); }
 void Machine::start_preemption() {
     if (std::getenv("GRU_NO_PREEMPT") || preempt_thread.joinable()) return;
-    preempt_thread = std::thread([this] { while (!preempt_stop) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); preempt_request = true; if (cur_cpu_) cur_cpu_->halt(); } });
+    // All the game's threads share one host thread, so a loading thread only moves when the busy one gives up its turn. Short turns keep a menu that is waiting
+    // for its assets from sitting through long ones. (An ordinary Windows sleep lasts a whole timer tick, so it needs the high-resolution timer there.)
+    preempt_thread = std::thread([this] {
+        constexpr int kTurnMs = 2;
+#ifdef _WIN32
+        HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, 0x2 /* CREATE_WAITABLE_TIMER_HIGH_RESOLUTION */, TIMER_ALL_ACCESS);
+#endif
+        while (!preempt_stop) {
+#ifdef _WIN32
+            LARGE_INTEGER due; due.QuadPart = -10'000LL * kTurnMs;
+            if (timer && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE)) WaitForSingleObject(timer, 100);
+            else
+#endif
+                std::this_thread::sleep_for(std::chrono::milliseconds(kTurnMs));
+            preempt_request = true; if (cur_cpu_) cur_cpu_->halt();
+        }
+#ifdef _WIN32
+        if (timer) CloseHandle(timer);
+#endif
+    });
 }
 
 Machine::Machine() {
