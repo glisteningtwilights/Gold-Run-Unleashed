@@ -273,9 +273,21 @@ uint64_t Machine::alloc(uint64_t size, uint64_t align) {
 }
 uint64_t Machine::map_pages(uint64_t hint, uint64_t size, bool fixed) {
     size = (size + 0xFFF) & ~0xFFFull; uint64_t a;
-    if (fixed && hint >= kArenaBase && hint + size <= kArenaBase + kArenaSize) a = hint;
+    if (fixed && hint >= kArenaBase && hint + size <= kArenaBase + kArenaSize) { a = hint; arena_free_.remove(a, size); }
+    else if ((a = arena_free_.take(size))) { mem_.commit(a, size); std::memset(mem_.ptr(a, size), 0, size); return a; }
     else { a = arena_top_; arena_top_ += size; if (arena_top_ > kArenaBase + kArenaSize) return uint64_t(-1); }
     mem_.commit(a, size); return a;
+}
+void Machine::unmap_pages(uint64_t at, uint64_t size) {   // the memory stays ours and is given out again by map_pages
+    size = (size + 0xFFF) & ~0xFFFull; if (!(at & 0xFFF) && at >= kArenaBase && at + size <= arena_top_) arena_free_.add(at, size);
+}
+uint64_t Machine::more_heap(uint64_t size) {
+    if (heap_top_ + size + 16 <= kHeapBase + kHeapSize) return alloc(size, 16);
+    const uint64_t a = map_pages(0, size, false); return a == uint64_t(-1) ? 0 : a;   // the first area is full: carry on in the big one
+}
+void Machine::print_memory() {
+    std::fprintf(stderr, "[mem] the game's heap: %llu MB in use, %llu MB taken so far; mapped: %llu MB, of which %llu MB given back\n", (unsigned long long)(heap_.used() >> 20), (unsigned long long)(heap_.taken() >> 20),
+        (unsigned long long)((arena_top_ - kArenaBase) >> 20), (unsigned long long)(arena_free_.total() >> 20));
 }
 uint64_t Machine::alloc_cstr(const std::string& s) { uint64_t a = alloc(s.size() + 1); std::memcpy(mem_.ptr(a, s.size() + 1), s.c_str(), s.size() + 1); return a; }
 void Machine::set_errno(int e) { if (!errno_addr) errno_addr = alloc(8); mem_.write<uint32_t>(errno_addr, uint32_t(e)); }
@@ -366,7 +378,7 @@ uint64_t Machine::call(uint64_t fn, std::initializer_list<uint64_t> args) {
         // must still be saved before switching away, or it later resumes from where it was last switched out, on a stack that has been reused since.
         if (halt_ == Halt::Switch || halt_ == Halt::None) threads_[cur_].st = c.save();
         if (halt_ == Halt::SigReturn) signal_return();
-        if (halt_ == Halt::ThreadExit) { if (trace) std::fprintf(stderr, "[gru] thread %d exited\n", cur_); threads_[cur_].state = GThread::Done; wake(0x7000000000000000ull + cur_, 1 << 30); }
+        if (halt_ == Halt::ThreadExit) { if (trace) std::fprintf(stderr, "[gru] thread %d exited\n", cur_); threads_[cur_].state = GThread::Done; if (cur_ != 0) spare_stacks_.push_back(threads_[cur_].stack_base); wake(0x7000000000000000ull + cur_, 1 << 30); }
         if (!schedule_next()) {
             std::fprintf(stderr, "[gru] deadlock: all guest threads blocked\n");
             for (auto& t : threads_) std::fprintf(stderr, "[gru]   thread %d state=%d key=0x%llx pc=0x%llx lr=0x%llx\n", t.id, int(t.state), (unsigned long long)t.key, (unsigned long long)t.st.pc, (unsigned long long)t.st.x[30]);
@@ -409,7 +421,8 @@ bool Machine::schedule_next() {
 }
 
 int Machine::create_thread(uint64_t start, uint64_t arg) {
-    GThread t; t.id = int(threads_.size()); uint64_t stack = alloc(0x100000, 16), tls = alloc(0x1000, 16);
+    GThread t; t.id = int(threads_.size()); uint64_t stack = 0, tls;
+    if (!spare_stacks_.empty()) { stack = spare_stacks_.back(); spare_stacks_.pop_back(); tls = stack + 0x100000; std::memset(mem_.ptr(tls, 0x1000), 0, 0x1000); } else { stack = alloc(0x101000, 16); tls = stack + 0x100000; }
     t.tls = tls; t.st.tls = tls; t.stack_base = stack; t.stack_size = 0x100000; t.st.pc = start; t.st.sp = (stack + 0x100000 - 0x100) & ~15ull; t.st.x[0] = arg; t.st.x[30] = kSentinel + 8;
     if (trace) std::fprintf(stderr, "[gru] create thread %d start=0x%llx arg=0x%llx\n", t.id, (unsigned long long)start, (unsigned long long)arg);
     threads_.push_back(t); return t.id;

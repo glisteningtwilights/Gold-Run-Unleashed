@@ -46,7 +46,7 @@ void install_printf_shims(Machine& M) {
     M.add_shim("fprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 0, a, 2); auto s = format(m, m.cstr(a[1]), r); std::fputs(s.c_str(), stderr); return uint64_t(s.size()); });
     M.add_shim("vfprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 1, a, 2); auto s = format(m, m.cstr(a[1]), r); std::fputs(s.c_str(), stderr); return uint64_t(s.size()); });
     M.add_shim("vprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 1, a, 1); auto s = format(m, m.cstr(a[0]), r); std::fputs(s.c_str(), stderr); return uint64_t(s.size()); });
-    M.add_shim("vasprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 1, a, 2); auto s = format(m, m.cstr(a[1]), r); m.mem().write<uint64_t>(a[0], m.alloc_cstr(s)); return uint64_t(s.size()); });
+    M.add_shim("vasprintf", [](Machine& m, const uint64_t* a) { ArgReader r(m, 1, a, 2); auto s = format(m, m.cstr(a[1]), r); const uint64_t p = m.heap().alloc(s.size() + 1); if (!p) return ~uint64_t(0); std::memcpy(m.mem().ptr(p, s.size() + 1), s.c_str(), s.size() + 1); m.mem().write<uint64_t>(a[0], p); return uint64_t(s.size()); });
     M.add_shim("puts", [](Machine& m, const uint64_t* a) { std::fprintf(stderr, "%s\n", m.cstr(a[0]).c_str()); return uint64_t(1); });
 }
 

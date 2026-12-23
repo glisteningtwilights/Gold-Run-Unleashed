@@ -14,6 +14,7 @@
 #include <vector>
 #include "gru/cpu.h"
 #include "gru/elf_loader.h"
+#include "gru/guest_heap.h"
 #include "gru/guest_memory.h"
 
 namespace gru {
@@ -41,7 +42,10 @@ public:
 
     // guest memory helpers
     uint64_t alloc(uint64_t size, uint64_t align = 16);
+    GuestHeap& heap() { return heap_; }   // what the game's own malloc and free use; alloc() above is for memory that is never given back
     uint64_t map_pages(uint64_t hint, uint64_t size, bool fixed);   // guest mmap from the sparse arena
+    void unmap_pages(uint64_t at, uint64_t size);
+    void print_memory();   // how much the game uses, for the log
     uint64_t reserve_range(uint64_t size) { size = (size + 0xFFF) & ~0xFFFull; uint64_t a = arena_top_; if (a + size > kArenaBase + kArenaSize) return 0; arena_top_ += size; return a; }   // guest addresses with no memory behind them yet (mapped Vulkan memory is shown there)
     uint64_t alloc_cstr(const std::string& s);
     std::string cstr(uint64_t addr, size_t max = 4096) const;
@@ -152,7 +156,8 @@ public:
 private:
     std::unordered_map<std::string, uint64_t> data_syms_;
     std::unordered_map<std::string, Shim> shims_;
-    uint64_t arena_top_ = kArenaBase;
+    uint64_t arena_top_ = kArenaBase; FreeRanges arena_free_; std::vector<uint64_t> spare_stacks_;
+    GuestHeap heap_{mem_, [this](uint64_t size) { return more_heap(size); }}; uint64_t more_heap(uint64_t size);
     uint64_t heap_top_ = kHeapBase, data_top_ = kDataBase;
     uint64_t last_ret_ = 0;
     friend void install_libc_shims(Machine&);

@@ -122,7 +122,7 @@ void Session::close() {
     set_focus(false);
     if (auto pause = native("UnityPlayerForActivityOrService.nativePause()Z")) machine_->call(pause, {jvm_->env(), player_});
     for (int i = 0; i < 100; i++) yield_to_background();   // some of the saving happens on the game's other threads
-    std::fprintf(stderr, "[gru] the game was paused and has saved\n");
+    std::fprintf(stderr, "[gru] the game was paused and has saved\n"); machine_->print_memory();
 }
 
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
@@ -240,6 +240,7 @@ void Session::frame() {
             for (int k = 0; k < 3; k++) if (bn[k] > 1000000) std::fprintf(stderr, " %s %.0f ms", machine_->stub_name(best[k]).c_str(), ms(bn[k]));
             std::fprintf(stderr, "\n");
         }
+        if (n % 1800 == 0) machine_->print_memory();
         if (n % 300 == 0) { std::fprintf(stderr, "[prof] last 300 frames, per frame: %.1f ms total = graphics calls %.1f + other runtime calls %.1f + game code %.1f; new instructions translated %lld\n", ms(sum_took) / 300, ms(sum_gl) / 300, ms(sum_other) / 300, ms(sum_took - sum_gl - sum_other) / 300, static_cast<long long>(sum_reads)); sum_took = sum_gl = sum_other = sum_reads = 0; }
     } else if (took > 80000000 && logged < 300) { logged++; std::fprintf(stderr, "[hitch] frame %ld took %lld ms\n", n, static_cast<long long>(took / 1000000)); }   // a stall on the first frame of a screen is what makes it look wrong
 }

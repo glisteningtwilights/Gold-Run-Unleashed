@@ -46,7 +46,7 @@ void install_file_shims(Machine& M) {
         if (fd >= 0) { auto* h = m.mem().ptr(p, len); if (h) { ssize_t n = ::pread(fd, h, len, int64_t(a[5])); (void)n; } }
         else if (fixed) { if (auto* h = m.mem().ptr(p, len)) std::memset(h, 0, len); }
         return p; });
-    M.add_shim("munmap", [](Machine&, const uint64_t*) { return uint64_t(0); });
+    M.add_shim("munmap", [](Machine& m, const uint64_t* a) { m.unmap_pages(a[0], a[1]); return uint64_t(0); });
     M.add_shim("mprotect", [](Machine& m, const uint64_t* a) { m.mem().commit(a[0], a[1]); return uint64_t(0); });
     M.add_shim("madvise", [](Machine&, const uint64_t*) { return uint64_t(0); });
     M.add_shim("clock_gettime", [](Machine& m, const uint64_t* a) {

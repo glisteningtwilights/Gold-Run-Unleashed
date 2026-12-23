@@ -9,15 +9,15 @@ namespace gru {
 void install_libc_shims(Machine& m) {
     auto& M = m;
     // ---- memory
-    M.add_shim("malloc", [](Machine& m, const uint64_t* a) { uint64_t p = m.alloc(a[0] + 16, 16); m.mem().write<uint64_t>(p, a[0]); return p + 16; });
-    M.add_shim("calloc", [](Machine& m, const uint64_t* a) { uint64_t n = a[0] * a[1]; uint64_t p = m.alloc(n + 16, 16); m.mem().write<uint64_t>(p, n); return p + 16; });
-    M.add_shim("memalign", [](Machine& m, const uint64_t* a) { uint64_t p = m.alloc(a[1] + a[0] + 16, std::max<uint64_t>(a[0], 16)); return p + 16; });
-    M.add_shim("posix_memalign", [](Machine& m, const uint64_t* a) { m.mem().write<uint64_t>(a[0], m.alloc(a[2] + 16, std::max<uint64_t>(a[1], 16))); return uint64_t(0); });
+    M.add_shim("malloc", [](Machine& m, const uint64_t* a) { return m.heap().alloc(a[0]); });
+    M.add_shim("calloc", [](Machine& m, const uint64_t* a) { return a[1] && a[0] > ~0ull / a[1] ? uint64_t(0) : m.heap().alloc(a[0] * a[1], 16, true); });
+    M.add_shim("memalign", [](Machine& m, const uint64_t* a) { return m.heap().alloc(a[1], a[0]); });
+    M.add_shim("posix_memalign", [](Machine& m, const uint64_t* a) { const uint64_t p = m.heap().alloc(a[2], a[1]); if (!p) return uint64_t(12); m.mem().write<uint64_t>(a[0], p); return uint64_t(0); });   // 12: ENOMEM
     M.add_shim("realloc", [](Machine& m, const uint64_t* a) {
-        if (!a[0]) { uint64_t p = m.alloc(a[1] + 16, 16); m.mem().write<uint64_t>(p, a[1]); return p + 16; }
-        uint64_t old = m.mem().read<uint64_t>(a[0] - 16); uint64_t p = m.alloc(a[1] + 16, 16); m.mem().write<uint64_t>(p, a[1]);
-        uint64_t n = std::min(old, a[1]); if (n) std::memmove(m.mem().ptr(p + 16, n), m.mem().ptr(a[0], n), n); return p + 16; });
-    M.add_shim("free", [](Machine&, const uint64_t*) { return uint64_t(0); });
+        if (a[0] && !m.heap().owns(a[0])) { std::fprintf(stderr, "[gru] realloc of a pointer that is not from malloc: 0x%llx\n", (unsigned long long)a[0]); return uint64_t(0); }
+        if (a[0] && !a[1]) { m.heap().free(a[0]); return uint64_t(0); }
+        return m.heap().resize(a[0], a[1]); });
+    M.add_shim("free", [](Machine& m, const uint64_t* a) { m.heap().free(a[0]); return uint64_t(0); });
     M.add_shim("memcpy", [](Machine& m, const uint64_t* a) {
         if (a[2]) { auto* d = m.mem().ptr(a[0], a[2]); auto* s = m.mem().ptr(a[1], a[2]);
             if (!d || !s) { std::fprintf(stderr, "[gru] memcpy bad range dst=0x%llx src=0x%llx len=0x%llx lr=0x%llx\n", (unsigned long long)a[0], (unsigned long long)a[1], (unsigned long long)a[2], (unsigned long long)m.cpu().reg(30)); m.fatal(); return a[0]; }

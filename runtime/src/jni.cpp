@@ -179,14 +179,15 @@ void Jvm::install() {
             auto* c = get(a[1]); uint64_t inst = new_instance(c ? c->s : "?"); do_call("", inst, a[2], a, v, 3); return inst; });
     }
     S("NewStringUTF", [this](Machine& m, const uint64_t* a) { auto str = m.cstr(a[1], 1 << 20); if (m.trace) std::fprintf(stderr, "[java] new String \"%s\"\n", str.c_str()); return new_string(str); });
-    S("GetStringUTFChars", [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return m.alloc_cstr(o ? o->s : ""); });
-    S("ReleaseStringUTFChars", [](Machine&, const uint64_t*) { return uint64_t(0); });
+    S("GetStringUTFChars", [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (a[2]) m.mem().write<uint8_t>(a[2], 1); const std::string t = o ? o->s : ""; const uint64_t p = m.heap().alloc(t.size() + 1); std::memcpy(m.mem().ptr(p, t.size() + 1), t.c_str(), t.size() + 1); return p; });
+    auto release = [](Machine& m, const uint64_t* a) { m.heap().free(a[2]); return uint64_t(0); };
+    S("ReleaseStringUTFChars", release);
     S("GetStringUTFLength", [this](Machine&, const uint64_t* a) { auto* o = get(a[1]); return uint64_t(o ? o->s.size() : 0); });
     S("GetStringLength", [this](Machine&, const uint64_t* a) { auto* o = get(a[1]); return uint64_t(o ? to_u16(o->s).size() : 0); });
     S("NewString", [this](Machine& m, const uint64_t* a) { std::u16string u; for (uint64_t i = 0; i < a[2]; i++) u += char16_t(m.mem().read<uint16_t>(a[1] + i * 2)); auto str = to_u8(u); if (m.trace) std::fprintf(stderr, "[java] new String(utf16) \"%s\"\n", str.c_str()); return new_string(str); });
-    auto chars = [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); auto u = to_u16(o ? o->s : ""); uint64_t p = m.alloc((u.size() + 1) * 2, 2); for (size_t i = 0; i < u.size(); i++) m.mem().write<uint16_t>(p + i * 2, u[i]); m.mem().write<uint16_t>(p + u.size() * 2, 0); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return p; };
+    auto chars = [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); auto u = to_u16(o ? o->s : ""); uint64_t p = m.heap().alloc((u.size() + 1) * 2); for (size_t i = 0; i < u.size(); i++) m.mem().write<uint16_t>(p + i * 2, u[i]); m.mem().write<uint16_t>(p + u.size() * 2, 0); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return p; };
     S("GetStringChars", chars); S("GetStringCritical", chars);
-    S("ReleaseStringChars", [](Machine&, const uint64_t*) { return uint64_t(0); }); S("ReleaseStringCritical", [](Machine&, const uint64_t*) { return uint64_t(0); });
+    S("ReleaseStringChars", release); S("ReleaseStringCritical", release);
     S("GetStringRegion", [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); auto u = to_u16(o ? o->s : ""); for (uint64_t i = 0; i < a[3] && a[2] + i < u.size(); i++) m.mem().write<uint16_t>(a[4] + i * 2, u[a[2] + i]); return uint64_t(0); });
     S("GetStringUTFRegion", [this](Machine& m, const uint64_t* a) { auto* o = get(a[1]); auto u = to_u16(o ? o->s : ""); std::u16string sub = a[2] < u.size() ? u.substr(a[2], a[3]) : u""; auto b = to_u8(sub); for (size_t i = 0; i < b.size(); i++) m.mem().write<uint8_t>(a[4] + i, uint8_t(b[i])); m.mem().write<uint8_t>(a[4] + b.size(), 0); return uint64_t(0); });
     // primitive arrays: elements live in Object::items (one 64-bit slot each, floats as bits); Object::s holds the JNI type letter
@@ -200,11 +201,11 @@ void Jvm::install() {
             S(("New" + n + "Array").c_str(), [this, L](Machine&, const uint64_t* a) { Object o; o.kind = Object::Array; o.s = std::string(1, L); o.items.assign(a[1], 0); return ref(std::move(o)); });
             S(("Get" + n + "ArrayRegion").c_str(), [this, sz, write_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o) write_elems(m, a[4], sz, o->items, a[2], a[3]); return uint64_t(0); });
             S(("Set" + n + "ArrayRegion").c_str(), [this, sz, read_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o) { auto v = read_elems(m, a[4], sz, a[3]); for (uint64_t i = 0; i < a[3] && a[2] + i < o->items.size(); i++) o->items[a[2] + i] = v[i]; } return uint64_t(0); });
-            S(("Get" + n + "ArrayElements").c_str(), [this, sz, write_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (!o) return uint64_t(0); uint64_t p = m.alloc(o->items.size() * sz + 16, 16); write_elems(m, p, sz, o->items, 0, o->items.size()); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return p; });
-            S(("Release" + n + "ArrayElements").c_str(), [this, sz, read_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o && a[3] != 2 /* JNI_ABORT */) o->items = read_elems(m, a[2], sz, o->items.size()); return uint64_t(0); });
+            S(("Get" + n + "ArrayElements").c_str(), [this, sz, write_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (!o) return uint64_t(0); uint64_t p = m.heap().alloc(o->items.size() * sz + 16); write_elems(m, p, sz, o->items, 0, o->items.size()); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return p; });
+            S(("Release" + n + "ArrayElements").c_str(), [this, sz, read_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o && a[3] != 2 /* JNI_ABORT */) o->items = read_elems(m, a[2], sz, o->items.size()); if (a[3] != 1 /* JNI_COMMIT keeps the copy */) m.heap().free(a[2]); return uint64_t(0); });
         }
-        S("GetPrimitiveArrayCritical", [this, esize, write_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (!o) return uint64_t(0); int sz = esize(o->s.empty() ? 'B' : o->s[0]); uint64_t p = m.alloc(o->items.size() * sz + 16, 16); write_elems(m, p, sz, o->items, 0, o->items.size()); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return p; });
-        S("ReleasePrimitiveArrayCritical", [this, esize, read_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o && a[3] != 2) o->items = read_elems(m, a[2], esize(o->s.empty() ? 'B' : o->s[0]), o->items.size()); return uint64_t(0); });
+        S("GetPrimitiveArrayCritical", [this, esize, write_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (!o) return uint64_t(0); int sz = esize(o->s.empty() ? 'B' : o->s[0]); uint64_t p = m.heap().alloc(o->items.size() * sz + 16); write_elems(m, p, sz, o->items, 0, o->items.size()); if (a[2]) m.mem().write<uint8_t>(a[2], 1); return p; });
+        S("ReleasePrimitiveArrayCritical", [this, esize, read_elems](Machine& m, const uint64_t* a) { auto* o = get(a[1]); if (o && a[3] != 2) o->items = read_elems(m, a[2], esize(o->s.empty() ? 'B' : o->s[0]), o->items.size()); if (a[3] != 1) m.heap().free(a[2]); return uint64_t(0); });
     }
     S("GetArrayLength", [this](Machine&, const uint64_t* a) { auto* o = get(a[1]); return uint64_t(o ? o->items.size() : 0); });
     S("NewObjectArray", [this](Machine&, const uint64_t* a) { Object o; o.kind = Object::Array; o.items.assign(a[1], a[3]); return ref(std::move(o)); });
