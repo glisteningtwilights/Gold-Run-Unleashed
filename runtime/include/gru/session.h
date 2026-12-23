@@ -71,6 +71,7 @@ public:
     void mouse(int action, float x, float y, int buttons, int action_button = 0, float vscroll = 0, float hscroll = 0);   // a real mouse: hover, buttons, wheel
     void touch(int action, int pointer_id, float x, float y);               // kActionDown / kActionMove / kActionUp
     void set_focus(bool focused);
+    void close();   // before the program ends: pauses the game, as Android does when the player leaves it. That is when it saves balances and rewards
     void resize(int width, int height);   // the window changed size: tell the engine, as Android does when its surface changes
     Machine& machine() { return *machine_; }
     Jvm& jvm() { return *jvm_; }

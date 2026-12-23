@@ -458,6 +458,8 @@ int main(int argc, char** argv) {
             { const auto f0 = Clock::now(); session.highlight_tick(); session.frame(); const auto f1 = Clock::now();
               if (f1 - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); pace(next); const auto f2 = Clock::now(); g_last_frame_ms = std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count() / 1000.0; work_us += std::chrono::duration_cast<std::chrono::microseconds>(f1 - f0).count(); wait_us += std::chrono::duration_cast<std::chrono::microseconds>(f2 - f1).count(); }
         }
+        std::thread([] { std::this_thread::sleep_for(std::chrono::seconds(4)); std::fprintf(stderr, "[gru] closing took too long; ending now\n"); std::fflush(stderr); std::_Exit(0); }).detach();   // never leave the program running unseen
+        session.close();
     });
     for (MSG msg; !g_quit;) {
         if (!GetMessageW(&msg, nullptr, 0, 0)) { g_quit = true; break; }
@@ -533,6 +535,7 @@ int main(int argc, char** argv) {
             for (auto& r : br.find(n, c)) std::fprintf(stderr, "[il2cpp] %s.%s::%s(%d)%s\n", r.ns.c_str(), r.cls.c_str(), r.name.c_str(), r.params, r.is_static ? " static" : "");
         }
     }
+    session.close();
 #endif
     return 0;
 }

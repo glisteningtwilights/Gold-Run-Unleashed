@@ -117,6 +117,14 @@ void Session::resize(int width, int height) {
     if (wide_) widescreen(true);   // the cameras work their shape out again for the new window
 }
 
+void Session::close() {
+    if (!g_loading_hidden) return;   // still loading: nothing new to save
+    set_focus(false);
+    if (auto pause = native("UnityPlayerForActivityOrService.nativePause()Z")) machine_->call(pause, {jvm_->env(), player_});
+    for (int i = 0; i < 100; i++) yield_to_background();   // some of the saving happens on the game's other threads
+    std::fprintf(stderr, "[gru] the game was paused and has saved\n");
+}
+
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
 
 void Session::carry_on_after_errors() {
