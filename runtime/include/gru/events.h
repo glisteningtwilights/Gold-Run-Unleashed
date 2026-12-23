@@ -2,6 +2,7 @@
 // launcher does, with settings written by this project. Nothing is downloaded: the events and worlds are in the player's own copy of the game.
 #pragma once
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -12,7 +13,7 @@ class Machine;
 struct EventSettings {
     std::string text;                 // for the game; empty if no event is on
     std::set<std::string> managers;   // the game classes that may read it
-    std::string side_world;           // the world behind every special side-world gate; empty: the game's own choice
+    std::optional<std::set<std::string>> side_worlds;   // the worlds behind the special gates, taking turns; empty: no such gates; not set: the game's own choice
     bool arena = false;               // Arena Wipeout
     bool soccer = false;              // soccer pitches along the way
     std::string soccer_rate;          // "rare", "some" or "often" (whenever the game picks one)

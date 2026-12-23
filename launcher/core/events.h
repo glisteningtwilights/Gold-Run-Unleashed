@@ -13,7 +13,8 @@ const std::vector<Named>& main_events();        // one at a time: they share one
 const std::vector<Named>& track_events();       // Lava Escape and Relic Rush, also one at a time
 const std::vector<Named>& meowathon_editions();
 const std::vector<Named>& road_events();
-const std::vector<Named>& side_worlds();        // "" is the game's own choice
+const std::vector<Named>& side_worlds();        // any of them can take turns
+const std::set<std::string>& default_side_worlds();   // the game's own rotation
 const std::vector<Named>& soccer_rates();       // how often a soccer pitch comes along
 const std::vector<Named>& shop_offers();        // bundles for the shop's special offers
 const std::vector<Named>& city_looks();
@@ -39,10 +40,10 @@ bool import_track(const std::filesystem::path& file, Track& t, std::string& erro
 
 struct Slot { std::string event; int days = 7; int64_t started = 0; };   // empty event: off. When its days are over it starts again.
 struct Events {
-    Slot main, track, meowathon, road; Track rewards = original_track("lava-escape");
-    bool arena = false; std::string soccer, side_world, city;   // soccer: "" is off
+    Slot main, track, meowathon{"", 21}, road; Track rewards = original_track("lava-escape");
+    bool arena = false; std::string soccer, city; std::set<std::string> side_worlds = default_side_worlds();   // soccer: "" is off
     std::set<std::string> offers{"ultimate", "mega", "vip", "worlds"}; bool outfits = true;   // the shop's special offers and outfit sets, for when purchases are on
-    bool any() const { return !main.event.empty() || !track.event.empty() || !meowathon.event.empty() || !road.event.empty() || arena || !soccer.empty() || !side_world.empty() || !city.empty(); }
+    bool any() const { return !main.event.empty() || !track.event.empty() || !meowathon.event.empty() || !road.event.empty() || arena || !soccer.empty() || side_worlds != default_side_worlds() || !city.empty(); }
 };
 std::filesystem::path events_file(const Layout& l);
 Events load_events(const Layout& l);

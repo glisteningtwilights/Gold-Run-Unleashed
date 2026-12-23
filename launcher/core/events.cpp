@@ -23,7 +23,8 @@ const std::vector<Named>& meowathon_editions() {
     static const std::vector<Named> v = {{"", "Off"}, {"wacky-space", "Wacky Planet: Space Tom"}, {"wacky-moon", "Wacky Planet: Moon Festival"}, {"medieval-goddess", "Medieval: Goddess Angela"}, {"medieval-mushroom", "Medieval: Mushroom Angela"}}; return v; }
 const std::vector<Named>& road_events() { static const std::vector<Named> v = {{"", "Off"}, {"reward-track", "Road to Rewards"}, {"xmas-reward-track", "Present Path"}}; return v; }
 const std::vector<Named>& side_worlds() {
-    static const std::vector<Named> v = {{"", "Random (default)"}, {"ancientworld", "Ancient"}, {"extractionmedievalworld", "Medieval"}, {"olympicworld", "Olympic"}, {"santaworld", "Santa's Village"}, {"extractionwackyplanet", "Wacky Planet"}}; return v; }
+    static const std::vector<Named> v = {{"ancientworld", "Ancient"}, {"extractionmedievalworld", "Medieval"}, {"olympicworld", "Olympic"}, {"santaworld", "Santa's Village"}, {"extractionwackyplanet", "Wacky Planet"}}; return v; }
+const std::set<std::string>& default_side_worlds() { static const std::set<std::string> v = {"ancientworld", "olympicworld", "santaworld"}; return v; }
 const std::vector<Named>& soccer_rates() { static const std::vector<Named> v = {{"", "Off"}, {"rare", "Rare"}, {"some", "Normal"}, {"often", "Frequent"}}; return v; }
 const std::vector<Named>& shop_offers() { static const std::vector<Named> v = {{"ultimate", "Ultimate Bundle"}, {"mega", "Mega Sale"}, {"vip", "VIP Characters"}, {"worlds", "All Worlds"}}; return v; }
 const std::vector<Named>& city_looks() { static const std::vector<Named> v = {{"", "Christmas (default)"}, {"carnival", "Carnival"}}; return v; }
@@ -138,20 +139,24 @@ bool import_track(const std::filesystem::path& file, Track& t, std::string& erro
 std::filesystem::path events_file(const Layout& l) { return l.settings() / "events.json"; }
 Events load_events(const Layout& l) {
     Events e; std::ifstream f(events_file(l), std::ios::binary); const json j = f ? json::parse(f, nullptr, false) : json(); if (!j.is_object()) return e;
-    auto slot = [&](const char* key, const std::vector<Named>& all) { Slot s; try { auto i = j.find(key); if (i != j.end()) { s.event = i->value("event", ""); s.days = std::clamp(i->value("days", 7), 1, 60); s.started = i->value("started", int64_t(0)); } } catch (const json::exception&) { s = {}; }
+    auto slot = [&](const char* key, const std::vector<Named>& all, int days = 7) { Slot s; s.days = days; try { auto i = j.find(key); if (i != j.end()) { s.event = i->value("event", ""); s.days = std::clamp(i->value("days", days), 1, 60); s.started = i->value("started", int64_t(0)); } } catch (const json::exception&) { s = {}; s.days = days; }
         if (s.event == "medieval-toadstool") s.event = "medieval-goddess";   // its name in earlier versions
         if (!known(all, s.event)) s.event.clear(); return s; };
-    e.main = slot("main", main_events()); e.track = slot("track", track_events()); e.meowathon = slot("meowathon", meowathon_editions()); e.road = slot("road", road_events());
+    e.main = slot("main", main_events()); e.track = slot("track", track_events()); e.meowathon = slot("meowathon", meowathon_editions(), 21); e.road = slot("road", road_events());
     try { Track t = read_track(j.at("track")); if (track_problem(t).empty()) e.rewards = t; } catch (const json::exception&) {}
-    try { e.arena = j.value("arena", false); if (j.value("soccer", false)) e.soccer = j.value("soccer_rate", "rare"); e.side_world = j.value("side_world", ""); e.city = j.value("city", ""); } catch (const json::exception&) {}
+    try { e.arena = j.value("arena", false); if (j.value("soccer", false)) e.soccer = j.value("soccer_rate", "rare"); e.city = j.value("city", ""); } catch (const json::exception&) {}
+    try {
+        if (j.contains("side_worlds")) { std::set<std::string> on; for (auto& w : j["side_worlds"]) if (known(side_worlds(), w.get<std::string>())) on.insert(w.get<std::string>()); e.side_worlds = on; }
+        else if (const std::string only = j.value("side_world", ""); known(side_worlds(), only)) e.side_worlds = {only};   // earlier versions knew one world or the game's own choice
+    } catch (const json::exception&) {}
     try { if (j.contains("shop")) { const json& s = j["shop"]; std::set<std::string> on; for (auto& o : s.at("offers")) if (known(shop_offers(), o.get<std::string>())) on.insert(o.get<std::string>()); e.outfits = s.at("outfits").get<bool>(); e.offers = on; } } catch (const json::exception&) {}
-    if (!known(soccer_rates(), e.soccer)) e.soccer = "rare"; if (!known(side_worlds(), e.side_world)) e.side_world.clear(); if (!known(city_looks(), e.city)) e.city.clear();
+    if (!known(soccer_rates(), e.soccer)) e.soccer = "rare"; if (!known(city_looks(), e.city)) e.city.clear();
     return e;
 }
 bool save_events(const Layout& l, const Events& e, std::string& error) {
     auto slot = [](const Slot& s) { return json{{"event", s.event}, {"days", s.days}, {"started", s.started}}; };
     json track = slot(e.track); write_track(track, e.rewards);
-    json j = {{"main", slot(e.main)}, {"track", track}, {"meowathon", slot(e.meowathon)}, {"road", slot(e.road)}, {"arena", e.arena}, {"soccer", !e.soccer.empty()}, {"soccer_rate", e.soccer}, {"shop", {{"offers", e.offers}, {"outfits", e.outfits}}}, {"side_world", e.side_world}, {"city", e.city}};
+    json j = {{"main", slot(e.main)}, {"track", track}, {"meowathon", slot(e.meowathon)}, {"road", slot(e.road)}, {"arena", e.arena}, {"soccer", !e.soccer.empty()}, {"soccer_rate", e.soccer}, {"shop", {{"offers", e.offers}, {"outfits", e.outfits}}}, {"side_worlds", e.side_worlds}, {"city", e.city}};
     std::error_code ec; std::filesystem::create_directories(l.settings(), ec); return write_file(events_file(l), j, error);
 }
 }  // namespace gru_launcher

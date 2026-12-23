@@ -68,7 +68,7 @@ void install_offers(Jvm& jvm, PostTask post, SendMessage send) {
     jvm.register_method(ads, "loadRewardedAd", "()V", [tell](Jvm&, uint64_t, Args&) { if (g_offers.ads != Offer::Off) tell("_OnRewardedAdLoaded", ""); return V{}; });
     jvm.register_method(ads, "showRewardedAd", "()V", [post, tell](Jvm&, uint64_t, Args&) {
         g_patch_soon = 20; post(3 * kMoment, [tell] {   // the game's waiting page stays behind the question, so it needs a moment to be laid out for the window
-            const bool yes = accepted(g_offers.ads, "Ad reward", "The game wants to show an ad for a reward.\n\nThere are no ads here. Claim the reward?");
+            const bool yes = accepted(g_offers.ads, "Ad reward", "Claim the ad reward?");
             std::fprintf(stderr, "[offers] ad reward: %s\n", yes ? "claimed" : "declined");
             tell("_OnRewardedAdClosed", json{{"result", "success"}, {"reward", yes}, {"adProvider", "local"}}.dump()); });
         return V{}; });
@@ -84,7 +84,7 @@ void install_offers(Jvm& jvm, PostTask post, SendMessage send) {
     auto buy = [text, post, tell](Jvm& j, uint64_t, Args& a) {
         const std::string id = a.empty() ? "" : text(j, a[0].i);
         post(kMoment, [id, tell] {
-            const bool yes = accepted(g_offers.purchases, "Purchase", "Claim \"" + product_name(id) + "\" for free?\n\nNothing is bought and no money is involved.");
+            const bool yes = accepted(g_offers.purchases, "Purchase", "Claim \"" + product_name(id) + "\" for free?");
             std::fprintf(stderr, "[offers] %s: %s\n", id.c_str(), yes ? "claimed" : "declined");
             const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
             if (yes) tell("_OnBuyComplete", json{{"id", id}, {"transactionId", "local-" + std::to_string(stamp)}, {"price", 0.0}, {"currencyId", "USD"}}.dump());

@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdio>
 #include <map>
+#include <random>
 #include <nlohmann/json.hpp>
 #include "gru/detour.h"
 #include "offers.h"
@@ -46,28 +47,28 @@ json track(const Slot& s, const json& plan) {
 
 // Meowathon: run through a special world, collect character shards and bring them out. Each edition's shards belong to two characters.
 json meowathon(const Slot& s) {
-    // Two kinds of shard, one for each friend. The four that came with two outfits first give the simpler one, then the fancier one. Which outfits belong to an edition is read off
-    // the shard pictures; the real prices were on the server, so these are made to fit what a run gives: a spot for a shard has one in 10% of cases in the first stage, 19% in the second
-    // and 46% in the third, about one, two and six shards of either kind together.
-    struct Edition { const char *name, *id; std::array<const char*, 2> first, second; };
-    static const Edition kEditions[] = {{"wacky-space", "wacky_planet", {"space_tom", nullptr}, {"star_angela", nullptr}}, {"wacky-moon", "wacky_planet_2a", {"hanfu_angela", "chang_e_angela"}, {"tang_suit_ginger", "mooncake_ginger"}},
-        {"medieval-goddess", "medieval_1a", {"bright_angela", "goddess_angela"}, {"warrior_ben", "god_of_war_ben"}}, {"medieval-mushroom", "medieval_2a", {"toadstool_angela", "mushroom_angela"}, {"warrior_ben", "god_of_war_ben"}}};
+    // Two kinds of shard, one for each friend, whose rewards follow each other. Order and prices are the real ones, as seen in recordings of the event: an outfit costs 150 shards, or 300 in
+    // the Medieval world where gold and diamonds come first; 1000 gold costs 16 and 15 diamonds 70. Two things were not to be seen: the price of the vault, and when the second Medieval outfit comes.
+    struct Edition { const char *name, *id, *trial; bool gifts_first; int price; std::array<const char*, 2> first, second; };
+    static const Edition kEditions[] = {{"wacky-space", "wacky_planet", "star_angela", false, 150, {"space_tom", nullptr}, {"star_angela", nullptr}}, {"wacky-moon", "wacky_planet_2a", "chang_e_angela", false, 150, {"hanfu_angela", "chang_e_angela"}, {"tang_suit_ginger", "mooncake_ginger"}},
+        {"medieval-goddess", "medieval_1a", "warrior_ben", true, 300, {"goddess_angela", "bright_angela"}, {"warrior_ben", "god_of_war_ben"}}, {"medieval-mushroom", "medieval_2a", "warrior_ben", true, 300, {"mushroom_angela", "toadstool_angela"}, {"warrior_ben", "god_of_war_ben"}}};
     auto e = std::find_if(std::begin(kEditions), std::end(kEditions), [&](const Edition& x) { return s.event == x.name; }); if (e == std::end(kEditions)) return nullptr;
     auto prize = [](const char* type, const char* value, int amount, int price) { return json{{"t", type}, {"v", value}, {"amt", amount}, {"p", price}}; };
+    const json gold = prize("CURRENCY", "bar-gold", 1000, 16), diamonds = prize("CURRENCY", "diamond", 15, 70), vault = prize("ADDON", "diamond-vault", 1, 100);
     auto list = [&](const std::array<const char*, 2>& outfits) {   // "nR" once each and in this order, then "r" over and over (which may not hold an outfit); p is what each costs on its own
-        json once = {prize("CURRENCY", "bar-gold", 200, 1), prize("CURRENCY", "dynamite", 3, 2), prize("CURRENCY", "bar-gold", 400, 2), prize("CURRENCY", "diamond", 5, 3), prize("ADDON", "free-vault", 1, 3), prize("ADDON", outfits[0], 1, 6)};
-        if (outfits[1]) for (auto& p : {prize("CURRENCY", "bar-gold", 600, 3), prize("CURRENCY", "dynamite", 5, 3), prize("CURRENCY", "diamond", 10, 4), prize("ADDON", "diamond-vault", 1, 5), prize("ADDON", outfits[1], 1, 10)}) once.push_back(p);
-        return json{{"nR", once}, {"r", {prize("CURRENCY", "bar-gold", 300, 3), prize("CURRENCY", "dynamite", 5, 3), prize("CURRENCY", "diamond", 5, 4)}}}; };
-    json out = timed(s); out.update({{"eid", e->id}, {"tC", e->first[1] ? e->first[1] : e->first[0]}, {"pO", {0, 1}}, {"p", {list(e->first), list(e->second)}},
+        json once = json::array(); for (const char* o : outfits) if (o) { if (e->gifts_first) { once.push_back(gold); once.push_back(diamonds); } once.push_back(prize("ADDON", o, 1, e->price)); }
+        return json{{"nR", once}, {"r", {gold, diamonds, vault}}}; };
+    json out = timed(s); out["sT"] = s.start + 1000;   // a second later than in earlier versions, so that a round begun with their other reward list starts over instead of skipping the outfits
+    out.update({{"eid", e->id}, {"tC", e->trial}, {"pO", {0, 1}}, {"p", {list(e->first), list(e->second)}},
         {"gP", {{"m", "hybrid"}, {"lG", {{{"sid", 1}, {"bn", 6}, {"rn", 1}}, {{"sid", 2}, {"bn", 8}, {"rn", 1}}, {{"sid", 3}, {"bn", 8}, {"rn", -1}}}}}}});
     return out;
 }
 
-// Road to Rewards: a path of small gifts, claimed one after another; some want a video or dynamite first.
+// Road to Rewards: a path of small gifts, claimed one after another; some want a video or dynamite first. Magnets, helmets and planes have no picture here and give nothing.
 json road(const Slot& s) {
-    auto deal = [](int videos, int dynamite, const char* what, int amount) { return json{{"vR", videos}, {"dR", dynamite}, {"r", {{{"t", "CURRENCY"}, {"v", what}, {"a", amount}}}}}; };
-    json out = timed(s); out.update({{"t", s.event}, {"cSDI", 0}, {"d", {deal(0, 0, "bar-gold", 100), deal(1, 0, "dynamite", 3), deal(0, 5, "bar-gold", 500), deal(1, 0, "magnet", 2), deal(0, 0, "diamond", 2),
-        deal(1, 0, "helmet", 2), deal(0, 10, "bar-gold", 1000), deal(1, 0, "plane", 1), deal(0, 0, "dynamite", 5), deal(1, 0, "diamond", 10)}}});
+    auto deal = [](int videos, int dynamite, const char* what, int amount, const char* type = "CURRENCY") { return json{{"vR", videos}, {"dR", dynamite}, {"r", {{{"t", type}, {"v", what}, {"a", amount}}}}}; };
+    json out = timed(s); out.update({{"t", s.event}, {"cSDI", 0}, {"d", {deal(0, 0, "bar-gold", 100), deal(1, 0, "dynamite", 3), deal(0, 5, "bar-gold", 500), deal(1, 0, "free-vault", 1, "ADDON"), deal(0, 0, "diamond", 2),
+        deal(1, 0, "lucky-cards", 1, "ADDON"), deal(0, 10, "bar-gold", 1000), deal(1, 0, "diamond-vault", 1, "ADDON"), deal(0, 0, "dynamite", 5), deal(1, 0, "diamond", 10)}}});
     return out;
 }
 }  // namespace
@@ -86,7 +87,9 @@ EventSettings event_settings(const std::string& plan_json, int64_t now, const st
         if (Slot s = slot(plan, "meowathon", now); !s.event.empty()) if (json e = meowathon(s); !e.is_null()) { live["eMv2"] = {e}; out.managers.insert("ExtractionModeManager"); }
         if (Slot s = slot(plan, "road", now); !s.event.empty()) { live["cOs"] = {road(s)}; out.managers.insert("CascadeOfferManager"); }
         out.soccer = plan.value("soccer", false); out.soccer_rate = text_at(plan, "soccer_rate"); out.arena = plan.value("arena", false);
-        out.side_world = text_at(plan, "side_world"); out.carnival_city = text_at(plan, "city") == "carnival";
+        if (plan.contains("side_worlds") && plan["side_worlds"].is_array()) { std::set<std::string> on; for (auto& w : plan["side_worlds"]) if (w.is_string()) on.insert(w.get<std::string>());
+            if (on != std::set<std::string>{"ancientworld", "olympicworld", "santaworld"}) out.side_worlds = on; }   // those three are the game's own rotation
+        out.carnival_city = text_at(plan, "city") == "carnival";
     } catch (const json::exception& e) { std::fprintf(stderr, "[events] the event plan could not be read: %s\n", e.what()); return {}; }
     json shop = json::object();
     if (!packs.empty() && plan.contains("shop") && plan["shop"].is_object()) {   // what the shop shows besides its ordinary packs. More bundles exist, but their pictures were on the server
@@ -114,56 +117,69 @@ EventSettings event_settings(const std::string& plan_json, int64_t now, const st
 const std::string& active_event_settings() { return g_active.text; }
 
 namespace {
-uint64_t g_universe = 0;   // the game's list of worlds
-constexpr uint64_t kSpecial = 0x38, kMeowathon = 0x70;   // UniverseConfig.SpecialWorlds, ExtractionModeWorlds
+constexpr uint64_t kSpecial = 0x38;   // UniverseConfig.SpecialWorlds
 std::string world_name(GuestMemory& g, uint64_t world) {
     const uint64_t s = world ? g.read<uint64_t>(world + 0x18) : 0; std::string t; if (!s) return t;   // WorldConfig.WorldName
     for (int i = 0, n = std::min(g.read<int32_t>(s + 0x10), 64); i < n; i++) t += char(g.read<uint16_t>(s + 0x14 + 2 * i)); return t;
 }
-uint64_t find_world(GuestMemory& g, uint64_t field, const std::string& name) {   // in one of the universe's lists
-    const uint64_t list = g.read<uint64_t>(g_universe + field), items = list ? g.read<uint64_t>(list + 0x10) : 0;
-    for (int i = 0, n = items ? g.read<int32_t>(list + 0x18) : 0; i < n; i++) { const uint64_t w = g.read<uint64_t>(items + 0x20 + 8 * i); if (world_name(g, w) == name) return w; }
-    return 0;
+// The side-worlds to take turns. Medieval and Wacky Planet are left over in the game with their own tunnels and checkpoints, unused. Two things of theirs are gone: the list of scenery to
+// load, which Meowathon's version of the same world has, and the picture of the big tunnel out, for which another world's tunnel stands in.
+struct SideWorld { const char *id, *name, *scenery; };   // the launcher's id, the world, and where its scenery comes from ("": it has its own)
+constexpr SideWorld kSideWorlds[] = {{"ancientworld", "ancientworld", ""}, {"olympicworld", "olympicworld", ""}, {"santaworld", "santaworld", ""},
+    {"extractionmedievalworld", "medievalworld", "extractionmedievalworld"}, {"extractionwackyplanet", "wackyplanet", "extractionwackyplanet"}};
+constexpr uint64_t kPools = 0xb8, kTunnelOut = 0x58;   // WorldConfig.WorldPrefabPoolsConfigRef, BigTransitionStages
+std::vector<uint64_t> g_side_worlds; bool g_side_done = false;
+
+std::vector<uint64_t> loaded(Il2cppBridge& il, GuestMemory& g, const char* ns, const char* cls) {   // every object of a class that the game has in memory
+    std::vector<uint64_t> out; const uint64_t k = il.klass(ns, cls), all = k ? il.call_static("UnityEngine", "Resources", "FindObjectsOfTypeAll", {il.type_object(k)}) : 0;
+    for (int i = 0, n = all ? g.read<int32_t>(all + 0x18) : 0; i < n; i++) if (uint64_t o = g.read<uint64_t>(all + 0x20 + 8 * i)) out.push_back(o);
+    return out;
+}
+void set_items(Il2cppBridge& il, GuestMemory& g, uint64_t list, const std::vector<uint64_t>& items) {   // a C# List's contents; the new array is never collected
+    const uint64_t made = il.call_raw("il2cpp_array_new_specific", {g.read<uint64_t>(g.read<uint64_t>(list + 0x10)), items.size()}); if (!made) return; il.call_raw("il2cpp_gchandle_new", {made, 1});
+    for (size_t i = 0; i < items.size(); i++) g.write<uint64_t>(made + 0x20 + 8 * i, items[i]);
+    g.write<uint64_t>(list + 0x10, made); g.write<int32_t>(list + 0x18, int32_t(items.size()));
+}
+std::vector<uint64_t> items_of(GuestMemory& g, uint64_t list) {
+    std::vector<uint64_t> out; const uint64_t a = list ? g.read<uint64_t>(list + 0x10) : 0; for (int i = 0, n = a ? g.read<int32_t>(list + 0x18) : 0; i < n; i++) out.push_back(g.read<uint64_t>(a + 0x20 + 8 * i)); return out;
+}
+bool lend(Il2cppBridge& il, GuestMemory& g, uint64_t world, uint64_t scenery, uint64_t other) {   // make a leftover world complete
+    const uint64_t pool_type = il.klass("Outfit7.TalkingTomGoldRun.Utils.Pooling", "WorldPrefabPoolsConfig"); if (!pool_type) return false;
+    auto pools = [&](uint64_t w) { const uint64_t ref = g.read<uint64_t>(w + kPools); return ref ? il.call_method(ref, "Load", {il.type_object(pool_type)}) : 0; };
+    const uint64_t mine = pools(scenery), theirs = pools(other); if (!mine || !theirs) return false;
+    il.call_raw("il2cpp_gchandle_new", {mine, 0});   // stays loaded, with what is added here
+    auto all = items_of(g, g.read<uint64_t>(mine + 0x20)); size_t added = 0;   // PoolValues
+    for (uint64_t pool : items_of(g, g.read<uint64_t>(theirs + 0x20))) {
+        const uint64_t prefab = g.read<uint64_t>(pool + 0x10), name = prefab ? il.call_method(prefab, "get_name") : 0; std::string t;
+        for (int i = 0, n = name ? std::min(g.read<int32_t>(name + 0x10), 80) : 0; i < n; i++) t += char(g.read<uint16_t>(name + 0x14 + 2 * i));
+        if (t != "special_subway_exit" && t.find("Tunnel") == std::string::npos) continue;
+        bool have = false; for (uint64_t p : all) have |= g.read<uint64_t>(p + 0x10) == prefab; added++; if (!have) all.push_back(pool);
+    }
+    if (added < 2) return false;
+    set_items(il, g, g.read<uint64_t>(mine + 0x20), all);
+    g.write<uint64_t>(world + kPools, g.read<uint64_t>(scenery + kPools)); g.write<uint64_t>(world + kTunnelOut, g.read<uint64_t>(other + kTunnelOut)); return true;
 }
 
-// Meowathon's worlds have no way back to the city: runs in them end at an extraction point. The side-world is a copy with ordinary streets where the tunnel out and the
-// checkpoints would be, so Meowathon itself keeps its own.
-uint64_t g_side_copy = 0;
-uint64_t side_copy(Machine& m, uint64_t world) {
-    Il2cppBridge il(m); auto& g = m.mem();
-    auto copy = [&](uint64_t object) {   // field by field, and never collected
-        const uint64_t klass = g.read<uint64_t>(object); const uint32_t size = uint32_t(il.call_raw("il2cpp_class_instance_size", {klass})); const uint64_t made = size < 0x1000 ? il.call_raw("il2cpp_object_new", {klass}) : 0;
-        if (made) { il.call_raw("il2cpp_gchandle_new", {made, 1}); for (uint32_t i = 0x10; i + 4 <= size; i += 4) g.write<uint32_t>(made + i, g.read<uint32_t>(object + i)); } return made; };
-    const uint64_t made = copy(world), stages = g.read<uint64_t>(world + 0x38), exits = stages ? copy(stages) : 0; if (!made || !exits) return 0;   // WorldConfig.Stages
-    const uint64_t old = g.read<uint64_t>(stages + 0x10); const int count = g.read<int32_t>(stages + 0x18);
-    const uint64_t items = il.call_raw("il2cpp_array_new_specific", {g.read<uint64_t>(old), uint64_t(count)}); if (!items) return 0; il.call_raw("il2cpp_gchandle_new", {items, 1});
-    for (int i = 0; i < count; i++) { const uint64_t stage = copy(g.read<uint64_t>(old + 0x20 + 8 * i)); if (!stage) return 0; g.write<int32_t>(stage + 0x14, 1); g.write<uint64_t>(items + 0x20 + 8 * i, stage); }   // each one street long
-    g.write<uint64_t>(exits + 0x10, items); g.write<uint64_t>(made + 0x50, exits); g.write<uint64_t>(made + 0x58, exits);   // CheckpointStages, BigTransitionStages
-    return made;
-}
-
-bool choose_side_world(Machine& m, uint64_t base) {
-        if (!detour(m, base + 0x2c67b70, {0xA9BE57FEu, 0xA9014FF4u, 0xF0006815u, 0x2A0103F3u}, "gru_universe", [](Machine&, const uint64_t* a) -> uint64_t { g_universe = a[0]; return 0; })) return false;   // UniverseConfig.GetWorldByIndex
-    if (!detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine& mc, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
-            auto& g = mc.mem(); if (!g_universe) return 0;
-            if (uint64_t w = find_world(g, kSpecial, g_active.side_world)) return w;
-            const uint64_t w = g_side_copy;   // Meowathon's worlds work as side-worlds too, once the game counts them as such (it only lets the player out of those)
-            if (w) g.write<uint64_t>(g.read<uint64_t>(g.read<uint64_t>(g_universe + kSpecial) + 0x10) + 0x20, w);
-            return w; })) return false;
-    if (g_active.side_world.rfind("extraction", 0) != 0) return true;
-    // Those worlds have no tunnel exit at their start, which is what brings the light back after the gate. If it stays dark, bring it back ourselves.
-    return detour(m, base + 0x2c20b58, {0x6DBC2BEBu, 0x6D0123E9u, 0xA90257FEu, 0xA9034FF4u}, "gru_tunnel_light", [](Machine& mc, const uint64_t* a) -> uint64_t {   // CameraFollowPlayer.UpdateSmallTunnelTransitionStepUp
-        using clock = std::chrono::steady_clock; static float last = -1; static clock::time_point changed, before;
-        auto& g = mc.mem(); const auto now = clock::now(); float p = g.read<float>(a[0] + 0x128);
-        if (p != last || now - before > std::chrono::milliseconds(500)) changed = now;
-        else if (now - changed > std::chrono::milliseconds(300)) { p = std::min(1.0f, p + std::min(0.1f, std::chrono::duration<float>(now - before).count()) / 0.6f); g.write<float>(a[0] + 0x128, p); }
-        last = p; before = now; return 0; });
+bool choose_side_worlds(Machine& m, uint64_t base) {
+    if (g_active.side_worlds->empty()) {   // none at all: SpecialSideWorldLevelBlockGenerator.CanSpawnSpecialWorldEntrance ends in "no"
+        const uint64_t at = base + 0x2ca8bf4; if (m.mem().read<uint32_t>(at) != 0x1A9F87E0u) return false; m.mem().write<uint32_t>(at, 0x52800000u); m.invalidate_code(at, 4); g_side_done = true; return true; }
+    return detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine&, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
+        static std::mt19937 dice{std::random_device{}()}; static size_t last = size_t(-1); const size_t n = g_side_worlds.size(); if (!n) return 0;
+        size_t i = dice() % n; if (n > 1 && i == last) i = (i + 1 + dice() % (n - 1)) % n; last = i; return g_side_worlds[i]; });   // never the same one twice in a row, like the game
 }
 }  // namespace
 
 void events_between_frames(Machine& m) {
-    if (g_side_copy || !g_universe || g_active.side_world.rfind("extraction", 0) != 0) return;
-    if (const uint64_t w = find_world(m.mem(), kMeowathon, g_active.side_world)) g_side_copy = side_copy(m, w); else g_active.side_world.clear();
+    static int wait = 0; if (g_side_done || !g_active.side_worlds || wait++ % 30) return;
+    Il2cppBridge il(m); auto& g = m.mem(); const char* ns = "Outfit7.TalkingTomGoldRun.Runner.Universe";
+    const auto universes = loaded(il, g, ns, "UniverseConfig"), worlds = universes.empty() ? universes : loaded(il, g, ns, "WorldConfig"); if (worlds.empty()) return;
+    auto find = [&](const std::string& name) -> uint64_t { for (uint64_t w : worlds) if (world_name(g, w) == name) return w; return 0; };
+    g_side_done = true; const uint64_t other = find("ancientworld");
+    for (auto& s : kSideWorlds) if (g_active.side_worlds->count(s.id)) {
+        const uint64_t w = find(s.name), scenery = *s.scenery ? find(s.scenery) : 0; const bool ok = w && (!*s.scenery || (scenery && other && lend(il, g, w, scenery, other)));
+        if (ok) g_side_worlds.push_back(w); std::fprintf(stderr, "[events] side-world %s: %s\n", s.name, ok ? "in the rotation" : "not possible in this game build");
+    }
+    if (!g_side_worlds.empty()) for (uint64_t u : universes) if (const uint64_t list = g.read<uint64_t>(u + kSpecial); list && g.read<uint64_t>(list + 0x10)) set_items(il, g, list, g_side_worlds);   // the game lets the player out again only of worlds it counts as special
 }
 
 void install_events(Machine& m, const std::string& plan_json) {
@@ -182,7 +198,7 @@ void install_events(Machine& m, const std::string& plan_json) {
             std::fprintf(stderr, "[events] on: %s\n", g_active.text.c_str());
         } else { g_active.text.clear(); std::fprintf(stderr, "[events] this game build differs: events stay off\n"); }
     }
-    if (!g_active.side_world.empty()) std::fprintf(stderr, "[events] side-world %s: %s\n", g_active.side_world.c_str(), choose_side_world(m, base) ? "chosen" : "not possible in this game build");
+    if (g_active.side_worlds && !choose_side_worlds(m, base)) { g_active.side_worlds.reset(); std::fprintf(stderr, "[events] side-worlds: cannot be chosen in this game build\n"); }
     if (g_active.arena) {
         const uint64_t at = base + 0x2b006b4; const bool ok = mem.read<uint32_t>(at) == 0x39406108u;   // ObstacleArenaManager.get_Enabled: its settings come with rewards in the game itself, only switched off
         if (ok) { mem.write<uint32_t>(at, 0x52800028u); m.invalidate_code(at, 4); }
