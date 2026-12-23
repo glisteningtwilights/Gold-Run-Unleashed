@@ -63,4 +63,4 @@ Remove files that are no longer needed as soon as a stage supersedes them (histo
 
 The `nightly` workflow runs on every push to `main`; `stable` is started by hand with a version number, and takes its update log from `packaging/update-log.md` (edit that first). Both build the launcher and player, then produce a portable zip and `GoldRunUnleashed-win64-setup.exe` (Inno Setup, script in `packaging/installer.iss`), and write the release notes with `scripts/release-notes.sh`. The notes always open with the game version the launcher accepts, read from `launcher/core/installer.cpp`, so change it there when supporting a new game build.
 
-Local builds pass `-DGRU_VERSION=dev` implicitly and never offer updates. To try the updater, build with `-DGRU_VERSION=nightly-2000.01.01-000000`.
+Local builds pass `-DGRU_VERSION=dev` implicitly and never offer updates. To try the updater, build with `-DGRU_VERSION=v0.0.1-nightly.20000101000000`.
