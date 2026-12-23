@@ -73,7 +73,7 @@ void install_fs_shims(Machine& M) {
     struct Dir { std::vector<std::string> names; size_t next = 0; uint64_t ent = 0; };
     static std::map<uint64_t, Dir> dirs;
     M.add_shim("opendir", [path](Machine& m, const uint64_t* a) {
-        std::error_code ec; fs::directory_iterator it(path(m, a[0]), ec); if (ec) { m.set_errno(ec.value()); return uint64_t(0); }
+        std::error_code ec; fs::directory_iterator it(path(m, a[0]), ec); if (ec) { m.set_errno(ec.value()); if (ec.value() != ENOENT) std::fprintf(stderr, "[file] could not list %s: %s (%d)\n", path(m, a[0]).c_str(), ec.message().c_str(), ec.value()); return uint64_t(0); }
         Dir d; d.names = {".", ".."}; for (auto& e : it) d.names.push_back(e.path().filename().string());
         uint64_t h = m.alloc(16); d.ent = m.alloc(280); dirs[h] = std::move(d); return h; });
     auto readdir_impl = [](Machine& m, const uint64_t* a) {

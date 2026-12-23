@@ -208,7 +208,8 @@ void Session::keep_animations_loaded(uint64_t base) {
 }
 
 void Session::frame() {
-    if (!errors_patched_ && g_loading_hidden) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); }
+    // As soon as the game's own code is running (it reports loading progress): an error during loading froze it just the same.
+    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); }
     if (esc_recent_ > 0) esc_recent_--;
     if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
