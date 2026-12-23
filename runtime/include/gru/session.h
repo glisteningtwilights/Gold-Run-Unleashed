@@ -56,6 +56,7 @@ public:
     void wide_probe();
     void widescreen_patches(bool on);   // Widescreen Patches: layout fixes for wide windows (only active while widescreen is on)
     void slots_tick();                  // the character screen's seven slots; call every few frames
+    bool slots_closed();                // cheap; call every frame, and run slots_tick at once when it says so
     void carry_on_after_errors();       // once the game is up: its fatal errors go to the callback instead of putting it to sleep for good
     void trace_format_errors();
     void keep_animations_loaded(uint64_t base);
@@ -76,7 +77,7 @@ public:
 private:
     std::function<void(const std::string&)> on_fatal_error_;
     bool wide_ = false, patches_ = false;
-    uint64_t patch_buf_ = 0; bool bottom_patched_ = false; int win_w_ = 0, win_h_ = 0; int slots_state_ = 0; uint64_t slots_str_ = 0, slots_mgr_ = 0; float slots_bg_x_ = 0; uint64_t ctl_class_ = 0, slots_buf_ = 0;  float bottom_orig_[2][8] = {{0, 0, 1, 1, 0, 0, 0, 0}, {0, 0, 1, 1, 0, 0, 0, 0}};   // the bottom button row's own layout, kept so it can be put back
+    uint64_t patch_buf_ = 0; bool bottom_patched_ = false; int win_w_ = 0, win_h_ = 0; int slots_state_ = 0; uint64_t slots_str_ = 0, slots_mgr_ = 0, slots_ctl_ = 0; float slots_bg_x_ = 0; uint64_t ctl_class_ = 0, slots_buf_ = 0;  float bottom_orig_[2][8] = {{0, 0, 1, 1, 0, 0, 0, 0}, {0, 0, 1, 1, 0, 0, 0, 0}};   // the bottom button row's own layout, kept so it can be put back
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;
     std::unique_ptr<Jvm> jvm_;

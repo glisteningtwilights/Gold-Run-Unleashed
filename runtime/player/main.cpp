@@ -447,7 +447,7 @@ int main(int argc, char** argv) {
             // and the game stays hidden for a moment longer so the UI is laid out at full size before the player sees it.
             if (gru::g_loading_hidden && hidden_at < 0) { hidden_at = frames; if (a.widescreen) { session.widescreen(true); session.widescreen_patches(a.widescreen_patches); } }
             if (hidden_at >= 0 && a.widescreen_patches && frames % 30 == 0) session.patch_tick();
-            if (hidden_at >= 0 && a.widescreen_patches && frames % 6 == 3) session.slots_tick();
+            if (hidden_at >= 0 && a.widescreen_patches && (frames % 6 == 3 || session.slots_closed())) session.slots_tick();
             if (hidden_at >= 0) { if (frames - hidden_at < 600 ? frames % 2 == 0 : frames % 20 == 0) session.quality(true); if (frames - hidden_at >= 45) gru::g_ui_settled = true; }
             if (hidden_at >= 0 && frames % 20 == 0) session.frame_rate(a.fps);   // the game sets its own limit (60) and may do so again
             if (hidden_at >= 0) session.safer_area_kick();   // the game checks its screen layout on a slow timer here, so new screens would start small for a couple of seconds
@@ -490,7 +490,7 @@ int main(int argc, char** argv) {
         hl_frame = i;
         if (a.widescreen && i == 450) { session.widescreen(true); session.widescreen_patches(a.widescreen_patches); }
         if (a.widescreen_patches && i > 450 && i % 30 == 0) session.patch_tick();
-        if (a.widescreen_patches && i > 450 && i % 6 == 3) session.slots_tick();
+        if (a.widescreen_patches && i > 450 && (i % 6 == 3 || session.slots_closed())) session.slots_tick();
         if (i >= 450 && i % 20 == 0) session.frame_rate(a.fps);
         for (auto& st : steps) {
             if (st.what == "tap") { if (i == st.frame) session.touch(gru::kActionDown, 0, st.x, st.y); if (i == st.frame + 4) session.touch(gru::kActionUp, 0, st.x, st.y); }

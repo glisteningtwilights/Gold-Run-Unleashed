@@ -347,6 +347,15 @@ void Session::widescreen_patches(bool on) { patches_ = on; if (!on) bottom_patch
 
 // Character screen: seven carousel slots instead of five, so that a wide window shows five characters and the two outermost slots stay just off-screen (they are where the next character is loaded).
 // The slot count is compiled into the game's code, so a few instructions are rewritten in memory. Every edit states the instruction it expects to find; if any differs (another game build) nothing is touched.
+// True from the frame the patched character screen goes away until slots_tick has put the original code back. Checked every frame: the screen can be reopened
+// within a few frames, and it then starts with five slots while the code still expects seven, which breaks the game.
+bool Session::slots_closed() {
+    if (!slots_ctl_) return false;
+    Il2cppBridge br(*machine_);
+    uint64_t b = br.call_method(slots_ctl_, "get_isActiveAndEnabled"); uint64_t p = b ? br.unbox(b) : 0;
+    return !p || !machine_->mem().read<uint8_t>(p);
+}
+
 void Session::slots_tick() {
     if (slots_state_ < 0 || !patches_ || !wide_) return;
     struct Edit { uint64_t rva; uint32_t was, now; };
@@ -374,6 +383,7 @@ void Session::slots_tick() {
     const bool patched = code_is(true);
     uint64_t arr = br.invoke(find, 0, {br.type_object(ctl_class_), 0}); const int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
     if (n < 1) {   // the screen is closed: put the original code back, so that the next opening (which starts with five slots again) finds code and data that agree
+        slots_ctl_ = 0;
         if (patched && slots_mgr_) {
             uint64_t list = br.class_name(slots_mgr_) == "CharacterSelectionManager" ? mem.read<uint64_t>(slots_mgr_ + 0x88) : 0;
             const int size = list ? mem.read<int32_t>(list + 0x18) : 0; uint64_t items = list ? mem.read<uint64_t>(list + 0x10) : 0;
@@ -397,6 +407,7 @@ void Session::slots_tick() {
     const bool widewin = aspect > 1.45f;
     const float half = 1.5f * aspect, dw = std::min(1.3f, std::max(0.55f, (half + 0.75f) / 3));   // how far the window sees sideways; the outer slots sit just beyond that
     uint64_t mgr = mem.read<uint64_t>(c + 0x68); if (mgr) slots_mgr_ = mgr;
+    slots_ctl_ = c;
     uint64_t convert_centre = 0;
     if (len0 == 5 || len1 == 5 || !patched) {   // a freshly opened screen (five slots), or one whose code is still the original
         if (!mgr) return;

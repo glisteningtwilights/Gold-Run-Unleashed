@@ -17,7 +17,8 @@
 namespace gru {
 namespace {
 // Plays what the game produces. The device is opened with the game's own sample rate and channel count (the system converts for the
-// speakers), and playback waits for a small head start so the gaps between frames do not turn into crackling.
+// speakers), and playback waits for a small head start so the gaps between frames do not turn into crackling. A backlog (the game catches up on its audio after a stall)
+// is thrown away, or everything after it would be heard late.
 class DeviceSink final : public AudioSink {
 public:
     ~DeviceSink() override { close(); }
@@ -26,12 +27,14 @@ public:
         if (!open_ || rate != rate_ || channels != channels_) { close(); if (failed_ == rate * 100 + channels || !open(rate, channels)) { failed_ = rate * 100 + channels; return; } }
         std::lock_guard<std::mutex> lock(mu_);
         size_t n = frames * size_t(channels), old = queue_.size();
-        if (old > size_t(rate_) * channels_ / 2) return;   // more than half a second waiting: drop rather than fall further behind
         queue_.resize(old + n);
         if (is_float) std::memcpy(&queue_[old], pcm, n * 4);
         else { auto* s = static_cast<const int16_t*>(pcm); for (size_t i = 0; i < n; i++) queue_[old + i] = s[i] / 32768.0f; }
+        if (queue_.size() > ms(kMaxMs)) queue_.erase(queue_.begin(), queue_.end() - ptrdiff_t(ms(kHeadStartMs)));   // keep only the newest sound
     }
 private:
+    static constexpr int kHeadStartMs = 60, kMaxMs = 140;
+    size_t ms(int n) const { return size_t(rate_) * n / 1000 * channels_; }   // whole frames, so the channels stay in step
     bool open(int rate, int channels) {
         ma_device_config cfg = ma_device_config_init(ma_device_type_playback);
         cfg.playback.format = ma_format_f32; cfg.playback.channels = ma_uint32(channels); cfg.sampleRate = ma_uint32(rate);
@@ -44,7 +47,7 @@ private:
     void close() { if (open_) { ma_device_uninit(&dev_); open_ = false; } }
     void fill(float* out, ma_uint32 frames) {
         std::lock_guard<std::mutex> lock(mu_);
-        size_t want = size_t(frames) * channels_, head_start = size_t(rate_) * channels_ * 15 / 100;
+        size_t want = size_t(frames) * channels_, head_start = ms(kHeadStartMs);
         if (!playing_) { if (queue_.size() < head_start) { std::fill(out, out + want, 0.0f); return; } playing_ = true; }
         size_t have = std::min(want, queue_.size());
         std::memcpy(out, queue_.data(), have * 4); std::fill(out + have, out + want, 0.0f);
