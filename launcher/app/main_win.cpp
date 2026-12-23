@@ -41,7 +41,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabAssets, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPick, kAssetPickEnd = kAssetPick + 20, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPicks, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
 constexpr UINT WM_ASSETS_PROGRESS = WM_APP + 8, WM_ASSETS_DONE = WM_APP + 9;
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
@@ -77,7 +77,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[7];   // Home, Options, Patches, Events, Assets, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 384; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 384, kAssetsTabH = 396; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -116,6 +116,11 @@ void rebuild_banner() {   // blend the logo over the current background colour
         q[0] = static_cast<unsigned char>((b * a + bb * (255 - a)) / 255); q[1] = static_cast<unsigned char>((g * a + bgc * (255 - a)) / 255); q[2] = static_cast<unsigned char>((r * a + br * (255 - a)) / 255); q[3] = 255; }
 }
 
+void dark_menus(bool dark) {   // Windows has no documented way; these two exist from Windows 10 1903 on
+    using V = LONG(WINAPI*)(OSVERSIONINFOW*); static const bool known = [] { OSVERSIONINFOW v{sizeof v}; const auto f = reinterpret_cast<V>(reinterpret_cast<void*>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion"))); return f && f(&v) == 0 && v.dwMajorVersion >= 10 && v.dwBuildNumber >= 18362; }();
+    if (!known) return; const HMODULE m = GetModuleHandleW(L"uxtheme.dll"); const auto mode = reinterpret_cast<int(WINAPI*)(int)>(reinterpret_cast<void*>(GetProcAddress(m, MAKEINTRESOURCEA(135)))); const auto flush = reinterpret_cast<void(WINAPI*)()>(reinterpret_cast<void*>(GetProcAddress(m, MAKEINTRESOURCEA(136))));
+    if (mode && flush) { mode(dark ? 2 : 3); flush(); }
+}
 void apply_theme() {
     g_p = make_palette(g_set.theme, g_set.accent);
     if (g_bg_brush) DeleteObject(g_bg_brush); if (g_surface_brush) DeleteObject(g_surface_brush);
@@ -124,8 +129,8 @@ void apply_theme() {
     const wchar_t* combo_theme = g_p.dark ? L"DarkMode_CFD" : L"Explorer"; const wchar_t* list_theme = g_p.dark ? L"DarkMode_Explorer" : L"Explorer";
     for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kArena, kCity, kSoccer, kSideMode}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kName, kModId, kAuthor, kDescription}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
-    for (int id = kAssetPick; id < kAssetPickEnd; id++) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
-    if (HWND c = GetDlgItem(g_win, kAssetList)) SetWindowTheme(c, list_theme, nullptr);
+    for (int id : {kAssetList, kAssetPicks}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, list_theme, nullptr);
+    dark_menus(g_p.dark);
     if (g_mods) SetWindowTheme(g_mods, list_theme, nullptr);
     if (g_progress) { SendMessageW(g_progress, PBM_SETBARCOLOR, 0, g_p.accent); SendMessageW(g_progress, PBM_SETBKCOLOR, 0, g_p.surface); }
     using F = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD); static F dwm = reinterpret_cast<F>(GetProcAddress(LoadLibraryW(L"dwmapi.dll"), "DwmSetWindowAttribute"));
@@ -134,7 +139,7 @@ void apply_theme() {
 }
 
 void fit_window(int t) {   // the Events and Mods tabs need more room than the others
-    RECT r{0, 0, S(W), S(kTop + (t == 5 ? kModsTabH : t == 3 ? kEventsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
+    RECT r{0, 0, S(W), S(kTop + (t == 5 ? kModsTabH : t == 3 ? kEventsTabH : t == 4 ? kAssetsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
     SetWindowPos(g_win, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
@@ -385,21 +390,43 @@ void restart_events_ui() {
 
 // ---- the Assets tab
 AssetChoices g_assets; std::vector<AssetSource> g_sources; std::atomic<bool> g_importing{false}; std::string g_import_error, g_import_step;
-void show_assets() {   // the imported versions, and for each asset the versions that have it
-    g_sources = asset_sources(g_layout); g_assets = load_asset_choices(g_layout); HWND list = GetDlgItem(g_win, kAssetList); if (!list) return;
-    SendMessageW(list, LB_RESETCONTENT, 0, 0); for (auto& s : g_sources) SendMessageW(list, LB_ADDSTRING, 0, LPARAM(widen("  " + s.version + "     " + std::to_string(s.assets.size()) + (s.assets.size() == 1 ? " character" : " characters")).c_str()));
+struct AssetRow { std::string category; int asset; };   // asset -1: the category's own line
+std::vector<AssetRow> g_asset_rows;
+std::vector<std::string> versions_of(const std::string& id) { std::vector<std::string> v; for (auto& s : g_sources) if (s.assets.count(id)) v.push_back(s.version); return v; }
+void show_assets() {   // the imported versions, and everything one of them has another version of
+    g_sources = asset_sources(g_layout); g_assets = load_asset_choices(g_layout); HWND list = GetDlgItem(g_win, kAssetList), picks = GetDlgItem(g_win, kAssetPicks); if (!list || !picks) return;
+    const int was = int(SendMessageW(picks, LB_GETTOPINDEX, 0, 0)), chosen_row = int(SendMessageW(picks, LB_GETCURSEL, 0, 0)); g_asset_rows.clear();
+    for (size_t i = 0; i < asset_kinds().size(); i++) { const AssetKind& a = asset_kinds()[i]; if (versions_of(a.id).empty()) continue; if (g_asset_rows.empty() || g_asset_rows.back().category != a.category) g_asset_rows.push_back({a.category, -1}); g_asset_rows.push_back({a.category, int(i)}); }
+    SendMessageW(list, LB_RESETCONTENT, 0, 0); for (auto& s : g_sources) SendMessageW(list, LB_ADDSTRING, 0, LPARAM(widen("  " + s.version + "     " + std::to_string(s.assets.size()) + (s.assets.size() == 1 ? " asset" : " assets")).c_str()));
     if (!g_sources.empty()) SendMessageW(list, LB_SETCURSEL, 0, 0);
-    for (size_t i = 0; i < character_assets().size(); i++) {
-        const std::string& id = character_assets()[i].id; HWND c = GetDlgItem(g_win, kAssetPick + int(i)); SendMessageW(c, CB_RESETCONTENT, 0, 0); SendMessageW(c, CB_ADDSTRING, 0, LPARAM(L"Current game")); int at = 0, n = 1;
-        for (auto& s : g_sources) if (s.assets.count(id)) { SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(s.version).c_str())); if (auto a = g_assets.find(id); a != g_assets.end() && a->second == s.version) at = n; n++; }
-        SendMessageW(c, CB_SETCURSEL, WPARAM(at), 0); EnableWindow(c, n > 1); }
+    SendMessageW(picks, WM_SETREDRAW, FALSE, 0); SendMessageW(picks, LB_RESETCONTENT, 0, 0); for (auto& r : g_asset_rows) SendMessageW(picks, LB_ADDSTRING, 0, LPARAM(widen(r.asset < 0 ? r.category : asset_kinds()[size_t(r.asset)].name).c_str()));
+    SendMessageW(picks, LB_SETCURSEL, WPARAM(chosen_row < int(g_asset_rows.size()) ? chosen_row : -1), 0); SendMessageW(picks, LB_SETTOPINDEX, WPARAM(was), 0); SendMessageW(picks, WM_SETREDRAW, TRUE, 0); InvalidateRect(picks, nullptr, TRUE);
     EnableWindow(GetDlgItem(g_win, kAddAssets), !g_importing); EnableWindow(GetDlgItem(g_win, kRemoveAssets), !g_importing && !g_sources.empty()); for (int id : {kAddAssets, kRemoveAssets}) InvalidateRect(GetDlgItem(g_win, id), nullptr, FALSE);
     if (!g_importing) SetDlgItemTextW(g_win, kAssetNote, g_sources.empty() ? L"Add an APK of an older version to use its looks." : L"");
 }
-void pick_asset(int i) {
-    const std::string& id = character_assets()[size_t(i)].id; const int at = sel(kAssetPick + i); int n = 1; g_assets.erase(id);
-    for (auto& s : g_sources) if (s.assets.count(id) && n++ == at) g_assets[id] = s.version;
-    std::string e; if (!save_asset_choices(g_layout, g_assets, e)) MessageBoxW(g_win, widen("Your choice could not be saved: " + e + ".").c_str(), L"Assets", MB_ICONWARNING);
+void draw_asset_row(const DRAWITEMSTRUCT* d) {   // the name on the left, the version in use on the right
+    HDC dc = d->hDC; RECT r = d->rcItem; if (d->itemID >= g_asset_rows.size()) { FillRect(dc, &r, g_surface_brush); return; }
+    const AssetRow& row = g_asset_rows[d->itemID]; const bool head = row.asset < 0, on = d->itemState & ODS_SELECTED; HBRUSH b = CreateSolidBrush(on ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); SetBkMode(dc, TRANSPARENT);
+    RECT t{r.left + S(head ? 10 : 24), r.top, r.right - S(34), r.bottom}; SelectObject(dc, head ? g_bold : g_font); SetTextColor(dc, g_p.text); DrawTextW(dc, widen(head ? row.category : asset_kinds()[size_t(row.asset)].name).c_str(), -1, &t, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    std::string now; if (!head) { const auto a = g_assets.find(asset_kinds()[size_t(row.asset)].id); now = a == g_assets.end() ? "Current game" : a->second; SelectObject(dc, g_font); SetTextColor(dc, a == g_assets.end() ? g_p.muted : g_p.accent); } else { now = "Change all"; SelectObject(dc, g_font); SetTextColor(dc, g_p.muted); }
+    DrawTextW(dc, widen(now).c_str(), -1, &t, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    HPEN p = CreatePen(PS_SOLID, std::max(1, S(1)), g_p.muted); HGDIOBJ o = SelectObject(dc, p); const int x = r.right - S(22), y = (r.top + r.bottom) / 2 - S(2); MoveToEx(dc, x, y, nullptr); LineTo(dc, x + S(4), y + S(4)); LineTo(dc, x + S(9), y - S(1)); SelectObject(dc, o); DeleteObject(p);
+}
+void pick_version(int at) {   // a menu with the versions there are; a category's line changes everything in it
+    if (at < 0 || at >= int(g_asset_rows.size())) return; HWND picks = GetDlgItem(g_win, kAssetPicks); const AssetRow row = g_asset_rows[size_t(at)]; std::vector<std::string> ids, versions; std::set<std::string> in_use;
+    for (auto& r : g_asset_rows) if (r.asset >= 0 && (row.asset < 0 ? r.category == row.category : r.asset == row.asset)) ids.push_back(asset_kinds()[size_t(r.asset)].id);
+    for (auto& s : g_sources) if (std::any_of(ids.begin(), ids.end(), [&](const std::string& id) { return s.assets.count(id) != 0; })) versions.push_back(s.version);
+    for (auto& id : ids) { const auto a = g_assets.find(id); in_use.insert(a == g_assets.end() ? "" : a->second); }
+    HMENU menu = CreatePopupMenu(); auto add = [&](size_t n, const std::string& text, const std::string& v) { AppendMenuW(menu, MF_STRING | (in_use.size() == 1 && in_use.count(v) ? MF_CHECKED : 0), n, widen(text).c_str()); };
+    add(1, "Current game", ""); for (size_t i = 0; i < versions.size(); i++) add(i + 2, versions[i], versions[i]);
+    RECT r{}; SendMessageW(picks, LB_GETITEMRECT, WPARAM(at), LPARAM(&r)); POINT pt{r.right, r.bottom}; ClientToScreen(picks, &pt); const int chose = int(TrackPopupMenu(menu, TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, g_win, nullptr)); DestroyMenu(menu); if (!chose) return;
+    for (auto& id : ids) { if (chose == 1) { g_assets.erase(id); continue; } const std::string& v = versions[size_t(chose - 2)]; for (auto& s : g_sources) if (s.version == v && s.assets.count(id)) g_assets[id] = v; }   // those the version does not have stay as they are
+    std::string e; if (!save_asset_choices(g_layout, g_assets, e)) MessageBoxW(g_win, widen("Your choice could not be saved: " + e + ".").c_str(), L"Assets", MB_ICONWARNING); InvalidateRect(picks, nullptr, FALSE);
+}
+LRESULT CALLBACK picks_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR) {
+    if (msg == WM_LBUTTONUP) { const LRESULT done = DefSubclassProc(h, msg, wp, lp); const LRESULT hit = SendMessageW(h, LB_ITEMFROMPOINT, 0, lp); if (!HIWORD(hit)) pick_version(int(LOWORD(hit))); return done; }
+    if (msg == WM_GETDLGCODE && wp == VK_RETURN) return DLGC_WANTALLKEYS; if (msg == WM_KEYDOWN && (wp == VK_RETURN || wp == VK_SPACE)) { pick_version(int(SendMessageW(h, LB_GETCURSEL, 0, 0))); return 0; }
+    return DefSubclassProc(h, msg, wp, lp);
 }
 void add_assets_ui() {   // one or more at a time
     std::vector<wchar_t> files(32768, 0); OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = files.data(); o.nMaxFile = DWORD(files.size()); o.lpstrTitle = L"Choose APKs of other versions";
@@ -636,7 +663,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             SetTextColor(dc, id == kVersion ? (g_latest == Latest::Yes ? g_p.good : (g_latest == Latest::No || g_latest == Latest::Failed) ? g_p.bad : g_p.muted) : id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || (id >= kMainEnds && id <= kRoadEnds) || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
         case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
         case WM_MEASUREITEM: { auto* mi = reinterpret_cast<MEASUREITEMSTRUCT*>(lp); if (mi->CtlID == kModList) { mi->itemHeight = UINT(S(kRow)); return TRUE; } break; }
-        case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else draw_button(di); return TRUE; }
+        case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else if (di->CtlID == kAssetPicks) draw_asset_row(di); else draw_button(di); return TRUE; }
         case WM_TIMER: { if (g_stop_asked && game_running() && GetTickCount64() - g_stop_asked > 4000) { TerminateProcess(g_game, 0); g_stop_asked = 0; } update_play(); POINT p; GetCursorPos(&p); HWND w = WindowFromPoint(p); if (w != g_hover) { HWND old = g_hover; g_hover = w; if (old) InvalidateRect(old, nullptr, FALSE); if (w) InvalidateRect(w, nullptr, FALSE); } return 0; }
         case WM_COMMAND: {
             int id = LOWORD(wp), code = HIWORD(wp);
@@ -650,7 +677,6 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kSideEdit && code == BN_CLICKED) side_worlds_ui();
             else if (id == kAddAssets && code == BN_CLICKED) add_assets_ui();
             else if (id == kRemoveAssets && code == BN_CLICKED) remove_assets_ui();
-            else if (id >= kAssetPick && id < kAssetPickEnd) { if (code == CBN_SELCHANGE) pick_asset(id - kAssetPick); }
             else if (id == kRestartEvents && code == BN_CLICKED) restart_events_ui();
             else if (id == kExportSaves && code == BN_CLICKED) export_saves_ui();
             else if (id == kImportSaves && code == BN_CLICKED) import_saves_ui();
@@ -786,11 +812,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     show_events();
     // Assets
     heading(4, L"OTHER VERSIONS (EXPERIMENTAL)", M, y, 300); int ay = y + 24;
-    make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT, M, ay, cw - 150, 104, kAssetList); SendDlgItemMessageW(g_win, kAssetList, LB_SETITEMHEIGHT, 0, S(24));
-    button(4, L"Add APK...", M + cw - 138, ay, 138, 30, kAddAssets); button(4, L"Remove", M + cw - 138, ay + 38, 138, 30, kRemoveAssets); ay += 108;
-    label(4, L"", M, ay, cw, kAssetNote); ay += 40;
-    heading(4, L"CHARACTERS", M, ay, 300); ay += 26;
-    for (size_t i = 0; i < character_assets().size(); i++) { const int x = M + int(i % 2) * 300, ry = ay + int(i / 2) * 34; label(4, widen(character_assets()[i].name).c_str(), x, ry, 104); combo(4, kAssetPick + int(i), x + 108, ry, 172, {}, -1); }
+    make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT, M, ay, cw - 150, 80, kAssetList); SendDlgItemMessageW(g_win, kAssetList, LB_SETITEMHEIGHT, 0, S(24));
+    button(4, L"Add APK...", M + cw - 138, ay, 138, 30, kAddAssets); button(4, L"Remove", M + cw - 138, ay + 38, 138, 30, kRemoveAssets); ay += 82; label(4, L"", M, ay, cw, kAssetNote); ay += 32;
+    heading(4, L"ASSETS WITH OTHER VERSIONS", M, ay, 300); ay += 24;
+    HWND picks = make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS, M, ay, cw, 218, kAssetPicks); SendMessageW(picks, LB_SETITEMHEIGHT, 0, S(28)); SetWindowSubclass(picks, picks_proc, 1, 0);
     show_assets();
     if (kShowUnfinished) {
     // Mods

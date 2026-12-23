@@ -11,11 +11,11 @@ namespace gru_launcher {
 namespace fs = std::filesystem;
 using nlohmann::json;
 
-const std::vector<AssetKind>& character_assets() {   // only these six have changed between versions so far
+const std::vector<AssetKind>& asset_kinds() {   // of the characters, only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
         for (const char* n : {"Tom", "Angela", "Ginger", "Ben", "Hank", "Becca"}) { const std::string s = n; std::string id = s; id[0] = char(id[0] + 32);
-            out.push_back({"character-" + id, "Talking " + s, {s + "_Default_Body_TEX_RGB"}, s == "Tom" ? std::vector<std::string>{"Tom_UI_TEX"} : std::vector<std::string>{s + "_TEX_RGB", s + "_TEX_A"}}); }   // extra: their portraits
+            out.push_back({"character-" + id, "Characters", "Talking " + s, {s + "_Default_Body_TEX_RGB"}, s == "Tom" ? std::vector<std::string>{"Tom_UI_TEX"} : std::vector<std::string>{s + "_TEX_RGB", s + "_TEX_A"}}); }   // extra: their portraits
         return out; }();
     return v;
 }
@@ -38,7 +38,7 @@ struct Zip {
 // Keeps the textures an asset consists of, out of everything the APK has.
 struct Collector {
     std::map<std::string, Texture> found; std::set<std::string> wanted;
-    Collector() { for (auto& a : character_assets()) { wanted.insert(a.needed.begin(), a.needed.end()); wanted.insert(a.extra.begin(), a.extra.end()); } }
+    Collector() { for (auto& a : asset_kinds()) { wanted.insert(a.needed.begin(), a.needed.end()); wanted.insert(a.extra.begin(), a.extra.end()); } }
     void look(const Bytes& file, const std::function<Bytes(const std::string&, uint64_t, uint64_t)>& other) {
         std::vector<UnityObject> objects; try { objects = list_objects(file.data(), file.size()); } catch (const std::exception&) { return; }   // sounds and the like
         for (auto& o : objects) if (o.type == 28 && o.start + o.size <= file.size()) {
@@ -118,7 +118,7 @@ std::vector<AssetSource> asset_sources(const Layout& l) {
     for (auto& e : fs::directory_iterator(root(l), ec)) {
         std::ifstream f(e.path() / "assets.json"); if (!f) continue; const json j = json::parse(f, nullptr, false); if (!j.is_object() || !j.contains("textures") || !j["textures"].is_object()) continue;
         AssetSource s{e.path().filename().string(), {}};
-        for (auto& a : character_assets()) if (std::all_of(a.needed.begin(), a.needed.end(), [&](const std::string& n) { return j["textures"].contains(n) && fs::exists(e.path() / (n + ".tex"), ec); })) s.assets.insert(a.id);
+        for (auto& a : asset_kinds()) if (std::all_of(a.needed.begin(), a.needed.end(), [&](const std::string& n) { return j["textures"].contains(n) && fs::exists(e.path() / (n + ".tex"), ec); })) s.assets.insert(a.id);
         out.push_back(s);
     }
     std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return version_newer(a.version, b.version); }); return out;
@@ -155,7 +155,7 @@ bool build_assets(const Layout& l, const AssetChoices& c, fs::path& out, std::st
     const std::string stamp = json{{"build", kBuild}, {"choices", c}, {"game", supported_build().version}, {"size", uint64_t(fs::file_size(original, ec))}}.dump();
     { std::ifstream f(note); std::string old((std::istreambuf_iterator<char>(f)), {}); if (old == stamp && fs::exists(made, ec)) { out = made; return true; } }
     fs::create_directories(l.cache(), ec); fs::remove(note, ec); std::vector<Texture> textures; std::vector<std::string> missing; std::set<std::string> needed;
-    for (auto& a : character_assets()) if (auto v = c.find(a.id); v != c.end()) {
+    for (auto& a : asset_kinds()) if (auto v = c.find(a.id); v != c.end()) {
         std::ifstream f(root(l) / v->second / "assets.json"); const json j = json::parse(f, nullptr, false); if (!j.is_object()) { error = "the assets of version " + v->second + " are damaged; add its APK again"; return false; }
         auto take = [&](const std::string& n, bool must) {
             try { const json& e = j.at("textures").at(n); Texture t{n, e.at("width"), e.at("height"), e.at("format"), e.at("mips"), {}}; std::ifstream b(root(l) / v->second / (n + ".tex"), std::ios::binary); t.data.assign((std::istreambuf_iterator<char>(b)), {}); if (!t.data.empty()) { textures.push_back(std::move(t)); return true; } } catch (const json::exception&) {}

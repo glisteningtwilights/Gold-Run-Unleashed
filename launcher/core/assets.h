@@ -9,8 +9,8 @@
 
 namespace gru_launcher {
 
-struct AssetKind { std::string id, name; std::vector<std::string> needed, extra; };   // the textures it consists of; it can be used if all the needed ones are there
-const std::vector<AssetKind>& character_assets();
+struct AssetKind { std::string id, category, name; std::vector<std::string> needed, extra; };   // the textures it consists of; it can be used if all the needed ones are there
+const std::vector<AssetKind>& asset_kinds();                                         // everything that can be swapped, category by category
 
 struct AssetSource { std::string version; std::set<std::string> assets; };           // one imported version and the ids found in it
 std::vector<AssetSource> asset_sources(const Layout& l);                             // newest version first
