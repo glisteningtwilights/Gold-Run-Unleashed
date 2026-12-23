@@ -1,3 +1,4 @@
+#include "gru/portable.h"
 #include "gru/events.h"
 #include <algorithm>
 #include <array>
@@ -27,6 +28,13 @@ Slot slot(const json& plan, const char* key, int64_t now) {
     s.start = first + (now - first) / length * length; s.end = s.start + length; return s;
 }
 json timed(const Slot& s) { return {{"sT", s.start}, {"eT", s.end}, {"dID", s.days}}; }
+// The game holds most events' times against the player's own clock, Lava Escape's against UTC, and Meowathon's against both: UTC to pick the event, the player's clock to count down. These move the times to suit.
+// A start is never made later, as an event whose start changes would begin again.
+int64_t local_offset(int64_t ms) { const time_t t = time_t(ms / 1000); struct tm r = {}; return localtime_r(&t, &r) ? (int64_t(timegm(&r)) - int64_t(t)) * 1000 : 0; }
+json timed_local(const Slot& s, bool picked_by_utc) {
+    json out = timed(s); const int64_t end = local_offset(s.end);
+    out["sT"] = s.start + std::min<int64_t>(0, local_offset(s.start)); out["eT"] = s.end + (picked_by_utc ? std::max<int64_t>(0, end) : end); return out;
+}
 
 // Lava Escape and Relic Rush: two themes of one event, a ladder of rewards for everyone and for pass holders.
 // The game wants at least three steps, a character on both sides of the last one, and the pass's full shop name (it fails to start without). It counts each step from the one before.
@@ -58,7 +66,7 @@ json meowathon(const Slot& s) {
     auto list = [&](const std::array<const char*, 2>& outfits) {   // "nR" once each and in this order, then "r" over and over (which may not hold an outfit); p is what each costs on its own
         json once = json::array(); for (const char* o : outfits) if (o) { if (e->gifts_first) { once.push_back(gold); once.push_back(diamonds); } once.push_back(prize("ADDON", o, 1, e->price)); }
         return json{{"nR", once}, {"r", {gold, diamonds, vault}}}; };
-    json out = timed(s); out["sT"] = s.start + 1000;   // a second later than in earlier versions, so that a round begun with their other reward list starts over instead of skipping the outfits
+    json out = timed_local(s, true); out["sT"] = out["sT"].get<int64_t>() + 1000;   // a second later than in earlier versions, so that a round begun with their other reward list starts over instead of skipping the outfits
     out.update({{"eid", e->id}, {"tC", e->trial}, {"pO", {0, 1}}, {"p", {list(e->first), list(e->second)}},
         {"gP", {{"m", "hybrid"}, {"lG", {{{"sid", 1}, {"bn", 6}, {"rn", 1}}, {{"sid", 2}, {"bn", 8}, {"rn", 1}}, {{"sid", 3}, {"bn", 8}, {"rn", -1}}}}}}});
     return out;
@@ -67,7 +75,7 @@ json meowathon(const Slot& s) {
 // Road to Rewards: a path of small gifts, claimed one after another; some want a video or dynamite first. Magnets, helmets and planes have no picture here and give nothing.
 json road(const Slot& s) {
     auto deal = [](int videos, int dynamite, const char* what, int amount, const char* type = "CURRENCY") { return json{{"vR", videos}, {"dR", dynamite}, {"r", {{{"t", type}, {"v", what}, {"a", amount}}}}}; };
-    json out = timed(s); out.update({{"t", s.event}, {"cSDI", 0}, {"d", {deal(0, 0, "bar-gold", 100), deal(1, 0, "dynamite", 3), deal(0, 5, "bar-gold", 500), deal(1, 0, "free-vault", 1, "ADDON"), deal(0, 0, "diamond", 2),
+    json out = timed_local(s, false); out.update({{"t", s.event}, {"cSDI", 0}, {"d", {deal(0, 0, "bar-gold", 100), deal(1, 0, "dynamite", 3), deal(0, 5, "bar-gold", 500), deal(1, 0, "free-vault", 1, "ADDON"), deal(0, 0, "diamond", 2),
         deal(1, 0, "lucky-cards", 1, "ADDON"), deal(0, 10, "bar-gold", 1000), deal(1, 0, "diamond-vault", 1, "ADDON"), deal(0, 0, "dynamite", 5), deal(1, 0, "diamond", 10)}}});
     return out;
 }
@@ -78,9 +86,9 @@ EventSettings event_settings(const std::string& plan_json, int64_t now, const st
     json ext = json::object(), live = json::object();
     try {
         if (Slot s = slot(plan, "main", now); s.event == "pirate-treasures") {   // the game itself lets the digging event take the main event's place
-            json e = timed(s); e["t"] = s.event; live["dEC"] = {e}; out.managers.insert({"DiggingEventManager", "TokenEventManager"});
+            json e = timed_local(s, false); e["t"] = s.event; live["dEC"] = {e}; out.managers.insert({"DiggingEventManager", "TokenEventManager"});
         } else if (!s.event.empty()) {
-            json e = timed(s); e["t"] = s.event; e["pLE"] = false; if (s.event == "carnival") { e["rWTEC"] = {{"nOTpJ", 1}, {"nOTpRB", 1}, {"nOTpBI", 1}}; out.managers.insert("RunnerReskinManager"); }
+            json e = timed_local(s, false); e["t"] = s.event; e["pLE"] = false; if (s.event == "carnival") { e["rWTEC"] = {{"nOTpJ", 1}, {"nOTpRB", 1}, {"nOTpBI", 1}}; out.managers.insert("RunnerReskinManager"); }
             ext["tLOEs"] = {e}; out.managers.insert("TokenEventManager");
         }
         if (Slot s = slot(plan, "track", now); !s.event.empty()) if (json e = track(s, plan); !e.is_null()) { live["lOFILEs"] = {e}; out.managers.insert("FloorIsLavaManager"); }
@@ -143,10 +151,10 @@ void set_items(Il2cppBridge& il, GuestMemory& g, uint64_t list, const std::vecto
 std::vector<uint64_t> items_of(GuestMemory& g, uint64_t list) {
     std::vector<uint64_t> out; const uint64_t a = list ? g.read<uint64_t>(list + 0x10) : 0; for (int i = 0, n = a ? g.read<int32_t>(list + 0x18) : 0; i < n; i++) out.push_back(g.read<uint64_t>(a + 0x20 + 8 * i)); return out;
 }
-bool lend(Il2cppBridge& il, GuestMemory& g, uint64_t world, uint64_t scenery, uint64_t other) {   // make a leftover world complete
-    const uint64_t pool_type = il.klass("Outfit7.TalkingTomGoldRun.Utils.Pooling", "WorldPrefabPoolsConfig"); if (!pool_type) return false;
+const char* lend(Il2cppBridge& il, GuestMemory& g, uint64_t world, uint64_t scenery, uint64_t other) {   // make a leftover world complete; returns what is missing, or nothing
+    const uint64_t pool_type = il.klass("Outfit7.TalkingTomGoldRun.Utils.Pooling", "WorldPrefabPoolsConfig"); if (!pool_type) return "the scenery list's class";
     auto pools = [&](uint64_t w) { const uint64_t ref = g.read<uint64_t>(w + kPools); return ref ? il.call_method(ref, "Load", {il.type_object(pool_type)}) : 0; };
-    const uint64_t mine = pools(scenery), theirs = pools(other); if (!mine || !theirs) return false;
+    const uint64_t mine = pools(scenery), theirs = pools(other); if (!mine) return "its scenery list"; if (!theirs) return "the tunnel world's scenery list";
     il.call_raw("il2cpp_gchandle_new", {mine, 0});   // stays loaded, with what is added here
     auto all = items_of(g, g.read<uint64_t>(mine + 0x20)); size_t added = 0;   // PoolValues
     for (uint64_t pool : items_of(g, g.read<uint64_t>(theirs + 0x20))) {
@@ -155,9 +163,9 @@ bool lend(Il2cppBridge& il, GuestMemory& g, uint64_t world, uint64_t scenery, ui
         if (t != "special_subway_exit" && t.find("Tunnel") == std::string::npos) continue;
         bool have = false; for (uint64_t p : all) have |= g.read<uint64_t>(p + 0x10) == prefab; added++; if (!have) all.push_back(pool);
     }
-    if (added < 2) return false;
+    if (added < 2) return "the big tunnel";
     set_items(il, g, g.read<uint64_t>(mine + 0x20), all);
-    g.write<uint64_t>(world + kPools, g.read<uint64_t>(scenery + kPools)); g.write<uint64_t>(world + kTunnelOut, g.read<uint64_t>(other + kTunnelOut)); return true;
+    g.write<uint64_t>(world + kPools, g.read<uint64_t>(scenery + kPools)); g.write<uint64_t>(world + kTunnelOut, g.read<uint64_t>(other + kTunnelOut)); return nullptr;
 }
 
 bool choose_side_worlds(Machine& m, uint64_t base) {
@@ -169,17 +177,22 @@ bool choose_side_worlds(Machine& m, uint64_t base) {
 }
 }  // namespace
 
+// The worlds arrive one after another while the game loads, so what is not there yet is looked for again.
 void events_between_frames(Machine& m) {
-    static int wait = 0; if (g_side_done || !g_active.side_worlds || wait++ % 30) return;
+    static int wait = 0, tries = 0; if (g_side_done || !g_active.side_worlds || wait++ % 30) return;
     Il2cppBridge il(m); auto& g = m.mem(); const char* ns = "Outfit7.TalkingTomGoldRun.Runner.Universe";
     const auto universes = loaded(il, g, ns, "UniverseConfig"), worlds = universes.empty() ? universes : loaded(il, g, ns, "WorldConfig"); if (worlds.empty()) return;
     auto find = [&](const std::string& name) -> uint64_t { for (uint64_t w : worlds) if (world_name(g, w) == name) return w; return 0; };
-    g_side_done = true; const uint64_t other = find("ancientworld");
-    for (auto& s : kSideWorlds) if (g_active.side_worlds->count(s.id)) {
-        const uint64_t w = find(s.name), scenery = *s.scenery ? find(s.scenery) : 0; const bool ok = w && (!*s.scenery || (scenery && other && lend(il, g, w, scenery, other)));
-        if (ok) g_side_worlds.push_back(w); std::fprintf(stderr, "[events] side-world %s: %s\n", s.name, ok ? "in the rotation" : "not possible in this game build");
+    static std::set<std::string> ready; const uint64_t other = find("ancientworld"); const size_t before = ready.size(); std::string missing; tries++;
+    for (auto& s : kSideWorlds) if (g_active.side_worlds->count(s.id) && !ready.count(s.id)) {
+        const uint64_t w = find(s.name), scenery = *s.scenery ? find(s.scenery) : 0;
+        const char* gap = !w ? "the world" : !*s.scenery ? nullptr : !scenery ? "the world its scenery comes from" : !other ? "the world its tunnel comes from" : lend(il, g, w, scenery, other);
+        if (gap) { missing += std::string(missing.empty() ? "" : ", ") + s.name + ": " + gap; continue; }
+        ready.insert(s.id); g_side_worlds.push_back(w); il.call_raw("il2cpp_gchandle_new", {w, 0}); std::fprintf(stderr, "[events] side-world %s: in the rotation\n", s.name);
     }
-    if (!g_side_worlds.empty()) for (uint64_t u : universes) if (const uint64_t list = g.read<uint64_t>(u + kSpecial); list && g.read<uint64_t>(list + 0x10)) set_items(il, g, list, g_side_worlds);   // the game lets the player out again only of worlds it counts as special
+    if (ready.size() > before) for (uint64_t u : universes) if (const uint64_t list = g.read<uint64_t>(u + kSpecial); list && g.read<uint64_t>(list + 0x10)) set_items(il, g, list, g_side_worlds);   // the game lets the player out again only of worlds it counts as special
+    g_side_done = missing.empty() || tries >= 200;
+    if (!missing.empty() && (tries == 1 || g_side_done)) std::fprintf(stderr, "[events] side-worlds %s: %s\n", g_side_done ? "given up on" : "not loaded yet", missing.c_str());
 }
 
 void install_events(Machine& m, const std::string& plan_json) {
@@ -195,6 +208,10 @@ void install_events(Machine& m, const std::string& plan_json) {
                 auto& g = mc.mem(); const uint64_t target = a[1] ? g.read<uint64_t>(a[1] + 0x20) : 0, klass = target ? g.read<uint64_t>(target) : 0;   // Delegate.m_target, its class, the class's name
                 return klass && g_active.managers.count(mc.cstr(g.read<uint64_t>(klass + 0x10))) ? 0 : 1; })) {
             mem.write<uint32_t>(ready, 0x52800000u); mem.write<uint32_t>(ready + 4, 0xD65F03C0u); m.invalidate_code(ready, 8);
+            // Road to Rewards writes its start down in UTC but counts by the player's clock, so west of Greenwich it would stay away for hours: DateTime.UtcNow -> DateTime.Now, where it is picked and where it starts.
+            struct Call { uint64_t at; uint32_t was, now; };
+            for (const Call& c : {Call{0x2b2bd18, 0x942383F9u, 0x9423F7ABu}, Call{0x2b2c86c, 0x94238124u, 0x9423F4D6u}}) if (mem.read<uint32_t>(base + c.at) == c.was) { mem.write<uint32_t>(base + c.at, c.now); m.invalidate_code(base + c.at, 4); }
+                else std::fprintf(stderr, "[events] road to rewards: its clock is not where it should be in this game build\n");
             std::fprintf(stderr, "[events] on: %s\n", g_active.text.c_str());
         } else { g_active.text.clear(); std::fprintf(stderr, "[events] this game build differs: events stay off\n"); }
     }

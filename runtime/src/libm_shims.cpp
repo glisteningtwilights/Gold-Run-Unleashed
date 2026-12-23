@@ -74,19 +74,23 @@ void install_libm_shims(Machine& M) {
     M.add_shim("srand48", [](Machine&, const uint64_t* a) { ::srand48(long(a[0])); return uint64_t(0); });
     M.add_shim("lrand48", [](Machine&, const uint64_t*) { return uint64_t(::lrand48()); });
 
-    // time (bionic struct tm: 9 ints, padding, gmtoff at +40, zone at +48; always UTC)
-    auto write_tm = [](Machine& m, uint64_t dst, const struct tm& t) {
+    // time (bionic struct tm: 9 ints, padding, seconds east of UTC at +40, the zone's name at +48). Local time is the computer's: daily missions and contests start over at the player's own midnight.
+    auto write_tm = [](Machine& m, uint64_t dst, const struct tm& t, int64_t east = 0) {
         int32_t f[9] = {t.tm_sec, t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon, t.tm_year, t.tm_wday, t.tm_yday, t.tm_isdst};
-        uint8_t b[56] = {}; std::memcpy(b, f, 36); std::memcpy(m.mem().ptr(dst, 56), b, 56); };
+        uint8_t b[56] = {}; std::memcpy(b, f, 36); std::memcpy(b + 40, &east, 8); std::memcpy(m.mem().ptr(dst, 56), b, 56); };
     auto read_tm = [](Machine& m, uint64_t src) { int32_t f[9]; std::memcpy(f, m.mem().ptr(src, 36), 36); struct tm t = {}; t.tm_sec = f[0]; t.tm_min = f[1]; t.tm_hour = f[2]; t.tm_mday = f[3]; t.tm_mon = f[4]; t.tm_year = f[5]; t.tm_wday = f[6]; t.tm_yday = f[7]; t.tm_isdst = 0; return t; };
     M.add_shim("gettimeofday", [](Machine& m, const uint64_t* a) { int64_t ns = Machine::wall_ns(); Machine::tick_ns(); if (a[0]) { m.mem().write<int64_t>(a[0], ns / 1000000000); m.mem().write<int64_t>(a[0] + 8, (ns % 1000000000) / 1000); } return uint64_t(0); });
     M.add_shim("time", [](Machine& m, const uint64_t* a) { int64_t t = Machine::wall_ns() / 1000000000; Machine::tick_ns(); if (a[0]) m.mem().write<int64_t>(a[0], t); return uint64_t(t); });
     M.add_shim("difftime", [](Machine& m, const uint64_t* a) { return dret(m, double(int64_t(a[0]) - int64_t(a[1]))); });
-    auto gm_r = [write_tm](Machine& m, const uint64_t* a) { time_t t = time_t(m.mem().read<int64_t>(a[0])); struct tm r; ::gmtime_r(&t, &r); write_tm(m, a[1], r); return a[1]; };
-    M.add_shim("gmtime_r", gm_r); M.add_shim("localtime_r", gm_r);
-    auto gm = [write_tm](Machine& m, const uint64_t* a) { static uint64_t buf = 0; if (!buf) buf = m.alloc(64); time_t t = time_t(m.mem().read<int64_t>(a[0])); struct tm r; ::gmtime_r(&t, &r); write_tm(m, buf, r); return buf; };
-    M.add_shim("gmtime", gm); M.add_shim("localtime", gm);
-    M.add_shim("mktime", [read_tm](Machine& m, const uint64_t* a) { auto t = read_tm(m, a[0]); return uint64_t(::timegm(&t)); });
+    auto when = [write_tm](Machine& m, uint64_t from, uint64_t to, bool local) {
+        const time_t t = time_t(m.mem().read<int64_t>(from)); struct tm r = {}; if (!(local ? ::localtime_r(&t, &r) : ::gmtime_r(&t, &r))) return uint64_t(0);
+        struct tm c = r; write_tm(m, to, r, local ? int64_t(::timegm(&c)) - int64_t(t) : 0); return to; };
+    for (const bool local : {false, true}) {
+        M.add_shim(local ? "localtime_r" : "gmtime_r", [when, local](Machine& m, const uint64_t* a) { return when(m, a[0], a[1], local); });
+        M.add_shim(local ? "localtime" : "gmtime", [when, local](Machine& m, const uint64_t* a) { static uint64_t buf[2] = {}; if (!buf[local]) buf[local] = m.alloc(64); return when(m, a[0], buf[local], local); }); }
+    M.add_shim("mktime", [read_tm, write_tm](Machine& m, const uint64_t* a) {   // also tidies the time it was given and fills in the time zone, from which the game works out the player's
+        auto t = read_tm(m, a[0]); t.tm_isdst = m.mem().read<int32_t>(a[0] + 32); const time_t at = ::mktime(&t); if (at == time_t(-1)) return uint64_t(-1);
+        struct tm c = t; write_tm(m, a[0], t, int64_t(::timegm(&c)) - int64_t(at)); return uint64_t(int64_t(at)); });
     M.add_shim("strftime", [read_tm](Machine& m, const uint64_t* a) { auto t = read_tm(m, a[3]); std::vector<char> b(a[1] + 1); size_t n = ::strftime(b.data(), a[1], m.cstr(a[2]).c_str(), &t); std::memcpy(m.mem().ptr(a[0], n + 1), b.data(), n + 1); return uint64_t(n); });
 
     // stdio odds and ends (all output goes to the host's stderr)

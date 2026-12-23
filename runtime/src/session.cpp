@@ -1,10 +1,13 @@
 #include "gru/session.h"
+#include "gru/detour.h"
 #include "gru/prof.h"
 #include <array>
 #include <map>
+#include <set>
 #include <algorithm>
 #include "gru/android_java.h"
 #include "gru/audio.h"
+#include "gru/country.h"
 #include "gru/links.h"
 #include "gru/events.h"
 #include "gru/gles.h"
@@ -180,7 +183,7 @@ void Session::trace_format_errors() {
     if (!code || mem.read<uint32_t>(code) != 0xF81E0FFEu || mem.read<uint32_t>(code + 4) != 0xA9014FF4u || mem.read<uint32_t>(code + 8) != 0x36000220u || mem.read<uint32_t>(code + 12) != 0xAA0103E0u) {
         std::fprintf(stderr, "[gru] format errors will not be traced: the game is not as expected\n"); return; }
     const uint64_t base = code - rva;
-    keep_animations_loaded(base);
+    fix_animation_loops(base); keep_animations_loaded(base);
     machine_->add_shim("gru_format_error", [base](Machine& m, const uint64_t* a) -> uint64_t {   // (-, -, stack pointer, return address)
         static int reports = 0; if (reports >= 8) return 0; reports++;
         std::string out = "[game] a number could not be read; called from libil2cpp+0x"; char b[24];
@@ -205,8 +208,20 @@ void Session::trace_format_errors() {
     machine_->invalidate_code(code, 16);
 }
 
-// The game unloads animation clips it takes to be unused while its animation system can still be holding one. Switching characters then raised "AnimationState
-// is null" or a NullReferenceException every frame. There is memory to spare on a PC, so the clips stay loaded. `base` is where the game's library is.
+// "AnimationState is null", every frame, after switching characters. Each layer of a character's animation has two places that take turns: a new state plays in the one the old
+// state is not using, and the turn passes on. When a state's animation loops, the game stops it and plays it again (a random pick), but in the place whose turn is next, without
+// passing the turn on. The next state then goes to that same place, and if it happens to pick the same animation it overwrites the one still playing. So a loop is
+// made to stay in its own place: the turn is changed for the length of that one call. AnimationStateMachineOld.State.Play(animation, layer, ..., is it a new state).
+void Session::fix_animation_loops(uint64_t base) {
+    static std::set<uint64_t> changed; constexpr uint64_t kTurn = 0x98;   // Layer.AnimationIndex, 0 or 1
+    if (!detour(*machine_, base + 0x2911b40, {0xD10203FFu, 0xA9027BFDu, 0xA9036FFCu, 0xA90467FAu}, "gru_animation_turn", [](Machine& m, const uint64_t* a) -> uint64_t {
+            auto& g = m.mem(); const uint64_t layer = a[2]; if (!layer) return 0; const auto flip = [&] { g.write<int32_t>(layer + kTurn, g.read<int32_t>(layer + kTurn) < 1); };
+            if (changed.erase(layer)) flip();   // back to what it was before the loop
+            if (!(a[7] & 1)) { flip(); changed.insert(layer); }
+            return 0; })) std::fprintf(stderr, "[gru] looping animations are left as they are: the game is not as expected\n");
+}
+
+// The game also unloads animation clips it takes to be unused. There is memory to spare on a PC, so the clips stay loaded. `base` is where the game's library is.
 void Session::keep_animations_loaded(uint64_t base) {
     auto& mem = machine_->mem();
     const uint64_t unload = base + 0x290ce28;   // Outfit7.Animation.AnimationClipInfo.Unload
@@ -221,7 +236,8 @@ void Session::keep_animations_loaded(uint64_t base) {
 
 void Session::frame() {
     // As soon as the game's own code is running (it reports loading progress): an error during loading froze it just the same.
-    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); install_links(*machine_); install_events(*machine_, event_plan_); }
+    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); install_links(*machine_); install_country(*machine_); install_events(*machine_, event_plan_); }
+    if (errors_patched_) country_between_frames(*machine_);
     if (!event_plan_.empty()) events_between_frames(*machine_);
     if (esc_recent_ > 0) esc_recent_--;
     if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }
@@ -466,7 +482,12 @@ void Session::slots_tick() {
             if (bt && vec(bt, "get_localScale", sc)) { if (slots_bg_x_ <= 0) slots_bg_x_ = sc[0]; const float w = std::max(slots_bg_x_, 3.0f * aspect + 0.5f); if (std::fabs(sc[0] - w) > 0.01f) { sc[0] = w; setvec(bt, "set_localScale", sc); } }
         }
     }
-    if (convert_centre && mgr) br.call_method(mgr, "SetCenterCharacter", {convert_centre});   // rebuild the shown list with seven characters
+    if (convert_centre && mgr) {   // rebuild the shown list with seven characters, then do what the game does after that when the screen opens: start their selection animations
+        br.call_method(mgr, "SetCenterCharacter", {convert_centre});
+        const uint64_t centre = br.call_method(mgr, "get_CurrentCenterCharacter"), list = mem.read<uint64_t>(mgr + 0x88), items = list ? mem.read<uint64_t>(list + 0x10) : 0, all = mem.read<uint64_t>(mgr + 0x28);
+        if (centre && mem.read<uint64_t>(centre + 0x18)) machine_->call(base + 0x2d2a98c, {mem.read<uint64_t>(centre + 0x18), 1, 0});   // SetAnimationSelectionCurrent
+        for (int i = 0, k = items ? mem.read<int32_t>(list + 0x18) : 0; all && i < k; i++) if (const uint64_t one = mem.read<uint64_t>(items + 0x20 + 8 * i); one && mem.read<uint64_t>(one + 0x18)) machine_->call(base + 0x2b222f4, {all, one, 1, 0});   // Character3DManager.SetAnimationSelectionAction
+    }
 }
 
 static void ui_tree_dump(Machine& machine, uint64_t patch_buf);

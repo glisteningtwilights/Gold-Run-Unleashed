@@ -28,8 +28,6 @@ const std::set<std::string>& default_side_worlds() { static const std::set<std::
 const std::vector<Named>& soccer_rates() { static const std::vector<Named> v = {{"", "Off"}, {"rare", "Rare"}, {"some", "Normal"}, {"often", "Frequent"}}; return v; }
 const std::vector<Named>& shop_offers() { static const std::vector<Named> v = {{"ultimate", "Ultimate Bundle"}, {"mega", "Mega Sale"}, {"vip", "VIP Characters"}, {"worlds", "All Worlds"}}; return v; }
 const std::vector<Named>& city_looks() { static const std::vector<Named> v = {{"", "Christmas (default)"}, {"carnival", "Carnival"}}; return v; }
-const std::vector<std::string>& missing_side_worlds() { static const std::vector<std::string> v = {"Candy", "Cyber City", "Flying World", "Outer Space", "Skate World", "Underwater", "Venice Canals", "Water Park", "Wild West"}; return v; }
-const std::vector<std::string>& missing_city_looks() { static const std::vector<std::string> v = {"China Town", "Fall", "Halloween", "Las Vegas", "Summer of Sports", "Wild West"}; return v; }
 const std::vector<Named>& reward_types() {
     static const std::vector<Named> v = {{"bar-gold", "Gold"}, {"diamond", "Diamonds"}, {"dynamite", "Dynamite"}, {"magnet", "Magnet"}, {"helmet", "Helmet"}, {"plane", "Plane"}, {"doubler", "Doubler"},
         {"lucky-cards", "Lucky Cards"}, {"free-vault", "Vault"}, {"diamond-vault", "Diamond Vault"}}; return v; }

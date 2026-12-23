@@ -127,6 +127,7 @@ public:
             std::string r = sysinfo_dir + p; static std::set<std::string> seen;
             if (seen.insert(p).second && seen.size() < 40) std::fprintf(stderr, "[sysinfo] %s -> %s (%s)\n", p.c_str(), r.c_str(), std::filesystem::exists(r) ? "found" : "MISSING");
             return r; }
+        if (p == "/etc/localtime" || p.compare(0, 20, "/usr/share/zoneinfo/") == 0) return data_dir + "/no-such-file";   // phones have none: the game then asks localtime, which knows the computer's time zone
         return p;
     }
     std::string sysinfo_dir;   // when set, /proc/cpuinfo, /proc/meminfo and the cpu entries in /sys are read from here (Windows has none)

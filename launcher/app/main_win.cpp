@@ -39,7 +39,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kMissingWorlds, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kSideMode, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
 struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
@@ -74,7 +74,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[6];   // Home, Options, Patches, Events, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 390; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 412; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -99,9 +99,8 @@ HWND combo(int pg, int id, int x, int y, int w, std::initializer_list<const wcha
     SendMessageW(c, CB_SETCURSEL, sel, 0); return c;
 }
 HWND edit(int pg, int id, int x, int y, int w, int h = 24) { return make(pg, L"EDIT", L"", WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, x, y, w, h, id); }
-HWND combo_named(int pg, int id, int x, int y, int w, const std::vector<Named>& items, const std::string& chosen, const std::vector<std::string>& missing = {}) {
+HWND combo_named(int pg, int id, int x, int y, int w, const std::vector<Named>& items, const std::string& chosen) {
     HWND c = combo(pg, id, x, y, w, {}, 0); int at = 0; for (size_t i = 0; i < items.size(); i++) { SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(items[i].name).c_str())); if (chosen == items[i].id) at = int(i); }
-    for (auto& m : missing) SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(m + "  (missing assets)").c_str()));
     SendMessageW(c, CB_SETCURSEL, WPARAM(at), 0); return c;
 }
 int sel(int id) { return int(SendDlgItemMessageW(g_win, id, CB_GETCURSEL, 0, 0)); }
@@ -120,7 +119,7 @@ void apply_theme() {
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     SetClassLongPtrW(g_win, GCLP_HBRBACKGROUND, LONG_PTR(g_bg_brush));
     const wchar_t* combo_theme = g_p.dark ? L"DarkMode_CFD" : L"Explorer"; const wchar_t* list_theme = g_p.dark ? L"DarkMode_Explorer" : L"Explorer";
-    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kCity, kSoccer}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
+    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kArena, kCity, kSoccer, kSideMode}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kName, kModId, kAuthor, kDescription}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     if (g_mods) SetWindowTheme(g_mods, list_theme, nullptr);
     if (g_progress) { SendMessageW(g_progress, PBM_SETBARCOLOR, 0, g_p.accent); SendMessageW(g_progress, PBM_SETBKCOLOR, 0, g_p.surface); }
@@ -343,16 +342,15 @@ void show_events() {
     if (HWND c = GetDlgItem(g_win, kRewards)) { EnableWindow(c, !g_events.track.event.empty()); InvalidateRect(c, nullptr, FALSE); }
 }
 void save_events_ui() { std::string e; if (!save_events(g_layout, g_events, e)) MessageBoxW(g_win, widen("Your event choices could not be saved:\n" + e).c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
-std::string world_choice(int id, const std::vector<Named>& all, const std::string& now) {   // one whose art is missing jumps back to what was chosen before
-    const int i = std::max(0, sel(id)); if (i < int(all.size())) return all[size_t(i)].id;
-    for (size_t k = 0; k < all.size(); k++) if (now == all[k].id) SendDlgItemMessageW(g_win, id, CB_SETCURSEL, k, 0);
-    MessageBoxW(g_win, L"The art for this one is not in your copy of the game: it was removed in newer versions.\n\nIt can be used here once Gold Run: Unleashed can take it from an older version of the game that you provide.", L"Missing assets", MB_ICONINFORMATION);
-    return now;
+// Side worlds: the game's own rotation, the player's pick (the only one whose boxes can be ticked), or none.
+enum SideMode { kSideDefault, kSideCustom, kSideNone };
+std::set<std::string> g_side_pick;   // what was ticked, for coming back to it
+std::set<std::string> ticked_worlds() { std::set<std::string> on; for (size_t i = 0; i < side_worlds().size(); i++) if (checked(kSideWorld + int(i))) on.insert(side_worlds()[i].id); return on; }
+void show_side_worlds() {
+    const int mode = sel(kSideMode); const std::set<std::string> on = mode == kSideDefault ? default_side_worlds() : mode == kSideCustom ? g_side_pick : std::set<std::string>{};
+    for (size_t i = 0; i < side_worlds().size(); i++) if (HWND c = GetDlgItem(g_win, kSideWorld + int(i))) { SetWindowLongPtrW(c, GWLP_USERDATA, on.count(side_worlds()[i].id)); EnableWindow(c, mode == kSideCustom); InvalidateRect(c, nullptr, FALSE); }
 }
-void missing_worlds_ui() {
-    std::string list; for (auto& w : missing_side_worlds()) list += "\n    " + w;
-    MessageBoxW(g_win, widen("The art for these side worlds is not in your copy of the game: it was removed in newer versions.\n" + list + "\n\nThey can be used here once Gold Run: Unleashed can take them from an older version of the game that you provide.").c_str(), L"Missing assets", MB_ICONINFORMATION);
-}
+std::string chosen(int id, const std::vector<Named>& all) { return all[size_t(std::clamp(sel(id), 0, int(all.size()) - 1))].id; }
 void read_events() {   // changing an event or how long it lasts starts it from now
     if (!GetDlgItem(g_win, kMainEvent)) return; bool changed = false;
     for (auto& r : kEventRows) {
@@ -361,8 +359,8 @@ void read_events() {   // changing an event or how long it lasts starts it from 
         if (r.slot == &Events::track && !event.empty() && event != s.event) { const std::string other = event == "relic-rush" ? "lava-escape" : "relic-rush"; if (g_events.rewards == original_track(other)) g_events.rewards = original_track(event); }   // the player's own rewards are kept
         s = {event, days, now_ms()}; changed = true;
     }
-    std::set<std::string> side; for (size_t i = 0; i < side_worlds().size(); i++) if (checked(kSideWorld + int(i))) side.insert(side_worlds()[i].id);
-    const std::string city = world_choice(kCity, city_looks(), g_events.city), soccer = world_choice(kSoccer, soccer_rates(), g_events.soccer); const bool arena = checked(kArena), outfits = checked(kOutfits);
+    const std::set<std::string> side = ticked_worlds(); if (sel(kSideMode) == kSideCustom) g_side_pick = side;
+    const std::string city = chosen(kCity, city_looks()), soccer = chosen(kSoccer, soccer_rates()); const bool arena = sel(kArena) > 0, outfits = checked(kOutfits);
     std::set<std::string> offers; for (size_t i = 0; i < shop_offers().size(); i++) if (checked(kOffer + int(i))) offers.insert(shop_offers()[i].id);
     if (offers != g_events.offers || outfits != g_events.outfits) { g_events.offers = offers; g_events.outfits = outfits; changed = true; }
     if (side != g_events.side_worlds || city != g_events.city || soccer != g_events.soccer || arena != g_events.arena) { g_events.side_worlds = side; g_events.city = city; g_events.soccer = soccer; g_events.arena = arena; changed = true; }
@@ -505,14 +503,14 @@ void draw_button(const DRAWITEMSTRUCT* d) {
         if (on) { RECT u{r.left + S(10), r.bottom - S(3), r.right - S(10), r.bottom}; HBRUSH b = CreateSolidBrush(g_p.accent); FillRect(dc, &u, b); DeleteObject(b); }
         return;
     }
-    if (id == kVsync || id == kWide || id == kWidePatches || id == kArena || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDiscord || id == kAutoUpdate) {   // checkbox
+    if (id == kVsync || id == kWide || id == kWidePatches || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDiscord || id == kAutoUpdate) {   // checkbox
         FillRect(dc, &r, g_bg_brush); bool on = GetWindowLongPtrW(d->hwndItem, GWLP_USERDATA) != 0;
         int bs = S(16), top = (r.bottom - r.top - bs) / 2; RECT box{r.left, top, r.left + bs, top + bs};
-        HBRUSH b = CreateSolidBrush(on ? g_p.accent : (hot ? g_p.hot : g_p.surface)); FillRect(dc, &box, b); DeleteObject(b);
+        HBRUSH b = CreateSolidBrush(on ? (off ? g_p.line : g_p.accent) : (hot && !off ? g_p.hot : g_p.surface)); FillRect(dc, &box, b); DeleteObject(b);
         if (!on) { HBRUSH fb = CreateSolidBrush(g_p.line); FrameRect(dc, &box, fb); DeleteObject(fb); }
-        else { HPEN p = CreatePen(PS_SOLID, std::max(2, S(2)), g_p.on_accent); HGDIOBJ o = SelectObject(dc, p);
+        else { HPEN p = CreatePen(PS_SOLID, std::max(2, S(2)), off ? g_p.muted : g_p.on_accent); HGDIOBJ o = SelectObject(dc, p);
             MoveToEx(dc, box.left + S(3), box.top + S(8), nullptr); LineTo(dc, box.left + S(7), box.top + S(12)); LineTo(dc, box.right - S(3), box.top + S(4)); SelectObject(dc, o); DeleteObject(p); }
-        SetBkMode(dc, TRANSPARENT); SetTextColor(dc, g_p.text); RECT tr{r.left + bs + S(10), r.top, r.right, r.bottom}; SelectObject(dc, g_font);
+        SetBkMode(dc, TRANSPARENT); SetTextColor(dc, off ? g_p.muted : g_p.text); RECT tr{r.left + bs + S(10), r.top, r.right, r.bottom}; SelectObject(dc, g_font);
         DrawTextW(dc, text, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         if (d->itemState & ODS_FOCUS) { RECT fr{box.left - 2, box.top - 2, box.right + 2, box.bottom + 2}; DrawFocusRect(dc, &fr); }
         return;
@@ -606,7 +604,6 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kCheckUpdate && code == BN_CLICKED) { if (!g_updating && g_latest != Latest::Checking) { g_manual_check = true; g_latest = Latest::Checking; refresh_version(); std::thread(check_for_update, update_channel()).detach(); } }
             else if (id == kOpenFolder) ShellExecuteW(h, L"open", g_layout.root.c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kRewards && code == BN_CLICKED) rewards_ui();
-            else if (id == kMissingWorlds && code == BN_CLICKED) missing_worlds_ui();
             else if (id == kRestartEvents && code == BN_CLICKED) restart_events_ui();
             else if (id == kExportSaves && code == BN_CLICKED) export_saves_ui();
             else if (id == kImportSaves && code == BN_CLICKED) import_saves_ui();
@@ -620,9 +617,9 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kImportMod) {
                 wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = h; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Mods (*.tompack)\0*.tompack\0"; o.Flags = OFN_FILEMUSTEXIST;
                 if (GetOpenFileNameW(&o)) { std::error_code ec; std::filesystem::copy_file(file, g_layout.mods() / std::filesystem::path(file).filename(), std::filesystem::copy_options::overwrite_existing, ec); refresh_mods(); }
-            } else if (id == kVsync || id == kWide || id == kWidePatches || id == kArena || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDiscord || id == kAutoUpdate) {
+            } else if (id == kVsync || id == kWide || id == kWidePatches || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDiscord || id == kAutoUpdate) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
-            } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
+            } else if (code == CBN_SELCHANGE) { if (id == kSideMode) show_side_worlds(); read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
         case WM_UPDATE_CHECKED: g_manual_check = false; g_latest = Latest(wp); refresh_version(); return 0;
         case WM_UPDATE_FOUND: {
@@ -727,16 +724,20 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     for (int i = 0; i < 4; i++) {
         const EventRow& r = kEventRows[i]; const Slot& s = g_events.*r.slot; label(3, rows[i], M, ey, 96); combo_named(3, r.event, M + 100, ey, 220, r.all(), s.event);
         int di = 4; for (int d = 0; d < int(std::size(kDays)); d++) if (kDays[d] == s.days) di = d;
-        combo(3, r.days, M + 330, ey, 92, {L"1 day", L"2 days", L"3 days", L"5 days", L"7 days", L"10 days", L"14 days", L"21 days", L"30 days"}, di); label(3, L"", M + 432, ey, cw - 432, r.ends); ey += 34;
-        if (i == 1) { button(3, L"Customise rewards...", M + 100, ey, 220, 30, kRewards); ey += 40; }
+        combo(3, r.days, M + 330, ey, 92, {L"1 day", L"2 days", L"3 days", L"5 days", L"7 days", L"10 days", L"14 days", L"21 days", L"30 days"}, di); label(3, L"", M + 432, ey, cw - 432, r.ends); ey += 32;
     }
-    button(3, L"Start events again", M + 100, ey, 220, 30, kRestartEvents); check(3, L"Arena Wipeout", M + 344, ey + 3, 200, kArena, g_events.arena); ey += 46;
+    label(3, L"Arena Wipeout", M, ey, 96); combo(3, kArena, M + 100, ey, 220, {L"Off", L"On"}, g_events.arena); ey += 40;
+    button(3, L"Customise track rewards...", M + 100, ey, 220, 30, kRewards); button(3, L"Start events again", M + 330, ey, 180, 30, kRestartEvents); ey += 46;
     heading(3, L"WORLDS (EXPERIMENTAL)", M, ey, 300); ey += 26;
-    label(3, L"Side worlds", M, ey, 96); const int worlds = int(side_worlds().size());   // the ticked ones take turns; three to a row
-    for (int i = 0; i < worlds; i++) check(3, widen(side_worlds()[size_t(i)].name).c_str(), M + 100 + i % 3 * 156, ey - 2 + i / 3 * 28, 150, kSideWorld + i, g_events.side_worlds.count(side_worlds()[size_t(i)].id));
-    button(3, L"Missing worlds...", M + 100 + worlds % 3 * 156, ey - 2 + worlds / 3 * 28, 150, 24, kMissingWorlds); ey += (worlds / 3 + 1) * 28 + 6;
-    label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city, missing_city_looks());
-    label(3, L"Soccer zones", M + 340, ey, 90); combo_named(3, kSoccer, M + 436, ey, 126, soccer_rates(), g_events.soccer); ey += 40;
+    label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city); ey += 32;
+    label(3, L"Soccer zones", M, ey, 96); combo_named(3, kSoccer, M + 100, ey, 220, soccer_rates(), g_events.soccer); ey += 32;
+    label(3, L"Side worlds", M, ey, 96); g_side_pick = g_events.side_worlds.empty() ? default_side_worlds() : g_events.side_worlds;
+    combo(3, kSideMode, M + 100, ey, 220, {L"Default rotation", L"Custom rotation", L"None"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom); ey += 32;
+    { HDC dc = GetDC(g_win); HGDIOBJ old = SelectObject(dc, g_font); std::vector<int> wide; int all = 0;   // one row, spread by how long the names are
+      for (auto& n : side_worlds()) { const std::wstring t = widen(n.name); SIZE z{}; GetTextExtentPoint32W(dc, t.c_str(), int(t.size()), &z); wide.push_back(MulDiv(z.cx, 96, g_dpi) + 30); all += wide.back(); }
+      SelectObject(dc, old); ReleaseDC(g_win, dc); const int gap = std::clamp((cw - 100 - all) / int(wide.size() - 1), 0, 18);
+      for (size_t i = 0, x = M + 100; i < wide.size(); i++) { check(3, widen(side_worlds()[i].name).c_str(), int(x), ey, wide[i], kSideWorld + int(i), false); x += size_t(wide[i] + gap); } }
+    show_side_worlds(); ey += 32;
     show_events();
     if (kShowUnfinished) {
     // Mods

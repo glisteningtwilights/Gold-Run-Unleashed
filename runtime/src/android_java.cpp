@@ -1,3 +1,4 @@
+#include "gru/country.h"
 #include "gru/gles.h"
 #include <algorithm>
 // Stand-ins for the Android framework and Unity Java classes the engine calls into.
@@ -239,10 +240,11 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
             std::filesystem::rename(tmp, path, ec); };   // written whole and then renamed, so a crash never leaves half a save
         using Fn = std::function<V(Jvm&, uint64_t, Args&)>;
         // The country picked in the game's settings. The game only offers the choice where the Java side says it must; it is the flag shown in races.
-        auto country = [=]() -> std::string { const auto& v = get("unleashed").v; const auto it = v.find("country"); return it == v.end() || it->second.second.empty() ? "US" : it->second.second; };
+        auto country = [=]() -> std::string { const auto& v = get("unleashed").v; const auto it = v.find("country"); return it == v.end() || it->second.second.empty() ? system_country() : it->second.second; };
+        set_country(country());
         reg("android/app/Activity", "mustShowCountryCodeOverride", "()Z", yes);
         for (const char* n : {"getUserCountryCodeOverride", "getCountryCode"}) reg("android/app/Activity", n, "()Ljava/lang/String;", [country](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_string(country()); return v; });
-        reg("android/app/Activity", "setUserCountryCodeOverride", "(Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { Store& st = get("unleashed"); st.v["country"] = {'s', str(j, a[0].i)}; save("unleashed", st); return V{}; });
+        reg("android/app/Activity", "setUserCountryCodeOverride", "(Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { Store& st = get("unleashed"); st.v["country"] = {'s', str(j, a[0].i)}; save("unleashed", st); set_country(country()); return V{}; });
         // the game's Preferences class (string values only)
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "init", "(Landroid/content/Context;)V", none);
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "set", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v[str(j, a[1].i)] = {'s', str(j, a[2].i)}; tidy(st); save(n, st); return V{}; });

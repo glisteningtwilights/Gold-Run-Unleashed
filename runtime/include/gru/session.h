@@ -62,6 +62,7 @@ public:
     bool slots_closed();                // cheap; call every frame, and run slots_tick at once when it says so
     void carry_on_after_errors();       // once the game is up: its fatal errors go to the callback instead of putting it to sleep for good
     void trace_format_errors();
+    void fix_animation_loops(uint64_t base);
     void keep_animations_loaded(uint64_t base);
     bool errors_patched_ = false; std::string event_plan_;
     void patch_tick();                  // call every half second or so once the game is showing: applies / undoes the patches as the window shape changes

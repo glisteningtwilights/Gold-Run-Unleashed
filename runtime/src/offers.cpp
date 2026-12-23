@@ -15,10 +15,12 @@ std::string product_name(const std::string& id) {   // "com.outfit7.talkingtomgo
     return out;
 }
 bool accepted(Offer mode, const char* title, const std::string& question) { return mode == Offer::Give || (mode == Offer::Ask && (!g_offers.ask || g_offers.ask(title, question))); }
-// Characters the game says are unlocked during an event, although it still knows a product for them.
-bool event_only(const std::string& id) {
-    static const char* const names[] = {"bright_angela", "god_of_war_ben", "chang_e_angela", "hanfu_angela", "mooncake_ginger", "tang_suit_ginger", "toadstool_angela", "xmas_ginger"};
-    const std::string name = id.substr(id.rfind('.') + 1); return id.find(".unlock.") != std::string::npos && std::find(std::begin(names), std::end(names), name) != std::end(names);
+// Characters the game does not sell for money, although it knows a product for them. Some are unlocked during an event. The others have a product marked as not for money: the game
+// shows its price, but breaks when it is bought. Without the product they cost dynamite, as they do on a phone.
+bool not_sold(const std::string& id) {
+    static const char* const names[] = {"bright_angela", "god_of_war_ben", "chang_e_angela", "hanfu_angela", "mooncake_ginger", "tang_suit_ginger", "toadstool_angela",
+        "captain.tom", "carnival_tom", "cyclist.angela", "goalkeeper.ginger", "pirate.angela", "xmas.ginger", "flower_becca.reward", "soldier_tom.reward"};
+    const size_t at = id.find(".unlock."); return at != std::string::npos && std::find(std::begin(names), std::end(names), id.substr(at + 8)) != std::end(names);
 }
 constexpr int64_t kMoment = 100'000'000;   // the game expects answers after the call has returned, never during it
 }  // namespace
@@ -79,7 +81,7 @@ void install_offers(Jvm& jvm, PostTask post, SendMessage send) {
     jvm.register_method(shop, "startLoadingStoreDataWithType", "(Ljava/lang/String;)V", [text, tell](Jvm& j, uint64_t, Args& a) {
         if (g_offers.purchases == Offer::Off || a.empty()) return V{};
         const json asked = json::parse(text(j, a[0].i), nullptr, false); json list = json::array();
-        if (asked.is_array()) for (auto& p : asked) if (p.is_object() && p.contains("id") && p["id"].is_string() && !event_only(p["id"].get<std::string>())) list.push_back({{"id", p["id"]}, {"formattedPrice", "FREE"}, {"price", 0.0}, {"currencyId", "USD"}, {"subscribed", false}, {"pending", false}});
+        if (asked.is_array()) for (auto& p : asked) if (p.is_object() && p.contains("id") && p["id"].is_string() && !not_sold(p["id"].get<std::string>())) list.push_back({{"id", p["id"]}, {"formattedPrice", "FREE"}, {"price", 0.0}, {"currencyId", "USD"}, {"subscribed", false}, {"pending", false}});
         std::fprintf(stderr, "[offers] shop: %d items, all free\n", int(list.size())); tell("_OnStoreDataLoad", list.dump()); return V{}; });
     auto buy = [text, post, tell](Jvm& j, uint64_t, Args& a) {
         const std::string id = a.empty() ? "" : text(j, a[0].i);

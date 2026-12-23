@@ -21,6 +21,7 @@ inline long long pwrite(int fd, const void* buf, size_t n, long long off) {
 inline void srand48(long s) { std::srand(unsigned(s)); }
 inline long lrand48() { return (long(std::rand()) << 16 ^ std::rand()) & 0x7fffffff; }
 inline tm* gmtime_r(const time_t* t, tm* out) { return gmtime_s(out, t) ? nullptr : out; }
+inline tm* localtime_r(const time_t* t, tm* out) { return localtime_s(out, t) ? nullptr : out; }
 }  // namespace gru_portable
 #define fsync(fd) _commit(fd)
 #define timegm(t) _mkgmtime(t)
@@ -29,4 +30,5 @@ inline tm* gmtime_r(const time_t* t, tm* out) { return gmtime_s(out, t) ? nullpt
 #define srand48(...) gru_portable::srand48(__VA_ARGS__)
 #define lrand48(...) gru_portable::lrand48(__VA_ARGS__)
 #define gmtime_r(...) gru_portable::gmtime_r(__VA_ARGS__)
+#define localtime_r(...) gru_portable::localtime_r(__VA_ARGS__)
 #endif

@@ -18,9 +18,6 @@ const std::set<std::string>& default_side_worlds();   // the game's own rotation
 const std::vector<Named>& soccer_rates();       // how often a soccer pitch comes along
 const std::vector<Named>& shop_offers();        // bundles for the shop's special offers
 const std::vector<Named>& city_looks();
-// Worlds and looks the game once had, whose art is not in the supported APK. Shown so the player knows about them, but they cannot be chosen.
-const std::vector<std::string>& missing_side_worlds();
-const std::vector<std::string>& missing_city_looks();
 const std::vector<Named>& reward_types();
 const std::vector<std::string>& track_characters();
 std::string character_name(const std::string& id);   // "skater_becca" -> "Skater Becca"
