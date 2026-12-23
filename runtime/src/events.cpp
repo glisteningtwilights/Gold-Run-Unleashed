@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <sstream>
 #include "gru/il2cpp_bridge.h"
 #include "gru/machine.h"
@@ -11,21 +12,41 @@ namespace {
 std::string g_settings;
 constexpr int64_t kDay = 86400000, kWeek = 7 * kDay, kFirstMonday = 4 * kDay;   // Unix time began on a Thursday
 
-// Lava Escape and Relic Rush are two themes of one event. Each step: the tokens it needs, the reward for everyone, and the pass holder's reward.
+// Lava Escape and Relic Rush are two themes of one event. Each edition offers two characters: the last reward for everyone, and the pass holder's.
 // The game wants at least three steps, a character on both sides of the last one, and the pass's full shop name (it fails to start without).
-struct Theme { const char *name, *key, *pass, *free_character, *pass_character; };
-constexpr Theme kThemes[] = {{"lava-escape", "LAVA", "com.outfit7.talkingtomgoldrun.lava_pass", "magma_ben", "streamer_tom"},
-                             {"relic-rush", "RELIC", "com.outfit7.talkingtomgoldrun.lava_pass_relic", "relic_becca", "relic_angela"}};
-struct Step { int tokens; const char *reward, *pass_reward; };
-constexpr Step kSteps[] = {{50, "free-vault", "lucky-cards"}, {150, "lucky-cards", "free-vault"}, {300, "free-vault", "diamond-vault"}, {500, "lucky-cards", "lucky-cards"},
-                           {800, "free-vault", "diamond-vault"}, {1200, "lucky-cards", "lucky-cards"}, {1700, "diamond-vault", "diamond-vault"}, {2300, "lucky-cards", "diamond-vault"}};
-constexpr int kLastStep = 3000;
+struct Characters { const char *free, *pass; };
+struct Theme { const char *name, *key, *pass; std::vector<Characters> editions; };   // the editions follow each other
+const Theme kThemes[] = {{"lava-escape", "LAVA", "com.outfit7.talkingtomgoldrun.lava_pass", {{"explorer_hank", "streamer_tom"}, {"skater_becca", "biker_tom"}, {"magma_ben", "aqua_hank"}}},
+                         {"relic-rush", "RELIC", "com.outfit7.talkingtomgoldrun.lava_pass_relic", {{"relic_becca", "relic_angela"}}}};
+// The original Lava Escape's steps, as players recorded them (talkingtomgoldrun.fandom.com/wiki/Lava_Escape): tokens needed, reward for everyone, pass reward.
+// Relic Rush's own are not known, so it uses the same.
+constexpr const char *kGold = "bar-gold", *kDiamonds = "diamond", *kDynamite = "dynamite", *kCards = "lucky-cards", *kVault = "free-vault", *kDiamondVault = "diamond-vault";
+struct Reward { const char* type; int amount; };
+struct Step { int tokens; Reward reward, pass_reward; };
+constexpr Step kSteps[] = {
+    {50, {kVault, 1}, {kDiamondVault, 1}}, {550, {kGold, 45}, {kDiamonds, 20}}, {1100, {kDiamonds, 1}, {kCards, 1}},
+    {1700, {kGold, 60}, {kGold, 830}}, {2300, {kCards, 1}, {kDynamite, 20}}, {2900, {kGold, 155}, {kDiamonds, 30}},
+    {3500, {kGold, 80}, {kGold, 900}}, {4200, {kDiamonds, 2}, {kGold, 920}}, {5200, {kGold, 95}, {kDiamonds, 30}},
+    {6200, {kCards, 1}, {"magnet", 1}}, {7000, {kGold, 105}, {kGold, 980}}, {7800, {kDiamonds, 3}, {kDiamonds, 30}},
+    {9400, {kGold, 120}, {kCards, 1}}, {10700, {kDiamonds, 3}, {kGold, 1000}}, {11700, {"helmet", 1}, {kDynamite, 30}},
+    {12700, {kGold, 140}, {kCards, 1}}, {13700, {kGold, 150}, {kGold, 1100}}, {14800, {kDiamonds, 4}, {kDiamonds, 30}},
+    {16300, {kGold, 165}, {kGold, 1100}}, {17200, {kCards, 1}, {"plane", 1}}, {18200, {kGold, 175}, {kCards, 1}},
+    {19200, {kDiamonds, 5}, {kDynamite, 20}}, {20300, {kGold, 190}, {kGold, 1100}}, {21900, {kGold, 200}, {kDiamonds, 40}},
+    {23000, {"doubler", 1}, {kDiamondVault, 1}}, {24100, {kGold, 210}, {kDynamite, 30}}, {25700, {kGold, 220}, {kCards, 1}},
+    {26800, {kDiamonds, 5}, {kDiamonds, 40}}, {28000, {kGold, 235}, {kGold, 1400}}, {29500, {kDynamite, 15}, {kDynamite, 50}},
+    {31200, {kGold, 245}, {kGold, 1400}}, {32200, {kDiamonds, 5}, {kDiamonds, 40}}, {33200, {kGold, 260}, {kDynamite, 30}},
+    {35000, {kGold, 270}, {kCards, 1}},
+};
+constexpr int kLastStep = 37200;
 
-std::string floor_is_lava(const Theme& t, int64_t week, int64_t start) {
+std::string floor_is_lava(const Theme& t, int64_t week, int64_t edition, int64_t start) {
+    if (const char* e = std::getenv("GRU_EVENT_EDITION")) edition = std::atoi(e);   // development aid
+    const Characters& c = t.editions[size_t(edition) % t.editions.size()];
     std::ostringstream o;
-    o << "{\"id\":\"local-" << t.name << "-" << week << "\",\"sT\":" << start << ",\"eT\":" << start + kWeek << ",\"dID\":7,\"iAPID\":\"" << t.pass << "\",\"aFAC\":3,\"fCD\":1.0,\"sSXI\":false,\"rNOR\":0,\"t\":\"" << t.key << "\",\"fLMC\":[";
-    for (auto& s : kSteps) o << "{\"tRTU\":" << s.tokens << ",\"fRT\":\"" << s.reward << "\",\"fRA\":\"1\",\"sRT\":\"" << s.pass_reward << "\",\"sRA\":\"1\"},";
-    o << "{\"tRTU\":" << kLastStep << ",\"fRT\":\"character\",\"fRA\":\"" << t.free_character << "\",\"sRT\":\"character\",\"sRA\":\"" << t.pass_character << "\"}]}";
+    o << "{\"id\":\"local-" << t.name << "-" << week << "\",\"sT\":" << start << ",\"eT\":" << start + kWeek << ",\"dID\":7,\"iAPID\":\"" << t.pass << "\",\"aFAC\":2,\"fCD\":2.0,\"sSXI\":false,\"rNOR\":0,\"t\":\"" << t.key << "\",\"fLMC\":[";
+    int reached = 0;   // the game counts each step from the one before
+    for (auto& s : kSteps) { o << "{\"tRTU\":" << s.tokens - reached << ",\"fRT\":\"" << s.reward.type << "\",\"fRA\":\"" << s.reward.amount << "\",\"sRT\":\"" << s.pass_reward.type << "\",\"sRA\":\"" << s.pass_reward.amount << "\"},"; reached = s.tokens; }
+    o << "{\"tRTU\":" << kLastStep - reached << ",\"fRT\":\"character\",\"fRA\":\"" << c.free << "\",\"sRT\":\"character\",\"sRA\":\"" << c.pass << "\"}]}";
     return o.str();
 }
 }  // namespace
@@ -39,7 +60,7 @@ std::string event_settings(const std::vector<std::string>& events, int64_t now_m
     std::vector<const Theme*> themes;
     for (auto& t : kThemes) if (std::find(events.begin(), events.end(), t.name) != events.end()) themes.push_back(&t);
     if (themes.empty()) return {};
-    return "{\"c7\":{\"loe\":{\"lOFILEs\":[" + floor_is_lava(*themes[size_t(week) % themes.size()], week, start) + "]}}}";
+    return "{\"c7\":{\"loe\":{\"lOFILEs\":[" + floor_is_lava(*themes[size_t(week) % themes.size()], week, week / int64_t(themes.size()), start) + "]}}}";
 }
 
 const std::string& active_event_settings() { return g_settings; }
