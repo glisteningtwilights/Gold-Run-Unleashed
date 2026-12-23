@@ -70,7 +70,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/app/Activity", "getUserAgentName", "()Ljava/lang/String;", string("TalkingTomGoldRun"));
     reg("com/outfit7/engine/compliance/ComplianceBinding", "isCompliant", "(Ljava/lang/String;Ljava/lang/String;)Z", yes);
     reg("com/outfit7/engine/billing/BillingBinding", "isStoreAvailable", "()Z", yes);
-    reg("android/app/Activity", "dispatchException", "(Ljava/lang/String;[Ljava/lang/String;)V", [str](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[game] managed exception dispatched to Java: %s\n", str(j, a[0].i).c_str());
+    for (const char* report : {"dispatchException", "reportNonFatalError"}) reg("android/app/Activity", report, "(Ljava/lang/String;[Ljava/lang/String;)V", [str](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[game] managed exception dispatched to Java: %s\n", str(j, a[0].i).c_str());
         if (auto* arr = j.get(a[1].i)) for (uint64_t it : arr->items) { std::string line = str(j, it); if (!line.empty()) std::fprintf(stderr, "[game]   %s\n", line.c_str()); }
         j.machine().print_stack("game exception raised"); j.machine().dump_nested_label_ = nullptr;
         return V{}; });

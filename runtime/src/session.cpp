@@ -117,7 +117,21 @@ void Session::resize(int width, int height) {
 
 void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_->env(), player_, uint64_t(focused)}); }
 
+void Session::carry_on_after_errors() {
+    // For an error it calls fatal, the game reports it to Android and then sleeps for ever, waiting for Android to close the app. Nothing does that here, so it
+    // showed as a freeze (an animation error from switching characters quickly was one). The fatal report is sent on to the ordinary one, which returns.
+    Il2cppBridge br(*machine_); auto& mem = machine_->mem();
+    uint64_t k = br.klass("Outfit7.Enterprise.NativePlatform", "ExceptionHandlingPlugin");
+    uint64_t fatal = k ? br.method(k, "DispatchFatalException", 2) : 0, plain = k ? br.method(k, "DispatchException", 2) : 0;
+    const uint64_t from = fatal ? mem.read<uint64_t>(fatal) : 0, to = plain ? mem.read<uint64_t>(plain) : 0;   // a MethodInfo starts with its code address
+    const int64_t words = (int64_t(to) - int64_t(from)) / 4;
+    if (!from || !to || words == 0 || words >= (1 << 25) || words < -(1 << 25)) { std::fprintf(stderr, "[gru] could not patch the game's fatal error handler: an error may freeze the game\n"); return; }
+    mem.write<uint32_t>(from, 0x14000000u | (uint32_t(words) & 0x03FFFFFFu));   // b DispatchException (same arguments)
+    machine_->invalidate_code(from, 4);
+    std::fprintf(stderr, "[gru] an error in the game is now logged instead of freezing it\n");
+}
 void Session::frame() {
+    if (!errors_patched_ && g_loading_hidden) { errors_patched_ = true; carry_on_after_errors(); }
     if (esc_recent_ > 0) esc_recent_--;
     if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }
     const auto steady = [] { return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
