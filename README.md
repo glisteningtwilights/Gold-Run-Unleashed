@@ -49,6 +49,10 @@ _If you have any issues, please open an issue and attach the latest log which ca
 | Hit Roy Rakoon | X |
 | Select Character/Mobility | X |
 
+## Save Backups
+
+**Export saves** on the launcher's home page puts your progress in a single `.zip` file, and **Import saves** loads one back in. Close the game first. Importing replaces your current progress, but a copy of it is kept in the `backups` folder in case you want it back.
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit

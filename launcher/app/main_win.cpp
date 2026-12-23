@@ -5,6 +5,7 @@
 #include "installer.h"
 #include "mods_create.h"
 #include "mods.h"
+#include "saves.h"
 #include "settings.h"
 #include "sha256.h"
 #include "update_win.h"
@@ -32,7 +33,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
 struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
@@ -67,7 +68,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[5];   // Home, Options, Patches, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 322, kModsTabH = 400; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -388,6 +389,36 @@ void start_install() {
         g_install_error = ok ? "" : err; PostMessageW(g_win, WM_INSTALL_DONE, ok, 0); }).detach();
 }
 
+// ---- save backups
+std::wstring time_now(const wchar_t* format) { SYSTEMTIME t; GetLocalTime(&t); wchar_t b[64]; swprintf(b, 64, format, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); return b; }
+bool saves_free() {   // the game keeps its save in memory and writes it as it goes, so it must be closed (also one that an earlier launcher started)
+    if (!game_running() && !FindWindowW(L"GoldRunUnleashedWindow", nullptr)) return true;
+    MessageBoxW(g_win, L"Close the game first, then try again.", L"Gold Run: Unleashed", MB_ICONINFORMATION); return false;
+}
+void export_saves_ui() {
+    if (!saves_free()) return;
+    if (!has_saves(g_layout)) { MessageBoxW(g_win, L"There are no saves yet. Play the game first.", L"Export saves", MB_ICONINFORMATION); return; }
+    wchar_t file[MAX_PATH]; swprintf(file, MAX_PATH, L"Gold Run saves %ls.zip", time_now(L"%04d-%02d-%02d").c_str());
+    OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Save backup (*.zip)\0*.zip\0"; o.lpstrDefExt = L"zip"; o.lpstrTitle = L"Export saves"; o.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    if (!GetSaveFileNameW(&o)) return;
+    std::string err; if (export_saves(g_layout, file, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), err)) MessageBoxW(g_win, (std::wstring(L"Your saves were exported to\n\n") + file).c_str(), L"Export saves", MB_ICONINFORMATION);
+    else MessageBoxW(g_win, widen(err).c_str(), L"Could not export", MB_ICONERROR);
+}
+void import_saves_ui() {
+    if (!saves_free()) return;
+    wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Save backup (*.zip)\0*.zip\0"; o.lpstrTitle = L"Import saves"; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    if (!GetOpenFileNameW(&o)) return;
+    BackupInfo info; std::string err; if (!check_backup(file, info, err)) { MessageBoxW(g_win, widen(err).c_str(), L"Could not import", MB_ICONERROR); return; }
+    const bool replaces = has_saves(g_layout); std::wstring ask = L"Import the saves from this backup?";
+    if (!info.created.empty()) ask += L"\n\nMade on " + widen(info.created) + L".";
+    if (info.game_version != supported_build().version) ask += L"\n\nIt comes from a different game version (" + widen(info.game_version) + L"), so it may not work properly.";
+    if (replaces) ask += L"\n\nThis replaces your current progress. A copy of it goes into the backups folder first, so you can go back.";
+    if (MessageBoxW(g_win, ask.c_str(), L"Import saves", MB_OKCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2) != IDOK || !saves_free()) return;
+    const std::filesystem::path copy = g_layout.backups() / (L"Before import " + time_now(L"%04d-%02d-%02d %02d-%02d-%02d") + L".zip");
+    if (!import_saves(g_layout, file, copy, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), err)) { MessageBoxW(g_win, widen(err).c_str(), L"Could not import", MB_ICONERROR); return; }
+    MessageBoxW(g_win, replaces ? (L"Your saves were imported. The previous ones were kept in\n\n" + copy.wstring()).c_str() : L"Your saves were imported.", L"Import saves", MB_ICONINFORMATION);
+}
+
 void load_banner() {
     int c; std::string p = (g_layout.runtime() / "banner.png").string(); unsigned char* px = stbi_load(p.c_str(), &g_bw, &g_bh, &c, 4); if (!px) return;
     g_banner_src.assign(px, px + size_t(g_bw) * g_bh * 4); stbi_image_free(px);
@@ -508,6 +539,8 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kUpdate && code == BN_CLICKED) { if (g_layout.installed) { if (game_running()) MessageBoxW(h, L"Close the game first, then update.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else begin_update_download(); } else ShellExecuteW(h, L"open", widen(g_update.page_url).c_str(), nullptr, nullptr, SW_SHOW); }
             else if (id == kCheckUpdate && code == BN_CLICKED) { if (!g_updating && g_latest != Latest::Checking) { g_manual_check = true; g_latest = Latest::Checking; refresh_version(); std::thread(check_for_update, update_channel()).detach(); } }
             else if (id == kOpenFolder) ShellExecuteW(h, L"open", g_layout.root.c_str(), nullptr, nullptr, SW_SHOW);
+            else if (id == kExportSaves && code == BN_CLICKED) export_saves_ui();
+            else if (id == kImportSaves && code == BN_CLICKED) import_saves_ui();
             else if (id == kOpenLogs) ShellExecuteW(h, L"open", g_layout.logs().c_str(), nullptr, nullptr, SW_SHOW);
             else if (id == kModUp && code == BN_CLICKED) shift_mod(selected_mod(), -1);
             else if (id == kModDown && code == BN_CLICKED) shift_mod(selected_mod(), 1);
@@ -577,10 +610,11 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     g_play = button(0, L"Play", M, y + 76, cw, 56, kPlay);
     g_install = button(0, L"Choose APK", M, y + 148, 170, 32, kInstall);
     button(0, L"Open game folder", M + 182, y + 148, 150, 32, kOpenFolder); button(0, L"Open logs", M + 344, y + 148, 110, 32, kOpenLogs);
-    label(0, L"Your APK stays in the game folder on this computer. Nothing is uploaded.", M, y + 196, cw, kDetail);
-    g_update_text = label(0, L"", M, y + 232, cw - 160, kUpdateText); g_update_btn = button(0, g_layout.installed ? L"Update now" : L"Open download page", M + cw - 150, y + 226, 150, 32, kUpdate);
+    button(0, L"Export saves", M, y + 188, 170, 32, kExportSaves); button(0, L"Import saves", M + 182, y + 188, 150, 32, kImportSaves);
+    label(0, L"Your APK and saves stay on this computer. Nothing is uploaded.", M, y + 236, cw, kDetail);
+    g_update_text = label(0, L"", M, y + 272, cw - 160, kUpdateText); g_update_btn = button(0, g_layout.installed ? L"Update now" : L"Open download page", M + cw - 150, y + 266, 150, 32, kUpdate);
     ShowWindow(g_update_text, SW_HIDE); ShowWindow(g_update_btn, SW_HIDE);
-    g_version_text = label(0, L"", M, y + 270, cw - 170, kVersion); button(0, L"Check for updates", M + cw - 160, y + 266, 160, 30, kCheckUpdate); refresh_version();
+    g_version_text = label(0, L"", M, y + 310, cw - 170, kVersion); button(0, L"Check for updates", M + cw - 160, y + 306, 160, 30, kCheckUpdate); refresh_version();
     // Options
     auto find = [](const std::string& v, std::initializer_list<const char*> l) { int i = 0; for (auto* s : l) { if (v == s) return i; i++; } return 0; };
     const int lx = M, rx = M + 318, cb = 108, cwid = 166;

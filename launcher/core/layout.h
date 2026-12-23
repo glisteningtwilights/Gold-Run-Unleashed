@@ -19,6 +19,7 @@ struct Layout {
     std::filesystem::path data() const { return unpacked() / "data"; }
     std::filesystem::path mods() const { return root / "mods"; }
     std::filesystem::path saves() const { return root / "saves"; }
+    std::filesystem::path backups() const { return root / "backups"; }                 // the saves an import replaced; made when first needed
     std::filesystem::path settings() const { return root / "settings"; }
     std::filesystem::path logs() const { return root / "logs"; }
     std::filesystem::path cache() const { return root / "cache"; }

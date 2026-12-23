@@ -13,9 +13,13 @@ What is in this folder
   game/                  your APK and what was unpacked from it
   mods/                  installed mods
   saves/                 your saves
+  backups/               the saves an import replaced (only there after an import)
   settings/              settings, plain text, safe to edit
   logs/                  recent logs
   cache/                 safe to delete
+
+To keep your progress, use "Export saves" in the launcher before you delete or
+move this folder.
 
 To uninstall, delete this folder. Nothing is stored anywhere else.
 This portable copy tells you when an update is out but does not install it. The Setup download from the releases page updates itself.

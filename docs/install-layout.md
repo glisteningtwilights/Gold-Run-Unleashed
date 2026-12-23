@@ -21,7 +21,8 @@ Release tags are `v<version>` for stable releases and `nightly-<year>.<month>.<d
       runtime/                the loader and its libraries, nothing else
       game/                   the player's own APK files, a small manifest, and unpacked/ (rebuilt from the APK if missing)
       mods/                   installed .tompack files, one per mod
-      saves/                  game saves and exported backups
+      saves/                  game saves
+      backups/                the saves an import replaced; only created by the first import
       settings/               launcher and graphics settings as plain JSON
       logs/                   recent logs only
       cache/                  rebuildable data, safe to delete

@@ -1,3 +1,3 @@
 # launcher
 
-The launcher and first-run installer. Not started yet.
+The launcher window (`app/`), the logic behind it (`core/`: installing the APK, settings, saves, mods, updates) and small checks for it (`tests/`).
