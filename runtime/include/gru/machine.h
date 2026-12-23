@@ -48,7 +48,7 @@ public:
     void print_memory();   // how much the game uses, for the log
     uint64_t reserve_range(uint64_t size) { size = (size + 0xFFF) & ~0xFFFull; uint64_t a = arena_top_; if (a + size > kArenaBase + kArenaSize) return 0; arena_top_ += size; return a; }   // guest addresses with no memory behind them yet (mapped Vulkan memory is shown there)
     uint64_t alloc_cstr(const std::string& s);
-    std::string cstr(uint64_t addr, size_t max = 4096) const;
+    std::string cstr(uint64_t addr, size_t max = 1 << 26) const;   // the game passes texts of many kilobytes: a low limit cuts them short
     GuestMemory& mem() { return mem_; }
     Cpu& cpu() { return *cur_cpu_; }
 

@@ -1,0 +1,85 @@
+#include "offers.h"
+#include <chrono>
+#include <cstdio>
+#include <nlohmann/json.hpp>
+
+namespace gru {
+Offers g_offers;
+namespace {
+using nlohmann::json;
+std::string product_name(const std::string& id) {   // "com.outfit7.talkingtomgoldrun.lava_pass" -> "Lava Pass"
+    std::string out; bool up = true;
+    for (char c : id.substr(id.rfind('.') == std::string::npos ? 0 : id.rfind('.') + 1)) { if (c == '_' || c == '-') { out += ' '; up = true; } else { out += up && c >= 'a' && c <= 'z' ? char(c - 32) : c; up = false; } }
+    return out;
+}
+bool accepted(Offer mode, const char* title, const std::string& question) { return mode == Offer::Give || (mode == Offer::Ask && (!g_offers.ask || g_offers.ask(title, question))); }
+constexpr int64_t kMoment = 100'000'000;   // the game expects answers after the call has returned, never during it
+}  // namespace
+
+// Without a connection the game neither shows ads nor sells anything, so it is told there is one. It can still not reach anything: sockets always fail here.
+void open_offers(Machine& m) {
+    if (g_offers.ads == Offer::Off && g_offers.purchases == Offer::Off) return;
+    const ElfImage* img = m.image("libil2cpp.so"); if (!img) return;
+    auto& mem = m.mem(); const uint64_t at = img->base + 0x30ca5cc;   // Application.get_internetReachability
+    const bool ok = mem.read<uint32_t>(at) == 0xA9BF4FFEu && mem.read<uint32_t>(at + 4) == 0xF0004513u;
+    if (ok) { mem.write<uint32_t>(at, 0x52800040u); mem.write<uint32_t>(at + 4, 0xD65F03C0u); m.invalidate_code(at, 8); }   // 2: over a local network
+    // Online races do need the server, so for those two buttons there is still no connection: BaseHomeState.OpenConsumableSelectionUi (a race), HomeState.ActionWeeklyRacing.
+    const std::pair<uint64_t, uint32_t> races[] = {{0x2dc11c4, 0x97EFBD89u}, {0x2dd88f0, 0x97EF5FBEu}};
+    if (ok) for (auto [where, was] : races) if (const uint64_t call = img->base + where; mem.read<uint32_t>(call) == was) { mem.write<uint32_t>(call, 0x52800000u); m.invalidate_code(call, 4); }
+    // PurchaseManager.GetValidPurchasePacks: sells only what the settings from the server list. Ask that only of consumables (shop_packs), whose amounts are in that list; the rest
+    // (characters, worlds, passes) needs nothing from it.
+    const uint64_t list = img->base + 0x283e038;
+    if (g_offers.purchases != Offer::Off && mem.read<uint32_t>(list) == 0x3940E268u) { mem.write<uint32_t>(list, 0x3940A288u); m.invalidate_code(list, 4); }   // RequireBackendIapPack -> IapPack.IsConsumable
+    std::fprintf(stderr, "[offers] ads and purchases: %s\n", ok ? "on" : "not possible in this game build");
+}
+
+// What the shop's packs hold. The dynamite amounts are the game's own (it has a list for stores without payments); the others are this project's.
+std::string shop_packs() {
+    struct Pack { const char *id, *holds; int amount; };
+    static const Pack kPacks[] = {{"dynamite.pack", "dynamite", 30}, {"dynamite.batch", "dynamite", 80}, {"dynamite.pile", "dynamite", 220}, {"dynamite.box", "dynamite", 450}, {"dynamite.crate", "dynamite", 1500},
+        {"dynamite.truck", "dynamite", 5400}, {"diamonds.small", "diamond", 10}, {"diamonds.medium", "diamond", 30}, {"diamonds.large", "diamond", 80}, {"obstaclearena.tickets.small", "obstacle-arena-ticket", 3},
+        {"obstaclearena.tickets.medium", "obstacle-arena-ticket", 10}, {"obstaclearena.tickets.large", "obstacle-arena-ticket", 25}, {"diamond.vault", "diamond-vault", 1}, {"saveme.bonus1", "dynamite", 30}};
+    json out = json::array();
+    for (const Pack& p : kPacks) for (const char* kind : {"", ".upsale"}) {   // .upsale is the bigger one offered in its place. The same packs also exist at other prices, which would only show each one twice
+        const std::string id = "com.outfit7.talkingtomgoldrun." + std::string(p.id) + kind; const int amount = std::string(kind) == ".upsale" ? p.amount * 3 / 2 : p.amount;
+        out.push_back({{"iId", id}, {"id", id}, {"t", "IAP"}, {"pRs", {{{"t", "CURRENCY"}, {"v", p.holds}, {"a", amount}, {"c", true}}}}});
+    }
+    return out.dump();
+}
+
+void install_offers(Jvm& jvm, PostTask post, SendMessage send) {
+    using V = Jvm::Value; using Args = std::vector<Jvm::Value>;
+    const std::string ads = "com/outfit7/engine/inventory/InventoryBinding", shop = "com/outfit7/engine/billing/BillingBinding";
+    auto text = [](Jvm& j, uint64_t handle) { auto* o = j.get(handle); return o ? o->s : std::string(); };
+    auto tell = [post, send](const char* method, std::string payload, int64_t after = kMoment) { post(after, [send, method, payload] { send("NativeInterface", method, payload.c_str()); }); };
+
+    // Rewarded videos: always one ready, and "watching" it is the question.
+    jvm.register_method(ads, "loadRewardedAd", "()V", [tell](Jvm&, uint64_t, Args&) { if (g_offers.ads != Offer::Off) tell("_OnRewardedAdLoaded", ""); return V{}; });
+    jvm.register_method(ads, "showRewardedAd", "()V", [post, tell](Jvm&, uint64_t, Args&) {
+        post(kMoment, [tell] {
+            const bool yes = accepted(g_offers.ads, "Ad reward", "The game wants to show an ad for a reward.\n\nThere are no ads here. Claim the reward?");
+            std::fprintf(stderr, "[offers] ad reward: %s\n", yes ? "claimed" : "declined");
+            tell("_OnRewardedAdClosed", json{{"result", "success"}, {"reward", yes}, {"adProvider", "local"}}.dump()); });
+        return V{}; });
+
+    // The shop: every product exists and is free.
+    jvm.register_method(shop, "isStoreAvailable", "()Z", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });
+    jvm.register_method(shop, "isPaidUser", "()Z", [](Jvm&, uint64_t, Args&) { return V{}; });
+    jvm.register_method(shop, "startLoadingStoreDataWithType", "(Ljava/lang/String;)V", [text, tell](Jvm& j, uint64_t, Args& a) {
+        if (g_offers.purchases == Offer::Off || a.empty()) return V{};
+        const json asked = json::parse(text(j, a[0].i), nullptr, false); json list = json::array();
+        if (asked.is_array()) for (auto& p : asked) if (p.is_object() && p.contains("id") && p["id"].is_string()) list.push_back({{"id", p["id"]}, {"formattedPrice", "Free"}, {"price", 0.0}, {"currencyId", "USD"}, {"subscribed", false}, {"pending", false}});
+        std::fprintf(stderr, "[offers] shop: %d items, all free\n", int(list.size())); tell("_OnStoreDataLoad", list.dump()); return V{}; });
+    auto buy = [text, post, tell](Jvm& j, uint64_t, Args& a) {
+        const std::string id = a.empty() ? "" : text(j, a[0].i);
+        post(kMoment, [id, tell] {
+            const bool yes = accepted(g_offers.purchases, "Purchase", "Claim \"" + product_name(id) + "\" for free?\n\nNothing is bought and no money is involved.");
+            std::fprintf(stderr, "[offers] %s: %s\n", id.c_str(), yes ? "claimed" : "declined");
+            const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
+            if (yes) tell("_OnBuyComplete", json{{"id", id}, {"transactionId", "local-" + std::to_string(stamp)}, {"price", 0.0}, {"currencyId", "USD"}}.dump());
+            else tell("_OnBuyFail", json{{id, "CANCELED"}}.dump()); });
+        return V{}; };
+    for (const char* sig : {"(Ljava/lang/String;)V", "(Ljava/lang/String;Ljava/lang/String;)V", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"}) jvm.register_method(shop, "startBuying", sig, buy);
+    for (const char* sig : {"(Ljava/lang/String;)V", "(Ljava/lang/String;Ljava/lang/String;)V"}) jvm.register_method(shop, "confirmPurchaseProcessed", sig, [text](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[offers] delivered: %s\n", a.empty() ? "" : text(j, a[0].i).c_str()); return V{}; });
+}
+}  // namespace gru

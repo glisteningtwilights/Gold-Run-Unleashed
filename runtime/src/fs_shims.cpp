@@ -89,7 +89,7 @@ void install_fs_shims(Machine& M) {
     M.add_shim("strrchr", [](Machine& m, const uint64_t* a) { std::string h = m.cstr(a[0]); char c = char(a[1]); if (c == 0) return a[0] + h.size(); auto p = h.rfind(c); return p == std::string::npos ? uint64_t(0) : a[0] + p; });
     M.add_shim("strdup", [](Machine& m, const uint64_t* a) { const std::string s = m.cstr(a[0], 1 << 24); const uint64_t p = m.heap().alloc(s.size() + 1); if (p) std::memcpy(m.mem().ptr(p, s.size() + 1), s.c_str(), s.size() + 1); return p; });
     M.add_shim("strcasecmp", [](Machine& m, const uint64_t* a) { return uint64_t(int64_t(::strcasecmp(m.cstr(a[0]).c_str(), m.cstr(a[1]).c_str()))); });
-    M.add_shim("strncasecmp", [](Machine& m, const uint64_t* a) { return uint64_t(int64_t(::strncasecmp(m.cstr(a[0]).c_str(), m.cstr(a[1]).c_str(), a[2]))); });
+    M.add_shim("strncasecmp", [](Machine& m, const uint64_t* a) { return uint64_t(int64_t(::strncasecmp(m.cstr(a[0], a[2]).c_str(), m.cstr(a[1], a[2]).c_str(), a[2]))); });
     M.add_shim("strpbrk", [](Machine& m, const uint64_t* a) { std::string h = m.cstr(a[0]), s = m.cstr(a[1]); auto p = h.find_first_of(s); return p == std::string::npos ? uint64_t(0) : a[0] + p; });
     M.add_shim("fseeko", [](Machine&, const uint64_t*) { return uint64_t(-1); });   // replaced in sys_shims where FILE* are known
     M.add_shim("getpwuid", [](Machine&, const uint64_t*) { return uint64_t(0); });

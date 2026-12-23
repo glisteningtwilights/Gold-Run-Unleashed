@@ -26,8 +26,7 @@ struct LauncherSettings {
     std::string accent = "blue";        // "blue", "teal", "green", "violet", "coral" or "gold"
     bool discord_presence = true;       // on by default, can be turned off
     bool debug_console = false;         // open a console window with live log output while the game runs
-    bool purchases_enabled = false;     // off by default: purchases are claimed for free instead
-    std::string ads_mode = "instant_reward";   // "instant_reward" or "offline"
+    std::string ads = "ask", purchases = "ask";   // what a "watch ad" or buy button does: "ask" first, "give" the reward or item, or "off" (as without a connection)
     bool auto_update = true;            // look for a newer release at start; the installed version also installs it
     std::string update_channel;         // "stable" or "nightly"; empty follows the kind of build that is running
     int last_tab = 0;                   // the tab that was open when the launcher closed

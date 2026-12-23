@@ -1,5 +1,7 @@
 #pragma once
 #include <atomic>
+#include <functional>
+#include <string>
 #include "gru/jni.h"
 
 namespace gru {
@@ -11,6 +13,14 @@ void set_display_size(int width, int height);
 extern std::atomic<float> g_game_progress;   // the game's own loading progress, 0..1
 extern std::atomic<bool> g_ui_settled;    // the game has had time to lay its UI out at full texture size; only then is the game shown
 extern std::atomic<bool> g_loading_hidden;   // the game asked for its loading screen to go away
+// Rewarded videos and purchases have no shop or ad network behind them here: the player is asked instead, or gets the item straight away.
+enum class Offer { Off, Ask, Give };
+struct Offers {
+    Offer ads = Offer::Off, purchases = Offer::Off;
+    std::function<bool(const std::string& title, const std::string& question)> ask;   // shows the question and waits for the answer; without it the answer is yes
+};
+extern Offers g_offers;   // set before the session starts
+void open_offers(Machine& m);   // once the game's code is running: lets it show them at all
 void install_android_java(Jvm& jvm, const std::string& data_dir);
 
 // Touch input: builds a Java MotionEvent stand-in the engine can read through JNI (pass it to UnityPlayer.nativeInjectEvent).

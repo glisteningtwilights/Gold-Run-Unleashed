@@ -14,6 +14,9 @@ const std::vector<Named>& meowathon_editions();
 const std::vector<Named>& road_events();
 const std::vector<Named>& side_worlds();        // "" is the game's own choice
 const std::vector<Named>& city_looks();
+// Worlds and looks the game once had, whose art is not in the supported APK. Shown so the player knows about them, but they cannot be chosen.
+const std::vector<std::string>& missing_side_worlds();
+const std::vector<std::string>& missing_city_looks();
 const std::vector<Named>& reward_types();
 const std::vector<std::string>& track_characters();
 std::string character_name(const std::string& id);   // "skater_becca" -> "Skater Becca"
@@ -34,8 +37,8 @@ bool import_track(const std::filesystem::path& file, Track& t, std::string& erro
 struct Slot { std::string event; int days = 7; int64_t started = 0; };   // empty event: off. When its days are over it starts again.
 struct Events {
     Slot main, track, meowathon, road; Track rewards = original_track("lava-escape");
-    bool soccer = false; std::string side_world, city;
-    bool any() const { return !main.event.empty() || !track.event.empty() || !meowathon.event.empty() || !road.event.empty() || soccer || !side_world.empty() || !city.empty(); }
+    bool arena = false, soccer = false; std::string side_world, city;
+    bool any() const { return !main.event.empty() || !track.event.empty() || !meowathon.event.empty() || !road.event.empty() || arena || soccer || !side_world.empty() || !city.empty(); }
 };
 std::filesystem::path events_file(const Layout& l);
 Events load_events(const Layout& l);

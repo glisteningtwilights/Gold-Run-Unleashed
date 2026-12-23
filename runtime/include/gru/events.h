@@ -13,11 +13,13 @@ struct EventSettings {
     std::string text;                 // for the game; empty if no event is on
     std::set<std::string> managers;   // the game classes that may read it
     std::string side_world;           // the world behind every special side-world gate; empty: the game's own choice
+    bool arena = false;               // Arena Wipeout
     bool soccer = false;              // soccer pitches along the way
     bool carnival_city = false;       // the first world in its Carnival decorations
 };
 // An event lasts as many days as the plan says from the moment it was chosen, and then starts again as a new one. A broken or empty plan switches nothing on.
-EventSettings event_settings(const std::string& plan_json, int64_t now_ms);
+// `shop_packs` is the shop's list (see offers.h), which travels in the same text; empty if there is no shop.
+EventSettings event_settings(const std::string& plan_json, int64_t now_ms, const std::string& shop_packs = {});
 // Hands the settings to the game, and only to the managers named above: the rest of the game would otherwise read everything the text leaves out as switched off.
 // Call once the game's own code is running but before it asks for its settings.
 void install_events(Machine& m, const std::string& plan_json);

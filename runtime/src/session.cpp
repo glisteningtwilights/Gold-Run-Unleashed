@@ -3,6 +3,7 @@
 #include <array>
 #include <map>
 #include <algorithm>
+#include "gru/android_java.h"
 #include "gru/audio.h"
 #include "gru/events.h"
 #include "gru/gles.h"
@@ -219,7 +220,7 @@ void Session::keep_animations_loaded(uint64_t base) {
 
 void Session::frame() {
     // As soon as the game's own code is running (it reports loading progress): an error during loading froze it just the same.
-    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); if (!event_plan_.empty()) install_events(*machine_, event_plan_); }
+    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); if (!event_plan_.empty() || g_offers.purchases != Offer::Off) install_events(*machine_, event_plan_); }
     if (!event_plan_.empty()) events_between_frames(*machine_);
     if (esc_recent_ > 0) esc_recent_--;
     if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }

@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <nlohmann/json.hpp>
 #include "gru/detour.h"
+#include "offers.h"
 #include "gru/il2cpp_bridge.h"
 
 namespace gru {
@@ -52,7 +53,7 @@ json meowathon(const Slot& s) {
         {"r", {prize("CURRENCY", "bar-gold", 200, 10), prize("CURRENCY", "diamond", 5, 10), prize("CURRENCY", "dynamite", 5, 10)}},
         {"nR", {prize("CURRENCY", "bar-gold", 300, 5), prize("CURRENCY", "dynamite", 5, 15), prize("CURRENCY", "diamond", 10, 30), prize("ADDON", character, 1, 50)}}}; };
     json out = timed(s); out.update({{"eid", e->id}, {"tC", e->first}, {"pO", {0, 1}}, {"p", {list(e->first), list(e->second)}},
-        {"gP", {{"m", "hybrid"}, {"lG", {{{"sid", 1}, {"bn", 5}, {"rn", 3}}, {{"sid", 2}, {"bn", 6}, {"rn", 3}}, {{"sid", 3}, {"bn", 6}, {"rn", 3}}}}}}});
+        {"gP", {{"m", "hybrid"}, {"lG", {{{"sid", 1}, {"bn", 5}, {"rn", 1}}, {{"sid", 2}, {"bn", 6}, {"rn", 1}}, {{"sid", 3}, {"bn", 6}, {"rn", -1}}}}}}});
     return out;
 }
 
@@ -65,8 +66,8 @@ json road(const Slot& s) {
 }
 }  // namespace
 
-EventSettings event_settings(const std::string& plan_json, int64_t now) {
-    EventSettings out; const json plan = json::parse(plan_json, nullptr, false); if (!plan.is_object()) return out;
+EventSettings event_settings(const std::string& plan_json, int64_t now, const std::string& packs) {
+    EventSettings out; json plan = json::parse(plan_json, nullptr, false); if (!plan.is_object()) plan = json::object();
     json ext = json::object(), live = json::object();
     try {
         if (Slot s = slot(plan, "main", now); s.event == "pirate-treasures") {   // the game itself lets the digging event take the main event's place
@@ -78,9 +79,10 @@ EventSettings event_settings(const std::string& plan_json, int64_t now) {
         if (Slot s = slot(plan, "track", now); !s.event.empty()) if (json e = track(s, plan); !e.is_null()) { live["lOFILEs"] = {e}; out.managers.insert("FloorIsLavaManager"); }
         if (Slot s = slot(plan, "meowathon", now); !s.event.empty()) if (json e = meowathon(s); !e.is_null()) { live["eMv2"] = {e}; out.managers.insert("ExtractionModeManager"); }
         if (Slot s = slot(plan, "road", now); !s.event.empty()) { live["cOs"] = {road(s)}; out.managers.insert("CascadeOfferManager"); }
-        out.soccer = plan.value("soccer", false);
+        out.soccer = plan.value("soccer", false); out.arena = plan.value("arena", false);
         out.side_world = text_at(plan, "side_world"); out.carnival_city = text_at(plan, "city") == "carnival";
     } catch (const json::exception& e) { std::fprintf(stderr, "[events] the event plan could not be read: %s\n", e.what()); return {}; }
+    if (!packs.empty()) { ext["sIts"] = json::parse(packs); out.managers.insert("BackendIapPackManager"); }
     if (!out.managers.empty()) { json all = {{"c7", {{"loe", live}}}}; if (!ext.empty()) all["ext"] = ext; out.text = all.dump(); }
     return out;
 }
@@ -142,7 +144,7 @@ void events_between_frames(Machine& m) {
 
 void install_events(Machine& m, const std::string& plan_json) {
     using namespace std::chrono;
-    g_active = event_settings(plan_json, duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count());
+    g_active = event_settings(plan_json, duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count(), g_offers.purchases != Offer::Off ? shop_packs() : std::string());
     const ElfImage* img = m.image("libil2cpp.so"); if (!img) { g_active = {}; return; }
     auto& mem = m.mem(); const uint64_t base = img->base;
     if (!g_active.text.empty()) {
@@ -157,6 +159,11 @@ void install_events(Machine& m, const std::string& plan_json) {
         } else { g_active.text.clear(); std::fprintf(stderr, "[events] this game build differs: events stay off\n"); }
     }
     if (!g_active.side_world.empty()) std::fprintf(stderr, "[events] side-world %s: %s\n", g_active.side_world.c_str(), choose_side_world(m, base) ? "chosen" : "not possible in this game build");
+    if (g_active.arena) {
+        const uint64_t at = base + 0x2b006b4; const bool ok = mem.read<uint32_t>(at) == 0x39406108u;   // ObstacleArenaManager.get_Enabled: its settings come with rewards in the game itself, only switched off
+        if (ok) { mem.write<uint32_t>(at, 0x52800028u); m.invalidate_code(at, 4); }
+        std::fprintf(stderr, "[events] arena wipeout: %s\n", ok ? "on" : "not possible in this game build");
+    }
     if (g_active.soccer) {
         // SpecialSegmentLevelBlockGenerator.IsFootballLevelBlockValid: the pitches come with the Sports League event, or with a switch that always says no in this build. Say yes for it.
         const uint64_t at = base + 0x2caabb4; const bool ok = mem.read<uint32_t>(at) == 0x97F8C005u;

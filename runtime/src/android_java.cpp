@@ -3,6 +3,7 @@
 // Stand-ins for the Android framework and Unity Java classes the engine calls into.
 #include "gru/android_java.h"
 #include "gru/events.h"
+#include "offers.h"
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -71,7 +72,6 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/app/Activity", "getUid", "()Ljava/lang/String;", string("00000000-0000-4000-8000-000000000001"));
     reg("android/app/Activity", "getUserAgentName", "()Ljava/lang/String;", string("TalkingTomGoldRun"));
     reg("com/outfit7/engine/compliance/ComplianceBinding", "isCompliant", "(Ljava/lang/String;Ljava/lang/String;)Z", yes);
-    reg("com/outfit7/engine/billing/BillingBinding", "isStoreAvailable", "()Z", yes);
     for (const char* report : {"dispatchException", "reportNonFatalError"}) reg("android/app/Activity", report, "(Ljava/lang/String;[Ljava/lang/String;)V", [str](Jvm& j, uint64_t, Args& a) { std::fprintf(stderr, "[game] managed exception dispatched to Java: %s\n", str(j, a[0].i).c_str());
         if (auto* arr = j.get(a[1].i)) for (uint64_t it : arr->items) { std::string line = str(j, it); if (!line.empty()) std::fprintf(stderr, "[game]   %s\n", line.c_str()); }
         j.machine().print_stack("game exception raised"); j.machine().dump_nested_label_ = nullptr;
@@ -195,6 +195,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         if (*java_thread < 0) *java_thread = m.create_parked_thread();
         uint64_t pa = jvm.new_byte_array(payload);
         m.call_on_thread(*java_thread, fn, {jvm.env(), jvm.new_class("com/unity3d/player/UnityPlayer"), jvm.new_string(obj), jvm.new_string(method), pa}); };
+    install_offers(jvm, post, send_message);
     // The game's saves. Its C# layer keeps everything (progress, coins, settings) in Android SharedPreferences through its own Preferences class, and Unity keeps
     // PlayerPrefs in another one. Each named preference file lives in the saves folder as <name>.prefs: one "type<TAB>key<TAB>value" line per entry.
     {

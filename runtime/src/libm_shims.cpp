@@ -52,7 +52,7 @@ void install_libm_shims(Machine& M) {
     M.add_shim("strnlen", [](Machine& m, const uint64_t* a) { uint64_t n = 0; while (n < a[1] && m.mem().read<uint8_t>(a[0] + n)) n++; return n; });
     M.add_shim("strspn", [](Machine& m, const uint64_t* a) { return uint64_t(m.cstr(a[0]).find_first_not_of(m.cstr(a[1])) == std::string::npos ? m.cstr(a[0]).size() : m.cstr(a[0]).find_first_not_of(m.cstr(a[1]))); });
     M.add_shim("strcspn", [](Machine& m, const uint64_t* a) { auto s = m.cstr(a[0]); auto p = s.find_first_of(m.cstr(a[1])); return uint64_t(p == std::string::npos ? s.size() : p); });
-    M.add_shim("strncat", [](Machine& m, const uint64_t* a) { auto d = m.cstr(a[0]); auto s = m.cstr(a[1]).substr(0, a[2]); std::memcpy(m.mem().ptr(a[0] + d.size(), s.size() + 1), s.c_str(), s.size() + 1); return a[0]; });
+    M.add_shim("strncat", [](Machine& m, const uint64_t* a) { auto d = m.cstr(a[0]); auto s = m.cstr(a[1], a[2]); std::memcpy(m.mem().ptr(a[0] + d.size(), s.size() + 1), s.c_str(), s.size() + 1); return a[0]; });
     M.add_shim("strcasestr", [](Machine& m, const uint64_t* a) { auto h = m.cstr(a[0]), n = m.cstr(a[1]); for (auto& c : h) c = char(std::tolower(c)); for (auto& c : n) c = char(std::tolower(c)); auto p = h.find(n); return p == std::string::npos ? uint64_t(0) : a[0] + p; });
     M.add_shim("memrchr", [](Machine& m, const uint64_t* a) { for (uint64_t i = a[2]; i > 0; i--) if (m.mem().read<uint8_t>(a[0] + i - 1) == uint8_t(a[1])) return a[0] + i - 1; return uint64_t(0); });
     M.add_shim("strtok_r", [](Machine& m, const uint64_t* a) {
