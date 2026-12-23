@@ -200,6 +200,11 @@ void Session::keep_animations_loaded(uint64_t base) {
     const uint64_t unload = base + 0x290ce28;   // Outfit7.Animation.AnimationClipInfo.Unload
     mem.write<uint32_t>(unload, 0xD65F03C0u);   // ret
     machine_->invalidate_code(unload, 4);
+    // Closing the character screen ends with Resources.UnloadUnusedAssets, so the next opening loads and unpacks it all again (about twice as long). The game
+    // still cleans up at its other points (changing yards and some screen changes).
+    const uint64_t cleanup = base + 0x2dc3aec;   // CharacterSelectionState.OnExit's closing branch to it
+    if (mem.read<uint32_t>(cleanup) == 0x140CD0EEu) { mem.write<uint32_t>(cleanup, 0xD65F03C0u); machine_->invalidate_code(cleanup, 4); }
+    else std::fprintf(stderr, "[gru] the character screen will reload each time: the game is not as expected\n");
 }
 
 void Session::frame() {
