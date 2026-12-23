@@ -120,7 +120,7 @@ void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_
 void Session::carry_on_after_errors() {
     // For an error it calls fatal, the game reports it to Android and then sleeps for ever, waiting for Android to close the app. Nothing does that here, so it
     // showed as a freeze (an animation error from switching characters quickly was one). The whole handler is replaced with one of ours, which returns.
-    machine_->add_shim("gru_fatal_error", [this](Machine& m, const uint64_t* a) -> uint64_t {   // (string message, string[] stack), both il2cpp objects
+    machine_->add_shim("gru_fatal_error", [this](Machine& m, const uint64_t* a) -> uint64_t {   // (string message, string stack), both il2cpp strings
         auto& mem = m.mem();
         auto text = [&](uint64_t s) { std::string out; if (!s) return out; const int n = std::min(mem.read<int32_t>(s + 0x10), 2000);
             for (int i = 0; i < n; i++) { const uint16_t c = mem.read<uint16_t>(s + 0x14 + i * 2);
@@ -128,9 +128,7 @@ void Session::carry_on_after_errors() {
                 else { out += char(0xE0 | (c >> 12)); out += char(0x80 | ((c >> 6) & 63)); out += char(0x80 | (c & 63)); } }
             return out; };
         const std::string message = text(a[0]);
-        std::fprintf(stderr, "[game] fatal error: %s\n", message.c_str());
-        const int lines = a[1] ? std::min(mem.read<int32_t>(a[1] + 0x18), 40) : 0;
-        for (int i = 0; i < lines; i++) std::fprintf(stderr, "[game]   %s\n", text(mem.read<uint64_t>(a[1] + 0x20 + i * 8)).c_str());
+        std::fprintf(stderr, "[game] fatal error: %s\n%s\n", message.c_str(), text(a[1]).c_str());
         if (on_fatal_error_) on_fatal_error_(message);
         return 0; });
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
@@ -138,6 +136,23 @@ void Session::carry_on_after_errors() {
     uint64_t fatal = k ? br.method(k, "DispatchFatalException", 2) : 0;
     const uint64_t code = fatal ? mem.read<uint64_t>(fatal) : 0;
     if (!code) { std::fprintf(stderr, "[gru] could not patch the game's fatal error handler: an error may freeze the game\n"); return; }
+    // The game's compiled code takes it that the handler never returns, so nothing valid follows the call: returning there ran into the next function and looped
+    // for ever. Its one caller is changed to call it and then leave through its own ordinary return.
+    int callers = 0;
+    for (uint64_t at = code - 0x100000; at < code + 0x100000; at += 4) {
+        const uint32_t w = mem.read<uint32_t>(at);
+        if ((w & 0xFC000000u) != 0x94000000u || at + (int64_t(int32_t(w << 6) >> 6) * 4) != code) continue;   // bl to the handler
+        if (mem.read<uint32_t>(at - 8) != 0x52800029u || mem.read<uint32_t>(at - 4) != 0x39001109u) continue;   // after "mark as already sent"
+        uint64_t leave = 0;
+        for (uint64_t e = at - 12; e > at - 0x80 && !leave; e -= 4)
+            if (mem.read<uint32_t>(e) == 0xA9414FF4u && mem.read<uint32_t>(e + 4) == 0xA8C257FEu && mem.read<uint32_t>(e + 8) == 0xD65F03C0u) leave = e;
+        if (!leave) continue;
+        mem.write<uint32_t>(at - 8, 0x94000000u | (uint32_t((int64_t(code) - int64_t(at - 8)) / 4) & 0x03FFFFFFu));   // bl handler (and do not mark it: later errors are reported too)
+        mem.write<uint32_t>(at - 4, 0x14000000u | (uint32_t((int64_t(leave) - int64_t(at - 4)) / 4) & 0x03FFFFFFu));   // b <the caller's return>
+        mem.write<uint32_t>(at, 0xD4200000u);                                                                      // never reached
+        machine_->invalidate_code(at - 8, 12); callers++;
+    }
+    if (callers != 1) { std::fprintf(stderr, "[gru] the game's fatal error handler is not as expected (%d callers found): an error may freeze the game\n", callers); return; }
     const uint32_t jump[2] = {0x58000050u, 0xD61F0200u};   // ldr x16, #8; br x16
     mem.write<uint32_t>(code, jump[0]); mem.write<uint32_t>(code + 4, jump[1]); mem.write<uint64_t>(code + 8, machine_->stub_for("gru_fatal_error"));
     machine_->invalidate_code(code, 16);
