@@ -3,7 +3,7 @@
 # Runs on staged files. Install with: git config core.hooksPath .githooks
 set -u
 
-blocked_ext='apk|apkm|xapk|aab|obb|so|unity3d|assets|resS|bundle|dat'
+blocked_ext='apk|apkm|xapk|aab|obb|so|tex|unity3d|assets|resS|bundle|dat'
 blocked_name='global-metadata|libil2cpp|libunity|Assembly-CSharp|\.il2cpp\.'
 max_bytes=$((5 * 1024 * 1024))
 

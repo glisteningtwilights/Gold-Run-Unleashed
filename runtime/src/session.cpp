@@ -66,7 +66,7 @@ bool Session::start(const SessionOptions& opt, std::string& err) {
     auto step = [&](const char* text, double f) { std::fprintf(stderr, "step: %s\n", text); if (opt.on_step) opt.on_step(text, f); };
     machine_ = std::make_unique<Machine>();
     Machine& m = *machine_; m.start_preemption();
-    m.data_dir = opt.data_dir; m.user_dir = opt.user_dir; m.cache_dir = opt.cache_dir.empty() ? opt.user_dir + "/cache" : opt.cache_dir; m.apk_path = opt.apk_path;
+    m.data_dir = opt.data_dir; m.user_dir = opt.user_dir; m.cache_dir = opt.cache_dir.empty() ? opt.user_dir + "/cache" : opt.cache_dir; m.apk_path = opt.assets_path.empty() ? opt.apk_path : opt.assets_path;
 #ifndef _WIN32
     if (std::getenv("GRU_FAKE_SYSINFO"))
 #endif

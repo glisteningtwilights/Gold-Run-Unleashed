@@ -20,6 +20,7 @@ Release tags are `v<version>` for stable releases and `v<next version>-nightly.<
       README.txt              one page: what this is, how to start, where things live
       runtime/                the loader and its libraries, nothing else
       game/                   the player's own APK files, a small manifest, and unpacked/ (rebuilt from the APK if missing)
+      assets/                 looks taken from other versions, one folder per version; only created when an APK is added on the Assets tab
       mods/                   installed .tompack files, one per mod
       saves/                  game saves
       backups/                the saves an import replaced; only created by the first import
@@ -33,7 +34,7 @@ Release tags are `v<version>` for stable releases and `v<next version>-nightly.<
 - Each folder has one purpose and a plain, descriptive name. No temporary or version-numbered folders are left behind.
 - Anything the launcher can rebuild lives in `cache/`, is size-capped, and is recreated on demand.
 - Logs are bounded: old files are removed automatically.
-- The player's APK is stored once, in `game/`, and is never copied elsewhere, uploaded or redistributed.
+- The player's APK is stored once, in `game/`, and is never uploaded or redistributed. APKs of other versions are only read: what can be used is copied to `assets/`. While such a look is chosen, `cache/assets.apk` holds the game's data with it put in, and the player reads that instead.
 - Uninstalling the portable copy means deleting the folder. The installed copy uses Windows' Apps list and leaves your data folder alone.
 - If the folder sits somewhere that cannot be written to, saves and settings fall back to the player's local app data folder, and the launcher says so.
 - Release zips contain no debug symbols or build leftovers. Those are separate, optional downloads.

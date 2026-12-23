@@ -17,6 +17,7 @@ struct SessionOptions {
     std::string cache_dir;   // shader and system-info caches (the launcher's cache folder); falls back to <user_dir>/cache
     std::string user_dir;   // where saves and caches live; created if missing
     std::string apk_path;   // the player's APK, for resources the engine reads from it
+    std::string assets_path;   // stands in for it when some of the game's assets are swapped (made by the launcher); empty: none are
     std::string event_plan;   // the launcher's event and world choices as text (see events.h)
     int width = 540, height = 960;
     std::function<void(const std::string& status, double fraction)> on_step;   // start-up progress, 0..1

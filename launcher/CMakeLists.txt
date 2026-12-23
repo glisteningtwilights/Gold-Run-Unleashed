@@ -5,7 +5,7 @@ set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(miniz)
 
-add_library(gru_launcher_core STATIC core/layout.cpp core/settings.cpp core/events.cpp core/installer.cpp core/mods_create.cpp core/mods.cpp core/saves.cpp core/updater.cpp)
+add_library(gru_launcher_core STATIC core/layout.cpp core/settings.cpp core/events.cpp core/installer.cpp core/mods_create.cpp core/mods.cpp core/saves.cpp core/updater.cpp core/unity_data.cpp core/assets.cpp)
 target_include_directories(gru_launcher_core PUBLIC core)
 target_link_libraries(gru_launcher_core PUBLIC miniz nlohmann_json::nlohmann_json)
 
@@ -15,6 +15,8 @@ add_executable(launcher_saves_check tests/saves_check.cpp)
 target_link_libraries(launcher_saves_check PRIVATE gru_launcher_core)
 add_executable(launcher_events_check tests/events_check.cpp)
 target_link_libraries(launcher_events_check PRIVATE gru_launcher_core)
+add_executable(launcher_assets_check tests/assets_check.cpp)
+target_link_libraries(launcher_assets_check PRIVATE gru_launcher_core)
 
 if(NOT GRU_VERSION)
   set(GRU_VERSION "dev")

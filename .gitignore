@@ -9,6 +9,7 @@
 *.aab
 *.obb
 *.unity3d
+*.tex
 *.assets
 *.resS
 *.bundle
