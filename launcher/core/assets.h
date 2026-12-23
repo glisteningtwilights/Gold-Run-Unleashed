@@ -12,7 +12,8 @@ namespace gru_launcher {
 struct AssetKind { std::string id, category, name; std::vector<std::string> needed, extra; };   // the textures it consists of; it can be used if all the needed ones are there
 const std::vector<AssetKind>& asset_kinds();                                         // everything that can be swapped, category by category
 
-struct AssetSource { std::string version; std::set<std::string> assets; };           // one imported version and the ids found in it
+inline const std::string kCityAsset = "city";                                        // the first world's look. Chosen on the Events tab, so it is not among asset_kinds()
+struct AssetSource { std::string version; std::set<std::string> assets; std::string city; };   // one imported version and the ids found in it; city: what its city looks like, "" if it has none that can be used
 std::vector<AssetSource> asset_sources(const Layout& l);                             // newest version first
 bool import_assets(const Layout& l, const std::filesystem::path& apk, const std::function<void(const std::string&, double)>& progress, std::string& version, std::string& error);
 bool remove_assets(const Layout& l, const std::string& version, std::string& error);
@@ -22,6 +23,7 @@ AssetChoices load_asset_choices(const Layout& l);                               
 bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& error);
 
 // Makes cache/assets.apk, which the player reads the game's data from instead of the player's APK. `out` stays empty when everything is as in the current game.
+// `c` may have kCityAsset in it as well.
 bool build_assets(const Layout& l, const AssetChoices& c, std::filesystem::path& out, std::string& error);
 
 struct ApkInfo { std::string package, version; };

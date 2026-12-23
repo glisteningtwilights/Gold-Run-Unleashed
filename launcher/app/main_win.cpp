@@ -356,6 +356,15 @@ void save_events_ui() { std::string e; if (!save_events(g_layout, g_events, e)) 
 enum SideMode { kSideDefault, kSideCustom, kSideNone };
 std::set<std::string> g_side_pick;   // the player's pick, kept while another choice is on
 std::set<std::string> wanted_worlds() { const int mode = sel(kSideMode); return mode == kSideDefault ? default_side_worlds() : mode == kSideCustom ? g_side_pick : std::set<std::string>{}; }
+AssetChoices g_assets; std::vector<AssetSource> g_sources;   // what was imported on the Assets tab, and what is used of it
+std::vector<std::string> versions_of(const std::string& id) { std::vector<std::string> v; for (auto& s : g_sources) if (s.assets.count(id)) v.push_back(s.version); return v; }
+void save_assets_ui() { std::string e; if (!save_asset_choices(g_layout, g_assets, e)) MessageBoxW(g_win, widen("Your choice could not be saved: " + e + ".").c_str(), L"Assets", MB_ICONWARNING); }
+void show_cities() {   // the current game's looks, then those of imported versions
+    HWND c = GetDlgItem(g_win, kCity); if (!c) return; SendMessageW(c, CB_RESETCONTENT, 0, 0); int at = 0, n = 0; const auto from = g_assets.find(kCityAsset);
+    auto add = [&](const std::string& name, bool on) { SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(name).c_str())); if (on) at = n; n++; };
+    for (auto& l : city_looks()) add(l.name, from == g_assets.end() && g_events.city == l.id); for (auto& s : g_sources) if (s.assets.count(kCityAsset)) add(s.city + " (" + s.version + ")", from != g_assets.end() && from->second == s.version);
+    SendMessageW(c, CB_SETCURSEL, WPARAM(at), 0);
+}
 std::string chosen(int id, const std::vector<Named>& all) { return all[size_t(std::clamp(sel(id), 0, int(all.size()) - 1))].id; }
 void read_events() {   // changing an event or how long it lasts starts it from now
     if (!GetDlgItem(g_win, kMainEvent)) return; bool changed = false;
@@ -366,7 +375,9 @@ void read_events() {   // changing an event or how long it lasts starts it from 
         s = {event, days, now_ms()}; changed = true;
     }
     const std::set<std::string> side = wanted_worlds();
-    const std::string city = chosen(kCity, city_looks()), soccer = chosen(kSoccer, soccer_rates()); const bool arena = sel(kArena) > 0, outfits = checked(kOutfits);
+    const int look = std::max(0, sel(kCity)), own = int(city_looks().size()); const auto cities = versions_of(kCityAsset); AssetChoices assets = g_assets; assets.erase(kCityAsset); if (look >= own && look - own < int(cities.size())) assets[kCityAsset] = cities[size_t(look - own)];
+    if (assets != g_assets) { g_assets = assets; save_assets_ui(); }
+    const std::string city = look < own ? city_looks()[size_t(look)].id : "", soccer = chosen(kSoccer, soccer_rates()); const bool arena = sel(kArena) > 0, outfits = checked(kOutfits);
     std::set<std::string> offers; for (size_t i = 0; i < shop_offers().size(); i++) if (checked(kOffer + int(i))) offers.insert(shop_offers()[i].id);
     if (offers != g_events.offers || outfits != g_events.outfits) { g_events.offers = offers; g_events.outfits = outfits; changed = true; }
     if (side != g_events.side_worlds || city != g_events.city || soccer != g_events.soccer || arena != g_events.arena) { g_events.side_worlds = side; g_events.city = city; g_events.soccer = soccer; g_events.arena = arena; changed = true; }
@@ -389,12 +400,11 @@ void restart_events_ui() {
 }
 
 // ---- the Assets tab
-AssetChoices g_assets; std::vector<AssetSource> g_sources; std::atomic<bool> g_importing{false}; std::string g_import_error, g_import_step;
+std::atomic<bool> g_importing{false}; std::string g_import_error, g_import_step;
 struct AssetRow { std::string category; int asset; };   // asset -1: the category's own line
 std::vector<AssetRow> g_asset_rows;
-std::vector<std::string> versions_of(const std::string& id) { std::vector<std::string> v; for (auto& s : g_sources) if (s.assets.count(id)) v.push_back(s.version); return v; }
 void show_assets() {   // the imported versions, and everything one of them has another version of
-    g_sources = asset_sources(g_layout); g_assets = load_asset_choices(g_layout); HWND list = GetDlgItem(g_win, kAssetList), picks = GetDlgItem(g_win, kAssetPicks); if (!list || !picks) return;
+    g_sources = asset_sources(g_layout); g_assets = load_asset_choices(g_layout); show_cities(); HWND list = GetDlgItem(g_win, kAssetList), picks = GetDlgItem(g_win, kAssetPicks); if (!list || !picks) return;
     const int was = int(SendMessageW(picks, LB_GETTOPINDEX, 0, 0)), chosen_row = int(SendMessageW(picks, LB_GETCURSEL, 0, 0)); g_asset_rows.clear();
     for (size_t i = 0; i < asset_kinds().size(); i++) { const AssetKind& a = asset_kinds()[i]; if (versions_of(a.id).empty()) continue; if (g_asset_rows.empty() || g_asset_rows.back().category != a.category) g_asset_rows.push_back({a.category, -1}); g_asset_rows.push_back({a.category, int(i)}); }
     SendMessageW(list, LB_RESETCONTENT, 0, 0); for (auto& s : g_sources) SendMessageW(list, LB_ADDSTRING, 0, LPARAM(widen("  " + s.version + "     " + std::to_string(s.assets.size()) + (s.assets.size() == 1 ? " asset" : " assets")).c_str()));
@@ -421,7 +431,7 @@ void pick_version(int at) {   // a menu with the versions there are; a category'
     add(1, "Current game", ""); for (size_t i = 0; i < versions.size(); i++) add(i + 2, versions[i], versions[i]);
     RECT r{}; SendMessageW(picks, LB_GETITEMRECT, WPARAM(at), LPARAM(&r)); POINT pt{r.right, r.bottom}; ClientToScreen(picks, &pt); const int chose = int(TrackPopupMenu(menu, TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, g_win, nullptr)); DestroyMenu(menu); if (!chose) return;
     for (auto& id : ids) { if (chose == 1) { g_assets.erase(id); continue; } const std::string& v = versions[size_t(chose - 2)]; for (auto& s : g_sources) if (s.version == v && s.assets.count(id)) g_assets[id] = v; }   // those the version does not have stay as they are
-    std::string e; if (!save_asset_choices(g_layout, g_assets, e)) MessageBoxW(g_win, widen("Your choice could not be saved: " + e + ".").c_str(), L"Assets", MB_ICONWARNING); InvalidateRect(picks, nullptr, FALSE);
+    save_assets_ui(); InvalidateRect(picks, nullptr, FALSE);
 }
 LRESULT CALLBACK picks_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR) {
     if (msg == WM_LBUTTONUP) { const LRESULT done = DefSubclassProc(h, msg, wp, lp); const LRESULT hit = SendMessageW(h, LB_ITEMFROMPOINT, 0, lp); if (!HIWORD(hit)) pick_version(int(LOWORD(hit))); return done; }
@@ -804,7 +814,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(3, L"Arena Wipeout", M, ey, 96); combo(3, kArena, M + 100, ey, 220, {L"Off", L"On"}, g_events.arena); ey += 40;
     button(3, L"Customise track rewards...", M + 100, ey, 220, 30, kRewards); button(3, L"Start events again", M + 330, ey, 180, 30, kRestartEvents); ey += 46;
     heading(3, L"WORLDS (EXPERIMENTAL)", M, ey, 300); ey += 26;
-    label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city); ey += 32;
+    label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city); ey += 32;   // more once the imported versions are read
     label(3, L"Soccer zones", M, ey, 96); combo_named(3, kSoccer, M + 100, ey, 220, soccer_rates(), g_events.soccer); ey += 32;
     label(3, L"Side worlds", M, ey, 96); g_side_pick = g_events.side_worlds.empty() ? default_side_worlds() : g_events.side_worlds;
     combo(3, kSideMode, M + 100, ey, 220, {L"Default rotation", L"Custom rotation", L"None"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom);

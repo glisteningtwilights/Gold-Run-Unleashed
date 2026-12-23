@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include "unity_data.h"
 using namespace gru_launcher;
 namespace {
 int failed = 0; void check(bool ok, const char* what) { std::printf("%s    %s\n", ok ? "ok" : "FAILED", what); failed += !ok; }
@@ -20,7 +21,12 @@ int main(int argc, char** argv) {
     if (argc > 2) {
         Layout l; l.root = l.program = argv[1]; AssetChoices c;
         for (int i = 2; i < argc; i++) { std::string v, err; const auto t0 = std::chrono::steady_clock::now(); const bool ok = import_assets(l, argv[i], {}, v, err); std::printf("import: %s %s (%.1f s)\n", v.c_str(), ok ? "ok" : err.c_str(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); }
-        for (auto& a : asset_sources(l)) { std::printf("%s:", a.version.c_str()); for (auto& id : a.assets) { std::printf(" %s", id.c_str()); c.emplace(id, a.version); } std::printf("\n"); }
+        for (auto& a : asset_sources(l)) { std::printf("%s (city: %s):", a.version.c_str(), a.city.c_str()); for (auto& id : a.assets) { std::printf(" %s", id.c_str()); c.emplace(id, a.version); } std::printf("\n"); }
+        {   // a mesh of the current game has to come out as it went in, but for its two sharpness hints
+            DataFile d; std::string err; d.open(l.data() / "data.unity3d", err); int all = 0, taken = 0, same = 0;
+            for (auto& n : d.nodes()) if (n.name == "resources.assets") { const Bytes b = d.read(n.start, n.size); for (auto& o : read_unity_file(b.data(), b.size()).objects) if (o.type == 43) {
+                all++; const Bytes m = convert_mesh(b.data() + o.start, o.size); if (m.empty()) continue; taken++; Bytes was(b.begin() + std::ptrdiff_t(o.start), b.begin() + std::ptrdiff_t(o.start + o.size)); if (was.size() == m.size()) std::copy(m.end() - 24, m.end() - 16, was.end() - 24); same += was == m; } }
+            std::printf("current meshes: %d, convertible %d, unchanged by it %d\n", all, taken, same); check(taken > 0 && same == taken, "converting a current mesh changes nothing"); }
         for (int again = 0; again < 2; again++) { std::filesystem::path out; std::string err; const auto t0 = std::chrono::steady_clock::now(); const bool ok = build_assets(l, c, out, err); std::printf("build: %s %s (%.1f s)\n", ok ? "ok" : err.c_str(), out.string().c_str(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); }
     }
     return failed;

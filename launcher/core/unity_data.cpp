@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstring>
 #include <fstream>
+#include <set>
 #include <stdexcept>
 
 namespace gru_launcher {
@@ -50,19 +51,87 @@ bool fields(const uint8_t* p, size_t n, int layout, Fields& x) {
 int layout_of(const uint8_t* p, size_t n, Fields& x) { for (int l : {6000, 2020, 5}) if (fields(p, n, l, x)) return l; return 0; }
 }  // namespace
 
-std::vector<UnityObject> list_objects(const uint8_t* file, size_t size) {
+UnityFile read_unity_file(const uint8_t* file, size_t size) {
     Reader r{file, size}; r.skip(8); const uint32_t v = r.be<uint32_t>(); uint64_t data = r.be<uint32_t>(); const bool big = r.le<uint8_t>() != 0; r.skip(3);
     if (v < 14 || v > 22 || big) throw std::runtime_error("not a file of a known engine version");
-    if (v >= 22) { r.skip(4); r.skip(8); data = r.be<uint64_t>(); r.skip(8); }
-    r.zero(); r.skip(4); if (r.le<uint8_t>()) throw std::runtime_error("files with type descriptions are not supported");
+    if (v >= 22) { r.skip(12); data = r.be<uint64_t>(); r.skip(8); }
+    UnityFile f; f.data = data; const std::string engine = r.zero(); f.old = engine.compare(0, 2, "5.") == 0 && engine.size() > 2 && engine[2] < '5'; r.skip(4);
+    if (r.le<uint8_t>()) throw std::runtime_error("files with type descriptions are not supported");
     std::vector<int> types; const uint32_t kinds = r.le<uint32_t>(); if (kinds > 100000) throw std::runtime_error("not a file of a known engine version");
     for (uint32_t i = 0; i < kinds; i++) { const int c = r.le<int32_t>(); if (v >= 16) r.skip(1); if (v >= 17) r.skip(2); if (v < 16 ? c < 0 : c == 114) r.skip(16); r.skip(16); types.push_back(c); }
-    std::vector<UnityObject> out; const uint32_t count = r.le<uint32_t>(); r.need(size_t(count) * 20); out.reserve(count);
+    const uint32_t count = r.le<uint32_t>(); r.need(size_t(count) * 20); f.objects.reserve(count);
     for (uint32_t i = 0; i < count; i++) {
-        UnityObject o; r.align(); o.id = r.le<int64_t>(); o.start = data + (v >= 22 ? r.le<uint64_t>() : r.le<uint32_t>()); o.size = r.le<uint32_t>(); const int32_t t = r.le<int32_t>();
+        UnityObject o; r.align(); o.id = r.le<int64_t>(); o.entry = r.at; o.start = data + (v >= 22 ? r.le<uint64_t>() : r.le<uint32_t>()); o.size = r.le<uint32_t>(); const int32_t t = r.le<int32_t>();
         if (v < 16) { o.type = r.le<uint16_t>(); r.skip(2); if (v == 15) r.skip(1); } else { if (t < 0 || size_t(t) >= types.size()) throw std::runtime_error("the object list is damaged"); o.type = types[size_t(t)]; if (v == 16) r.skip(3); }
-        out.push_back(o);
+        if (o.start + o.size <= size) f.objects.push_back(o);
     }
+    for (uint32_t n = r.le<uint32_t>(); n--;) { r.skip(4); r.align(); r.skip(8); }   // scripts
+    for (uint32_t n = r.le<uint32_t>(); n--;) { r.zero(); r.skip(20); const std::string path = r.zero(); f.others.push_back(path.substr(path.find_last_of('/') + 1)); }
+    return f;
+}
+
+namespace {
+struct MeshParts { std::string name; Bytes pieces, plain, packed, box; uint32_t count = 0, usage = 0, switches = 0; size_t colours = 0; bool open = false; };   // pieces: the sub-meshes as the current version writes them; plain: triangles and corners that are not packed; colours: where in `packed` they are; open: nothing is packed
+void put_empty(Bytes& o) { o.insert(o.end(), 4, 0); o.push_back(14); o.insert(o.end(), 3 + 14 * 4 + 4, 0); }   // no corners, 14 unused kinds of data about them
+void skip_list(Reader& r, size_t each) { const uint32_t n = r.le<uint32_t>(); r.need(size_t(n) * each); r.at += size_t(n) * each; r.align(); }
+bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m) {   // like textures: each arrangement is tried and must fit to the last byte
+    try {
+        Reader r{p, n}; m = {}; m.name = r.text(); m.count = r.le<uint32_t>(); if (!m.count || m.count > 64) return false;
+        for (uint32_t i = 0; i < m.count; i++) { r.need(48); const uint8_t* s = r.p + r.at; m.pieces.insert(m.pieces.end(), s, s + 12); if (layout == 5) m.pieces.insert(m.pieces.end(), 4, 0); m.pieces.insert(m.pieces.end(), s + 12, s + (layout == 5 ? 44 : 48)); r.at += layout == 5 ? 44 : 48; }
+        for (int i = 0; i < 6; i++) if (r.le<uint32_t>()) return false;   // no shapes to blend and no bones
+        r.skip(4); if (layout >= 2020) { if (r.le<uint32_t>() || r.le<uint32_t>()) return false; } m.switches = r.le<uint32_t>(); if (layout >= 2020 && r.le<uint32_t>()) return false;   // root bone; switches; 16-bit numbers
+        const size_t open = r.at; if (layout == 5) { if (r.le<uint32_t>() || r.le<uint32_t>()) return false; r.skip(4); if (r.le<uint32_t>()) return false; skip_list(r, 4); if (r.le<uint32_t>()) return false; m.plain.assign(4, 0); put_empty(m.plain); }   // packed only
+        else { skip_list(r, 1); m.open = r.le<uint32_t>() != 0; skip_list(r, 4); skip_list(r, 1); m.plain.assign(p + open, p + r.at); }
+        const size_t from = r.at; auto numbers = [&](bool real) { const uint32_t k = r.le<uint32_t>(); if (real) r.skip(8); skip_list(r, 1); r.skip(1); r.align(); return k; };
+        const uint32_t corners = numbers(true); numbers(true); numbers(true); numbers(true); for (int i = 0; i < 3; i++) numbers(false); m.colours = r.at - from; numbers(true); numbers(false); const uint32_t triangles = numbers(false); r.skip(4);
+        if (m.open ? corners || triangles : !corners || corners % 3 || !triangles) return false; m.packed.assign(p + from, p + r.at); r.need(24); m.box.assign(p + r.at, p + r.at + 24); r.skip(24); m.usage = r.le<uint32_t>();
+        if (layout == 6000) r.skip(4); skip_list(r, 1); skip_list(r, 1); if (layout >= 2020) { r.skip(8); r.skip(8); if (r.le<uint32_t>()) return false; r.text(); }
+        return r.at <= n + 3 && r.at + 4 > n;
+    } catch (const std::runtime_error&) { return false; }
+}
+void put_le(Bytes& o, uint64_t v, int bytes) { for (int i = 0; i < bytes; i++) o.push_back(uint8_t(v >> (8 * i))); }
+std::string small(std::string s) { for (char& c : s) if (c >= 'A' && c <= 'Z') c = char(c + 32); return s; }
+}  // namespace
+
+Bytes convert_mesh(const uint8_t* p, size_t n) {
+    MeshParts m; Bytes o; if (!mesh_parts(p, n, 6000, m) && !mesh_parts(p, n, 2020, m) && !mesh_parts(p, n, 5, m)) return o;
+    put_le(o, m.name.size(), 4); o.insert(o.end(), m.name.begin(), m.name.end()); while (o.size() % 4) o.push_back(0);
+    put_le(o, m.count, 4); o.insert(o.end(), m.pieces.begin(), m.pieces.end()); for (int i = 0; i < 9; i++) put_le(o, 0, 4);   // no shapes, no bones
+    put_le(o, m.switches, 4); put_le(o, 0, 4); o.insert(o.end(), m.plain.begin(), m.plain.end());   // how it is packed and kept; 16-bit numbers
+    o.insert(o.end(), m.packed.begin(), m.packed.end()); o.insert(o.end(), m.box.begin(), m.box.end()); put_le(o, m.usage, 4); put_le(o, 30, 4); put_le(o, 0, 4); put_le(o, 0, 4);
+    put_le(o, 0x3f800000, 4); put_le(o, 0x3f800000, 4); for (int i = 0; i < 4; i++) put_le(o, 0, 4); return o;
+}
+double mesh_share(const Bytes& mesh, const std::function<bool(int, int, int)>& test) {
+    MeshParts m; if (!mesh_parts(mesh.data(), mesh.size(), 6000, m)) return 0;
+    if (m.open) {   // all about one corner together, the colour being the fourth kind of data: 4 numbers of 8 bits
+        Reader r{m.plain.data(), m.plain.size()}; skip_list(r, 1); const uint32_t n = r.le<uint32_t>(), kinds = r.le<uint32_t>(); if (kinds != 14) return 0; const uint8_t* k = r.p + r.at; r.skip(56); const uint32_t bytes = r.le<uint32_t>(); r.need(bytes);
+        if (!n || bytes % n || k[12] || k[14] != 2 || (k[15] & 15) != 4) return 0; const size_t each = bytes / n; if (k[13] + 4u > each) return 0; size_t hits = 0; for (size_t i = 0; i < n; i++) { const uint8_t* c = r.p + r.at + i * each + k[13]; hits += test(c[0], c[1], c[2]); } return double(hits) / n;
+    }
+    Reader r{m.packed.data(), m.packed.size(), m.colours}; const uint32_t n = r.le<uint32_t>() / 4; const float range = r.le<float>(), start = r.le<float>(); const uint32_t bytes = r.le<uint32_t>(); const uint8_t* data = r.p + r.at; r.skip(bytes); r.align(); const uint32_t bits = r.le<uint8_t>();
+    if (!n || !bits || bits > 16 || uint64_t(n) * 4 * bits > uint64_t(bytes) * 8) return 0; size_t hits = 0;
+    auto c = [&](size_t i) { uint32_t v = 0; for (uint32_t b = 0; b < bits; b++) { const size_t at = i * bits + b; v |= uint32_t(data[at / 8] >> (at % 8) & 1) << b; } return int((float(v) / float((1u << bits) - 1) * range + start) * 255 + 0.5f); };
+    for (size_t i = 0; i < n; i++) hits += test(c(4 * i), c(4 * i + 1), c(4 * i + 2)); return double(hits) / double(n);
+}
+namespace {
+// The objects with one of these names, in small letters: "name", or "outer/name" for one directly in another. Object's id -> the name it was found by, and where in the file it is switched on or off.
+struct Place { std::string name; uint64_t active; };
+std::map<int64_t, Place> places(const Bytes& file, const UnityFile& f, const std::set<std::string>& names) {
+    std::set<std::string> parts; for (auto& n : names) { const size_t cut = n.find('/'); parts.insert(n.substr(cut + 1)); if (cut != std::string::npos) parts.insert(n.substr(0, cut)); }
+    std::map<int64_t, Place> found, out; std::map<int64_t, std::pair<int64_t, int64_t>> in;   // in: transform -> object, the transform it is in
+    for (auto& o : f.objects) if (o.type == 1) try {   // its components, a layer, the name, a tag, whether it is on
+        Reader r{file.data() + o.start, o.size}; const uint32_t n = r.le<uint32_t>(); r.need(size_t(n) * 12); r.at += size_t(n) * (f.old ? 16 : 12); r.skip(4); const std::string name = small(r.text()); r.skip(2); if (parts.count(name)) found[o.id] = {name, o.start + r.at}; } catch (const std::runtime_error&) {}
+    if (found.empty()) return out; for (auto& [id, p] : found) if (names.count(p.name)) out[id] = p;
+    for (auto& o : f.objects) if (o.type == 4) try {
+        Reader r{file.data() + o.start, o.size}; r.skip(4); const int64_t whose = r.le<int64_t>(); if (!found.count(whose)) continue; r.skip(40); const uint32_t n = r.le<uint32_t>(); r.need(size_t(n) * 12); r.skip(size_t(n) * 12 + 4); in[o.id] = {whose, r.le<int64_t>()}; } catch (const std::runtime_error&) {}
+    for (auto& [t, p] : in) if (auto up = in.find(p.second); up != in.end()) { const Place& x = found[p.first]; const std::string name = found[up->second.first].name + "/" + x.name; if (names.count(name)) out[p.first] = {name, x.active}; }
+    return out;
+}
+}  // namespace
+std::map<std::string, MeshRef> shown_meshes(const Bytes& file, const UnityFile& f, const std::set<std::string>& names) {
+    const auto named = places(file, f, names); std::map<std::string, MeshRef> out;
+    if (!named.empty()) for (auto& o : f.objects) if (o.type == 33) try {   // MeshFilter: whose, and which mesh
+        Reader r{file.data() + o.start, o.size}; if (r.le<int32_t>()) continue; const auto g = named.find(r.le<int64_t>()); const int32_t where = r.le<int32_t>(); const int64_t id = r.le<int64_t>(); if (g == named.end() || !id || where < 0 || size_t(where) > f.others.size()) continue;
+        out.emplace(g->second.name, MeshRef{where ? f.others[size_t(where) - 1] : "", id}); } catch (const std::runtime_error&) {}
     return out;
 }
 
@@ -108,11 +177,12 @@ void DataFile::write(uint64_t start, const Bytes& data) {
         const uint64_t in = start + done - blocks_[i].start, k = std::min<uint64_t>(data.size() - done, b.size() - in); std::copy_n(data.begin() + std::ptrdiff_t(done), k, b.begin() + std::ptrdiff_t(in)); done += k;
     }
 }
-uint64_t DataFile::append_to_last(const Bytes& data) {
-    auto last = std::max_element(nodes_.begin(), nodes_.end(), [](const Node& a, const Node& b) { return a.start + a.size < b.start + b.size; });
-    if (last->start + last->size != total_ + tail_.size()) throw std::runtime_error("the data file is laid out differently than expected");
-    while (last->size % 16) { tail_.push_back(0); last->size++; } const uint64_t at = last->size; tail_.insert(tail_.end(), data.begin(), data.end()); last->size += data.size(); return at;
+uint64_t DataFile::append(const Bytes& data, uint64_t base) {
+    const uint64_t end = total_ + tail_.size(); std::vector<Node*> last; for (auto& n : nodes_) if (n.start + n.size == end) last.push_back(&n);
+    if (last.empty()) throw std::runtime_error("the data file is laid out differently than expected");
+    const size_t before = tail_.size(); while ((total_ + tail_.size() - base) % 16) tail_.push_back(0); const uint64_t at = total_ + tail_.size(); tail_.insert(tail_.end(), data.begin(), data.end()); for (Node* n : last) n->size += tail_.size() - before; return at;
 }
+void DataFile::stretch(const std::string& name) { for (auto& n : nodes_) if (n.name == name) n.size = total_ + tail_.size() - n.start; }
 bool DataFile::save(const fs::path& file, std::string& error) {
     try {
         const uint32_t whole = 131072; std::vector<Block> list = blocks_; std::vector<Bytes> added;
@@ -138,21 +208,39 @@ bool DataFile::save(const fs::path& file, std::string& error) {
     } catch (const std::exception& e) { error = e.what(); return false; }
 }
 
-bool swap_textures(const fs::path& original, const std::vector<Texture>& textures, const fs::path& out, std::vector<std::string>& missing, std::string& error) {
+bool change_data(const fs::path& original, const Changes& changes, const fs::path& out, std::vector<std::string>& missing, std::string& error) {
     try {
-        DataFile d; if (!d.open(original, error)) return false;
-        auto file = std::find_if(d.nodes().begin(), d.nodes().end(), [](const DataFile::Node& n) { return n.name == "resources.assets"; }); const std::string stream = "resources.assets.resS";
-        if (file == d.nodes().end() || std::max_element(d.nodes().begin(), d.nodes().end(), [](auto& a, auto& b) { return a.start < b.start; })->name != stream) { error = "the game's data is laid out differently than expected"; return false; }
+        const auto& [textures, meshes, hide, links] = changes; DataFile d; if (!d.open(original, error)) return false; const std::string main = "resources.assets", stream = "resources.assets.resS"; DataFile::Node file{}, side{};
+        for (auto& n : d.nodes()) { if (n.name == main) file = n; if (n.name == stream) side = n; }
+        if (!file.size || side.start != file.start + file.size) { error = "the game's data is laid out differently than expected"; return false; }
         std::map<std::string, const Texture*> wanted; for (auto& t : textures) wanted[t.name] = &t;
-        const uint64_t base = file->start; Bytes all = d.read(base, file->size); const auto objects = list_objects(all.data(), all.size());
-        for (auto& o : objects) {
-            if (o.type != 28 || o.start + o.size > all.size()) continue; const uint8_t* p = all.data() + o.start; const auto want = wanted.find(texture_name(p, o.size)); if (want == wanted.end() || !want->second) continue;
+        const Bytes all = d.read(file.start, file.size); const UnityFile f = read_unity_file(all.data(), all.size());
+        auto put = [](Bytes& e, size_t at, uint64_t v, int n) { for (int i = 0; i < n; i++) e[at + size_t(i)] = uint8_t(v >> (8 * i)); };
+        for (auto& o : f.objects) {
+            if (o.type != 28) continue; const uint8_t* p = all.data() + o.start; const auto want = wanted.find(texture_name(p, o.size)); if (want == wanted.end() || !want->second) continue;
             Fields x; if (!fields(p, o.size, 6000, x) || x.data_size || x.stream_file != stream) continue;   // kept in the file next to it, like all large ones: then the entry's length stays the same
-            const Texture& t = *want->second; Bytes e(p, p + o.size); auto put = [&](size_t at, uint64_t v, int n) { for (int i = 0; i < n; i++) e[at + size_t(i)] = uint8_t(v >> (8 * i)); };
-            put(x.width, uint64_t(t.width), 4); put(x.height, uint64_t(t.height), 4); put(x.bytes, t.data.size(), 4); put(x.format, uint64_t(t.format), 4); put(x.mips, uint64_t(t.mips), 4); put(x.streaming, 0, 4);
-            put(x.stream_offset, d.append_to_last(t.data), 8); put(x.stream_size, t.data.size(), 4); d.write(base + o.start, e); want->second = nullptr;
+            const Texture& t = *want->second; Bytes e(p, p + o.size);
+            put(e, x.width, uint64_t(t.width), 4); put(e, x.height, uint64_t(t.height), 4); put(e, x.bytes, t.data.size(), 4); put(e, x.format, uint64_t(t.format), 4); put(e, x.mips, uint64_t(t.mips), 4); put(e, x.streaming, 0, 4);
+            put(e, x.stream_offset, d.append(t.data, side.start) - side.start, 8); put(e, x.stream_size, t.data.size(), 4); d.write(file.start + o.start, e); want->second = nullptr;
         }
         for (auto& [name, t] : wanted) if (t) missing.push_back(name);
+        if (!meshes.empty()) {   // a mesh can be longer than the one it replaces: it goes to the end, and the list of objects is told so
+            std::set<std::string> names; for (auto& [n, m] : meshes) names.insert(n); const auto shown = shown_meshes(all, f, names); std::map<int64_t, const UnityObject*> by_id; for (auto& o : f.objects) by_id[o.id] = &o;
+            for (auto& [name, mesh] : meshes) {
+                const auto s = shown.find(name); const auto o = s == shown.end() || !s->second.file.empty() ? by_id.end() : by_id.find(s->second.id); if (o == by_id.end() || o->second->type != 43) { missing.push_back(name); continue; }
+                Bytes e(12); put(e, 0, d.append(mesh, file.start + f.data) - file.start - f.data, 8); put(e, 8, mesh.size(), 4); d.write(file.start + o->second->entry, e);
+            }
+            d.stretch(main); for (auto& n : d.nodes()) if (n.name == main) { Bytes size; put_be(size, n.size, 8); d.write(file.start + 24, size); }   // the file's own idea of its length
+        }
+        if (!hide.empty()) { std::set<std::string> left(hide.begin(), hide.end()); for (auto& [id, p] : places(all, f, left)) { d.write(file.start + p.active, Bytes{0}); left.erase(p.name); } missing.insert(missing.end(), left.begin(), left.end()); }
+        if (!links.empty()) {
+            std::set<std::string> names; for (auto& k : links) names.insert({k.in, k.from, k.to}); std::map<std::string, const UnityObject*> found;
+            for (auto& o : f.objects) if (o.type == 114 && o.size > 32) try { Reader r{all.data() + o.start, o.size, 28}; const std::string n = r.text(); if (names.count(n)) found[n] = &o; } catch (const std::runtime_error&) {}
+            for (auto& k : links) {
+                bool done = false; if (found.count(k.in) && found.count(k.from) && found.count(k.to)) { const UnityObject& o = *found[k.in];
+                    for (size_t i = 32; i + 12 <= o.size; i += 4) { Reader r{all.data() + o.start, o.size, i}; if (r.le<int32_t>() || r.le<int64_t>() != found[k.from]->id) continue; Bytes e(8); put(e, 0, uint64_t(found[k.to]->id), 8); d.write(file.start + o.start + i + 4, e); done = true; } }
+                if (!done) missing.push_back(k.in); }
+        }
         return d.save(out, error);
     } catch (const std::exception& e) { error = e.what(); return false; }
 }
