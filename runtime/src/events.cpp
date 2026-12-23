@@ -92,29 +92,16 @@ std::string world_name(GuestMemory& g, uint64_t world) {
     const uint64_t s = world ? g.read<uint64_t>(world + 0x18) : 0; std::string t; if (!s) return t;   // WorldConfig.WorldName
     for (int i = 0, n = std::min(g.read<int32_t>(s + 0x10), 64); i < n; i++) t += char(g.read<uint16_t>(s + 0x14 + 2 * i)); return t;
 }
-uint64_t find_world(GuestMemory& g, uint64_t field, const std::string& name) {   // in one of the universe's lists
-    const uint64_t list = g.read<uint64_t>(g_universe + field), items = list ? g.read<uint64_t>(list + 0x10) : 0;
+uint64_t find_world(GuestMemory& g, const std::string& name) {   // in UniverseConfig.SpecialWorlds
+    const uint64_t list = g.read<uint64_t>(g_universe + 0x38), items = list ? g.read<uint64_t>(list + 0x10) : 0;
     for (int i = 0, n = items ? g.read<int32_t>(list + 0x18) : 0; i < n; i++) { const uint64_t w = g.read<uint64_t>(items + 0x20 + 8 * i); if (world_name(g, w) == name) return w; }
     return 0;
 }
 
 bool choose_side_world(Machine& m, uint64_t base) {
-    constexpr uint64_t kSpecial = 0x38, kMeowathon = 0x70;   // UniverseConfig.SpecialWorlds, ExtractionModeWorlds
     if (!detour(m, base + 0x2c67b70, {0xA9BE57FEu, 0xA9014FF4u, 0xF0006815u, 0x2A0103F3u}, "gru_universe", [](Machine&, const uint64_t* a) -> uint64_t { g_universe = a[0]; return 0; })) return false;   // UniverseConfig.GetWorldByIndex
-    if (!detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine& mc, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
-            auto& g = mc.mem(); if (!g_universe) return 0;
-            if (uint64_t w = find_world(g, kSpecial, g_active.side_world)) return w;
-            const uint64_t w = find_world(g, kMeowathon, g_active.side_world);   // Meowathon's worlds work as side-worlds too, once the game counts them as such (it only lets the player out of those)
-            if (w) g.write<uint64_t>(g.read<uint64_t>(g.read<uint64_t>(g_universe + kSpecial) + 0x10) + 0x20, w);
-            return w; })) return false;
-    if (g_active.side_world.rfind("extraction", 0) != 0) return true;
-    // Those worlds have no tunnel exit at their start, which is what brings the light back after the gate. If it stays dark, bring it back ourselves.
-    return detour(m, base + 0x2c20b58, {0x6DBC2BEBu, 0x6D0123E9u, 0xA90257FEu, 0xA9034FF4u}, "gru_tunnel_light", [](Machine& mc, const uint64_t* a) -> uint64_t {   // CameraFollowPlayer.UpdateSmallTunnelTransitionStepUp
-        using clock = std::chrono::steady_clock; static float last = -1; static clock::time_point changed, before;
-        auto& g = mc.mem(); const auto now = clock::now(); float p = g.read<float>(a[0] + 0x128);
-        if (p != last || now - before > std::chrono::milliseconds(500)) changed = now;
-        else if (now - changed > std::chrono::milliseconds(300)) { p = std::min(1.0f, p + std::min(0.1f, std::chrono::duration<float>(now - before).count()) / 0.6f); g.write<float>(a[0] + 0x128, p); }
-        last = p; before = now; return 0; });
+    return detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine& mc, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
+            return g_universe ? find_world(mc.mem(), g_active.side_world) : 0; });
 }
 }  // namespace
 
