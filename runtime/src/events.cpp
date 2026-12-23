@@ -1,5 +1,6 @@
 #include "gru/events.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <map>
@@ -45,16 +46,20 @@ json track(const Slot& s, const json& plan) {
 
 // Meowathon: run through a special world, collect character shards and bring them out. Each edition's shards belong to two characters.
 json meowathon(const Slot& s) {
-    struct Edition { const char *name, *id, *first, *second; };
-    static const Edition kEditions[] = {{"wacky-space", "wacky_planet", "space_tom", "star_angela"}, {"wacky-moon", "wacky_planet_2a", "chang_e_angela", "mooncake_ginger"},
-                                        {"medieval-toadstool", "medieval_1a", "toadstool_angela", "warrior_ben"}, {"medieval-mushroom", "medieval_2a", "mushroom_angela", "warrior_ben"}};
+    // Two kinds of shard, one for each friend. The four that came with two outfits first give the simpler one, then the fancier one. Which outfits belong to an edition is read off
+    // the shard pictures; the real prices were on the server, so these are made to fit what a run gives: a spot for a shard has one in 10% of cases in the first stage, 19% in the second
+    // and 46% in the third, about one, two and six shards of either kind together.
+    struct Edition { const char *name, *id; std::array<const char*, 2> first, second; };
+    static const Edition kEditions[] = {{"wacky-space", "wacky_planet", {"space_tom", nullptr}, {"star_angela", nullptr}}, {"wacky-moon", "wacky_planet_2a", {"hanfu_angela", "chang_e_angela"}, {"tang_suit_ginger", "mooncake_ginger"}},
+        {"medieval-goddess", "medieval_1a", {"bright_angela", "goddess_angela"}, {"warrior_ben", "god_of_war_ben"}}, {"medieval-mushroom", "medieval_2a", {"toadstool_angela", "mushroom_angela"}, {"warrior_ben", "god_of_war_ben"}}};
     auto e = std::find_if(std::begin(kEditions), std::end(kEditions), [&](const Edition& x) { return s.event == x.name; }); if (e == std::end(kEditions)) return nullptr;
     auto prize = [](const char* type, const char* value, int amount, int price) { return json{{"t", type}, {"v", value}, {"amt", amount}, {"p", price}}; };
-    auto list = [&](const char* character) { return json{   // first the prizes that keep coming back, then the ones along the way to the character (a character is refused in the first list)
-        {"r", {prize("CURRENCY", "bar-gold", 200, 10), prize("CURRENCY", "diamond", 5, 10), prize("CURRENCY", "dynamite", 5, 10)}},
-        {"nR", {prize("CURRENCY", "bar-gold", 300, 5), prize("CURRENCY", "dynamite", 5, 15), prize("CURRENCY", "diamond", 10, 30), prize("ADDON", character, 1, 50)}}}; };
-    json out = timed(s); out.update({{"eid", e->id}, {"tC", e->first}, {"pO", {0, 1}}, {"p", {list(e->first), list(e->second)}},
-        {"gP", {{"m", "hybrid"}, {"lG", {{{"sid", 1}, {"bn", 5}, {"rn", 1}}, {{"sid", 2}, {"bn", 6}, {"rn", 1}}, {{"sid", 3}, {"bn", 6}, {"rn", -1}}}}}}});
+    auto list = [&](const std::array<const char*, 2>& outfits) {   // "nR" once each and in this order, then "r" over and over (which may not hold an outfit); p is what each costs on its own
+        json once = {prize("CURRENCY", "bar-gold", 200, 1), prize("CURRENCY", "dynamite", 3, 2), prize("CURRENCY", "bar-gold", 400, 2), prize("CURRENCY", "diamond", 5, 3), prize("ADDON", "free-vault", 1, 3), prize("ADDON", outfits[0], 1, 6)};
+        if (outfits[1]) for (auto& p : {prize("CURRENCY", "bar-gold", 600, 3), prize("CURRENCY", "dynamite", 5, 3), prize("CURRENCY", "diamond", 10, 4), prize("ADDON", "diamond-vault", 1, 5), prize("ADDON", outfits[1], 1, 10)}) once.push_back(p);
+        return json{{"nR", once}, {"r", {prize("CURRENCY", "bar-gold", 300, 3), prize("CURRENCY", "dynamite", 5, 3), prize("CURRENCY", "diamond", 5, 4)}}}; };
+    json out = timed(s); out.update({{"eid", e->id}, {"tC", e->first[1] ? e->first[1] : e->first[0]}, {"pO", {0, 1}}, {"p", {list(e->first), list(e->second)}},
+        {"gP", {{"m", "hybrid"}, {"lG", {{{"sid", 1}, {"bn", 6}, {"rn", 1}}, {{"sid", 2}, {"bn", 8}, {"rn", 1}}, {{"sid", 3}, {"bn", 8}, {"rn", -1}}}}}}});
     return out;
 }
 
@@ -101,6 +106,7 @@ EventSettings event_settings(const std::string& plan_json, int64_t now, const st
         out.managers.insert("ShopConfigurationManager");
     }
     if (!packs.empty()) { ext["sIts"] = json::parse(packs); out.managers.insert("BackendIapPackManager"); }
+    out.managers.insert("DailyContestConfigurationManager");   // the Daily Contest next to the race button is complete in the game (times, prices, rewards) and only waits to hear that its settings were looked at
     if (!out.managers.empty()) { json all = {{"c7", {{"loe", live}}}}; if (!shop.empty()) all["c7"]["iSBC"] = shop; if (!ext.empty()) all["ext"] = ext; out.text = all.dump(); }
     return out;
 }

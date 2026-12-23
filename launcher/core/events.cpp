@@ -20,11 +20,11 @@ const std::vector<Named>& main_events() {
 }
 const std::vector<Named>& track_events() { static const std::vector<Named> v = {{"", "Off"}, {"lava-escape", "Lava Escape"}, {"relic-rush", "Relic Rush"}}; return v; }
 const std::vector<Named>& meowathon_editions() {
-    static const std::vector<Named> v = {{"", "Off"}, {"wacky-space", "Wacky Planet: Space Tom"}, {"wacky-moon", "Wacky Planet: Moonlight Angela"}, {"medieval-toadstool", "Medieval: Toadstool Angela"}, {"medieval-mushroom", "Medieval: Mushroom Angela"}}; return v; }
+    static const std::vector<Named> v = {{"", "Off"}, {"wacky-space", "Wacky Planet: Space Tom"}, {"wacky-moon", "Wacky Planet: Moon Festival"}, {"medieval-goddess", "Medieval: Goddess Angela"}, {"medieval-mushroom", "Medieval: Mushroom Angela"}}; return v; }
 const std::vector<Named>& road_events() { static const std::vector<Named> v = {{"", "Off"}, {"reward-track", "Road to Rewards"}, {"xmas-reward-track", "Present Path"}}; return v; }
 const std::vector<Named>& side_worlds() {
     static const std::vector<Named> v = {{"", "Random (default)"}, {"ancientworld", "Ancient"}, {"extractionmedievalworld", "Medieval"}, {"olympicworld", "Olympic"}, {"santaworld", "Santa's Village"}, {"extractionwackyplanet", "Wacky Planet"}}; return v; }
-const std::vector<Named>& soccer_rates() { static const std::vector<Named> v = {{"", "Off"}, {"rare", "Now and then"}, {"some", "Fairly often"}, {"often", "Very often"}}; return v; }
+const std::vector<Named>& soccer_rates() { static const std::vector<Named> v = {{"", "Off"}, {"rare", "Rare"}, {"some", "Normal"}, {"often", "Frequent"}}; return v; }
 const std::vector<Named>& shop_offers() { static const std::vector<Named> v = {{"ultimate", "Ultimate Bundle"}, {"mega", "Mega Sale"}, {"vip", "VIP Characters"}, {"worlds", "All Worlds"}}; return v; }
 const std::vector<Named>& city_looks() { static const std::vector<Named> v = {{"", "Christmas (default)"}, {"carnival", "Carnival"}}; return v; }
 const std::vector<std::string>& missing_side_worlds() { static const std::vector<std::string> v = {"Candy", "Cyber City", "Flying World", "Outer Space", "Skate World", "Underwater", "Venice Canals", "Water Park", "Wild West"}; return v; }
@@ -139,6 +139,7 @@ std::filesystem::path events_file(const Layout& l) { return l.settings() / "even
 Events load_events(const Layout& l) {
     Events e; std::ifstream f(events_file(l), std::ios::binary); const json j = f ? json::parse(f, nullptr, false) : json(); if (!j.is_object()) return e;
     auto slot = [&](const char* key, const std::vector<Named>& all) { Slot s; try { auto i = j.find(key); if (i != j.end()) { s.event = i->value("event", ""); s.days = std::clamp(i->value("days", 7), 1, 60); s.started = i->value("started", int64_t(0)); } } catch (const json::exception&) { s = {}; }
+        if (s.event == "medieval-toadstool") s.event = "medieval-goddess";   // its name in earlier versions
         if (!known(all, s.event)) s.event.clear(); return s; };
     e.main = slot("main", main_events()); e.track = slot("track", track_events()); e.meowathon = slot("meowathon", meowathon_editions()); e.road = slot("road", road_events());
     try { Track t = read_track(j.at("track")); if (track_problem(t).empty()) e.rewards = t; } catch (const json::exception&) {}

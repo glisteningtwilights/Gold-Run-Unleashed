@@ -74,7 +74,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[6];   // Home, Options, Patches, Events, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 424, kPatchesTabH = 404; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 390; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -130,7 +130,7 @@ void apply_theme() {
 }
 
 void fit_window(int t) {   // the Events and Mods tabs need more room than the others
-    RECT r{0, 0, S(W), S(kTop + (t == 4 ? kModsTabH : t == 3 ? kEventsTabH : t == 2 ? kPatchesTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
+    RECT r{0, 0, S(W), S(kTop + (t == 4 ? kModsTabH : t == 3 ? kEventsTabH : kPlainH))}; AdjustWindowRect(&r, g_style, FALSE);
     SetWindowPos(g_win, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
 }
 
@@ -393,7 +393,7 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kDebug)) g_set.debug_console = checked(kDebug);
     if (has(kAutoUpdate)) g_set.auto_update = checked(kAutoUpdate);
     if (has(kChannel)) g_set.update_channel = sel(kChannel) == 1 ? "nightly" : "stable";
-    static const char* offers[] = {"ask", "give", "off"};
+    static const char* offers[] = {"give", "ask", "off"};   // Instant, Ask, Offline
     if (has(kAds)) g_set.ads = offers[std::clamp(sel(kAds), 0, 2)];
     if (has(kPurchases)) g_set.purchases = offers[std::clamp(sel(kPurchases), 0, 2)];
     if (has(kTheme)) g_set.theme = themes[std::max(0, sel(kTheme))];
@@ -709,16 +709,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     // Patches
     heading(2, L"WIDESCREEN", M, y, 300);
     check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);
-    make(2, L"STATIC", L"Lets a wide window show more of the scene at the sides instead of black bars. Wide windows look best with the Free or Desktop window ratio.", SS_NOPREFIX, M + 28, y + 54, cw - 28, 40, 0, g_small);
-    check(2, L"Widescreen Patches (experimental)", M, y + 110, 300, kWidePatches, g_gfx.widescreen_patches); sync_widescreen();
-    make(2, L"STATIC", L"Fixes how some screens look in a wide window. Needs Allow Widescreen. Leave it off to keep the game laid out exactly like the original.", SS_NOPREFIX, M + 28, y + 138, cw - 28, 40, 0, g_small);
-    heading(2, L"ADS AND PURCHASES (EXPERIMENTAL)", M, y + 198, 400);
-    label(2, L"Watching an ad", M, y + 224, 124); combo(2, kAds, M + 132, y + 224, 220, {L"Ask me first", L"Give the reward at once", L"Off"}, find(g_set.ads, {"ask", "give", "off"}));
-    label(2, L"Buying something", M, y + 258, 124); combo(2, kPurchases, M + 132, y + 258, 220, {L"Ask me first", L"Claim it at once", L"Off"}, find(g_set.purchases, {"ask", "give", "off"}));
-    label(2, L"Show in the shop", M, y + 294, 124);
+    check(2, L"Widescreen Patches (experimental)", M, y + 56, 300, kWidePatches, g_gfx.widescreen_patches); sync_widescreen();
+    heading(2, L"ADS AND PURCHASES (EXPERIMENTAL)", M, y + 106, 400);
+    label(2, L"Watching an ad", M, y + 132, 124); combo(2, kAds, M + 132, y + 132, 220, {L"Instant", L"Ask", L"Offline"}, find(g_set.ads, {"give", "ask", "off"}));
+    label(2, L"Buying something", M, y + 166, 124); combo(2, kPurchases, M + 132, y + 166, 220, {L"Instant", L"Ask", L"Offline"}, find(g_set.purchases, {"give", "ask", "off"}));
+    label(2, L"Show in the shop", M, y + 204, 124);
     for (size_t i = 0; i <= shop_offers().size(); i++) { const bool sets = i == shop_offers().size();   // three to a row
-        check(2, sets ? L"Outfit sets" : widen(shop_offers()[i].name).c_str(), M + 132 + int(i % 3) * 150, y + 292 + int(i / 3) * 28, 146, kOffer + int(i), sets ? g_events.outfits : g_events.offers.count(shop_offers()[i].id) != 0); }
-    make(2, L"STATIC", L"No ads are shown and no money is involved: rewards and shop items are simply handed out. Off leaves those buttons without anything to give, like a phone without a connection.", SS_NOPREFIX, M, y + 354, cw, 40, 0, g_small);
+        check(2, sets ? L"Outfit sets" : widen(shop_offers()[i].name).c_str(), M + 132 + int(i % 3) * 150, y + 202 + int(i / 3) * 28, 146, kOffer + int(i), sets ? g_events.outfits : g_events.offers.count(shop_offers()[i].id) != 0); }
     // Events
     heading(3, L"EVENTS (EXPERIMENTAL)", M, y, 300); int ey = y + 26; static const wchar_t* rows[] = {L"Main event", L"Track event", L"Meowathon", L"Reward path"};
     for (int i = 0; i < 4; i++) {
@@ -732,7 +729,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(3, L"Side world", M, ey, 96); combo_named(3, kSideWorld, M + 100, ey, 220, side_worlds(), g_events.side_world, missing_side_worlds()); ey += 34;
     label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city, missing_city_looks()); ey += 34;
     label(3, L"Soccer zones", M, ey, 96); combo_named(3, kSoccer, M + 100, ey, 220, soccer_rates(), g_events.soccer); ey += 40;
-    make(3, L"STATIC", L"Everything here runs on this computer, without a connection. When an event is over it starts again. Changes count from the next time you press Play.", SS_NOPREFIX, M, ey, cw, 34, 0, g_small); show_events();
+    show_events();
     if (kShowUnfinished) {
     // Mods
     heading(4, L"MODS", M, y, 300);

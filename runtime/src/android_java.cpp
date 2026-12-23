@@ -62,7 +62,6 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/app/Activity", "getStoreGroup", "()Ljava/lang/String;", string("googleplay"));
     reg("android/app/Activity", "getAppLanguage", "()Ljava/lang/String;", string("en"));
     reg("android/app/Activity", "getAppLocale", "()Ljava/lang/String;", string("en_US"));
-    reg("android/app/Activity", "getCountryCode", "()Ljava/lang/String;", string("US"));
     reg("android/app/Activity", "getDisplayObstructionsInfo", "()Ljava/lang/String;", string("{\"safeArea\":{\"top\":0,\"bottom\":0,\"left\":0,\"right\":0},\"obstructions\":[]}"));
     reg("android/app/Activity", "getPlatform", "()Ljava/lang/String;", string("android"));
     reg("android/app/Activity", "getAndroidApiVersion", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 34; return v; });
@@ -116,6 +115,8 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/content/Context", "getObbDir", "()Ljava/io/File;", file("/data/user/0/com.example.game/obb"));
     reg("android/content/Context", "getObbDirs", "()[Ljava/io/File;", [](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_instance("[Ljava/io/File;"); auto* o = j.get(v.i); o->kind = Jvm::Object::Array; uint64_t f = j.new_instance("java/io/File"); j.get(f)->s = "/data/Data/obb"; o->items.push_back(f); return v; });
     reg("android/os/Environment", "getExternalStorageState", "()Ljava/lang/String;", string("mounted"));
+    for (const char* sig : {"([BLjava/lang/String;)V", "([BLjava/nio/charset/Charset;)V", "([B)V"}) reg("java/lang/String", "<init>", sig, [](Jvm& j, uint64_t thiz, Args& a) {   // the engine hands over texts as UTF-8 bytes
+        auto *to = j.get(thiz), *from = a.empty() ? nullptr : j.get(a[0].i); if (!to) return V{}; std::string s; if (from) for (uint64_t b : from->items) s += char(b); to->s = s; to->kind = Jvm::Object::String; return V{}; });
     reg("java/lang/String", "equals", "(Ljava/lang/Object;)Z", [str](Jvm& j, uint64_t thiz, Args& a) { V v; v.i = str(j, thiz) == str(j, a[0].i); return v; });
     reg("java/io/File", "toString", "()Ljava/lang/String;", [](Jvm& j, uint64_t thiz, Args&) { V v; v.i = j.new_string(j.get(thiz)->s); return v; });
     reg("java/io/File", "<init>", "(Ljava/lang/String;)V", [str](Jvm& j, uint64_t thiz, Args& a) { j.get(thiz)->s = str(j, a[0].i); return V{}; });
@@ -197,10 +198,10 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         uint64_t pa = jvm.new_byte_array(payload);
         m.call_on_thread(*java_thread, fn, {jvm.env(), jvm.new_class("com/unity3d/player/UnityPlayer"), jvm.new_string(obj), jvm.new_string(method), pa}); };
     install_offers(jvm, post, send_message);
-    jvm.register_method("com/unity3d/player/UnityPlayer", "showSoftInput", "(Ljava/lang/String;IZZZZLjava/lang/String;IZZ)V", [](Jvm& j, uint64_t, std::vector<Jvm::Value>& a) {
-        auto* o = a.empty() ? nullptr : j.get(a[0].i); g_text_input = {true, o && o->kind == Jvm::Object::String ? o->s : std::string(), a.size() > 7 ? int(int32_t(a[7].i)) : 0}; return Jvm::Value{}; });
+    jvm.register_method("com/unity3d/player/UnityPlayer", "showSoftInput", "(Ljava/lang/String;IZZZZLjava/lang/String;IZZ)V", [str](Jvm& j, uint64_t, std::vector<Jvm::Value>& a) {
+        g_text_input = {true, a.empty() ? std::string() : str(j, a[0].i), a.size() > 7 ? int(int32_t(a[7].i)) : 0}; return Jvm::Value{}; });
     jvm.register_method("com/unity3d/player/UnityPlayer", "hideSoftInput", "()V", [](Jvm&, uint64_t, std::vector<Jvm::Value>&) { g_text_input.open = false; return Jvm::Value{}; });
-    jvm.register_method("com/unity3d/player/UnityPlayer", "setSoftInputStr", "(Ljava/lang/String;)V", [](Jvm&, uint64_t, std::vector<Jvm::Value>&) { return Jvm::Value{}; });
+    jvm.register_method("com/unity3d/player/UnityPlayer", "setSoftInputStr", "(Ljava/lang/String;)V", [str](Jvm& j, uint64_t, std::vector<Jvm::Value>& a) { if (!a.empty()) g_text_input.text = str(j, a[0].i); return Jvm::Value{}; });
     // The game's saves. Its C# layer keeps everything (progress, coins, settings) in Android SharedPreferences through its own Preferences class, and Unity keeps
     // PlayerPrefs in another one. Each named preference file lives in the saves folder as <name>.prefs: one "type<TAB>key<TAB>value" line per entry.
     {
@@ -237,6 +238,11 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
             { std::ofstream f(tmp, std::ios::binary | std::ios::trunc); for (auto& [k, e] : st.v) f << e.first << '\t' << esc(k) << '\t' << esc(e.second) << '\n'; }
             std::filesystem::rename(tmp, path, ec); };   // written whole and then renamed, so a crash never leaves half a save
         using Fn = std::function<V(Jvm&, uint64_t, Args&)>;
+        // The country picked in the game's settings. The game only offers the choice where the Java side says it must; it is the flag shown in races.
+        auto country = [=]() -> std::string { const auto& v = get("unleashed").v; const auto it = v.find("country"); return it == v.end() || it->second.second.empty() ? "US" : it->second.second; };
+        reg("android/app/Activity", "mustShowCountryCodeOverride", "()Z", yes);
+        for (const char* n : {"getUserCountryCodeOverride", "getCountryCode"}) reg("android/app/Activity", n, "()Ljava/lang/String;", [country](Jvm& j, uint64_t, Args&) { V v; v.i = j.new_string(country()); return v; });
+        reg("android/app/Activity", "setUserCountryCodeOverride", "(Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { Store& st = get("unleashed"); st.v["country"] = {'s', str(j, a[0].i)}; save("unleashed", st); return V{}; });
         // the game's Preferences class (string values only)
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "init", "(Landroid/content/Context;)V", none);
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "set", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v[str(j, a[1].i)] = {'s', str(j, a[2].i)}; tidy(st); save(n, st); return V{}; });

@@ -221,7 +221,7 @@ void Session::keep_animations_loaded(uint64_t base) {
 
 void Session::frame() {
     // As soon as the game's own code is running (it reports loading progress): an error during loading froze it just the same.
-    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); install_links(*machine_); if (!event_plan_.empty() || g_offers.purchases != Offer::Off) install_events(*machine_, event_plan_); }
+    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); install_links(*machine_); install_events(*machine_, event_plan_); }
     if (!event_plan_.empty()) events_between_frames(*machine_);
     if (esc_recent_ > 0) esc_recent_--;
     if (quit_in_ > 0 && --quit_in_ == 0 && machine_->quit_hook) { std::fprintf(stderr, "[gru] exit confirmed: closing the window\n"); machine_->quit_hook(); }
@@ -933,9 +933,11 @@ void Session::type(uint32_t c) {
     else if (c < 0x800) { in.text += char(0xC0 | c >> 6); in.text += char(0x80 | (c & 63)); }
     else { in.text += char(0xE0 | c >> 12); in.text += char(0x80 | (c >> 6 & 63)); in.text += char(0x80 | (c & 63)); }
     // The field copies what its on-screen keyboard holds, so the text goes there.
-    Il2cppBridge br(*machine_); const uint64_t field = find_active(br, *machine_, "UnityEngine.UI", "InputField"), board = field ? br.call_method(field, "get_touchScreenKeyboard") : 0; if (!board) return;
+    Il2cppBridge br(*machine_); const uint64_t field = find_active(br, *machine_, "UnityEngine.UI", "InputField"), board = field ? br.call_method(field, "get_touchScreenKeyboard") : 0;  if (!board) return;
     const uint64_t p = machine_->heap().alloc(in.text.size() + 1); std::memcpy(machine_->mem().ptr(p, in.text.size() + 1), in.text.c_str(), in.text.size() + 1);
     br.call_method(board, "set_text", {br.call_raw("il2cpp_string_new", {p})}); machine_->heap().free(p);
+    // The cursor goes along to the end. Left behind after more than one deleted letter it is outside the text, which the field does not survive.
+    for (auto& [k, v] : jvm_->natives) if (k.find(".nativeSetInputSelection(II)V") != std::string::npos) { machine_->call(v, {jvm_->env(), player_, uint64_t(letters()), 0}); break; }
 }
 void Session::escape() {
     Il2cppBridge br(*machine_); static int said = 0; const bool say = said < 30;

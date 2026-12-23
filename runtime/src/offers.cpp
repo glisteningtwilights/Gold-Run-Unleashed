@@ -38,6 +38,8 @@ void open_offers(Machine& m) {
     // .ParseBackendConfiguration) and outfit sets (ShopState.InitCharacterOfferData), and the price button below a character (CharacterSelectionState.SetGridAndStoreDataReady, twice).
     const std::pair<uint64_t, uint32_t> waits[] = {{0x2ae6ca4, 0x97FB78F0u}, {0x2de3d38, 0x97EF84CBu}, {0x2dc64e4, 0x97EFFAE0u}, {0x2dc652c, 0x97EFFACEu}};
     if (g_offers.purchases != Offer::Off) for (auto [where, was] : waits) if (const uint64_t call = img->base + where; mem.read<uint32_t>(call) == was) { mem.write<uint32_t>(call, 0x52800020u); m.invalidate_code(call, 4); }
+    // PurchaseCharacterState.CanOpenMasterPopup: the full-page advert for an outfit, whose pictures were on the server. It takes the branch for "Character offer not set up properly!".
+    if (const uint64_t advert = img->base + 0x2e3a714; mem.read<uint32_t>(advert) == 0x370001C0u) { mem.write<uint32_t>(advert, 0x1400000Eu); m.invalidate_code(advert, 4); }
     std::fprintf(stderr, "[offers] ads and purchases: %s\n", ok ? "on" : "not possible in this game build");
 }
 
