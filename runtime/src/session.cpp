@@ -168,6 +168,7 @@ void Session::trace_format_errors() {
     if (!code || mem.read<uint32_t>(code) != 0xF81E0FFEu || mem.read<uint32_t>(code + 4) != 0xA9014FF4u || mem.read<uint32_t>(code + 8) != 0x36000220u || mem.read<uint32_t>(code + 12) != 0xAA0103E0u) {
         std::fprintf(stderr, "[gru] format errors will not be traced: the game is not as expected\n"); return; }
     const uint64_t base = code - rva;
+    skip_missing_animations(base);
     machine_->add_shim("gru_format_error", [base](Machine& m, const uint64_t* a) -> uint64_t {   // (-, -, stack pointer, return address)
         static int reports = 0; if (reports >= 8) return 0; reports++;
         std::string out = "[game] a number could not be read; called from libil2cpp+0x"; char b[24];
@@ -190,6 +191,25 @@ void Session::trace_format_errors() {
     machine_->invalidate_code(at, 96);
     mem.write<uint32_t>(code, 0x58000050u); mem.write<uint32_t>(code + 4, 0xD61F0200u); mem.write<uint64_t>(code + 8, at);   // ldr x16, #8; br x16
     machine_->invalidate_code(code, 16);
+}
+
+// Switching characters quickly can leave the game's animation system holding a reference to an animation that is not there. It throws, every frame from then on,
+// and the throw also cuts off the update of the character's other animation layers. The one missing animation is skipped instead. (Why it goes missing is not
+// known.) `base` is where the game's library is.
+void Session::skip_missing_animations(uint64_t base) {
+    auto& mem = machine_->mem();
+    const uint64_t check = base + 0x291262c, fail = base + 0x2912bc0, leave = base + 0x2912b4c;   // in AnimationStateMachineOld.State.UpdateBlendTree
+    if (mem.read<uint32_t>(check) != 0x37002CA0u || mem.read<uint32_t>(fail) != 0xB4000075u || mem.read<uint32_t>(fail + 4) != 0xF94046A8u || mem.read<uint32_t>(leave) != 0xA9484FF4u) {
+        std::fprintf(stderr, "[gru] missing animations will not be skipped: the game is not as expected\n"); return; }
+    machine_->add_shim("gru_missing_animation", [](Machine&, const uint64_t*) -> uint64_t {
+        static uint64_t count = 0; if (count++ % 1000 == 0) std::fprintf(stderr, "[game] an animation was missing and has been skipped (%llu so far)\n", static_cast<unsigned long long>(count));
+        return 0; });
+    const uint64_t at = machine_->alloc(32, 16);
+    mem.write<uint32_t>(at, 0x58000090u); mem.write<uint32_t>(at + 4, 0xD63F0200u); mem.write<uint32_t>(at + 8, 0x58000090u); mem.write<uint32_t>(at + 12, 0xD61F0200u);   // ldr x16; blr; ldr x16; br
+    mem.write<uint64_t>(at + 16, machine_->stub_for("gru_missing_animation")); mem.write<uint64_t>(at + 24, leave);
+    machine_->invalidate_code(at, 32);
+    mem.write<uint32_t>(fail, 0x58000050u); mem.write<uint32_t>(fail + 4, 0xD61F0200u); mem.write<uint64_t>(fail + 8, at);   // ldr x16, #8; br x16
+    machine_->invalidate_code(fail, 16);
 }
 
 void Session::frame() {

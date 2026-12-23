@@ -58,6 +58,7 @@ public:
     void slots_tick();                  // the character screen's seven slots; call every few frames
     void carry_on_after_errors();       // once the game is up: its fatal errors go to the callback instead of putting it to sleep for good
     void trace_format_errors();
+    void skip_missing_animations(uint64_t base);
     bool errors_patched_ = false;
     void patch_tick();                  // call every half second or so once the game is showing: applies / undoes the patches as the window shape changes
     void ui_probe();
