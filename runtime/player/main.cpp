@@ -29,7 +29,7 @@
 #endif
 
 namespace {
-std::atomic<bool> g_quit{false};
+std::atomic<bool> g_quit{false}, g_asking{false};   // g_asking: the error box is open, so no frames finish
 struct Args {
     int fps = 60;   // frame-rate limit, 0 = none
     gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log, cache; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon; float render_scale = 1.0f; std::string window_mode = "windowed"; bool free_window = false, widescreen = false, widescreen_patches = false;
@@ -369,6 +369,21 @@ int main(int argc, char** argv) {
     std::thread game([&] {
         gru::Session session; std::string err;
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
+        session.set_fatal_error_callback([](const std::string& message) {
+#ifdef _WIN32
+            static std::string last; if (message == last || g_quit) return; last = message;   // the same error again is only logged
+            std::wstring what(size_t(MultiByteToWideChar(CP_UTF8, 0, message.c_str(), int(message.size()), nullptr, 0)), L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, message.c_str(), int(message.size()), what.data(), int(what.size()));
+            if (what.size() > 600) what = what.substr(0, 600) + L"...";
+            const std::wstring body = L"The game hit an error:\n\n" + what + L"\n\nKeep playing? Something may look or behave wrong until you restart.\n\nYes: keep playing\nNo: close the game\n\nDetails are in logs\\player.log.";
+            g_asking = true;
+            const int choice = MessageBoxW(g_hwnd, body.c_str(), L"Gold Run: Unleashed", MB_YESNO | MB_ICONERROR | MB_SETFOREGROUND);
+            g_asking = false;
+            if (choice == IDNO) { std::fprintf(stderr, "[gru] closing after the error, as chosen\n"); if (g_hwnd) PostMessageW(g_hwnd, WM_CLOSE, 0, 0); else g_quit = true; }
+#else
+            (void)message;
+#endif
+        });
         session.set_quit_callback([] { std::fprintf(stderr, "[gru] the game asked to quit\n"); if (g_hwnd) PostMessageW(g_hwnd, WM_CLOSE, 0, 0); else g_quit = true; });   // its own exit confirmation (Esc on the home screen)
         if (const char* pf = std::getenv("GRU_PROFILE")) { const int secs = std::max(1, std::atoi(pf)); session.machine().report_idle = true; std::thread([&session, secs] { int n = 0; for (;;) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); session.machine().request_sample(); if (++n % (secs * 50) == 0) session.machine().request_sample_print();
             if (n % 50 == 0) { auto& m = session.machine(); const std::string* name = m.in_shim.load(std::memory_order_acquire); const int64_t since = m.in_shim_since.load(); const int th = m.in_shim_thread.load();
@@ -381,7 +396,7 @@ int main(int argc, char** argv) {
             long last = -1; int still = 0, dumps = 0;
             while (!g_quit) {
                 for (int k = 0; k < 10 && !g_quit; k++) std::this_thread::sleep_for(std::chrono::milliseconds(100));
-                const long now_frames = g_frames_done; if (now_frames != last) { last = now_frames; still = 0; continue; }
+                const long now_frames = g_frames_done; if (now_frames != last || g_asking) { last = now_frames; still = 0; continue; }
                 if (++still < 10) continue;   // ten seconds without a finished frame
                 auto& m = session.machine(); const std::string* name = m.in_shim.load(std::memory_order_acquire);
                 const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();

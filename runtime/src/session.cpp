@@ -119,16 +119,28 @@ void Session::set_focus(bool focused) { if (focus_) machine_->call(focus_, {jvm_
 
 void Session::carry_on_after_errors() {
     // For an error it calls fatal, the game reports it to Android and then sleeps for ever, waiting for Android to close the app. Nothing does that here, so it
-    // showed as a freeze (an animation error from switching characters quickly was one). The fatal report is sent on to the ordinary one, which returns.
+    // showed as a freeze (an animation error from switching characters quickly was one). The whole handler is replaced with one of ours, which returns.
+    machine_->add_shim("gru_fatal_error", [this](Machine& m, const uint64_t* a) -> uint64_t {   // (string message, string[] stack), both il2cpp objects
+        auto& mem = m.mem();
+        auto text = [&](uint64_t s) { std::string out; if (!s) return out; const int n = std::min(mem.read<int32_t>(s + 0x10), 2000);
+            for (int i = 0; i < n; i++) { const uint16_t c = mem.read<uint16_t>(s + 0x14 + i * 2);
+                if (c < 0x80) out += char(c); else if (c < 0x800) { out += char(0xC0 | (c >> 6)); out += char(0x80 | (c & 63)); }
+                else { out += char(0xE0 | (c >> 12)); out += char(0x80 | ((c >> 6) & 63)); out += char(0x80 | (c & 63)); } }
+            return out; };
+        const std::string message = text(a[0]);
+        std::fprintf(stderr, "[game] fatal error: %s\n", message.c_str());
+        const int lines = a[1] ? std::min(mem.read<int32_t>(a[1] + 0x18), 40) : 0;
+        for (int i = 0; i < lines; i++) std::fprintf(stderr, "[game]   %s\n", text(mem.read<uint64_t>(a[1] + 0x20 + i * 8)).c_str());
+        if (on_fatal_error_) on_fatal_error_(message);
+        return 0; });
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     uint64_t k = br.klass("Outfit7.Enterprise.NativePlatform", "ExceptionHandlingPlugin");
-    uint64_t fatal = k ? br.method(k, "DispatchFatalException", 2) : 0, plain = k ? br.method(k, "DispatchException", 2) : 0;
-    const uint64_t from = fatal ? mem.read<uint64_t>(fatal) : 0, to = plain ? mem.read<uint64_t>(plain) : 0;   // a MethodInfo starts with its code address
-    const int64_t words = (int64_t(to) - int64_t(from)) / 4;
-    if (!from || !to || words == 0 || words >= (1 << 25) || words < -(1 << 25)) { std::fprintf(stderr, "[gru] could not patch the game's fatal error handler: an error may freeze the game\n"); return; }
-    mem.write<uint32_t>(from, 0x14000000u | (uint32_t(words) & 0x03FFFFFFu));   // b DispatchException (same arguments)
-    machine_->invalidate_code(from, 4);
-    std::fprintf(stderr, "[gru] an error in the game is now logged instead of freezing it\n");
+    uint64_t fatal = k ? br.method(k, "DispatchFatalException", 2) : 0;
+    const uint64_t code = fatal ? mem.read<uint64_t>(fatal) : 0;
+    if (!code) { std::fprintf(stderr, "[gru] could not patch the game's fatal error handler: an error may freeze the game\n"); return; }
+    const uint32_t jump[2] = {0x58000050u, 0xD61F0200u};   // ldr x16, #8; br x16
+    mem.write<uint32_t>(code, jump[0]); mem.write<uint32_t>(code + 4, jump[1]); mem.write<uint64_t>(code + 8, machine_->stub_for("gru_fatal_error"));
+    machine_->invalidate_code(code, 16);
 }
 void Session::frame() {
     if (!errors_patched_ && g_loading_hidden) { errors_patched_ = true; carry_on_after_errors(); }

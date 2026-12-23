@@ -56,7 +56,7 @@ public:
     void wide_probe();
     void widescreen_patches(bool on);   // Widescreen Patches: layout fixes for wide windows (only active while widescreen is on)
     void slots_tick();                  // the character screen's seven slots; call every few frames
-    void carry_on_after_errors();       // once the game is up: its fatal errors are logged instead of putting it to sleep for good
+    void carry_on_after_errors();       // once the game is up: its fatal errors go to the callback instead of putting it to sleep for good
     bool errors_patched_ = false;
     void patch_tick();                  // call every half second or so once the game is showing: applies / undoes the patches as the window shape changes
     void ui_probe();
@@ -70,7 +70,9 @@ public:
     void resize(int width, int height);   // the window changed size: tell the engine, as Android does when its surface changes
     Machine& machine() { return *machine_; }
     Jvm& jvm() { return *jvm_; }
+    void set_fatal_error_callback(std::function<void(const std::string&)> f) { on_fatal_error_ = std::move(f); }   // called on the game thread; the game waits for it to return
 private:
+    std::function<void(const std::string&)> on_fatal_error_;
     bool wide_ = false, patches_ = false;
     uint64_t patch_buf_ = 0; bool bottom_patched_ = false; int win_w_ = 0, win_h_ = 0; int slots_state_ = 0; uint64_t slots_str_ = 0, slots_mgr_ = 0; float slots_bg_x_ = 0; uint64_t ctl_class_ = 0, slots_buf_ = 0;  float bottom_orig_[2][8] = {{0, 0, 1, 1, 0, 0, 0, 0}, {0, 0, 1, 1, 0, 0, 0, 0}};   // the bottom button row's own layout, kept so it can be put back
     uint64_t native(const char* name_and_sig) const;
