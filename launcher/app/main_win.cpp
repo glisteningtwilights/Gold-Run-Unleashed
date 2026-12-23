@@ -33,7 +33,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kLavaEscape, kRelicRush, kHeading = 1 };
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
 struct Palette { COLORREF bg, surface, hot, line, text, muted, accent, accent_hot, accent_down, on_accent, good, warn, bad; bool dark; };
@@ -330,6 +330,8 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kWide)) g_gfx.widescreen = checked(kWide); sync_widescreen();
     if (has(kWidePatches)) g_gfx.widescreen_patches = checked(kWidePatches);
     if (has(kFps)) { static const int caps[] = {30, 60, 90, 120}; g_gfx.frame_limit = caps[std::clamp(sel(kFps), 0, 3)]; }
+    if (has(kLavaEscape)) g_set.event_lava_escape = checked(kLavaEscape);
+    if (has(kRelicRush)) g_set.event_relic_rush = checked(kRelicRush);
     if (has(kDiscord)) g_set.discord_presence = checked(kDiscord);
     if (has(kPurchases)) g_set.purchases_enabled = checked(kPurchases);
     if (has(kDebug)) g_set.debug_console = checked(kDebug);
@@ -371,7 +373,7 @@ void play() {
     read_controls(); std::filesystem::path icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
-        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
+        L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (event_list(g_set).empty() ? L"" : L" --events " + widen(event_list(g_set))) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"");
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
@@ -439,7 +441,7 @@ void draw_button(const DRAWITEMSTRUCT* d) {
         if (on) { RECT u{r.left + S(10), r.bottom - S(3), r.right - S(10), r.bottom}; HBRUSH b = CreateSolidBrush(g_p.accent); FillRect(dc, &u, b); DeleteObject(b); }
         return;
     }
-    if (id == kVsync || id == kWide || id == kWidePatches || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {   // checkbox
+    if (id == kVsync || id == kWide || id == kWidePatches || id == kLavaEscape || id == kRelicRush || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {   // checkbox
         FillRect(dc, &r, g_bg_brush); bool on = GetWindowLongPtrW(d->hwndItem, GWLP_USERDATA) != 0;
         int bs = S(16), top = (r.bottom - r.top - bs) / 2; RECT box{r.left, top, r.left + bs, top + bs};
         HBRUSH b = CreateSolidBrush(on ? g_p.accent : (hot ? g_p.hot : g_p.surface)); FillRect(dc, &box, b); DeleteObject(b);
@@ -551,7 +553,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kImportMod) {
                 wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = h; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Mods (*.tompack)\0*.tompack\0"; o.Flags = OFN_FILEMUSTEXIST;
                 if (GetOpenFileNameW(&o)) { std::error_code ec; std::filesystem::copy_file(file, g_layout.mods() / std::filesystem::path(file).filename(), std::filesystem::copy_options::overwrite_existing, ec); refresh_mods(); }
-            } else if (id == kVsync || id == kWide || id == kWidePatches || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {
+            } else if (id == kVsync || id == kWide || id == kWidePatches || id == kLavaEscape || id == kRelicRush || id == kDebug || id == kDiscord || id == kPurchases || id == kAutoUpdate) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
             } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
@@ -651,6 +653,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     make(2, L"STATIC", L"Lets a wide window show more of the scene at the sides instead of black bars. Wide windows look best with the Free or Desktop window ratio.", SS_NOPREFIX, M + 28, y + 54, cw - 28, 40, 0, g_small);
     check(2, L"Widescreen Patches (experimental)", M, y + 110, 300, kWidePatches, g_gfx.widescreen_patches); sync_widescreen();
     make(2, L"STATIC", L"Fixes how some screens look in a wide window. Needs Allow Widescreen. Leave it off to keep the game laid out exactly like the original.", SS_NOPREFIX, M + 28, y + 138, cw - 28, 40, 0, g_small);
+    heading(2, L"EVENTS (EXPERIMENTAL)", M, y + 196, 300);
+    check(2, L"Lava Escape", M, y + 222, 200, kLavaEscape, g_set.event_lava_escape); check(2, L"Relic Rush", M + 210, y + 222, 200, kRelicRush, g_set.event_relic_rush);
+    make(2, L"STATIC", L"Limited-time events, run on this computer without a connection. Each lasts a week, then starts again. With both on, they take turns. Rewards are our own and may differ from the original.", SS_NOPREFIX, M + 28, y + 250, cw - 28, 54, 0, g_small);
     if (kShowUnfinished) {
     // Mods
     heading(3, L"MODS", M, y, 300);

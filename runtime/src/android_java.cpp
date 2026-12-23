@@ -2,6 +2,7 @@
 #include <algorithm>
 // Stand-ins for the Android framework and Unity Java classes the engine calls into.
 #include "gru/android_java.h"
+#include "gru/events.h"
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -66,6 +67,7 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
     reg("android/app/Activity", "getInternetConnectionType", "()I", [](Jvm&, uint64_t, Args&) { V v; v.i = 1; return v; });
     reg("android/app/Activity", "getGplay", "()Z", none);
     reg("android/app/Activity", "getAppVersion", "()Ljava/lang/String;", string("26.6.5"));
+    reg("android/app/Activity", "loadGridData", "()Ljava/lang/String;", [](Jvm& j, uint64_t, Args&) { V v; if (!active_event_settings().empty()) v.i = j.new_string(active_event_settings()); return v; });   // the settings that switch events on
     reg("android/app/Activity", "getUid", "()Ljava/lang/String;", string("00000000-0000-4000-8000-000000000001"));
     reg("android/app/Activity", "getUserAgentName", "()Ljava/lang/String;", string("TalkingTomGoldRun"));
     reg("com/outfit7/engine/compliance/ComplianceBinding", "isCompliant", "(Ljava/lang/String;Ljava/lang/String;)Z", yes);
