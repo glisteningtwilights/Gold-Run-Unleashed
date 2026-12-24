@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
-constexpr int kBuild = 28;   // raise when build_assets makes something different from the same choices
-constexpr int kFormat = 27;   // raise when an import finds or keeps more than before
+constexpr int kBuild = 29;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 28;   // raise when an import finds or keeps more than before
 const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
