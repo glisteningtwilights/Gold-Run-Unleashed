@@ -7,6 +7,7 @@
 #define STBIDEF static   // rlottie carries its own copy of stb_image; keep this one private
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
+#define STBI_ONLY_JPEG
 #define STBI_NO_STDIO
 #include <stb_image.h>
 #ifdef GRU_HAVE_RLOTTIE
@@ -68,7 +69,7 @@ bool decode(const std::vector<uint8_t>& webp, Bitmap& b) {
     (void)webp; (void)b; return false;
 #endif
 }
-bool decode_png(const std::vector<uint8_t>& png, Bitmap& b) {
+bool decode_other(const std::vector<uint8_t>& png, Bitmap& b) {   // PNG or JPEG
     int w, h, n; uint8_t* px = stbi_load_from_memory(png.data(), int(png.size()), &w, &h, &n, 4); if (!px) return false;
     b.w = w; b.h = h; b.bgra.resize(size_t(w) * h * 4);
     for (size_t i = 0; i < b.bgra.size(); i += 4) { uint32_t a = px[i + 3]; b.bgra[i] = uint8_t(px[i + 2] * a / 255); b.bgra[i + 1] = uint8_t(px[i + 1] * a / 255); b.bgra[i + 2] = uint8_t(px[i] * a / 255); b.bgra[i + 3] = uint8_t(a); }
@@ -76,11 +77,12 @@ bool decode_png(const std::vector<uint8_t>& png, Bitmap& b) {
 }
 }  // namespace
 
-LoadingScreen load_loading_screen(const std::string& apk_path) {
+LoadingScreen load_loading_screen(const std::string& apk_path, const std::string& picture) {
     LoadingScreen s; Zip zip; if (!zip.open(apk_path)) return s;
     std::vector<uint8_t> raw;
     if (!zip.entry("res/drawable-hdpi-v4/loading_screen_background.webp", raw) || !decode(raw, s.background)) return s;
-    auto bar = [&](const char* leaf, Bitmap& b) { return zip.entry(std::string("res/drawable-xxxhdpi-v4/loading_screen_progress_") + leaf + ".png", raw) && decode_png(raw, b); };
+    if (!picture.empty()) { std::ifstream f(picture, std::ios::binary); std::vector<uint8_t> own((std::istreambuf_iterator<char>(f)), {}); Bitmap b; if (!own.empty() && (decode(own, b) || decode_other(own, b))) s.background = std::move(b); else std::fprintf(stderr, "[loading screen] %s cannot be used\n", picture.c_str()); }
+    auto bar = [&](const char* leaf, Bitmap& b) { return zip.entry(std::string("res/drawable-xxxhdpi-v4/loading_screen_progress_") + leaf + ".png", raw) && decode_other(raw, b); };
     s.ok = bar("background", s.bar_back) && bar("fill", s.bar_fill) && bar("alpha", s.bar_mask) && bar("overlay", s.bar_overlay);
     return s;
 }

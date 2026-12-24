@@ -62,7 +62,7 @@ uint64_t Session::native(const char* tail) const {
 }
 
 bool Session::start(const SessionOptions& opt, std::string& err) {
-    event_plan_ = opt.event_plan;
+    event_plan_ = opt.event_plan; city_snow_ = opt.city_snow;
     auto step = [&](const char* text, double f) { std::fprintf(stderr, "step: %s\n", text); if (opt.on_step) opt.on_step(text, f); };
     machine_ = std::make_unique<Machine>();
     Machine& m = *machine_; m.start_preemption();
@@ -236,7 +236,7 @@ void Session::keep_animations_loaded(uint64_t base) {
 
 void Session::frame() {
     // As soon as the game's own code is running (it reports loading progress): an error during loading froze it just the same.
-    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); install_links(*machine_); install_country(*machine_); install_events(*machine_, event_plan_); }
+    if (!errors_patched_ && (g_loading_hidden || g_game_progress > 0)) { errors_patched_ = true; carry_on_after_errors(); trace_format_errors(); open_offers(*machine_); install_links(*machine_); install_country(*machine_); install_events(*machine_, event_plan_); if (!city_snow_) stop_boss_snow(*machine_); }
     if (errors_patched_) country_between_frames(*machine_);
     if (!event_plan_.empty()) events_between_frames(*machine_);
     if (esc_recent_ > 0) esc_recent_--;

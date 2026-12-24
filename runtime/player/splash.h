@@ -10,7 +10,8 @@ struct Splash { Bitmap center, bottom; std::string lottie; std::vector<uint8_t> 
 
 // The Gold Run loading screen: a cropped background and a progress bar made of four images, as the game's Android layout builds it.
 struct LoadingScreen { Bitmap background, bar_back, bar_fill, bar_mask, bar_overlay; bool ok = false; };
-LoadingScreen load_loading_screen(const std::string& apk_path);
+// `picture`: a file with another background for it, WebP, JPEG or PNG; empty for the APK's own.
+LoadingScreen load_loading_screen(const std::string& apk_path, const std::string& picture = {});
 // Draws the loading screen for a window of this size with the bar at `progress` (0..1; the fill slides in, as it does in the game).
 Bitmap compose_loading(const LoadingScreen& s, int w, int h, double progress);
 

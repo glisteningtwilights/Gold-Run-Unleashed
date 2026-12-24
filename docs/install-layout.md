@@ -20,7 +20,7 @@ Release tags are `v<version>` for stable releases and `v<next version>-nightly.<
       README.txt              one page: what this is, how to start, where things live
       runtime/                the loader and its libraries, nothing else
       game/                   the player's own APK files, a small manifest, and unpacked/ (rebuilt from the APK if missing)
-      assets/                 looks taken from other versions, one folder per version; only created when an APK is added on the Assets tab
+      assets/                 looks, icons and loading screens taken from other versions, one folder per version; only created when an APK is added on the Assets tab
       mods/                   installed .tompack files, one per mod
       saves/                  game saves
       backups/                the saves an import replaced; only created by the first import

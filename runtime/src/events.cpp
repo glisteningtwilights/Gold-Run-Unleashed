@@ -200,6 +200,13 @@ void events_between_frames(Machine& m) {
     if (!missing.empty() && (tries == 1 || g_side_done)) std::fprintf(stderr, "[events] side-worlds %s: %s\n", g_side_done ? "given up on" : "not loaded yet", missing.c_str());
 }
 
+void stop_boss_snow(Machine& m) {
+    const ElfImage* img = m.image("libil2cpp.so"); if (!img) return; auto& mem = m.mem(); const uint64_t hard = img->base + 0x2c65838, soft = img->base + 0x2c65984;   // BossFightWorldController.OnHardWorldLoad, OnSoftWorldLoad: the calls that start it
+    const bool ok = mem.read<uint32_t>(hard) == 0x94000A50u && mem.read<uint32_t>(soft) == 0x94000004u;
+    if (ok) for (uint64_t at : {hard, soft}) { mem.write<uint32_t>(at, 0xD503201Fu); m.invalidate_code(at, 4); }
+    if (!ok) std::fprintf(stderr, "[events] the boss fight's snow cannot be left out in this game build\n");
+}
+
 void install_events(Machine& m, const std::string& plan_json) {
     using namespace std::chrono;
     g_active = event_settings(plan_json, duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count(), g_offers.purchases != Offer::Off ? shop_packs() : std::string());

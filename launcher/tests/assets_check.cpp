@@ -13,9 +13,10 @@ int main(int argc, char** argv) {
     check(read_manifest({}).package.empty() && read_manifest({3, 0, 8, 0, 255, 255, 255, 255, 1, 0, 28, 0, 200, 0, 0, 0}).version.empty(), "a damaged manifest gives nothing");
     const auto dir = std::filesystem::temp_directory_path() / "gru_assets_check"; std::error_code ec; std::filesystem::remove_all(dir, ec); std::filesystem::create_directories(dir / "assets" / "6.8.0.1", ec);
     Layout t; t.root = t.program = dir; std::string e; check(asset_sources(t).empty(), "a folder without assets is not a version");
-    { std::ofstream(dir / "assets" / "6.8.0.1" / "assets.json") << "{\"textures\":{\"Tom_Default_Body_TEX_RGB\":{},\"Ben_Default_Body_TEX_RGB\":{}}}"; std::ofstream(dir / "assets" / "6.8.0.1" / "Tom_Default_Body_TEX_RGB.tex") << "x"; }
-    auto s = asset_sources(t); check(s.size() == 1 && s[0].old && s[0].lost && s[0].assets == std::set<std::string>{"character-tom"}, "only assets whose files are there count");
+    { std::ofstream(dir / "assets" / "6.8.0.1" / "assets.json") << "{\"format\":99,\"textures\":{\"Tom_Default_Body_TEX_RGB\":{},\"Ben_Default_Body_TEX_RGB\":{}}}"; std::ofstream(dir / "assets" / "6.8.0.1" / "Tom_Default_Body_TEX_RGB.tex") << "x"; }
+    auto s = asset_sources(t); check(s.size() == 1 && !s[0].old && s[0].lost && s[0].assets == std::set<std::string>{"character-tom"}, "only assets whose files are there count");
     check(save_asset_choices(t, {{"character-tom", "6.8.0.1"}, {"character-ben", "6.8.0.1"}, {"character-hank", "1.0"}}, e) && load_asset_choices(t) == AssetChoices{{"character-tom", "6.8.0.1"}}, "choices without their assets fall back to the current game");
+    { std::ofstream(dir / "assets" / "6.8.0.1" / "assets.json") << "{\"format\":1,\"textures\":{}}"; } check(asset_sources(t)[0].old && load_asset_choices(t).count("character-ben"), "until an older import is made again, its choices are kept");
     check(!remove_assets(t, "../settings", e) && remove_assets(t, "6.8.0.1", e) && load_asset_choices(t).empty(), "a version can be removed, and nothing outside its folder");
     std::filesystem::path none; check(build_assets(t, {}, none, e) && none.empty(), "without choices nothing is built"); std::filesystem::remove_all(dir, ec);
     {

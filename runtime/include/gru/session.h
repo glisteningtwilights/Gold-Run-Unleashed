@@ -19,6 +19,7 @@ struct SessionOptions {
     std::string apk_path;   // the player's APK, for resources the engine reads from it
     std::string assets_path;   // stands in for it when some of the game's assets are swapped (made by the launcher); empty: none are
     std::string event_plan;   // the launcher's event and world choices as text (see events.h)
+    bool city_snow = true;   // false when the city in assets_path is one without snow: the boss fight in the city then has none either
     int width = 540, height = 960;
     std::function<void(const std::string& status, double fraction)> on_step;   // start-up progress, 0..1
 };
@@ -65,7 +66,7 @@ public:
     void trace_format_errors();
     void fix_animation_loops(uint64_t base);
     void keep_animations_loaded(uint64_t base);
-    bool errors_patched_ = false; std::string event_plan_;
+    bool errors_patched_ = false, city_snow_ = true; std::string event_plan_;
     void patch_tick();                  // call every half second or so once the game is showing: applies / undoes the patches as the window shape changes
     void ui_probe();
     void input_probe();   // debug aid (F8): the game's own movement/input methods, their parameter types and enum values

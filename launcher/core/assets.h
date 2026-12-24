@@ -13,6 +13,7 @@ struct AssetKind { std::string id, category, name; std::vector<std::string> need
 struct AssetLook { std::string id, category, name; bool named = true; };             // scenery found in a version: a world, a home or a city theme; named: false if only the version it is from is known
 struct AssetSource {   // one imported version
     std::string version; std::set<std::string> assets; std::vector<AssetLook> looks;   // the ids of everything found in it, and the names of the scenery among them
+    std::map<std::string, std::filesystem::path> pictures;                            // the game icon and the loading screen, those among the ids that are not part of the game's data
     std::filesystem::path apk; bool lost = false, old = false;                        // where its APK was; lost: it is not there now, and nothing of it can be used until it is found; old: imported by an earlier launcher, reading the APK again may give more
 };
 std::vector<AssetSource> asset_sources(const Layout& l);                             // newest version first
@@ -30,6 +31,10 @@ std::string version_in_use(const std::vector<AssetSource>& sources, const AssetC
 struct CityTheme { std::string id, name; bool there; };                              // there: can be chosen
 std::vector<CityTheme> city_themes(const std::vector<AssetSource>& sources);         // all that are known, the current game's first
 const std::vector<std::string>& known_city_names();
+
+inline const std::string kIcon = "game-icon", kLoading = "loading-screen";
+std::filesystem::path picture_in_use(const Layout& l, const std::string& id);        // the file of one of these two; empty for the current game's
+bool city_has_snow(const Layout& l, const AssetChoices& c);                          // whether snow falls in the city theme in use
 
 // Makes cache/assets.apk, which the player reads the game's data from instead of the player's APK. `out` stays empty when everything is as in the current game.
 bool build_assets(const Layout& l, const AssetChoices& c, std::filesystem::path& out, std::string& error);

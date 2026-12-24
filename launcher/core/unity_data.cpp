@@ -72,8 +72,8 @@ UnityFile read_unity_file(const uint8_t* file, size_t size) {
 }
 
 namespace {
+void put_le(Bytes& o, uint64_t v, int bytes) { for (int i = 0; i < bytes; i++) o.push_back(uint8_t(v >> (8 * i))); }
 struct MeshParts { std::string name; Bytes pieces, plain, packed, box; uint32_t count = 0, usage = 0, switches = 0; size_t colours = 0; bool open = false, wide = false; std::string outside; uint64_t from = 0; uint32_t bytes = 0; };   // pieces: the sub-meshes as the current version writes them; plain: triangles and corners that are not packed; colours: where in `packed` they are; open: nothing is packed; outside, from, bytes: where the corners are if they are in another file; wide: 32-bit corner numbers
-void put_empty(Bytes& o) { o.insert(o.end(), 4, 0); o.push_back(14); o.insert(o.end(), 3 + 14 * 4 + 4, 0); }   // no corners, 14 unused kinds of data about them
 void skip_list(Reader& r, size_t each) { const uint32_t n = r.le<uint32_t>(); r.need(size_t(n) * each); r.at += size_t(n) * each; r.align(); }
 bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m) {   // like textures: each arrangement is tried and must fit to the last byte
     try {
@@ -81,7 +81,10 @@ bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m) {   // lik
         for (uint32_t i = 0; i < m.count; i++) { r.need(48); const uint8_t* s = r.p + r.at; m.pieces.insert(m.pieces.end(), s, s + 12); if (layout == 5) m.pieces.insert(m.pieces.end(), 4, 0); m.pieces.insert(m.pieces.end(), s + 12, s + (layout == 5 ? 44 : 48)); r.at += layout == 5 ? 44 : 48; }
         for (int i = 0; i < 6; i++) if (r.le<uint32_t>()) return false;   // no shapes to blend and no bones
         r.skip(4); if (layout >= 2020) { if (r.le<uint32_t>() || r.le<uint32_t>()) return false; } m.switches = r.le<uint32_t>(); if (layout >= 2020) { const uint32_t w = r.le<uint32_t>(); if (w > 1) return false; m.wide = w; }   // root bone; switches; 16-bit numbers
-        const size_t open = r.at; if (layout == 5) { if (r.le<uint32_t>() || r.le<uint32_t>()) return false; r.skip(4); if (r.le<uint32_t>()) return false; skip_list(r, 4); if (r.le<uint32_t>()) return false; m.plain.assign(4, 0); put_empty(m.plain); }   // packed only
+        const size_t open = r.at; if (layout == 5) {   // no bones; which kinds of data there are; the kinds: place, direction, colour, two for textures and three more, in another order than now
+            skip_list(r, 1); const size_t end = r.at; if (r.le<uint32_t>()) return false; r.skip(4); const uint32_t corners = r.le<uint32_t>(), kinds = r.le<uint32_t>(); if (kinds > 8) return false; uint32_t kind[14] = {}; static const int now[8] = {0, 1, 3, 4, 5, 6, 7, 2};
+            for (uint32_t i = 0; i < kinds; i++) { const uint32_t k = r.le<uint32_t>(); if (!(k >> 24)) continue; if ((k & 0xff) || (k >> 16 & 0xff) > 2) return false; kind[now[i]] = i == 0 && (k >> 24) == 4 ? (k & 0xffffff) | 0x34000000u : k; }   // one stream only; places have a fourth number that means nothing
+            const size_t data = r.at; skip_list(r, 1); m.open = corners != 0; m.plain.assign(p + open, p + end); put_le(m.plain, corners, 4); put_le(m.plain, 14, 4); for (uint32_t k : kind) put_le(m.plain, k, 4); m.plain.insert(m.plain.end(), p + data, p + r.at); }
         else { skip_list(r, 1); m.open = r.le<uint32_t>() != 0; skip_list(r, 4); skip_list(r, 1); m.plain.assign(p + open, p + r.at); }
         const size_t from = r.at; auto numbers = [&](bool real) { const uint32_t k = r.le<uint32_t>(); if (real) r.skip(8); skip_list(r, 1); r.skip(1); r.align(); return k; };
         const uint32_t corners = numbers(true); numbers(true); numbers(true); numbers(true); for (int i = 0; i < 3; i++) numbers(false); m.colours = r.at - from; numbers(true); numbers(false); const uint32_t triangles = numbers(false); r.skip(4);
@@ -90,7 +93,6 @@ bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m) {   // lik
         return r.at <= n + 3 && r.at + 4 > n;
     } catch (const std::runtime_error&) { return false; }
 }
-void put_le(Bytes& o, uint64_t v, int bytes) { for (int i = 0; i < bytes; i++) o.push_back(uint8_t(v >> (8 * i))); }
 std::string small(std::string s) { for (char& c : s) if (c >= 'A' && c <= 'Z') c = char(c + 32); return s; }
 }  // namespace
 
