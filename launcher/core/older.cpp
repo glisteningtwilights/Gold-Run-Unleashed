@@ -58,6 +58,10 @@ struct File {
 }  // namespace
 
 namespace {
+// How much stands behind the part that everything one can run into shares. The game reads past the end if there is less.
+const std::map<std::string, size_t> kBehind = {{"Obstacle", 0}, {"DuckObstacle", 0}, {"ObstacleWithLights", 104}, {"RedCar", 104}, {"Girder", 160}, {"Ramp", 44}, {"JumpRamp", 44}, {"CorkscrewRamp", 56}, {"HalfPipe", 52}, {"FullPipe", 8}, {"Hole", 16}, {"LavaHole", 16}, {"BananaPeel", 44}, {"Tunnel", 16}, {"RunnerTrigger", 48}, {"SpeedBooster", 48}, {"WaterStream", 44},
+    {"RollingObstacle", 60}, {"RollingSnowball", 60}, {"Bird", 56}, {"FishFlockObstacle", 52}, {"PressurePlate", 84}, {"AudioTrigger", 60}, {"TruckPlaneObstacle", 56}, {"TruckPlaneBomb", 204}};
+bool shared(Reader& r) { r.skip(kName); r.text(); r.skip(8); r.skip(size_t(r.count(500)) * 12); for (uint32_t i = r.count(500); i--;) { r.text(); r.skip(24); } r.skip(size_t(r.count(500)) * 12); r.skip(12); for (int i = 0; i < 4; i++) r.skip(size_t(r.count(500)) * 12); r.skip(4); return r.ok; }
 // 2018 and 2019: nearly everything is as in 2023 already.
 Older from_2018(const Bytes& file, const UnityFile& f, const ClassOf& class_of) {
     Older o; o.bytes = file; o.f = f; std::map<int64_t, const UnityObject*> by; for (auto& x : f.objects) by[x.id] = &x; std::map<std::pair<int32_t, int64_t>, std::string> names;
@@ -68,7 +72,12 @@ Older from_2018(const Bytes& file, const UnityFile& f, const ClassOf& class_of) 
         if (x.type == 23 || x.type == 96 || x.type == 137 || x.type == 199) { r.copy(b, 20); blank(b, 4); r.copy_rest(b); good = r.ok; }   // anything drawn: two switches more
         else if (x.type == 21) { r.copy_rest(b); while (b.size() % 4) b.push_back(0); blank(b, 4); good = r.ok; }                          // one empty list more
         else if (kind != o.classes.end() && kind->second == "LevelBlockWithLane") good = all.piece(x.id, b, true);
-        else if (kind != o.classes.end() && kind->second == "WorldConfig") { r.copy(b, kName); for (int k = 0; k < 2; k++) put_text(b, r.text()); r.text(); r.skip(12); r.copy_rest(b); good = r.ok; }   // without the text and the picture that once announced it
+        else if (kind != o.classes.end() && kind->second == "WorldConfig") { r.copy(b, kName); for (int k = 0; k < 2; k++) put_text(b, r.text());   // without the text and the picture that once announced it, which the first ones of 2019 did not have either
+            Reader music = r; music.skip(4); const auto next = o.classes.find(music.take<int64_t>()); if (next == o.classes.end() || next->second != "WorldMusicData") { r.text(); r.skip(12); } r.copy_rest(b); good = r.ok; }
+        else if (const auto behind = kind == o.classes.end() ? kBehind.end() : kBehind.find(kind->second); behind != kBehind.end()) {
+            Reader a = r; const bool ok = shared(a); const size_t rest = ok ? (x.size - a.at + 3) / 4 * 4 : 0;
+            if (ok && kind->second == "Girder" && rest == 56) { r.copy(b, a.at); blank(b, 12); for (int k = 0; k < 2; k++) { blank(b, 12); put(b, 1.0f); put(b, 1.0f); blank(b, 24); } put(b, 6.0f); r.copy_rest(b); while (b.size() % 4) b.push_back(0); good = r.ok; }   // in 2019 they had no lights and no horn, and no sound when one passes them
+            else if (!ok || rest != behind->second) o.odd.insert(x.id); }
         if (!good) continue; UnityObject& y = o.f.objects[i]; while (o.bytes.size() % 16) o.bytes.push_back(0); y.start = o.bytes.size(); y.size = uint32_t(b.size()); o.bytes.insert(o.bytes.end(), b.begin(), b.end()); }
     return o;
 }

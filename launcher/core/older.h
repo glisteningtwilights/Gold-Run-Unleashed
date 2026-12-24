@@ -6,7 +6,7 @@
 
 namespace gru_launcher {
 
-struct Older { Bytes bytes; UnityFile f; std::map<int64_t, std::string> classes; std::set<int64_t> known; };   // classes: of the script objects; known: those of them that were brought up to date
+struct Older { Bytes bytes; UnityFile f; std::map<int64_t, std::string> classes; std::set<int64_t> known, odd; };   // classes: of the script objects; known: those of them that were brought up to date; odd: those that are laid out in another way than any known one
 using ClassOf = std::function<std::string(const std::string& file, int64_t id)>;                              // the name of a script; file as in `others`, or "" for the same one
 Older bring_up_to_date(const Bytes& file, const UnityFile& f, const ClassOf& class_of);
 

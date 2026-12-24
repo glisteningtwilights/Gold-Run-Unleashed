@@ -95,7 +95,7 @@ bool air_in(const uint8_t* p, size_t n, bool now, size_t& at, std::vector<float>
 }  // namespace
 
 const std::vector<Ride>& rides() { static const std::vector<Ride> v = {{11, 2, 8, "Surfboard", "OlympicWorld", "surfboard", true}, {16, -1, 3, "Cart", "AncientWorld", "mine cart", true},
-    {11, 1, 0, "", "OlympicWorld", "skateboard", false}, {14, -1, 0, "", "", "wingsuit", false}, {18, -1, 0, "", "", "swimming gear", false}, {20, -1, 0, "", "", "spacesuit", false}}; return v; }
+    {11, 1, 2, "", "SantaWorld", "skateboard", true}, {14, -1, 0, "", "", "wingsuit", false}, {18, -1, 0, "", "", "swimming gear", false}, {20, -1, 0, "", "", "spacesuit", false}}; return v; }
 
 const GameFiles::One* GameFiles::open(const std::string& file) {
     if (auto i = have_.find(file); i != have_.end()) return i->second.bytes ? &i->second : nullptr; One& o = have_[file];
@@ -175,6 +175,7 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
     for (size_t i = mine.size() / 4 * 4; i >= kNumber + 12 && !entrance; i -= 4) if (const At a = old.follow(mine, i - 12); a && a.o->type == kModel && has(small(name_of(a)), "entrance")) entrance = a; if (!entrance) return no("it is not a side world");
     road = road_of(old, mine, road_at); if (!road || road_at + 48 > mine.size()) return no("its road cannot be read");
     w.rules.assign(mine.p() + road_at + 16, mine.p() + road_at + (mine.in->old ? 24 : 48)); if (mine.in->old) for (int32_t x : {1, 1, 0, 0, 0, 0}) put(w.rules, x);   // the rest came later: one looks back, the robber is there, no board, nowhere else to fall to
+    if (!mine.in->old && mine.size() - road_at == 96) { w.rules.resize(16); put(w.rules, int32_t(starts(w.name, "Skate") ? 1 : 0)); for (int k = 0; k < 3; k++) put(w.rules, get<float>(Bytes(mine.p() + road_at + 32, mine.p() + road_at + 44), size_t(k) * 4)); }   // 2019: which board it is came later, there were only two
     // The stretches of its runs and the pieces they are made of.
     auto stages_of = [](GameFiles& files, const At& world) { std::map<std::string, At> out; for (size_t i = kNumber; i + 12 <= world.size(); i += 4) if (const At a = files.follow(world, i); a && a.o->type == kScript && files.script(a) == "LevelBlockEntry") out[name_of(a)] = a; return out; };
     const auto stages = stages_of(old, mine);
@@ -252,7 +253,7 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
                 b = std::move(r.data); bool whole = true; for (auto& [at, before] : r.links) { NewLink l; const At to = old.follow(c, before); if (link(to, l)) { l.at = at; s.links.push_back(l); } else { for (size_t i = 0; i < 12; i++) b[at + i] = 0; if (to) say(o.name + kept[k]->path + ": a link in " + s.kind + " to " + name_of(to) + " is left empty"); whole = whole && s.links.size(); } }
                 if (!whole && (c.o->type == kSparksDrawn || c.o->type == kTrail)) b[0] = 0;   // nothing to paint it with
                 script_id(c, was, s.kind); o.parts[k].scripts.push_back(std::move(s)); continue; }
-            s.kind = old.script(c); if (c.in->old && !c.in->older.known.count(c.o->id)) return no(o.name + ": " + s.kind + " from that time is not known"); put_text(b, "");
+            s.kind = old.script(c); if (c.in->older.odd.count(c.o->id)) return no(o.name + ": " + s.kind + " is laid out in a way that is not known"); if (c.in->old && !c.in->older.known.count(c.o->id)) return no(o.name + ": " + s.kind + " from that time is not known"); put_text(b, "");
             Reader r{c.p(), c.size(), kNumber}; using Links = std::vector<NewLink>; auto list = [&] { Links v; for (uint32_t i = r.count(500); i--;) { NewLink l; if (link(old.follow(c, r.at), l)) v.push_back(l); r.skip(12); } return v; }; auto add = [&](NewLink l) { l.at = uint32_t(b.size()); put_ref(b, 0); s.links.push_back(l); }; auto add_list = [&](const Links& v) { put(b, uint32_t(v.size())); for (auto& l : v) add(l); };
             const bool scenery = starts(s.kind, "Prop") || ends(s.kind, "Prop"); const int32_t number = r.take<int32_t>(); o.stock = std::max(o.stock, r.take<int32_t>()); Bytes size(c.p() + r.at, c.p() + r.at + 24); r.skip(24); const int32_t what = scenery ? r.take<int32_t>() : 0; const Links one = list(), two = list(), drawn = list(), shadows = list(); const int32_t sort = scenery ? 0 : r.take<int32_t>(); if (!r.ok) return no(o.name + ": its script cannot be read (" + s.kind + ")");
             put(b, number); put(b, uint32_t(0)); add_list(drawn); add_list(shadows); put_bytes(b, size); put(b, uint32_t(0)); if (scenery) put(b, what); add_list(one); add_list(two); if (!scenery) { put(b, sort); put(b, uint32_t(0)); put(b, 1.911f); put(b, 1.13f); }   // no other looks for events; whether and how far the camera rises
