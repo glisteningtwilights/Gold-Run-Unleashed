@@ -58,6 +58,13 @@ std::vector<int> sky_row(const Texture& t, float value) {
     std::vector<int> o; if (t.format != 3 || t.width < 16 || t.height < 1 || t.data.size() < size_t(t.width) * size_t(t.height) * 3) return o; const int row = std::clamp(int(value * float(t.height)), 0, t.height - 1);   // rows are kept from the bottom up
     for (int i = 0; i < 16; i++) for (int c = 0; c < 3; c++) o.push_back(t.data[(size_t(row) * size_t(t.width) + size_t(i * (t.width - 1) / 15)) * 3 + size_t(c)]); return o;
 }
+// About the average colour of a picture in ETC (each block of 8 bytes has two colours of its own); empty for others.
+std::vector<int> etc_colour(const Texture& t) {
+    const size_t blocks = size_t(t.width / 4) * size_t(t.height / 4); if (t.format != 34 || !blocks || t.data.size() < blocks * 8) return {}; int64_t sum[3] = {}; for (size_t i = 0; i < blocks; i++) for (size_t c = 0; c < 3; c++) { const int b = t.data[i * 8 + c]; if (t.data[i * 8 + 3] & 2) { const int d = (b & 7) - (b & 4 ? 8 : 0); sum[c] += ((b >> 3) * 2 + d) * 255 / 62; } else sum[c] += ((b >> 4) + (b & 15)) * 255 / 30; }
+    return {int(sum[0] / int64_t(blocks)), int(sum[1] / int64_t(blocks)), int(sum[2] / int64_t(blocks))};
+}
+const std::vector<int> kAsphalt = {73, 72, 104};                          // by the same measure, the city's road without a theme, in every version so far
+const char* kCityRoad = "C_roadAsphalt01_TEX_RGB";
 int sky_difference(const std::vector<int>& a, const std::vector<int>& b) { if (a.size() != b.size() || a.empty()) return 999; int d = 0; for (size_t i = 0; i < a.size(); i++) d = std::max(d, std::abs(a[i] - b[i])); return d; }
 const char* lost_name(const std::string& world) {   // of a side world the current game no longer has
     if (world.size() < 8 || world.compare(world.size() - 5, 5, "World") != 0) return nullptr; const std::string id = small(world); if (own_side_worlds().count(id)) return nullptr;
@@ -72,7 +79,7 @@ struct Scenery::Data {
     Bytes file; UnityFile f; std::map<int64_t, const UnityObject*> by; std::map<std::string, std::vector<Part>> now; std::map<std::string, std::set<std::string>> pools; std::set<std::string> families, sorts;
     std::map<std::string, std::vector<Part>> old; std::map<std::string, std::vector<std::string>> old_music; std::map<int64_t, Model> models; std::map<int64_t, std::pair<Paint, Sky>> skies; Texture picture; Bytes old_picture; std::map<std::string, std::vector<float>> old_fog; std::map<std::string, float> old_view; DataFile game; FindBytes outside;
     std::map<std::string, int64_t> pieces, materials; std::map<std::string, int32_t> ids; std::map<std::string, std::string> roads;   // what runs are made of, the numbers of the prefabs in it, the picture on each world's road
-    std::map<std::string, std::string> lost_in; WhereThings parts_in; std::map<std::string, Bytes> others;   // where the settings of lost worlds are, and in which files prefabs are; other files of the current game
+    std::map<std::string, std::string> lost_in; WhereThings parts_in; std::string city_in; std::pair<std::string, int64_t> city_tune[2]; std::map<std::pair<std::string, int64_t>, std::string> tunes; std::map<std::string, Bytes> others;   // where the settings of lost worlds are, and in which files prefabs are; the settings of the city, its two audio events, and the names of all those with music; other files of the current game
     GameFiles now_files{[this](const std::string& n) -> const Bytes& { if (n == "resources.assets") return file; auto i = others.find(n); if (i == others.end()) { Bytes b; for (auto& e : game.nodes()) if (e.name == n) b = game.read(e.start, e.size); i = others.emplace(n, std::move(b)).first; } return i->second; }};
     NowGame current() { return {now_files, now, pools, materials}; }
     PrefabIds old_ids; std::set<std::string> old_piece_files; std::map<std::string, Bytes> old_roads;
@@ -106,7 +113,7 @@ bool Scenery::open(const std::filesystem::path& data, std::string& error) {
         for (auto& o : d->f.objects) if (o.type == 114 && o.size > 36 && !number<uint32_t>(d->file, o.start + 28)) if (auto p = outer.find(number<int64_t>(d->file, o.start + 4)); p != outer.end()) if (const int32_t id = number<int32_t>(d->file, o.start + 32); used.count(id)) d->ids[p->second] = id;
         auto refers = [&](const UnityObject& o, int type, const std::string& with) { for (uint64_t i = 28; i + 12 <= o.size; i += 4) if (!number<int32_t>(d->file, o.start + i)) if (auto x = d->by.find(number<int64_t>(d->file, o.start + i + 4)); x != d->by.end() && x->second->type == type && text_at(d->file, x->second->start).find(with) != std::string::npos) return x->second; return static_cast<const UnityObject*>(nullptr); };
         for (auto& w : kWorlds) for (auto& o : d->f.objects) if (o.type == 114 && text_at(d->file, o.start + 28) == std::string(w.pools) + "World") if (const UnityObject* paint = refers(o, 21, "Floor")) if (const UnityObject* t = refers(*paint, 28, "oad")) d->roads[w.pools] = texture_name(d->file.data() + t->start, t->size);
-        return true;
+        d->roads["Tom1"] = kCityRoad; return true;
     } catch (const std::exception& e) { error = e.what(); return false; }
 }
 
@@ -114,14 +121,18 @@ void Scenery::read(const std::string& name, const Bytes& file, const UnityFile& 
     for (auto& o : f.objects) if (o.type == 114 && o.size > 36) { if (!number<uint32_t>(file, o.start + 28)) { if (const int32_t id = number<int32_t>(file, o.start + 32); std::abs(int64_t(id)) > 1000000) d->parts_in.by_number[id].insert(name); }   // prefabs are known by large numbers
             else if (const std::string n = o.size > 200 ? text_at(file, o.start + 28) : ""; lost_name(n)) d->lost_in[n] = name; }
         else if (o.type == 1) if (const uint32_t n = number<uint32_t>(file, o.start); n < 100) if (const std::string t = text_at(file, o.start + 8 + n * (f.old ? 16 : 12)); std::any_of(rides().begin(), rides().end(), [&](const Ride& r) { return t == r.vehicle; })) d->parts_in.by_name[t].insert(name);
-    std::map<int64_t, std::string> outer; for (auto& [n, parts] : prefabs(file, f, [&](const std::string& s) { return d->families.count(family(s)) || d->sorts.count(sort_of(s)) || (s.size() > 4 && d->families.count(s.substr(0, s.size() - 4))); })) {
-        const std::string key = n.substr(0, n.find('~')); outer[parts[0].object] = key; auto& have = d->old[key]; if (have.size() >= parts.size()) continue; have = parts; for (Part& p : have) for (Ref* r : {&p.mesh, &p.material}) if (r->file.empty()) r->file = name; }
+    std::map<int64_t, std::string> outer; for (auto& [n, parts] : prefabs(file, f, [&](const std::string& s) { return d->families.count(family(s)) || d->sorts.count(sort_of(s)) || d->families.count(s.substr(0, s.rfind('_'))); })) {
+        const std::string key = n.substr(0, n.find('~')); outer[parts[0].object] = key; d->parts_in.by_name[key].insert(name); auto& have = d->old[key]; if (have.size() >= parts.size()) continue; have = parts; for (Part& p : have) for (Ref* r : {&p.mesh, &p.material}) if (r->file.empty()) r->file = name; }
     for (auto& o : f.objects) if (o.type == 114 && o.size > 36) { if (auto p = outer.find(number<int64_t>(file, o.start + 4)); p != outer.end() && !number<uint32_t>(file, o.start + 28)) d->old_ids.emplace(number<int32_t>(file, o.start + 32), p->second); else if (d->pieces.count(text_at(file, o.start + 28))) d->old_piece_files.insert(name); }
         else if (o.type == 28) for (auto& [w, n] : d->roads) if (texture_name(file.data() + o.start, o.size) == n) d->old_roads[n].assign(file.begin() + std::ptrdiff_t(o.start), file.begin() + std::ptrdiff_t(o.start + o.size));
+    // In 2017 a list had three audio events for each world, one row after another: its music, the same while running, and a short one. The city came first, and its music had another name with each theme.
+    for (auto& o : f.objects) if (o.type == 114 && o.size > 400 && o.size < 2000 && !number<uint32_t>(file, o.start + 28) && d->city_tune[0].first.empty()) for (uint64_t i = 32; i + 184 <= o.size; i += 4) {
+        const uint64_t at = o.start + i; const int32_t in = number<int32_t>(file, at); if (in < 1 || size_t(in) > f.others.size()) continue; bool rows = true; for (int k = 0; k < 4; k++) { const uint64_t row = at + uint64_t(k) * 40; const int64_t id = number<int64_t>(file, row + 4); rows = rows && id > 0 && number<int32_t>(file, row) == in && number<int32_t>(file, row + 12) == in && number<int64_t>(file, row + 16) == id + 1 && number<int32_t>(file, row + 24) == in; } if (!rows) continue;
+        for (int k = 0; k < 2; k++) d->city_tune[k] = {last_part(f.others[size_t(in) - 1]), number<int64_t>(file, at + 4) + k}; break; }
     for (auto& o : f.objects) if (o.type == 28 && d->old_picture.empty() && texture_name(file.data() + o.start, o.size) == kSkies) d->old_picture.assign(file.begin() + std::ptrdiff_t(o.start), file.begin() + std::ptrdiff_t(o.start + o.size));
-        else if (o.type == 114 && o.size > 200) if (const std::string n = text_at(file, o.start + 28); (n.size() > 6 && n.compare(n.size() - 5, 5, "World") == 0)) { if (auto fog = old_fog(file.data() + o.start, o.size); !fog.empty()) d->old_fog[n] = fog;
+        else if (o.type == 114 && o.size > 200) if (const std::string n = text_at(file, o.start + 28); (n.size() > 6 && n.compare(n.size() - 5, 5, "World") == 0)) { if (n == "Tom1World") d->city_in = name; if (auto fog = old_fog(file.data() + o.start, o.size); !fog.empty()) d->old_fog[n] = fog;
             if (const float view = number<float>(file, o.start + o.size - 24); f.old && view >= 50 && view <= 300) d->old_view[n] = view; }   // near the end, before a speed, a number and the world's controller
-    for (auto& o : f.objects) if (o.type == 114 && o.size > 60) if (const std::string n = text_at(file, o.start + 28); starts(n, "music")) if (auto m = music_paths(file.data() + o.start, o.size); !m.empty()) d->old_music[n] = m;
+    for (auto& o : f.objects) if (o.type == 114 && o.size > 60) if (const std::string n = text_at(file, o.start + 28); starts(n, "music")) if (auto m = music_paths(file.data() + o.start, o.size); !m.empty()) { d->old_music[n] = m; d->tunes[{name, o.id}] = n; }
 }
 
 std::vector<SceneryLook> Scenery::compare(const std::string& version, const std::function<Bytes(const std::string&)>& whole) {
@@ -225,15 +236,38 @@ std::vector<SceneryLook> Scenery::compare(const std::string& version, const std:
 
     std::vector<SceneryLook> out; auto take = [&](Result& r, SceneryLook l) { l.parts = std::move(r.parts); out.push_back(std::move(l)); };
     auto sets = [&](const std::set<std::string>& list, int& all, int& found) { for (auto& n : list) if (piece_of(n).metres) { all++; found += int(pairs.count(n)); } };
-    const std::set<std::string>& city = d->pools["Global"];
+    for (int k = 0; k < 2; k++) if (auto t = d->tunes.find(d->city_tune[k]); t != d->tunes.end()) { const std::string now = k ? "musicTomRun.Audio" : "musicTom.Audio"; if (t->second != now) { say("  the city's music is " + t->second); d->old_music[now] = std::vector<std::string>(d->old_music[t->second]); } }
+    GameFiles before(all_of); const std::set<std::string>& city = d->pools["Global"];
     {   // the first world, with everything around its home that is not a building
         Result r; int all = 0, found = 0; sets(city, all, found); double snow = 0, autumn = 0, green = 0, n = 0; say("  the city:"); for (auto& p : city) if (pairs.count(p) && !starts(p, "missionitem")) { const size_t from = r.parts.size(); look_at(p, any, r); if (piece_of(p).metres) for (size_t i = from; i < r.parts.size(); i++) if (!r.parts[i].mesh.empty()) { snow += mesh_share(r.parts[i].mesh, snowy); autumn += mesh_share(r.parts[i].mesh, autumnal); green += mesh_share(r.parts[i].mesh, leafy); n++; } }
-        const int streets = r.changed; for (auto& [p, m] : pairs) if (starts(p, kHomes[0].yard)) look_at(p, fixed(p) ? std::function<bool(const Part&, const Model&)>(any) : flat, r);
+        auto widen = [&](const std::string& n, Result& to) { for (size_t i = 0; i < to.parts.size(); i++) if (to.parts[i].prefab == n) for (const Part& p : d->now[n]) if (p.path == to.parts[i].path && p.mesh.id && !to.parts[i].mesh.empty()) {   // made for the width of a phone: the same again on both sides
+            const MeshLook then = mesh_look(to.parts[i].mesh); const float wide = 2 * then.box[3];
+            Shape one, all; if (!read_shape(to.parts[i].mesh, one)) continue;
+            for (int k : {0, -1, 1}) { Matrix w; if (k) { w.m[0] = -1; w.m[3] = 2 * then.box[0] + float(k) * wide * 0.999f; } add_shape(all, one, w); } to.parts[i].mesh = make_mesh(last_part(n + p.path), all); } };   // mirrored, so that it fits together
+        // Behind a home one looks along another axis, and rows of hills or houses stand behind each other. Where one is cut off it goes on, mirrored, as far as the sky does.
+        auto go_on = [&](const std::string& n, Result& to) { float from = 0, until = 0; for (const Part& p : d->now[n]) if (p.path.find("gradient") != std::string::npos) { const MeshLook sky = d->model(p).look; from = sky.box[2] - sky.box[5]; until = sky.box[2] + sky.box[5];   // the box: its middle and how far it goes from there
+                } if (from >= until) return;
+            for (SceneryPart& t : to.parts) if (t.prefab == n && t.path.find("skyline") != std::string::npos && !t.mesh.empty()) { Shape one; if (!read_shape(t.mesh, one)) continue; std::map<int, Shape> rows; for (size_t c = 0; c + 2 < one.corners.size(); c += 3) { float x = 0; for (size_t k = 0; k < 3; k++) x += one.places[one.corners[c + k] * 3] / 3; Shape& row = rows[int(std::lround(x * 20))]; for (size_t k = 0; k < 3; k++) { const uint32_t v = one.corners[c + k]; row.corners.push_back(uint32_t(row.colours.size())); row.colours.push_back(one.colours[v]); row.places.insert(row.places.end(), &one.places[v * 3], &one.places[v * 3] + 3); } }
+                bool any_row = false; for (auto& [x, row] : rows) { float a = 1e9f, b = -1e9f; for (size_t v = 0; v < row.places.size(); v += 3) { a = std::min(a, row.places[v + 2]); b = std::max(b, row.places[v + 2]); } if (b - a < 10) continue;
+                    for (const float end : {a, b}) { float low = 1e9f, high = -1e9f; for (size_t v = 0; v < row.places.size(); v += 3) if (std::abs(row.places[v + 2] - end) < 0.02f) { low = std::min(low, row.places[v + 1]); high = std::max(high, row.places[v + 1]); } if (high - low < 1 || (end == a ? end <= from : end >= until)) continue; say("    " + n + ": a row goes on from " + std::to_string(end) + " (" + std::to_string(from) + " to " + std::to_string(until) + ")"); Shape more; Matrix w; w.m[10] = -1; w.m[11] = 2 * end; add_shape(more, row, w); for (size_t v = 0; v < more.places.size(); v += 3) more.places[v + 2] = std::clamp(more.places[v + 2], from, until); add_shape(one, more, Matrix()); any_row = true; } }
+                if (any_row) t.mesh = make_mesh(last_part(n + t.path), one); } };
+        const int streets = r.changed; for (auto& [n, parts] : d->now) if (starts(n, "tom1_background")) { if (pairs.count(n)) {
+                std::vector<Part>& was_parts = d->old[pairs.at(n).old]; was_parts.erase(std::remove_if(was_parts.begin(), was_parts.end(), [](const Part& p) { return starts(last_part(p.path), "lq"); }), was_parts.end()); look_at(n, any, r);   // without the simple ones for slow phones
+                }
+            else if (!d->old_picture.empty()) { say("    " + n + ": not there"); for (const Part& p : parts) if (p.mesh.id && p.on) r.parts.push_back({n, p.path, {}, {}}); } }   // the horizon and the sky; without clouds if it had none
+        const bool own_sky = std::any_of(r.parts.begin(), r.parts.end(), [](const SceneryPart& p) { return starts(p.prefab, "tom1_background") && !p.sky.colours.empty(); }); if (!own_sky) r.parts.erase(std::remove_if(r.parts.begin(), r.parts.end(), [](const SceneryPart& p) { return starts(p.prefab, "tom1_background"); }), r.parts.end());   // without a sky of its own the horizon stays today's, which is made for wide windows
+        for (const char* n : {"tom1_background_city", "tom1_background_clouds"}) widen(n, r);
+        for (auto& [p, m] : pairs) if (starts(p, kHomes[0].yard)) { const size_t from = r.parts.size(); look_at(p, fixed(p) ? std::function<bool(const Part&, const Model&)>(any) : flat, r); if (p.find("_background") != std::string::npos && r.parts.size() > from) go_on(p, r); }
         SceneryLook l; l.category = "City themes"; l.world = "Tom1World"; l.fog = d->old_fog[l.world]; add_music(l, "musicTom"); const std::string tune = l.music.empty() ? "" : small(last_part(l.music[0])); if (n > 0) { snow /= n; autumn /= n; green /= n; }
         say("  the city: " + std::to_string(found) + " of " + std::to_string(all) + " sets, " + std::to_string(streets) + " changed; snow " + std::to_string(snow) + ", autumn " + std::to_string(autumn) + ", green " + std::to_string(green) + ", music " + tune);
         if (found * 2 >= all && streets >= 5) {   // told by its colours and its music
-            const char* name = snow > 0.14 ? "Christmas" : tune.find("chinese") != std::string::npos || tune.find("lunar") != std::string::npos ? "Chinese New Year" : autumn > 0.1 && tune.find("wackyplanet") != std::string::npos ? "Halloween" : autumn > 0.1 && tune.find("tomtheme") != std::string::npos ? "Fall" : green > 0.1 && tune.find("tomtheme") != std::string::npos ? "Default" : nullptr;
-            l.name = name ? name : "City from " + version; l.id = kCity + (name ? small(name) : version); for (char& c : l.id) if (c == ' ') c = '-'; take(r, l); }
+            const char* name = snow > 0.14 ? "Christmas" : tune.find("chin") != std::string::npos || tune.find("lunar") != std::string::npos ? "Chinatown" : tune.find("vegas") != std::string::npos ? "Las Vegas" : tune.find("wildwest") != std::string::npos ? "Wild West" : autumn > 0.1 && tune.find("wackyplanet") != std::string::npos ? "Halloween" : autumn > 0.1 && tune.find("tomtheme") != std::string::npos ? "Fall" : green > 0.1 && tune.find("tomtheme") != std::string::npos ? "Default" : nullptr;
+            l.name = name ? name : "City from " + version; l.id = kCity + (name ? small(name) : version); for (char& c : l.id) if (c == ' ') c = '-';
+            if (auto o = d->old_roads.find(kCityRoad); o != d->old_roads.end()) if (Texture t; read_texture(o->second.data(), o->second.size(), part_of, t)) if (const auto colour = etc_colour(t); !colour.empty() && sky_difference(colour, kAsphalt) > 6) { say("  a road of its own: " + std::to_string(colour[0]) + " " + std::to_string(colour[1]) + " " + std::to_string(colour[2])); l.textures.push_back(std::move(t)); }
+            // Obstacles of its own: they are called like the usual ones with something behind that, several with the same, and stand in the city's runs.
+            std::map<std::string, std::map<std::string, std::string>> own; for (auto& [o, p] : d->old) if (const size_t u = o.rfind('_'); u != std::string::npos && !sort_of(o).empty() && !d->now.count(o)) { const std::string end = o.substr(u); if (city.count(o.substr(0, u)) && std::none_of(end.begin(), end.end(), digit)) own[end][o] = o.substr(0, u); }
+            for (auto& [end, things] : own) if (things.size() >= 5 && !l.lost && !d->city_in.empty()) { LostKind k{"Tom1World", l.name + " (" + end + ")", things}; auto w = std::make_shared<LostWorld>(); if (find_lost_world(k, before, d->city_in, d->parts_in, part_of, d->current(), report, *w)) l.lost = w; }
+            take(r, l); }
     }
     for (auto& w : kWorlds) {
         std::set<std::string> list = d->pools[std::string(w.pools) + "World"]; for (auto& p : city) list.erase(p); const std::string own = small(w.pools) + "_background"; for (auto& [n, p] : d->now) if (starts(n, own)) list.insert(n);
@@ -244,18 +278,31 @@ std::vector<SceneryLook> Scenery::compare(const std::string& version, const std:
         Result r; bool ground = false; say(std::string("  ") + h.name + ":"); for (auto& [p, m] : pairs) if (starts(p, h.yard)) { ground |= p.find("_static") != std::string::npos; look_at(p, &h == kHomes ? std::function<bool(const Part&, const Model&)>([&, all = !fixed(p)](const Part& a, const Model& b) { return all && !flat(a, b); }) : any, r); }
         say(std::string("  ") + h.name + ": " + std::to_string(r.same) + " same, " + std::to_string(r.changed) + " changed, " + std::to_string(r.gone) + " gone"); if (ground && r.painted >= 3 && r.same + r.changed > 2 * r.gone) { SceneryLook l; l.id = h.id; l.category = "Homes"; l.name = h.name; take(r, l); }
     }
-    GameFiles before(all_of); for (auto& [world, in] : d->lost_in) {   // side worlds that are gone
-        const LostKind k{world, lost_name(world)}; auto w = std::make_shared<LostWorld>(); if (!find_lost_world(k, before, in, d->parts_in, part_of, d->current(), report, *w)) continue;
+    for (auto& [world, in] : d->lost_in) {   // side worlds that are gone
+        const LostKind k{world, lost_name(world), {}}; auto w = std::make_shared<LostWorld>(); if (!find_lost_world(k, before, in, d->parts_in, part_of, d->current(), report, *w)) continue;
         SceneryLook l; l.id = kSideWorld + w->key; l.category = "Side worlds"; l.name = k.name; for (auto& [event, paths] : w->events) l.music.insert(l.music.end(), paths.begin(), paths.end()); add_clips(l); l.music.clear(); l.lost = w; out.push_back(std::move(l)); }
     return out;
 }
 
+// A sky with colours the current game does not have: a copy of the material that is there, with a small picture of its own.
+static int64_t add_sky_to(const Bytes& file, const UnityFile& f, const std::map<int64_t, const UnityObject*>& by, int64_t like, const Sky& sky, Changes& c) {
+    const auto paint = by.find(like); if (paint == by.end() || sky.colours.size() != 48) return 0; const UnityObject* map = nullptr; for (auto& o : f.objects) if (o.type == 28 && texture_name(file.data() + o.start, o.size) == kSkies) map = &o; if (!map) return 0;
+    Texture t; t.name = "Sky_" + std::to_string(c.fresh.size()); t.width = 256; t.height = 4; t.format = 3; t.mips = 1; for (int y = 0; y < t.height; y++) for (int x = 0; x < t.width; x++) { const float at = float(x) * 15 / float(t.width - 1); const int i = std::min(int(at), 14); for (int k = 0; k < 3; k++) { const float a = float(sky.colours[size_t(i * 3 + k)]), b = float(sky.colours[size_t(i * 3 + 3 + k)]); t.data.push_back(uint8_t(a + (b - a) * (at - float(i)) + 0.5f)); } }
+    int64_t next = 0; for (auto& o : f.objects) next = std::max(next, o.id); for (auto& x : c.fresh) next = std::max(next, x.id);
+    auto named = [&](const UnityObject& o) { const uint32_t was = number<uint32_t>(file, o.start), n = uint32_t(t.name.size()); Bytes b(4); std::memcpy(b.data(), &n, 4); b.insert(b.end(), t.name.begin(), t.name.end()); while (b.size() % 4) b.push_back(0); b.insert(b.end(), file.begin() + std::ptrdiff_t(o.start + 4 + (was + 3) / 4 * 4), file.begin() + std::ptrdiff_t(o.start + o.size)); return b; };
+    Bytes b = named(*paint->second); auto after = [&](const std::string& name) { for (size_t i = 0; i + 4 + name.size() + 28 <= b.size(); i += 4) if (number<uint32_t>(b, i) == name.size() && std::equal(name.begin(), name.end(), b.begin() + std::ptrdiff_t(i + 4))) return i + 4 + (name.size() + 3) / 4 * 4; return size_t(0); }; const size_t value = after("_GradientValue"), picture = after("_MainTex"); if (!value || !picture) return 0;
+    c.fresh.push_back({next + 1, map->id, named(*map), t}); const int32_t here = 0; const int64_t id = next + 1; const float middle = 0.5f; std::memcpy(b.data() + value, &middle, 4); std::memcpy(b.data() + picture, &here, 4); std::memcpy(b.data() + picture + 4, &id, 8); std::memcpy(b.data() + picture + 12, &sky.wide, 4); std::memcpy(b.data() + picture + 20, &sky.from, 4);
+    c.fresh.push_back({next + 2, like, std::move(b), {}}); return next + 2;
+}
 bool Scenery::apply(const SceneryLook& l, Changes& c) const {
-    if (l.lost) { c.clips.insert(l.clips.begin(), l.clips.end()); return add_lost_world(*l.lost, d->current(), c, report); }
+    auto add_sky = [&](int64_t like, const Sky& sky, Changes& to) { if (report) report("  a sky of its own"); return add_sky_to(d->file, d->f, d->by, like, sky, to); };
+    if (l.lost && !add_lost_world(*l.lost, d->current(), c, report)) return false; if (l.lost && l.lost->instead.empty()) { c.clips.insert(l.clips.begin(), l.clips.end()); return true; }
     for (const SceneryPart& s : l.parts) if (auto n = d->now.find(s.prefab); n != d->now.end()) for (const Part& p : n->second) if (p.path == s.path) {
         if (!s.sky.colours.empty()) {   // another material of the game that has these colours and is the same otherwise
             const auto now = d->skies.find(p.material.id); if (now == d->skies.end() || !p.painted) continue; int64_t best = 0; float far = 99; for (auto& [id, x] : d->skies) if (x.first.rest == now->second.first.rest && sky_difference(x.second.colours, s.sky.colours) <= 6) if (const float f = std::abs(x.second.wide - s.sky.wide) + std::abs(x.second.from - s.sky.from); f < far) { far = f; best = id; }
-            if (best) { Bytes b(8); std::memcpy(b.data(), &best, 8); c.spots[p.painted] = b; } continue; }
+            if (!best) best = add_sky(p.material.id, s.sky, c); if (best) { Bytes b(8); std::memcpy(b.data(), &best, 8); c.spots[p.painted] = b; }
+            if (s.prefab == "tom1_background_gradient") for (auto& [id, o] : d->by) if (o->type == 4 && o->size > 52 && number<int64_t>(d->file, o->start + 4) == p.object) { const float wide = number<float>(d->file, o->start + 40) * 1.8f; Bytes b(4); std::memcpy(b.data(), &wide, 4); c.spots[o->start + 40] = b; }   // its edges show in a wide window as soon as it is not light blue
+            continue; }
         if (s.mesh.empty()) c.off.insert(p.active); else if (auto o = d->by.find(p.mesh.id); o != d->by.end() && o->second->type == 43) {
             c.objects[p.mesh.id] = s.mesh; if (s.layers.empty() || !p.painted) continue;   // the one that draws it needs a material for each layer: their number stands before the first
             for (auto& [id, r] : d->by) if (r->type == 23 && r->start < p.painted && p.painted < r->start + r->size && number<uint32_t>(d->file, p.painted - 8) == 1) {

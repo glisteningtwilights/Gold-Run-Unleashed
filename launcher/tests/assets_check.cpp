@@ -32,8 +32,8 @@ int main(int argc, char** argv) {
         Shape three; add_shape(three, back, m); Shape four; add_shape(four, three, m.inverse()); check(four.places == back.places, "moving a model there and back changes nothing");
     }
     {
-        LostWorld w, back; w.name = "SomeWorld"; w.key = "someworld"; w.air = {1, 2}; w.prefabs.push_back({"a", "b", -5, 3, {{"/x", "x", {1, 2, 3}, {}, "paint", {{4}}, false}}}); w.pieces.push_back({"one", {9}, {{0, "two"}}}); NewStage st; st.name = "stage"; st.picks.resize(8); st.picks[0].list.push_back({"one", 1, 10}); st.rest = {0, 0, 0, 0}; w.stages.push_back(st);
-        check(unpack(pack(w), back) && pack(back) == pack(w) && back.prefabs[0].id == -5 && !back.prefabs[0].parts[0].on && back.pieces[0].follows[0].second == "two" && !unpack({1, 2}, back), "a lost side world can be kept in a file");
+        LostWorld w, back; w.name = "SomeWorld"; w.key = "someworld"; w.air = {1, 2}; w.prefabs.push_back({"a", "b", -5, 3, {{"/x", "x", {1, 2, 3}, {}, "paint", {{4}}, false}}}); w.pieces.push_back({"one", {9}, {{0, "two"}}}); NewStage st; st.name = "stage"; st.picks.resize(8); st.picks[0].list.push_back({"one", 1, 10}); st.rest = {0, 0, 0, 0}; w.stages.push_back(st); w.instead[-7] = 9;
+        check(unpack(pack(w), back) && pack(back) == pack(w) && back.prefabs[0].id == -5 && !back.prefabs[0].parts[0].on && back.pieces[0].follows[0].second == "two" && back.instead.at(-7) == 9 && !unpack({1, 2}, back), "a lost side world can be kept in a file");
         // Something to run into from 2017: whose, which material, a switch, size, middle. Today it is a script with the middle first.
         Bytes box(24, 0); box[4] = 7; auto put = [&](float x) { const auto* p = reinterpret_cast<const uint8_t*>(&x); box.insert(box.end(), p, p + 4); }; box.insert(box.end(), {1, 1, 0, 0}); for (float x : {1.f, 2.f, 8.f, 0.f, 1.f, 4.f}) put(x);
         UnityFile f; f.old = true; UnityObject o; o.id = 5; o.size = uint32_t(box.size()); o.type = 65; f.objects.push_back(o); const Older now = bring_up_to_date(box, f, [](const std::string&, int64_t) { return std::string(); }); const UnityObject& n = now.f.objects[0];

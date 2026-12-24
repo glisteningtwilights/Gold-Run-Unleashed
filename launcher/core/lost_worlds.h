@@ -23,6 +23,7 @@ struct LostWorld {
     std::vector<float> air; std::vector<Backdrop> backdrops; std::string road; Bytes entrance, rules; int32_t ride = 0; std::string vehicle, floor; Bytes camera;   // air: fog and how the ground bends; rules: whether the road shows, the subways are cleared, one looks back, the robber is there, on which board one rides, and where one falls to; ride: whose movements it needs; vehicle: which of the prefabs is for that; floor: the shape of the road, which also says how its picture is laid on; camera: 18 numbers on how it follows
     std::vector<NewPrefab> prefabs; std::vector<NewPaint> paints; std::vector<Texture> textures; std::map<std::string, Bytes> script_ids; std::vector<NewPiece> pieces; std::vector<NewStage> stages;
     std::vector<std::string> music; std::map<std::string, std::vector<std::string>> events;       // the audio events it plays, and what those are made of that the current game does not have
+    std::map<int32_t, int32_t> instead;                                  // not a world, but things of the city's own in an older version: the numbers of the current game's prefabs and of those that stand in the city instead
 };
 Bytes pack(const LostWorld& w);
 bool unpack(const Bytes& b, LostWorld& w);
@@ -30,7 +31,7 @@ bool unpack(const Bytes& b, LostWorld& w);
 // What one can ride on in a side world: the RunnerTrigger that starts it, WorldConfig.BoardingWorldType (-1: any), the PropType, the vehicle's prefab, and the world of the current game that is the pattern. On foot it is Santa's Village.
 struct Ride { int trigger, board, prop; const char *vehicle, *like, *name; bool known; };   // known: false for what cannot be brought back yet
 const std::vector<Ride>& rides();
-struct LostKind { std::string world, name; };                            // "CandyWorld", "Candy"
+struct LostKind { std::string world, name; std::map<std::string, std::string> things; };   // "CandyWorld", "Candy"; things: only these prefabs, each with the one of the current game whose place it takes
 struct WhereThings { std::map<int32_t, std::set<std::string>> by_number; std::map<std::string, std::set<std::string>> by_name; };   // the files that have the prefab with a number, or a vehicle
 
 // The files of one version of the game, each read only once.
