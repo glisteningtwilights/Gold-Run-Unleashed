@@ -1,7 +1,9 @@
 // Dev check for the Assets tab's files. usage: launcher_assets_check [<folder of an installed game> <old APK>...]; without arguments only the parts that need no game are checked.
 #include "assets.h"
+#include "events.h"
 #include "lost_worlds.h"
 #include "renew.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -42,6 +44,7 @@ int main(int argc, char** argv) {
         Bytes motion(12, 0); for (int32_t v : {1, 0, 7, 0, 1, 0, 8, 0, 2, 1, 3}) number(motion, v); const Renewed moves = renew(kMotion, motion.data(), motion.size()); check(moves && moves.data.size() == motion.size() - 12 + 4 && moves.links.size() == 2 && moves.links[1].second == 32 && !renew(kMotion, motion.data(), motion.size() - 4), "what plays animations is brought up to date");
         Bytes machine(28, 0); for (int32_t v : {0, 5, 1, 0, 0, 1, 1, 0, 0, 9, 0, 21, 0, 1, 0, 1, 0, 1, 0}) number(machine, v); const Renewed clips = renew_script("AnimationStateMachine", machine.data(), machine.size(), kind); check(kind == "AnimationStateMachineOld" && clips.data.size() == machine.size() - 28 + 4 && clips.links.size() == 1 && clips.links[0].second == machine.size() - 36, "and what chooses them");
         check(side_world_there({}, "ancientworld") && !side_world_there({}, "candyworld"), "a lost side world is only there with a version that has it");
+        std::set<std::string> ids; for (auto& w : side_worlds()) ids.insert(w.id); check(ids.size() == side_worlds().size() && std::includes(ids.begin(), ids.end(), own_side_worlds().begin(), own_side_worlds().end()) && !side_world_there({}, "futuristicworld"), "every side world has a name, the current game's own ones too");
     }
     if (argc > 2) {
         Layout l; l.root = l.program = argv[1]; AssetChoices c;

@@ -1,4 +1,5 @@
 #include "scenery.h"
+#include "events.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -58,6 +59,10 @@ std::vector<int> sky_row(const Texture& t, float value) {
     for (int i = 0; i < 16; i++) for (int c = 0; c < 3; c++) o.push_back(t.data[(size_t(row) * size_t(t.width) + size_t(i * (t.width - 1) / 15)) * 3 + size_t(c)]); return o;
 }
 int sky_difference(const std::vector<int>& a, const std::vector<int>& b) { if (a.size() != b.size() || a.empty()) return 999; int d = 0; for (size_t i = 0; i < a.size(); i++) d = std::max(d, std::abs(a[i] - b[i])); return d; }
+const char* lost_name(const std::string& world) {   // of a side world the current game no longer has
+    if (world.size() < 8 || world.compare(world.size() - 5, 5, "World") != 0) return nullptr; const std::string id = small(world); if (own_side_worlds().count(id)) return nullptr;
+    for (auto& w : side_worlds()) if (w.id == id) return w.name; return nullptr;
+}
 const std::string kNightLights = "/glow";                                 // in old streets: lit windows and their light on the pavement: the game switched them on at night only, which today's streets do without
 constexpr double kColour = 0.08, kSize = 0.25;                            // less than this is another version of the engine packing the same model
 }  // namespace
@@ -67,7 +72,7 @@ struct Scenery::Data {
     Bytes file; UnityFile f; std::map<int64_t, const UnityObject*> by; std::map<std::string, std::vector<Part>> now; std::map<std::string, std::set<std::string>> pools; std::set<std::string> families, sorts;
     std::map<std::string, std::vector<Part>> old; std::map<std::string, std::vector<std::string>> old_music; std::map<int64_t, Model> models; std::map<int64_t, std::pair<Paint, Sky>> skies; Texture picture; Bytes old_picture; std::map<std::string, std::vector<float>> old_fog; std::map<std::string, float> old_view; DataFile game; FindBytes outside;
     std::map<std::string, int64_t> pieces, materials; std::map<std::string, int32_t> ids; std::map<std::string, std::string> roads;   // what runs are made of, the numbers of the prefabs in it, the picture on each world's road
-    std::map<std::string, std::string> lost_in; std::set<std::string> lost_parts; std::map<std::string, Bytes> others;   // where the settings of lost worlds are, and the files with prefabs of theirs; other files of the current game
+    std::map<std::string, std::string> lost_in; WhereThings parts_in; std::map<std::string, Bytes> others;   // where the settings of lost worlds are, and in which files prefabs are; other files of the current game
     GameFiles now_files{[this](const std::string& n) -> const Bytes& { if (n == "resources.assets") return file; auto i = others.find(n); if (i == others.end()) { Bytes b; for (auto& e : game.nodes()) if (e.name == n) b = game.read(e.start, e.size); i = others.emplace(n, std::move(b)).first; } return i->second; }};
     NowGame current() { return {now_files, now, pools, materials}; }
     PrefabIds old_ids; std::set<std::string> old_piece_files; std::map<std::string, Bytes> old_roads;
@@ -106,8 +111,9 @@ bool Scenery::open(const std::filesystem::path& data, std::string& error) {
 }
 
 void Scenery::read(const std::string& name, const Bytes& file, const UnityFile& f) {
-    for (auto& k : lost_kinds()) for (auto& o : f.objects) if (o.type == 114 && o.size > 200 && text_at(file, o.start + 28) == k.world) d->lost_in[k.world] = name;
-        else if (o.type == 1) if (const uint32_t n = number<uint32_t>(file, o.start), each = f.old ? 16 : 12; n < 100 && (small(text_at(file, o.start + 8 + n * each)).find(k.tag) != std::string::npos || (*k.vehicle && text_at(file, o.start + 8 + n * each) == k.vehicle))) d->lost_parts.insert(name);
+    for (auto& o : f.objects) if (o.type == 114 && o.size > 36) { if (!number<uint32_t>(file, o.start + 28)) { if (const int32_t id = number<int32_t>(file, o.start + 32); std::abs(int64_t(id)) > 1000000) d->parts_in.by_number[id].insert(name); }   // prefabs are known by large numbers
+            else if (const std::string n = o.size > 200 ? text_at(file, o.start + 28) : ""; lost_name(n)) d->lost_in[n] = name; }
+        else if (o.type == 1) if (const uint32_t n = number<uint32_t>(file, o.start); n < 100) if (const std::string t = text_at(file, o.start + 8 + n * (f.old ? 16 : 12)); std::any_of(rides().begin(), rides().end(), [&](const Ride& r) { return t == r.vehicle; })) d->parts_in.by_name[t].insert(name);
     std::map<int64_t, std::string> outer; for (auto& [n, parts] : prefabs(file, f, [&](const std::string& s) { return d->families.count(family(s)) || d->sorts.count(sort_of(s)) || (s.size() > 4 && d->families.count(s.substr(0, s.size() - 4))); })) {
         const std::string key = n.substr(0, n.find('~')); outer[parts[0].object] = key; auto& have = d->old[key]; if (have.size() >= parts.size()) continue; have = parts; for (Part& p : have) for (Ref* r : {&p.mesh, &p.material}) if (r->file.empty()) r->file = name; }
     for (auto& o : f.objects) if (o.type == 114 && o.size > 36) { if (auto p = outer.find(number<int64_t>(file, o.start + 4)); p != outer.end() && !number<uint32_t>(file, o.start + 28)) d->old_ids.emplace(number<int32_t>(file, o.start + 32), p->second); else if (d->pieces.count(text_at(file, o.start + 28))) d->old_piece_files.insert(name); }
@@ -238,9 +244,9 @@ std::vector<SceneryLook> Scenery::compare(const std::string& version, const std:
         Result r; bool ground = false; say(std::string("  ") + h.name + ":"); for (auto& [p, m] : pairs) if (starts(p, h.yard)) { ground |= p.find("_static") != std::string::npos; look_at(p, &h == kHomes ? std::function<bool(const Part&, const Model&)>([&, all = !fixed(p)](const Part& a, const Model& b) { return all && !flat(a, b); }) : any, r); }
         say(std::string("  ") + h.name + ": " + std::to_string(r.same) + " same, " + std::to_string(r.changed) + " changed, " + std::to_string(r.gone) + " gone"); if (ground && r.painted >= 3 && r.same + r.changed > 2 * r.gone) { SceneryLook l; l.id = h.id; l.category = "Homes"; l.name = h.name; take(r, l); }
     }
-    GameFiles before(all_of); for (auto& k : lost_kinds()) if (const auto in = d->lost_in.find(k.world); in != d->lost_in.end()) {   // side worlds that are gone
-        auto w = std::make_shared<LostWorld>(); if (!find_lost_world(k, before, in->second, d->lost_parts, part_of, d->current(), report, *w)) continue;
-        SceneryLook l; l.id = kSideWorld + k.id; l.category = "Side worlds"; l.name = k.name; for (auto& [event, paths] : w->events) l.music.insert(l.music.end(), paths.begin(), paths.end()); add_clips(l); l.music.clear(); l.lost = w; out.push_back(std::move(l)); }
+    GameFiles before(all_of); for (auto& [world, in] : d->lost_in) {   // side worlds that are gone
+        const LostKind k{world, lost_name(world)}; auto w = std::make_shared<LostWorld>(); if (!find_lost_world(k, before, in, d->parts_in, part_of, d->current(), report, *w)) continue;
+        SceneryLook l; l.id = kSideWorld + w->key; l.category = "Side worlds"; l.name = k.name; for (auto& [event, paths] : w->events) l.music.insert(l.music.end(), paths.begin(), paths.end()); add_clips(l); l.music.clear(); l.lost = w; out.push_back(std::move(l)); }
     return out;
 }
 

@@ -27,8 +27,11 @@ struct LostWorld {
 Bytes pack(const LostWorld& w);
 bool unpack(const Bytes& b, LostWorld& w);
 
-struct LostKind { const char *world, *id, *name, *tag, *like, *like_tag; int32_t ride; const char* vehicle; };   // the tag is what its prefabs have in their names; ride: PropType, 0 for none; vehicle: the prefab of what one rides on there, if the game has lost that too
-const std::vector<LostKind>& lost_kinds();
+// What one can ride on in a side world: the RunnerTrigger that starts it, WorldConfig.BoardingWorldType (-1: any), the PropType, the vehicle's prefab, and the world of the current game that is the pattern. On foot it is Santa's Village.
+struct Ride { int trigger, board, prop; const char *vehicle, *like, *name; bool known; };   // known: false for what cannot be brought back yet
+const std::vector<Ride>& rides();
+struct LostKind { std::string world, name; };                            // "CandyWorld", "Candy"
+struct WhereThings { std::map<int32_t, std::set<std::string>> by_number; std::map<std::string, std::set<std::string>> by_name; };   // the files that have the prefab with a number, or a vehicle
 
 // The files of one version of the game, each read only once.
 class GameFiles {
@@ -48,8 +51,8 @@ using Prefabs = std::map<std::string, std::vector<Part>>;                // as p
 struct NowGame { GameFiles& files; const Prefabs& prefabs; const std::map<std::string, std::set<std::string>>& pools; const std::map<std::string, int64_t>& materials; };   // the current one: everything is in resources.assets
 using Report = std::function<void(const std::string&)>;
 
-// `settings`: the file its settings are in; `parts`: the files that have prefabs in them; `other`: finds what is kept outside of those. False if something it needs is missing.
-bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& settings, const std::set<std::string>& parts, const FindBytes& other, const NowGame& now, const Report& say, LostWorld& out);
+// `settings`: the file its settings are in; `other`: finds what is kept outside of the files. False if it is not a side world (those have a way in of their own) or something it needs is missing.
+bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& settings, const WhereThings& parts, const FindBytes& other, const NowGame& now, const Report& say, LostWorld& out);
 bool add_lost_world(const LostWorld& w, const NowGame& now, Changes& changes, const Report& say);
 
 using Follows = std::vector<std::pair<uint32_t, int64_t>>;                // where in a piece another one is named that may come after it, and which

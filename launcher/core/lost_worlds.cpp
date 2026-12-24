@@ -9,7 +9,7 @@
 namespace gru_launcher {
 using nlohmann::json;
 namespace {
-const std::string kMain = "resources.assets", kPools = "PrefabPoolsConfig", kThings = "Outfit7.TalkingTomGoldRun.Runner.Placeables", kCode = "Outfit7.TalkingTomGoldRun";
+const std::string kMain = "resources.assets", kPools = "PrefabPoolsConfig", kThings = "Outfit7.TalkingTomGoldRun.Runner.Placeables", kPainted = "VertexColorEnv", kCode = "Outfit7.TalkingTomGoldRun";
 enum Kind { kObject = 1, kPlace = 4, kPaint = 21, kDrawn = 23, kPicture = 28, kShown = 33, kModel = 43, kScript = 114, kClass = 115 };   // Unity's numbers
 const std::map<std::string, std::string> kRenamed = {{"Outfit7/Runner/VeniceRoad", "Outfit7/Runner/EnvWithTexture"}};   // shaders that do the same under another name today; the player makes the canals flow (old_worlds.cpp)
 const std::map<std::string, std::string> kMoved = {{"hank2_over_bananapeel", "bananapeel"}};   // prefabs that are still there under another name
@@ -65,6 +65,16 @@ std::map<std::string, std::pair<size_t, size_t>> numbers_in(const Bytes& b) {
 }
 std::string shader_name(const GameFiles::At& s) {   // the first text in it with a folder, such as "Runner/Env"
     if (s && s.o->type == 48) for (size_t i = 0; i + 8 <= s.size(); i += 4) { Reader r{s.p(), s.size(), i}; const std::string n = r.text(); if (r.ok && n.size() > 5 && n.find('/') != std::string::npos && std::isalpha(static_cast<unsigned char>(n[0])) && std::all_of(n.begin(), n.end(), [](unsigned char c) { return std::isalnum(c) || c == '/' || c == ' ' || c == '_' || c == '-'; })) return n; } return ""; }
+// A floor of which one side was painted and the other was forgotten and is black: nobody saw it on a phone, but a wide window shows it. It gets the colour of its mirror image.
+void paint_forgotten(Bytes& mesh) {
+    Shape s; if (!read_shape(mesh, s)) return; auto black = [&](uint32_t i) { return !(s.colours[i] & 0xffffff); }; auto near = [](float a, float b) { return std::abs(a - b) < 0.02f; }; std::vector<uint32_t> forgotten, painted;
+    for (size_t i = 0; i + 2 < s.corners.size(); i += 3) { const uint32_t* c = &s.corners[i]; float a[3], b[3], x[3]; for (int k = 0; k < 3; k++) { a[k] = s.places[c[1] * 3 + size_t(k)] - s.places[c[0] * 3 + size_t(k)]; b[k] = s.places[c[2] * 3 + size_t(k)] - s.places[c[0] * 3 + size_t(k)]; }
+        for (int k = 0; k < 3; k++) x[k] = a[(k + 1) % 3] * b[(k + 2) % 3] - a[(k + 2) % 3] * b[(k + 1) % 3]; if (x[0] * x[0] + x[1] * x[1] + x[2] * x[2] < 0.36f) continue;   // only what is larger than 0.3 square metres
+        if (black(c[0]) && black(c[1]) && black(c[2])) forgotten.insert(forgotten.end(), c, c + 3); else if (!black(c[0]) && !black(c[1]) && !black(c[2])) painted.insert(painted.end(), c, c + 3); }
+    bool any = false; for (size_t i = 0; i < forgotten.size(); i += 3) { uint32_t colour[3]; int found = 0; for (size_t k = 0; k < 3; k++) { const float* p = &s.places[forgotten[i + k] * 3]; for (uint32_t j : painted) if (const float* q = &s.places[j * 3]; near(p[0], -q[0]) && near(p[1], q[1]) && near(p[2], q[2])) { colour[k] = s.colours[j]; found++; break; } }
+        if (found == 3) for (size_t k = 0; k < 3; k++) { s.colours[forgotten[i + k]] = colour[k]; any = true; } }
+    if (any) mesh = make_mesh(Reader{mesh.data(), mesh.size()}.text(), s);
+}
 // Where the number is that says when a material is drawn; 0 if it cannot be told.
 size_t order_in(const Bytes& b, bool now) { Reader r{b.data(), b.size()}; r.text(); r.skip(12); if (now) { for (int i = 0; i < 2; i++) for (uint32_t n = r.count(100); n--;) r.text(); } else r.text(); r.skip(8); const int32_t v = get<int32_t>(b, r.at); return r.ok && v >= -1 && v <= 5000 ? r.at : 0; }
 GameFiles::At road_of(GameFiles& files, const GameFiles::At& world, size_t& at) {   // the last material, and from which speed it is a fast stretch
@@ -82,7 +92,8 @@ bool air_in(const uint8_t* p, size_t n, bool now, size_t& at, std::vector<float>
 }
 }  // namespace
 
-const std::vector<LostKind>& lost_kinds() { static const std::vector<LostKind> v = {{"CandyWorld", "candyworld", "Candy", "candyland", "SantaWorld", "santavillage", 0, ""}, {"VeniceWorld", "veniceworld", "Venice Canals", "venice", "OlympicWorld", "winterolympic", 8, "Surfboard"}, {"WildWestWorld", "wildwestworld", "Wild West", "wildwest", "AncientWorld", "ancientruins", 3, "Cart"}}; return v; }
+const std::vector<Ride>& rides() { static const std::vector<Ride> v = {{11, 2, 8, "Surfboard", "OlympicWorld", "surfboard", true}, {16, -1, 3, "Cart", "AncientWorld", "mine cart", true},
+    {11, 1, 0, "", "OlympicWorld", "skateboard", false}, {14, -1, 0, "", "", "wingsuit", false}, {18, -1, 0, "", "", "swimming gear", false}, {20, -1, 0, "", "", "spacesuit", false}}; return v; }
 
 const GameFiles::One* GameFiles::open(const std::string& file) {
     if (auto i = have_.find(file); i != have_.end()) return i->second.bytes ? &i->second : nullptr; One& o = have_[file];
@@ -129,6 +140,8 @@ std::set<int32_t> used_in(const Bytes& piece) {   // the numbers of the prefabs 
     return out;
 }
 }  // namespace
+namespace { std::vector<int> triggers_in(const Bytes& piece) {   // what starts and ends in it
+    std::vector<int> out; for (size_t i = 0; i + 40 < piece.size(); i += 4) { Reader h{piece.data(), piece.size(), i}; if (h.text() != "RunnerTriggerProxyReference" || !h.ok) continue; h.text(); h.text(); h.skip(28); out.push_back(h.take<int32_t>()); } return out; } }
 bool read_stage(const uint8_t* p, size_t n, bool now, const std::function<std::string(int64_t)>& piece, NewStage& out) {
     Reader r{p, n, kName}; out = {}; out.name = r.text(); for (int k = 0; k < 8; k++) {   // eight lists, each for another moment of the run
         NewStage::Picks l; for (uint32_t i = r.count(1000); i--;) { NewStage::Pick x; if (r.take<int32_t>()) return false; const int64_t id = r.take<int64_t>(); if (id) { x.piece = piece(id); if (x.piece.empty()) return false; } x.on = r.take<int32_t>(); x.weight = r.take<int32_t>(); if (now) r.take<int32_t>(); l.list.push_back(x); } l.kind = r.take<int32_t>(); if (!r.ok) return false; out.picks.push_back(l); }
@@ -139,22 +152,33 @@ Bytes write_stage(const NewStage& s, const std::function<int64_t(const std::stri
 }
 
 // ---- out of the older version ----
-bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& settings, const std::set<std::string>& parts, const FindBytes& other, const NowGame& now, const Report& tell, LostWorld& w) {
-    using At = GameFiles::At; auto say = [&](const std::string& s) { if (tell) tell("  " + std::string(kind.name) + ": " + s); }; auto no = [&](const std::string& s) { say(s); return false; };
-    w = {}; w.name = kind.world; w.key = kind.id; w.like = kind.like; const auto* home = old.open(settings); const auto* game = now.files.open(kMain); if (!home || !game) return no("its settings cannot be read");
+bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& settings, const WhereThings& parts, const FindBytes& other, const NowGame& now, const Report& tell, LostWorld& w) {
+    using At = GameFiles::At; auto say = [&](const std::string& s) { if (tell) tell("  " + kind.name + ": " + s); }; auto no = [&](const std::string& s) { say(s); return false; };
+    w = {}; w.name = kind.world; w.key = small(kind.world); const auto* home = old.open(settings); const auto* game = now.files.open(kMain); if (!home || !game) return no("its settings cannot be read");
     auto named = [](GameFiles& files, const std::string& file, int type, const std::string& name) { At a; if (const auto* in = files.open(file)) for (auto& o : in->f.objects) if (o.type == type) { At x{file, in, &o}; if (name_of(x) == name) return x; } return a; };
-    const At mine = named(old, settings, kScript, w.name), like = named(now.files, kMain, kScript, w.like); if (!mine || !like) return no("its settings are not there");
+    const At mine = named(old, settings, kScript, w.name); if (!mine) return no("its settings are not there");
+    At entrance; for (size_t i = mine.size() / 4 * 4; i >= kNumber + 12 && !entrance; i -= 4) if (const At a = old.follow(mine, i - 12); a && a.o->type == kModel && has(small(name_of(a)), "entrance")) entrance = a; if (!entrance) return no("it is not a side world");
+    size_t road_at = 0, now_at = 0; const At road = road_of(old, mine, road_at); if (!road || road_at + 48 > mine.size()) return no("its road cannot be read");
+    w.rules.assign(mine.p() + road_at + 16, mine.p() + road_at + (mine.in->old ? 24 : 48)); if (mine.in->old) for (int32_t x : {1, 1, 0, 0, 0, 0}) put(w.rules, x);   // the rest came later: one looks back, the robber is there, no board, nowhere else to fall to
     // The stretches of its runs and the pieces they are made of.
     auto stages_of = [](GameFiles& files, const At& world) { std::map<std::string, At> out; for (size_t i = kNumber; i + 12 <= world.size(); i += 4) if (const At a = files.follow(world, i); a && a.o->type == kScript && files.script(a) == "LevelBlockEntry") out[name_of(a)] = a; return out; };
-    const auto stages = stages_of(old, mine), wanted = stages_of(now.files, like); std::map<std::string, At> pieces;
+    const auto stages = stages_of(old, mine); std::map<std::string, At> pieces;
     for (auto& [n, a] : stages) { NewStage s; if (!read_stage(a.p(), a.size(), false, [&](int64_t id) { const At p = old.at(a.file, id); const std::string name = p ? name_of(p) : ""; if (!name.empty()) pieces[name] = p; return name; }, s)) return no(n + " cannot be read"); w.stages.push_back(s); }
-    for (auto& [n, a] : wanted) if (std::none_of(stages.begin(), stages.end(), [&](auto& s) { return after_first(s.first) == after_first(n); })) return no("it has nothing like " + n);
     std::set<int32_t> used; std::set<std::string> done; for (bool more = true; more;) { more = false; for (auto& [n, a] : std::map<std::string, At>(pieces)) if (done.insert(n).second) {   // and those that are only named by others
         NewPiece p; p.name = n; Follows follows; p.data = piece_from_2020(a.p(), a.size(), follows); if (p.data.empty()) return no(n + " cannot be read"); const auto in = used_in(p.data); used.insert(in.begin(), in.end()); more = true;
         for (auto& [where, id] : follows) { const At f = old.at(a.file, id); const std::string next = f ? name_of(f) : ""; if (id && next.empty()) return no(n + " cannot be read"); p.follows.push_back({where, next}); if (f) pieces.emplace(next, f); } w.pieces.push_back(std::move(p)); } }
 
+    // What one rides on there.
+    const Ride* ride = nullptr; const int board = get<int32_t>(w.rules, 16); for (auto& p : w.pieces) for (int t : triggers_in(p.data)) for (auto& r : rides()) if (!ride && r.trigger == t && (r.board < 0 || r.board == board)) ride = &r;
+    if (ride && !ride->known) return no("one goes there with a " + std::string(ride->name) + ", which is not possible yet");
+    if (ride) { w.ride = ride->prop; w.vehicle = ride->vehicle; } w.like = ride ? ride->like : "SantaWorld"; const At like = named(now.files, kMain, kScript, w.like); if (!like) return no("the current game has no " + w.like);
+    for (auto& [n, a] : stages_of(now.files, like)) if (std::none_of(stages.begin(), stages.end(), [&](auto& s) { return after_first(s.first) == after_first(n); })) return no("it has nothing like " + n);
+
     // Its prefabs: those in the pieces that the current game does not have, and the backdrops.
-    std::map<std::string, At> shared; std::map<std::string, std::map<int64_t, const std::vector<Part>*>> outer; std::map<std::string, Prefabs> prefabs_in; for (auto& f : parts) if (const auto* in = old.open(f)) { auto& list = prefabs_in[f] = prefabs(*in->bytes, in->f, [&](const std::string& n) { return has(n, kind.tag) || now.prefabs.count(n) || kMoved.count(n); }); for (auto& [n, p] : list) { outer[f][p[0].object] = &p; if (now.prefabs.count(n)) shared.emplace(n, old.at(f, p[0].object)); } }
+    std::set<std::string> files; auto files_with = [&](int32_t id) { if (auto i = parts.by_number.find(id); i != parts.by_number.end()) files.insert(i->second.begin(), i->second.end()); }; for (auto& p : w.pieces) for (size_t i : prefab_numbers(p.data)) files_with(get<int32_t>(p.data, i));
+    size_t at = 0; if (!air_in(mine.p(), mine.size(), false, at, w.air)) return no("its fog cannot be read");
+    { Reader r{mine.p(), mine.size(), at + 80}; for (uint32_t i = r.count(8); i--;) { if (const At g = old.follow(mine, r.at)) files.insert(g.file); r.skip(24); } }
+    std::map<std::string, At> shared; std::map<std::string, std::map<int64_t, const std::vector<Part>*>> outer; std::map<std::string, Prefabs> prefabs_in; for (auto& f : files) if (const auto* in = old.open(f)) { auto& list = prefabs_in[f] = prefabs(*in->bytes, in->f, [](const std::string&) { return true; }); for (auto& [n, p] : list) { outer[f][p[0].object] = &p; if (now.prefabs.count(n)) shared.emplace(n, old.at(f, p[0].object)); } }
     std::map<int32_t, At> roots; for (auto& [f, list] : outer) { const auto* in = old.open(f); for (auto& o : in->f.objects) if (o.type == kScript && o.size > 36) { At a{f, in, &o}; const Bytes start(a.p(), a.p() + 36); if (get<uint32_t>(start, kName)) continue; if (const int32_t id = get<int32_t>(start, kNumber); (mine.in->old ? std::abs(int64_t(id)) > 99999 : used.count(id) != 0) && !get<int32_t>(start, 0)) if (auto g = list.find(get<int64_t>(start, 4)); g != list.end()) roots.emplace(id, a); } }
     std::set<int32_t> known; std::map<int64_t, int32_t> number_of; for (auto& o : game->f.objects) if (o.type == kScript && o.size > 36) { At a{kMain, game, &o}; const Bytes start(a.p(), a.p() + 36); if (get<uint32_t>(start, kName)) continue; const int32_t id = get<int32_t>(start, kNumber); known.insert(id); if (std::abs(int64_t(id)) > 99999) number_of.emplace(get<int64_t>(start, 4), id); }
     if (mine.in->old) {   // all prefabs had other numbers then; those that are still there go by their names
@@ -163,14 +187,17 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
         used.clear(); for (auto& p : w.pieces) { for (size_t at : prefab_numbers(p.data)) if (auto t = today.find(get<int32_t>(p.data, at)); t != today.end()) set(p.data, at, t->second); const auto in = used_in(p.data); used.insert(in.begin(), in.end()); }
         std::map<int32_t, At> there; for (auto& [id, a] : roots) if (used.count(id) && !today.count(id)) there.emplace(id, a); roots = std::move(there); }
     for (int32_t id : used) if (!known.count(id) && !roots.count(id)) return no("something in its runs is not in either version (" + std::to_string(id) + ")");
-    size_t at = 0; if (!air_in(mine.p(), mine.size(), false, at, w.air)) return no("its fog cannot be read");
     std::vector<std::pair<At, int32_t>> want; for (auto& [id, a] : roots) if (!known.count(id)) want.push_back({old.follow(a, 0), id});
     { Reader r{mine.p(), mine.size(), at + 80}; for (uint32_t i = r.count(8); i--;) { const At g = old.follow(mine, r.at); r.skip(12); Backdrop b; b.follows = r.take<float>(); b.off = r.take<float>(); r.skip(4); if (!g || !outer[g.file].count(g.o->id)) return no("a backdrop cannot be read"); Reader t{g.p(), g.size()}; t.skip(size_t(t.count(100)) * 12 + 4); b.prefab = t.text(); w.backdrops.push_back(b); want.push_back({g, 0}); } }
 
     // For each the one of the current game that has the same parts, best of the same name, else what one runs into has to be alike.
     std::map<std::string, std::multiset<std::string>> now_kinds; for (auto& [n, p] : now.prefabs) if (const auto t = tree(now.files, now.files.at(kMain, p[0].object)); !t.empty()) now_kinds[n] = kinds(now.files, t[0]);
-    const auto pool = now.pools.find(w.like); const std::string tag = kind.tag, like_tag = kind.like_tag;
     auto bare = [](std::string s, const std::string& t) { for (const std::string& x : {t + "_", "_" + t, t}) if (const size_t p = s.find(x); p != std::string::npos) { s.erase(p, x.size()); break; } return s; };
+    // What the names of its own things have in them, and those of the world it is made after.
+    auto name_at = [&](const At& g) { Reader r{g.p(), g.size()}; r.skip(size_t(r.count(100)) * 12 + 4); return small(r.text()); }; auto tag_of = [](const std::set<std::string>& names) { std::map<std::string, int> seen; for (auto& n : names) { std::set<std::string> words; std::string x; for (char c : n + "_") if (c != '_') x += c; else { if (x.size() > 3) words.insert(x); x.clear(); } for (auto& y : words) seen[y]++; }
+        std::string best; for (auto& [x, k] : seen) if (best.empty() || k > seen[best]) best = x; return best; };
+    std::set<std::string> names, others; for (auto& [g, id] : want) names.insert(name_at(g)); const auto pool = now.pools.find(w.like), everywhere = now.pools.find("Global"); if (pool != now.pools.end()) for (auto& n : pool->second) if (everywhere == now.pools.end() || !everywhere->second.count(n)) others.insert(n);
+    const std::string tag = tag_of(names), like_tag = tag_of(others); say("named " + tag + ", made after " + w.like + " (" + like_tag + ")");
     // New materials, each with the one it is made after: one with the same shader.
     std::map<std::string, std::pair<At, std::string>> paints; std::map<int64_t, std::string> shaders; auto shader_of = [&](GameFiles& files, const At& m) { Reader r{m.p(), m.size()}; r.text(); const At x = files.follow(m, r.at); if (!x) return std::string(); if (&files != &now.files) return shader_name(x); auto [i, fresh] = shaders.emplace(x.o->id, ""); if (fresh) i->second = shader_name(x); return i->second; };
     auto can_paint = [&](const At& m, const std::string& after) {
@@ -185,7 +212,7 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
         for (auto& n : nodes) {   // what cannot be taken over is left out, unless it is the whole
             bool good = std::none_of(gone.begin(), gone.end(), [&](const std::string& g) { return starts(n.path, g + "/"); }); std::string why; NewPart p; p.path = n.path; const Part& q = *seen.at(n.thing.o->id); int boxes = 0, scripts = 0; std::vector<std::pair<int64_t, Own>> mine; const int here = int(o.parts.size());
             for (auto& c : n.parts) { const int type = c.o->type; if (type == kShown || type == kDrawn) mine.push_back({c.o->id, {type, here, 0}}); else if (box(old, c)) { p.boxes.push_back(box_of(c)); mine.push_back({c.o->id, {kScript, here, boxes++}}); } else if (type == kScript || type == kMotion || type == kTrail || type == kSparks || type == kSparksDrawn) mine.push_back({c.o->id, {-1, here, scripts++}}); else if (type == kSkinned) bent.push_back(c); else { good = false; why = "it has something of kind " + std::to_string(type); } }
-            if (good && q.mesh.id && q.material.id) { const At m = old.at(q.mesh.file.empty() ? n.thing.file : last_part(q.mesh.file), q.mesh.id), paint = old.at(q.material.file.empty() ? n.thing.file : last_part(q.material.file), q.material.id); if (m) p.mesh = convert_mesh(m.p(), m.size(), other); if (paint) p.paint = name_of(paint); if (p.mesh.empty()) { good = false; why = "its model cannot be read"; } else if (!paint || !can_paint(paint, "")) { good = false; why = "it cannot be painted"; } }
+            if (good && q.mesh.id && q.material.id) { const At m = old.at(q.mesh.file.empty() ? n.thing.file : last_part(q.mesh.file), q.mesh.id), paint = old.at(q.material.file.empty() ? n.thing.file : last_part(q.material.file), q.material.id); if (m) p.mesh = convert_mesh(m.p(), m.size(), other); if (paint) p.paint = name_of(paint); if (p.mesh.empty()) { good = false; why = "its model cannot be read"; } else if (!paint || !can_paint(paint, "")) { good = false; why = "it cannot be painted"; } else if (p.paint == kPainted) paint_forgotten(p.mesh); }
             if (!good) { if (!why.empty()) say(o.name + n.path + " is left out: " + why); if (n.path.empty()) return no(o.name + " cannot be built"); gone.insert(n.path); continue; }
             { Reader g{n.thing.p(), n.thing.size()}; g.skip(size_t(g.count(100)) * 12); p.layer = g.take<int32_t>(); p.name = g.text(); p.tag = g.take<uint16_t>(); } p.on = q.on; if (n.place) { p.place.assign(n.place.p() + 12, n.place.p() + 52); mine.push_back({n.place.o->id, {kPlace, here, 0}}); } mine.push_back({n.thing.o->id, {kObject, here, 0}}); own.insert(mine.begin(), mine.end()); kept.push_back(&n); o.parts.push_back(std::move(p)); }
         for (auto& c : bent) {   // a model that moves with one bone is a plain one that is on that bone
@@ -230,26 +257,25 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
             NewPart p; p.path = after[a].path; if (pair[a] < 0) { p.on = !model(today.at(after[a].thing.o->id)); o.parts.push_back(p); continue; } const Node& b = before[size_t(pair[a])]; const Part& q = *then.at(b.thing.o->id); p.on = q.on; p.boxes = boxes(old, b); if (p.boxes.size() != boxes(now.files, after[a]).size() || std::any_of(p.boxes.begin(), p.boxes.end(), [](const Bytes& x) { return get<int32_t>(x, 0) == -1; })) p.boxes.clear(); if (b.place) p.place.assign(b.place.p() + 12, b.place.p() + 52);
             if (q.mesh.id) {
                 if (const At m = old.at(q.mesh.file.empty() ? b.thing.file : last_part(q.mesh.file), q.mesh.id); m) p.mesh = convert_mesh(m.p(), m.size(), other); if (p.mesh.empty()) return no("a model of " + o.name + b.path + " cannot be read");
-                if (const At m = old_paint(b)) { p.paint = name_of(m); if (!can_paint(m, name_of(now_paint(after[a])))) return no("the current game cannot paint " + p.paint); } }
+                if (const At m = old_paint(b)) { p.paint = name_of(m); if (!can_paint(m, name_of(now_paint(after[a])))) return no("the current game cannot paint " + p.paint); if (p.paint == kPainted) paint_forgotten(p.mesh); } }
             o.parts.push_back(std::move(p)); } }
         if (o.like.empty() && !build(o, before, then)) return false;
         if (o.like.empty() && !id) for (size_t k = 0, n = o.parts.size(); k < n; k++) if (!o.parts[k].mesh.empty() && o.parts[k].place.size() == 40) for (int side : {-1, 1}) {   // a backdrop that was made for phones: the same again on both sides, for wide windows
             NewPart p = o.parts[k]; p.path += side < 0 ? "~left" : "~right"; set(p.place, 16, get<float>(p.place, 16) + float(side) * 1.998f * mesh_look(p.mesh).box[3] * get<float>(p.place, 28)); o.parts.push_back(std::move(p)); }
         say(o.name + (o.like.empty() ? " is built from its parts" : " is made after " + o.like + " (" + std::to_string(int(best)) + ")")); w.prefabs.push_back(std::move(o)); }
 
-    w.ride = kind.ride; if (*kind.vehicle && mine.in->old) w.ride = 0;   // one went there on foot then
-    else if (*kind.vehicle) {   // what one rides on
-        w.vehicle = kind.vehicle; const std::string key = small(w.vehicle); for (auto& f : parts) if (const auto* in = old.open(f); in && std::none_of(w.prefabs.begin(), w.prefabs.end(), [&](auto& p) { return p.name == w.vehicle; })) for (auto& [n, p] : prefabs(*in->bytes, in->f, [&](const std::string& n) { return n == key; })) {
+    if (!w.vehicle.empty()) {   // what one rides on
+        const std::string key = small(w.vehicle); std::set<std::string> in_files; if (auto i = parts.by_name.find(w.vehicle); i != parts.by_name.end()) in_files = i->second; for (auto& f : in_files) if (const auto* in = old.open(f); in && std::none_of(w.prefabs.begin(), w.prefabs.end(), [&](auto& p) { return p.name == w.vehicle; })) for (auto& [n, p] : prefabs(*in->bytes, in->f, [&](const std::string& n) { return n == key; })) {
             const auto nodes = tree(old, old.at(f, p[0].object)); if (nodes.empty() || !kinds(old, nodes[0]).count(w.vehicle + "Controller")) continue; std::map<int64_t, const Part*> seen; for (auto& x : p) seen[x.object] = &x; NewPrefab o; o.name = w.vehicle; if (!build(o, nodes, seen)) return false; w.prefabs.push_back(std::move(o)); break; }
         if (std::none_of(w.prefabs.begin(), w.prefabs.end(), [&](auto& p) { return p.name == w.vehicle; })) return no("its " + key + " is missing"); }
 
     // The road, what is painted in a way of its own, the way in and the music.
-    size_t road_at = 0, now_at = 0; const At road = road_of(old, mine, road_at), now_road = road_of(now.files, like, now_at); if (!road || !now_road || road_at + 48 > mine.size()) return no("its road cannot be read"); w.road = name_of(road); if (!can_paint(road, name_of(now_road))) return no("its road cannot be painted"); w.rules.assign(mine.p() + road_at + 16, mine.p() + road_at + (mine.in->old ? 24 : 48)); if (mine.in->old) for (int32_t x : {1, 1, 0, 0, 0, 0}) put(w.rules, x);   // the rest came later: one looks back, the robber is there, no board, nowhere else to fall to
+    const At now_road = road_of(now.files, like, now_at); if (!now_road) return no("its road cannot be read"); w.road = name_of(road); if (!can_paint(road, name_of(now_road))) return no("its road cannot be painted");
     for (size_t i = at; i + 88 <= mine.size() && w.floor.empty(); i += 4) if (const At a = old.follow(mine, i); a && a.o->type == kScript && old.script(a) == "ExtrudeMeshData") { w.floor = name_of(a); w.camera.assign(mine.p() + i + 16, mine.p() + i + 88); }   // one number before the camera's is gone today
     for (auto& [n, made] : paints) { auto& [m, after] = made; say(n + " is made after " + after); NewPaint p; p.name = n; p.like = after; const Bytes b = m.bytes(); if (const size_t i = order_in(b, false)) p.order = get<int32_t>(b, i);
         for (auto& [k, v] : numbers_in(b)) if (v.second == 4 || v.second == 16) p.numbers[k] = Bytes(b.begin() + std::ptrdiff_t(v.first), b.begin() + std::ptrdiff_t(v.first + v.second)); else if (v.second == 28) if (const At t = old.follow(m, v.first); t && t.o->type == kPicture) { const std::string picture = name_of(t); p.pictures[k] = {picture, Bytes(b.begin() + std::ptrdiff_t(v.first + 12), b.begin() + std::ptrdiff_t(v.first + 28))}; Texture x; if (std::none_of(w.textures.begin(), w.textures.end(), [&](const Texture& y) { return y.name == picture; })) { if (!read_texture(t.p(), t.size(), other, x)) return no("a picture cannot be read: " + picture); w.textures.push_back(std::move(x)); } }
         w.paints.push_back(std::move(p)); }
-    for (size_t i = mine.size() / 4 * 4; i >= kNumber + 12; i -= 4) if (const At a = old.follow(mine, i - 12); a && a.o->type == kModel && has(small(name_of(a)), "entrance")) { w.entrance = convert_mesh(a.p(), a.size(), other); break; } if (w.entrance.empty()) return no("its entrance cannot be read");
+    w.entrance = convert_mesh(entrance.p(), entrance.size(), other); if (w.entrance.empty()) return no("its entrance cannot be read");
     for (size_t i = kNumber; i + 12 <= mine.size() && w.music.empty(); i += 4) if (const At a = old.follow(mine, i); a && a.o->type == kScript && old.script(a) == "WorldMusicData") for (Reader r{a.p(), a.size(), kName}; r.ok;) { if (w.music.empty()) r.text(); const At e = old.follow(a, r.at); r.skip(12); if (!r.ok) break; const std::string n = e ? name_of(e) : ""; w.music.push_back(n); if (e && !named(now.files, kMain, kScript, n)) w.events[n] = music_paths(e.p(), e.size()); }
     if (mine.in->old && w.music.empty()) for (const std::string& n : {"music" + w.name.substr(0, w.name.size() - 5) + ".Audio", "music" + w.name.substr(0, w.name.size() - 5) + "Run.Audio", std::string("musicStingTom.Audio")}) { const At e = named(old, settings, kScript, n); w.music.push_back(e || named(now.files, kMain, kScript, n) ? n : ""); if (e && !named(now.files, kMain, kScript, n)) w.events[n] = music_paths(e.p(), e.size()); }   // was a number of the world's
     say(std::to_string(w.pieces.size()) + " pieces, " + std::to_string(w.prefabs.size()) + " prefabs, " + std::to_string(w.paints.size()) + " materials, " + std::to_string(w.events.size()) + " pieces of music"); return true;

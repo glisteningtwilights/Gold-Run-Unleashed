@@ -17,7 +17,7 @@ struct Picker {
         SetWindowLongPtrW(c, GWLP_USERDATA, on); EnableWindow(c, can); return c;
     }
     int build(const std::set<std::string>& picked, const std::function<bool(const std::string&)>& there) {
-        int y = 18, i = 0, here = 0; std::vector<std::string> missing = missing_side_worlds();
+        int y = 18, i = 0, here = 0; std::vector<std::string> missing;
         add(L"STATIC", L"IN THE ROTATION", SS_NOPREFIX, 20, y, 380, 18, kHead, look.small_font); y += 24;
         for (auto& w : side_worlds()) { if (there(w.id)) box(i, w.name, here++, y, picked.count(w.id) != 0, true); else missing.push_back(w.name); i++; }
         std::sort(missing.begin(), missing.end()); const int gone = int(missing.size()), all = i;

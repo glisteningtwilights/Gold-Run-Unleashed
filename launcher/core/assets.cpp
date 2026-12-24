@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
-constexpr int kBuild = 15;   // raise when build_assets makes something different from the same choices
-constexpr int kFormat = 14;   // raise when an import finds or keeps more than before
+constexpr int kBuild = 16;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 15;   // raise when an import finds or keeps more than before
 const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
@@ -200,7 +200,7 @@ std::vector<CityTheme> city_themes(const std::vector<AssetSource>& sources) {
 }
 
 bool side_world_there(const std::vector<AssetSource>& sources, const std::string& id) {
-    return std::none_of(lost_kinds().begin(), lost_kinds().end(), [&](const LostKind& k) { return id == k.id; }) || std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return !s.lost && s.assets.count(kSideWorld + id); });
+    return own_side_worlds().count(id) || std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return !s.lost && s.assets.count(kSideWorld + id); });
 }
 
 bool import_assets(const Layout& l, const fs::path& apk, const std::string& expected, const std::function<void(const std::string&, double)>& progress, std::string& version, std::string& error) {
