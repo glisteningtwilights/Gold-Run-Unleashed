@@ -21,7 +21,7 @@ struct Picker {
         add(L"STATIC", L"IN THE ROTATION", SS_NOPREFIX, 20, y, 380, 18, kHead, look.small_font); y += 24;
         for (auto& w : side_worlds()) { if (there(w.id)) box(i, w.name, here++, y, picked.count(w.id) != 0, true); else missing.push_back(w.name); i++; }
         std::sort(missing.begin(), missing.end()); const int gone = int(missing.size()), all = i;
-        y += (here + 1) / 2 * kRowH + 14; add(L"STATIC", L"MISSING ASSETS", SS_NOPREFIX, 20, y, 380, 18, kHead, look.small_font); y += 24;
+        y += (here + 1) / 2 * kRowH + 14; if (gone) { add(L"STATIC", L"MISSING ASSETS", SS_NOPREFIX, 20, y, 380, 18, kHead, look.small_font); y += 24; }
         for (auto& w : missing) { box(i, w, i - all, y, false, false); i++; }
         y += (gone + 1) / 2 * kRowH + 14;
         add(L"BUTTON", L"Cancel", BS_OWNERDRAW | WS_TABSTOP, kWidth - 228, y, 100, 30, IDCANCEL, look.font); add(L"BUTTON", L"Save", BS_OWNERDRAW | WS_TABSTOP, kWidth - 120, y, 100, 30, IDOK, look.bold); return y + 48;
