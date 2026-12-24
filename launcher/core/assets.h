@@ -9,21 +9,29 @@
 
 namespace gru_launcher {
 
-struct AssetKind { std::string id, category, name; std::vector<std::string> needed, extra; };   // the textures it consists of; it can be used if all the needed ones are there
-const std::vector<AssetKind>& asset_kinds();                                         // everything that can be swapped, category by category
-
-inline const std::string kCityAsset = "city";                                        // the first world's look. Chosen on the Events tab, so it is not among asset_kinds()
-struct AssetSource { std::string version; std::set<std::string> assets; std::string city; };   // one imported version and the ids found in it; city: what its city looks like, "" if it has none that can be used
+struct AssetKind { std::string id, category, name; std::vector<std::string> needed, extra; bool ours = true; };   // needed, extra: textures; ours: the current game has one as well
+struct AssetLook { std::string id, category, name; bool named = true; };             // scenery found in a version: a world, a home or a city theme; named: false if only the version it is from is known
+struct AssetSource {   // one imported version
+    std::string version; std::set<std::string> assets; std::vector<AssetLook> looks;   // the ids of everything found in it, and the names of the scenery among them
+    std::filesystem::path apk; bool lost = false, old = false;                        // where its APK was; lost: it is not there now, and nothing of it can be used until it is found; old: imported by an earlier launcher, reading the APK again may give more
+};
 std::vector<AssetSource> asset_sources(const Layout& l);                             // newest version first
-bool import_assets(const Layout& l, const std::filesystem::path& apk, const std::function<void(const std::string&, double)>& progress, std::string& version, std::string& error);
+std::vector<AssetKind> asset_kinds(const std::vector<AssetSource>& sources);         // everything found, category by category
+// `expected`: the version it has to be, for reading an APK again; empty for a new one.
+bool import_assets(const Layout& l, const std::filesystem::path& apk, const std::string& expected, const std::function<void(const std::string&, double)>& progress, std::string& version, std::string& error);
 bool remove_assets(const Layout& l, const std::string& version, std::string& error);
 
-using AssetChoices = std::map<std::string, std::string>;                             // asset id -> version; not listed: the current game's
-AssetChoices load_asset_choices(const Layout& l);                                    // without those whose version is gone
+using AssetChoices = std::map<std::string, std::string>;                             // asset id -> version; not listed: the current game's, or for something it does not have, the newest
+inline const std::string kCityAsset = "city", kNameOf = "name:";                     // two other entries: the id of the city theme in use, chosen on the Events tab, and "name:<version>" -> what the player called its city
+AssetChoices load_asset_choices(const Layout& l);                                    // without those whose version was removed
 bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& error);
+std::string version_in_use(const std::vector<AssetSource>& sources, const AssetChoices& c, const AssetKind& a);   // "" for the current game's
+
+struct CityTheme { std::string id, name; bool there; };                              // there: can be chosen
+std::vector<CityTheme> city_themes(const std::vector<AssetSource>& sources);         // all that are known, the current game's first
+const std::vector<std::string>& known_city_names();
 
 // Makes cache/assets.apk, which the player reads the game's data from instead of the player's APK. `out` stays empty when everything is as in the current game.
-// `c` may have kCityAsset in it as well.
 bool build_assets(const Layout& l, const AssetChoices& c, std::filesystem::path& out, std::string& error);
 
 struct ApkInfo { std::string package, version; };

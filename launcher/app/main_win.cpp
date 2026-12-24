@@ -41,7 +41,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabAssets, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPicks, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kReloadAssets, kCarnival, kFireworks, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPicks, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
 constexpr UINT WM_ASSETS_PROGRESS = WM_APP + 8, WM_ASSETS_DONE = WM_APP + 9;
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
@@ -77,7 +77,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[7];   // Home, Options, Patches, Events, Assets, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 384, kAssetsTabH = 396; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 448, kAssetsTabH = 422; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -127,7 +127,7 @@ void apply_theme() {
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     SetClassLongPtrW(g_win, GCLP_HBRBACKGROUND, LONG_PTR(g_bg_brush));
     const wchar_t* combo_theme = g_p.dark ? L"DarkMode_CFD" : L"Explorer"; const wchar_t* list_theme = g_p.dark ? L"DarkMode_Explorer" : L"Explorer";
-    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kArena, kCity, kSoccer, kSideMode}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
+    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kArena, kCity, kSoccer, kFireworks, kCarnival, kSideMode}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kName, kModId, kAuthor, kDescription}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kAssetList, kAssetPicks}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, list_theme, nullptr);
     dark_menus(g_p.dark);
@@ -359,11 +359,15 @@ std::set<std::string> wanted_worlds() { const int mode = sel(kSideMode); return 
 AssetChoices g_assets; std::vector<AssetSource> g_sources;   // what was imported on the Assets tab, and what is used of it
 std::vector<std::string> versions_of(const std::string& id) { std::vector<std::string> v; for (auto& s : g_sources) if (s.assets.count(id)) v.push_back(s.version); return v; }
 void save_assets_ui() { std::string e; if (!save_asset_choices(g_layout, g_assets, e)) MessageBoxW(g_win, widen("Your choice could not be saved: " + e + ".").c_str(), L"Assets", MB_ICONWARNING); }
-void show_cities() {   // the current game's looks, then those of imported versions
-    HWND c = GetDlgItem(g_win, kCity); if (!c) return; SendMessageW(c, CB_RESETCONTENT, 0, 0); int at = 0, n = 0; const auto from = g_assets.find(kCityAsset);
-    auto add = [&](const std::string& name, bool on) { SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(name).c_str())); if (on) at = n; n++; };
-    for (auto& l : city_looks()) add(l.name, from == g_assets.end() && g_events.city == l.id); for (auto& s : g_sources) if (s.assets.count(kCityAsset)) add(s.city + " (" + s.version + ")", from != g_assets.end() && from->second == s.version);
-    SendMessageW(c, CB_SETCURSEL, WPARAM(at), 0);
+std::vector<CityTheme> g_cities; int g_city_at = 0;   // as in the list, and which one it showed last
+void show_cities() {   // every theme the game has had; those that no added APK has are grey
+    HWND c = GetDlgItem(g_win, kCity); if (!c) return; g_cities = city_themes(g_sources); SendMessageW(c, CB_RESETCONTENT, 0, 0); const auto on = g_assets.find(kCityAsset); int at = 0;
+    for (size_t i = 0; i < g_cities.size(); i++) { SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(g_cities[i].name).c_str())); if (on != g_assets.end() && on->second == g_cities[i].id && g_cities[i].there) at = int(i); } g_city_at = at; SendMessageW(c, CB_SETCURSEL, WPARAM(at), 0);
+}
+void draw_city(const DRAWITEMSTRUCT* d) {
+    HDC dc = d->hDC; RECT r = d->rcItem; const bool box = d->itemState & ODS_COMBOBOXEDIT, there = d->itemID < g_cities.size() && g_cities[d->itemID].there, on = !box && there && d->itemState & ODS_SELECTED;
+    HBRUSH b = CreateSolidBrush(on ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); if (d->itemID >= g_cities.size()) return; SetBkMode(dc, TRANSPARENT); SelectObject(dc, g_font); SetTextColor(dc, there ? g_p.text : g_p.muted); r.left += S(4); r.right -= S(6);
+    DrawTextW(dc, widen(g_cities[d->itemID].name).c_str(), -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); if (!there) DrawTextW(dc, L"not added", -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
 std::string chosen(int id, const std::vector<Named>& all) { return all[size_t(std::clamp(sel(id), 0, int(all.size()) - 1))].id; }
 void read_events() {   // changing an event or how long it lasts starts it from now
@@ -375,12 +379,13 @@ void read_events() {   // changing an event or how long it lasts starts it from 
         s = {event, days, now_ms()}; changed = true;
     }
     const std::set<std::string> side = wanted_worlds();
-    const int look = std::max(0, sel(kCity)), own = int(city_looks().size()); const auto cities = versions_of(kCityAsset); AssetChoices assets = g_assets; assets.erase(kCityAsset); if (look >= own && look - own < int(cities.size())) assets[kCityAsset] = cities[size_t(look - own)];
-    if (assets != g_assets) { g_assets = assets; save_assets_ui(); }
-    const std::string city = look < own ? city_looks()[size_t(look)].id : "", soccer = chosen(kSoccer, soccer_rates()); const bool arena = sel(kArena) > 0, outfits = checked(kOutfits);
+    if (const int look = sel(kCity); look != g_city_at && look >= 0 && look < int(g_cities.size())) {   // only when it was changed: the APK of the one in use may be missing for now
+        AssetChoices assets = g_assets; if (g_cities[size_t(look)].there) { if (look) assets[kCityAsset] = g_cities[size_t(look)].id; else assets.erase(kCityAsset); g_city_at = look; } else show_cities();   // a grey one: back to what it was
+        if (assets != g_assets) { g_assets = assets; save_assets_ui(); } }
+    const std::string soccer = chosen(kSoccer, zone_rates()), fireworks = chosen(kFireworks, zone_rates()); const bool carnival = sel(kCarnival) > 0; const bool arena = sel(kArena) > 0, outfits = checked(kOutfits);
     std::set<std::string> offers; for (size_t i = 0; i < shop_offers().size(); i++) if (checked(kOffer + int(i))) offers.insert(shop_offers()[i].id);
     if (offers != g_events.offers || outfits != g_events.outfits) { g_events.offers = offers; g_events.outfits = outfits; changed = true; }
-    if (side != g_events.side_worlds || city != g_events.city || soccer != g_events.soccer || arena != g_events.arena) { g_events.side_worlds = side; g_events.city = city; g_events.soccer = soccer; g_events.arena = arena; changed = true; }
+    if (side != g_events.side_worlds || soccer != g_events.soccer || fireworks != g_events.fireworks || carnival != g_events.carnival_props || arena != g_events.arena) { g_events.side_worlds = side; g_events.soccer = soccer; g_events.fireworks = fireworks; g_events.carnival_props = carnival; g_events.arena = arena; changed = true; }
     if (changed) { save_events_ui(); show_events(); }
 }
 void draw_button(const DRAWITEMSTRUCT* d);
@@ -403,53 +408,78 @@ void restart_events_ui() {
 std::atomic<bool> g_importing{false}; std::string g_import_error, g_import_step;
 struct AssetRow { std::string category; int asset; };   // asset -1: the category's own line
 std::vector<AssetRow> g_asset_rows;
-void show_assets() {   // the imported versions, and everything one of them has another version of
-    g_sources = asset_sources(g_layout); g_assets = load_asset_choices(g_layout); show_cities(); HWND list = GetDlgItem(g_win, kAssetList), picks = GetDlgItem(g_win, kAssetPicks); if (!list || !picks) return;
-    const int was = int(SendMessageW(picks, LB_GETTOPINDEX, 0, 0)), chosen_row = int(SendMessageW(picks, LB_GETCURSEL, 0, 0)); g_asset_rows.clear();
-    for (size_t i = 0; i < asset_kinds().size(); i++) { const AssetKind& a = asset_kinds()[i]; if (versions_of(a.id).empty()) continue; if (g_asset_rows.empty() || g_asset_rows.back().category != a.category) g_asset_rows.push_back({a.category, -1}); g_asset_rows.push_back({a.category, int(i)}); }
-    SendMessageW(list, LB_RESETCONTENT, 0, 0); for (auto& s : g_sources) SendMessageW(list, LB_ADDSTRING, 0, LPARAM(widen("  " + s.version + "     " + std::to_string(s.assets.size()) + (s.assets.size() == 1 ? " asset" : " assets")).c_str()));
-    if (!g_sources.empty()) SendMessageW(list, LB_SETCURSEL, 0, 0);
-    SendMessageW(picks, WM_SETREDRAW, FALSE, 0); SendMessageW(picks, LB_RESETCONTENT, 0, 0); for (auto& r : g_asset_rows) SendMessageW(picks, LB_ADDSTRING, 0, LPARAM(widen(r.asset < 0 ? r.category : asset_kinds()[size_t(r.asset)].name).c_str()));
-    SendMessageW(picks, LB_SETCURSEL, WPARAM(chosen_row < int(g_asset_rows.size()) ? chosen_row : -1), 0); SendMessageW(picks, LB_SETTOPINDEX, WPARAM(was), 0); SendMessageW(picks, WM_SETREDRAW, TRUE, 0); InvalidateRect(picks, nullptr, TRUE);
-    EnableWindow(GetDlgItem(g_win, kAddAssets), !g_importing); EnableWindow(GetDlgItem(g_win, kRemoveAssets), !g_importing && !g_sources.empty()); for (int id : {kAddAssets, kRemoveAssets}) InvalidateRect(GetDlgItem(g_win, id), nullptr, FALSE);
-    if (!g_importing) SetDlgItemTextW(g_win, kAssetNote, g_sources.empty() ? L"Add an APK of an older version to use its looks." : L"");
+std::vector<AssetKind> g_kinds;   // what the rows' numbers mean
+int chosen_source() { const int i = int(SendDlgItemMessageW(g_win, kAssetList, LB_GETCURSEL, 0, 0)); return i >= 0 && i < int(g_sources.size()) ? i : -1; }
+void show_reload() {   // the button does what the chosen version needs
+    const int i = chosen_source(); const bool lost = i >= 0 && g_sources[size_t(i)].lost; SetDlgItemTextW(g_win, kReloadAssets, lost ? L"Find APK..." : L"Reload APKs"); for (int id : {kAddAssets, kRemoveAssets, kReloadAssets}) { EnableWindow(GetDlgItem(g_win, id), !g_importing && (id == kAddAssets || !g_sources.empty())); InvalidateRect(GetDlgItem(g_win, id), nullptr, FALSE); }
+}
+void show_assets() {   // the added versions, and everything found in them
+    g_sources = asset_sources(g_layout); g_assets = load_asset_choices(g_layout); g_kinds = asset_kinds(g_sources); show_cities(); HWND list = GetDlgItem(g_win, kAssetList), picks = GetDlgItem(g_win, kAssetPicks); if (!list || !picks) return;
+    const int was = int(SendMessageW(picks, LB_GETTOPINDEX, 0, 0)), chosen_row = int(SendMessageW(picks, LB_GETCURSEL, 0, 0)), source = int(SendMessageW(list, LB_GETCURSEL, 0, 0)); g_asset_rows.clear();
+    for (size_t i = 0; i < g_kinds.size(); i++) { const AssetKind& a = g_kinds[i]; if (g_asset_rows.empty() || g_asset_rows.back().category != a.category) g_asset_rows.push_back({a.category, -1}); g_asset_rows.push_back({a.category, int(i)}); }
+    SendMessageW(list, LB_RESETCONTENT, 0, 0); for (auto& s : g_sources) SendMessageW(list, LB_ADDSTRING, 0, LPARAM(widen(s.version).c_str())); if (!g_sources.empty()) SendMessageW(list, LB_SETCURSEL, WPARAM(std::clamp(source, 0, int(g_sources.size()) - 1)), 0);
+    SendMessageW(picks, WM_SETREDRAW, FALSE, 0); SendMessageW(picks, LB_RESETCONTENT, 0, 0); for (auto& r : g_asset_rows) SendMessageW(picks, LB_ADDSTRING, 0, LPARAM(widen(r.asset < 0 ? r.category : g_kinds[size_t(r.asset)].name).c_str()));
+    SendMessageW(picks, LB_SETCURSEL, WPARAM(chosen_row < int(g_asset_rows.size()) ? chosen_row : -1), 0); SendMessageW(picks, LB_SETTOPINDEX, WPARAM(was), 0); SendMessageW(picks, WM_SETREDRAW, TRUE, 0); InvalidateRect(picks, nullptr, TRUE); show_reload(); if (g_importing) return;
+    const bool lost = std::any_of(g_sources.begin(), g_sources.end(), [](auto& s) { return s.lost; }), old = std::any_of(g_sources.begin(), g_sources.end(), [](auto& s) { return s.old; });
+    SetDlgItemTextW(g_win, kAssetNote, g_sources.empty() ? L"Add an APK of an older version to use its looks." : lost ? L"An APK was moved or deleted. It can't be used until you select where it is now." : old ? L"Reload the APKs to get everything this version of the launcher can use." : L"");
+}
+void draw_source(const DRAWITEMSTRUCT* d) {   // a version, and how much is in it or what is wrong with it
+    HDC dc = d->hDC; RECT r = d->rcItem; if (d->itemID >= g_sources.size()) { FillRect(dc, &r, g_surface_brush); return; } const AssetSource& s = g_sources[d->itemID];
+    HBRUSH b = CreateSolidBrush(d->itemState & ODS_SELECTED ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); SetBkMode(dc, TRANSPARENT); SelectObject(dc, g_font); r.left += S(10); r.right -= S(10);
+    SetTextColor(dc, s.lost ? g_p.muted : g_p.text); DrawTextW(dc, widen(s.version).c_str(), -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SetTextColor(dc, s.lost ? g_p.bad : g_p.muted); DrawTextW(dc, s.lost ? L"APK not found" : (std::to_wstring(s.assets.size()) + (s.assets.size() == 1 ? L" asset" : L" assets")).c_str(), -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
 void draw_asset_row(const DRAWITEMSTRUCT* d) {   // the name on the left, the version in use on the right
     HDC dc = d->hDC; RECT r = d->rcItem; if (d->itemID >= g_asset_rows.size()) { FillRect(dc, &r, g_surface_brush); return; }
     const AssetRow& row = g_asset_rows[d->itemID]; const bool head = row.asset < 0, on = d->itemState & ODS_SELECTED; HBRUSH b = CreateSolidBrush(on ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); SetBkMode(dc, TRANSPARENT);
-    RECT t{r.left + S(head ? 10 : 24), r.top, r.right - S(34), r.bottom}; SelectObject(dc, head ? g_bold : g_font); SetTextColor(dc, g_p.text); DrawTextW(dc, widen(head ? row.category : asset_kinds()[size_t(row.asset)].name).c_str(), -1, &t, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    std::string now; if (!head) { const auto a = g_assets.find(asset_kinds()[size_t(row.asset)].id); now = a == g_assets.end() ? "Current game" : a->second; SelectObject(dc, g_font); SetTextColor(dc, a == g_assets.end() ? g_p.muted : g_p.accent); } else { now = "Change all"; SelectObject(dc, g_font); SetTextColor(dc, g_p.muted); }
+    RECT t{r.left + S(head ? 10 : 24), r.top, r.right - S(34), r.bottom}; SelectObject(dc, head ? g_bold : g_font); SetTextColor(dc, g_p.text); DrawTextW(dc, widen(head ? row.category : g_kinds[size_t(row.asset)].name).c_str(), -1, &t, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    std::string now; if (!head) { const AssetKind& a = g_kinds[size_t(row.asset)]; now = version_in_use(g_sources, g_assets, a); SelectObject(dc, g_font); SetTextColor(dc, now.empty() ? g_p.muted : g_p.accent); if (now.empty()) now = a.ours ? "Current game" : "APK not found"; } else { now = "Change all"; SelectObject(dc, g_font); SetTextColor(dc, g_p.muted); }
     DrawTextW(dc, widen(now).c_str(), -1, &t, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     HPEN p = CreatePen(PS_SOLID, std::max(1, S(1)), g_p.muted); HGDIOBJ o = SelectObject(dc, p); const int x = r.right - S(22), y = (r.top + r.bottom) / 2 - S(2); MoveToEx(dc, x, y, nullptr); LineTo(dc, x + S(4), y + S(4)); LineTo(dc, x + S(9), y - S(1)); SelectObject(dc, o); DeleteObject(p);
 }
 void pick_version(int at) {   // a menu with the versions there are; a category's line changes everything in it
     if (at < 0 || at >= int(g_asset_rows.size())) return; HWND picks = GetDlgItem(g_win, kAssetPicks); const AssetRow row = g_asset_rows[size_t(at)]; std::vector<std::string> ids, versions; std::set<std::string> in_use;
-    for (auto& r : g_asset_rows) if (r.asset >= 0 && (row.asset < 0 ? r.category == row.category : r.asset == row.asset)) ids.push_back(asset_kinds()[size_t(r.asset)].id);
-    for (auto& s : g_sources) if (std::any_of(ids.begin(), ids.end(), [&](const std::string& id) { return s.assets.count(id) != 0; })) versions.push_back(s.version);
-    for (auto& id : ids) { const auto a = g_assets.find(id); in_use.insert(a == g_assets.end() ? "" : a->second); }
+    for (auto& r : g_asset_rows) if (r.asset >= 0 && (row.asset < 0 ? r.category == row.category : r.asset == row.asset)) ids.push_back(g_kinds[size_t(r.asset)].id);
+    for (auto& s : g_sources) if (!s.lost && std::any_of(ids.begin(), ids.end(), [&](const std::string& id) { return s.assets.count(id) != 0; })) versions.push_back(s.version);
+    bool ours = false; for (auto& k : g_kinds) if (std::find(ids.begin(), ids.end(), k.id) != ids.end()) { in_use.insert(version_in_use(g_sources, g_assets, k)); ours |= k.ours; }
     HMENU menu = CreatePopupMenu(); auto add = [&](size_t n, const std::string& text, const std::string& v) { AppendMenuW(menu, MF_STRING | (in_use.size() == 1 && in_use.count(v) ? MF_CHECKED : 0), n, widen(text).c_str()); };
-    add(1, "Current game", ""); for (size_t i = 0; i < versions.size(); i++) add(i + 2, versions[i], versions[i]);
+    if (ours) add(1, "Current game", ""); for (size_t i = 0; i < versions.size(); i++) add(i + 2, versions[i], versions[i]);
+    std::string unnamed; if (row.asset >= 0) for (auto& s : g_sources) for (auto& k : s.looks) if (k.id == ids[0] && !k.named) unnamed = s.version;
+    if (!unnamed.empty()) { HMENU names = CreatePopupMenu(); for (size_t i = 1; i < known_city_names().size(); i++) AppendMenuW(names, MF_STRING, 1000 + i, widen(known_city_names()[i]).c_str()); AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); AppendMenuW(menu, MF_POPUP, UINT_PTR(names), L"This is"); }   // a theme that could not be told
     RECT r{}; SendMessageW(picks, LB_GETITEMRECT, WPARAM(at), LPARAM(&r)); POINT pt{r.right, r.bottom}; ClientToScreen(picks, &pt); const int chose = int(TrackPopupMenu(menu, TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, g_win, nullptr)); DestroyMenu(menu); if (!chose) return;
+    if (chose >= 1000) { g_assets[kNameOf + unnamed] = known_city_names()[size_t(chose - 1000)]; if (auto c = g_assets.find(kCityAsset); c != g_assets.end() && c->second == ids[0]) g_assets.erase(c); save_assets_ui(); show_assets(); return; }
     for (auto& id : ids) { if (chose == 1) { g_assets.erase(id); continue; } const std::string& v = versions[size_t(chose - 2)]; for (auto& s : g_sources) if (s.version == v && s.assets.count(id)) g_assets[id] = v; }   // those the version does not have stay as they are
-    save_assets_ui(); InvalidateRect(picks, nullptr, FALSE);
+    save_assets_ui(); show_cities(); InvalidateRect(picks, nullptr, FALSE);
 }
 LRESULT CALLBACK picks_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR) {
     if (msg == WM_LBUTTONUP) { const LRESULT done = DefSubclassProc(h, msg, wp, lp); const LRESULT hit = SendMessageW(h, LB_ITEMFROMPOINT, 0, lp); if (!HIWORD(hit)) pick_version(int(LOWORD(hit))); return done; }
     if (msg == WM_GETDLGCODE && wp == VK_RETURN) return DLGC_WANTALLKEYS; if (msg == WM_KEYDOWN && (wp == VK_RETURN || wp == VK_SPACE)) { pick_version(int(SendMessageW(h, LB_GETCURSEL, 0, 0))); return 0; }
     return DefSubclassProc(h, msg, wp, lp);
 }
-void add_assets_ui() {   // one or more at a time
-    std::vector<wchar_t> files(32768, 0); OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = files.data(); o.nMaxFile = DWORD(files.size()); o.lpstrTitle = L"Choose APKs of other versions";
-    o.lpstrFilter = L"APK files (*.apk;*.apkm;*.xapk;*.apks)\0*.apk;*.apkm;*.xapk;*.apks\0All files\0*.*\0"; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_NOCHANGEDIR; if (!GetOpenFileNameW(&o)) return;
-    std::vector<std::filesystem::path> list; const std::wstring first = files.data(); for (const wchar_t* p = files.data() + first.size() + 1; *p; p += std::wcslen(p) + 1) list.push_back(std::filesystem::path(first) / p); if (list.empty()) list.push_back(first);   // a folder and names, or one full path
-    g_importing = true; g_import_error.clear(); show_assets();
+const wchar_t* const kApkFilter = L"APK files (*.apk;*.apkm;*.xapk;*.apks)\0*.apk;*.apkm;*.xapk;*.apks\0All files\0*.*\0";
+void read_apks(const std::vector<std::pair<std::filesystem::path, std::string>>& list) {   // each with the version it has to be, or ""
+    if (g_importing || list.empty()) return; g_importing = true; g_import_error.clear(); show_assets();
     std::thread([list] {
         std::string errors; for (size_t i = 0; i < list.size(); i++) { std::string version, err; const std::string count = list.size() > 1 ? std::to_string(i + 1) + " of " + std::to_string(list.size()) + ": " : "";
-            if (!import_assets(g_layout, list[i], [&](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_step_mu); g_import_step = count + s + "   " + std::to_string(int(f * 100)) + "%"; } PostMessageW(g_win, WM_ASSETS_PROGRESS, 0, 0); }, version, err)) errors += (errors.empty() ? "" : "\n\n") + narrow(list[i].filename().wstring()) + "\n" + err + "."; }
+            if (!import_assets(g_layout, list[i].first, list[i].second, [&](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_step_mu); g_import_step = count + s + "   " + std::to_string(int(f * 100)) + "%"; } PostMessageW(g_win, WM_ASSETS_PROGRESS, 0, 0); }, version, err)) errors += (errors.empty() ? "" : "\n\n") + narrow(list[i].first.filename().wstring()) + "\n" + err + "."; }
         g_import_error = errors; PostMessageW(g_win, WM_ASSETS_DONE, 0, 0); }).detach();
 }
+void add_assets_ui() {   // one or more at a time
+    std::vector<wchar_t> files(32768, 0); OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = files.data(); o.nMaxFile = DWORD(files.size()); o.lpstrTitle = L"Choose APKs of other versions";
+    o.lpstrFilter = kApkFilter; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_NOCHANGEDIR; if (!GetOpenFileNameW(&o)) return;
+    std::vector<std::filesystem::path> list; const std::wstring first = files.data(); for (const wchar_t* p = files.data() + first.size() + 1; *p; p += std::wcslen(p) + 1) list.push_back(std::filesystem::path(first) / p); if (list.empty()) list.push_back(first);   // a folder and names, or one full path
+    std::vector<std::pair<std::filesystem::path, std::string>> jobs; for (auto& f : list) jobs.push_back({f, ""}); read_apks(jobs);
+}
+void reload_assets_ui() {   // reads the APKs again; for one that is gone, asks where it is now
+    const int i = chosen_source(); if (i < 0) return; std::vector<std::pair<std::filesystem::path, std::string>> jobs;
+    if (g_sources[size_t(i)].lost) {
+        wchar_t file[32768] = L""; const std::wstring title = L"Where is the APK of version " + widen(g_sources[size_t(i)].version) + L"?"; OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = DWORD(std::size(file)); o.lpstrTitle = title.c_str(); o.lpstrFilter = kApkFilter; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+        if (!GetOpenFileNameW(&o)) return; jobs.push_back({file, g_sources[size_t(i)].version});
+    } else for (auto& s : g_sources) if (!s.lost) jobs.push_back({s.apk, s.version});
+    read_apks(jobs);
+}
 void remove_assets_ui() {
-    const int i = int(SendDlgItemMessageW(g_win, kAssetList, LB_GETCURSEL, 0, 0)); if (i < 0 || i >= int(g_sources.size())) return; const std::string v = g_sources[size_t(i)].version;
+    const int i = chosen_source(); if (i < 0) return; const std::string v = g_sources[size_t(i)].version;
     if (MessageBoxW(g_win, widen("Remove the assets of version " + v + "?\n\nWhatever uses them goes back to the current game's look.").c_str(), L"Remove assets", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
     std::string e; if (!remove_assets(g_layout, v, e)) MessageBoxW(g_win, widen("They could not be removed: " + e).c_str(), L"Remove assets", MB_ICONWARNING); show_assets(); save_asset_choices(g_layout, g_assets, e);
 }
@@ -673,7 +703,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             SetTextColor(dc, id == kVersion ? (g_latest == Latest::Yes ? g_p.good : (g_latest == Latest::No || g_latest == Latest::Failed) ? g_p.bad : g_p.muted) : id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || (id >= kMainEnds && id <= kRoadEnds) || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
         case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
         case WM_MEASUREITEM: { auto* mi = reinterpret_cast<MEASUREITEMSTRUCT*>(lp); if (mi->CtlID == kModList) { mi->itemHeight = UINT(S(kRow)); return TRUE; } break; }
-        case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else if (di->CtlID == kAssetPicks) draw_asset_row(di); else draw_button(di); return TRUE; }
+        case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else if (di->CtlID == kAssetPicks) draw_asset_row(di); else if (di->CtlID == kCity) draw_city(di); else if (di->CtlID == kAssetList) draw_source(di); else draw_button(di); return TRUE; }
         case WM_TIMER: { if (g_stop_asked && game_running() && GetTickCount64() - g_stop_asked > 4000) { TerminateProcess(g_game, 0); g_stop_asked = 0; } update_play(); POINT p; GetCursorPos(&p); HWND w = WindowFromPoint(p); if (w != g_hover) { HWND old = g_hover; g_hover = w; if (old) InvalidateRect(old, nullptr, FALSE); if (w) InvalidateRect(w, nullptr, FALSE); } return 0; }
         case WM_COMMAND: {
             int id = LOWORD(wp), code = HIWORD(wp);
@@ -687,6 +717,8 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kSideEdit && code == BN_CLICKED) side_worlds_ui();
             else if (id == kAddAssets && code == BN_CLICKED) add_assets_ui();
             else if (id == kRemoveAssets && code == BN_CLICKED) remove_assets_ui();
+            else if (id == kReloadAssets && code == BN_CLICKED) reload_assets_ui();
+            else if (id == kAssetList && code == LBN_SELCHANGE) show_reload();
             else if (id == kRestartEvents && code == BN_CLICKED) restart_events_ui();
             else if (id == kExportSaves && code == BN_CLICKED) export_saves_ui();
             else if (id == kImportSaves && code == BN_CLICKED) import_saves_ui();
@@ -814,17 +846,19 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(3, L"Arena Wipeout", M, ey, 96); combo(3, kArena, M + 100, ey, 220, {L"Off", L"On"}, g_events.arena); ey += 40;
     button(3, L"Customise track rewards...", M + 100, ey, 220, 30, kRewards); button(3, L"Start events again", M + 330, ey, 180, 30, kRestartEvents); ey += 46;
     heading(3, L"WORLDS (EXPERIMENTAL)", M, ey, 300); ey += 26;
-    label(3, L"City look", M, ey, 96); combo_named(3, kCity, M + 100, ey, 220, city_looks(), g_events.city); ey += 32;   // more once the imported versions are read
-    label(3, L"Soccer zones", M, ey, 96); combo_named(3, kSoccer, M + 100, ey, 220, soccer_rates(), g_events.soccer); ey += 32;
+    label(3, L"City look", M, ey, 96); HWND city = make(3, L"COMBOBOX", L"", CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, M + 100, ey, 220, 320, kCity); SendMessageW(city, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(city, CB_SETITEMHEIGHT, 0, S(22)); ey += 32;   // filled once the added versions are read
+    label(3, L"Carnival props", M, ey, 96); combo(3, kCarnival, M + 100, ey, 220, {L"Off", L"On"}, g_events.carnival_props); ey += 32;
+    label(3, L"Soccer zones", M, ey, 96); combo_named(3, kSoccer, M + 100, ey, 220, zone_rates(), g_events.soccer); ey += 32;
+    label(3, L"Firework zones", M, ey, 96); combo_named(3, kFireworks, M + 100, ey, 220, zone_rates(), g_events.fireworks); ey += 32;
     label(3, L"Side worlds", M, ey, 96); g_side_pick = g_events.side_worlds.empty() ? default_side_worlds() : g_events.side_worlds;
     combo(3, kSideMode, M + 100, ey, 220, {L"Default rotation", L"Custom rotation", L"None"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom);
     button(3, L"Choose worlds...", M + 330, ey - 2, 180, 28, kSideEdit); ey += 32;
     show_events();
     // Assets
     heading(4, L"OTHER VERSIONS (EXPERIMENTAL)", M, y, 300); int ay = y + 24;
-    make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT, M, ay, cw - 150, 80, kAssetList); SendDlgItemMessageW(g_win, kAssetList, LB_SETITEMHEIGHT, 0, S(24));
-    button(4, L"Add APK...", M + cw - 138, ay, 138, 30, kAddAssets); button(4, L"Remove", M + cw - 138, ay + 38, 138, 30, kRemoveAssets); ay += 82; label(4, L"", M, ay, cw, kAssetNote); ay += 32;
-    heading(4, L"ASSETS WITH OTHER VERSIONS", M, ay, 300); ay += 24;
+    make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS, M, ay, cw - 150, 106, kAssetList); SendDlgItemMessageW(g_win, kAssetList, LB_SETITEMHEIGHT, 0, S(24));
+    button(4, L"Add APK...", M + cw - 138, ay, 138, 30, kAddAssets); button(4, L"Reload APKs", M + cw - 138, ay + 38, 138, 30, kReloadAssets); button(4, L"Remove", M + cw - 138, ay + 76, 138, 30, kRemoveAssets); ay += 108; label(4, L"", M, ay, cw, kAssetNote); ay += 32;
+    heading(4, L"ASSETS", M, ay, 300); ay += 24;
     HWND picks = make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS, M, ay, cw, 218, kAssetPicks); SendMessageW(picks, LB_SETITEMHEIGHT, 0, S(28)); SetWindowSubclass(picks, picks_proc, 1, 0);
     show_assets();
     if (kShowUnfinished) {

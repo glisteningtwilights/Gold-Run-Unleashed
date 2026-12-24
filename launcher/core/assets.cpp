@@ -1,5 +1,6 @@
 #include "assets.h"
 #include "installer.h"
+#include "scenery.h"
 #include "unity_data.h"
 #include <miniz.h>
 #include <algorithm>
@@ -11,7 +12,10 @@ namespace gru_launcher {
 namespace fs = std::filesystem;
 using nlohmann::json;
 
-const std::vector<AssetKind>& asset_kinds() {   // of the characters, only these six have changed between versions so far
+namespace {
+constexpr int kBuild = 3;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 2;   // raise when an import finds or keeps more than before
+const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
         for (const char* n : {"Tom", "Angela", "Ginger", "Ben", "Hank", "Becca"}) { const std::string s = n; std::string id = s; id[0] = char(id[0] + 32);
@@ -19,9 +23,9 @@ const std::vector<AssetKind>& asset_kinds() {   // of the characters, only these
         return out; }();
     return v;
 }
-
-namespace {
-constexpr int kBuild = 2;   // raise when build_assets makes something different from the same choices
+std::string text_of(const fs::path& p) { const auto u = p.u8string(); return std::string(u.begin(), u.end()); }
+fs::path path_of(const std::string& s) { return fs::path(std::u8string(s.begin(), s.end())); }
+std::string city_id(std::string name) { for (char& c : name) c = c == ' ' ? '-' : c >= 'A' && c <= 'Z' ? char(c + 32) : c; return kCity + name; }
 const std::string kData = "assets/bin/Data/";
 fs::path root(const Layout& l) { return l.root / "assets"; }
 fs::path choices_file(const Layout& l) { return l.settings() / "assets.json"; }
@@ -35,54 +39,38 @@ struct Zip {
     Bytes read(int i) { size_t n = 0; Bytes b; if (i < 0) return b; if (void* p = mz_zip_reader_extract_to_heap(&z, mz_uint(i), &n, 0)) { b.assign(static_cast<uint8_t*>(p), static_cast<uint8_t*>(p) + n); mz_free(p); } return b; }
 };
 
-// The scenery along the city's streets that changes with its look: the objects' names, and what else a piece was called. The tunnels may be missing.
-const std::string kYard = "yard01_static/static_";
-std::string file_of(std::string piece) { for (char& c : piece) if (c == '/') c = '-'; return piece + ".mesh"; }
-struct Piece { std::string name; std::vector<std::string> also; bool needed; };
-const std::vector<Piece>& city_pieces() {
-    static const std::vector<Piece> v = [] {
-        std::vector<Piece> out; for (const char* n : {"parkset01_10", "parkset01_30", "cityresidentalset01_10", "cityresidentalset01_30", "parkriverset01_10", "parkriverset02_30", "cityparkset01_10", "cityparkset01_30", "parkriverbridgesetmiddle_10",
-            "parkriverbridgesetstart_30", "cityshopset01_10", "cityshopset01_30", "sidearchset01_10", "sidearchset01_30", "suburbanset01_10", "suburbanset02_30"}) { const std::string s = std::string("tom1_") + n; out.push_back({s, {s + "_new"}, true}); }
-        out[0].also.push_back("tom1_parkset02_10_new"); for (const char* n : {"cityarchaddon", "citytunnel_05", "citytunnel_05a_addon", "citytunnel_08", "citytunnel_08_addon"}) out.push_back({n, {}, false});
-        for (const char* n : {"sidewalk", "everything", "bushes1", "bushes4", "trees"}) out.push_back({kYard + n, {}, false}); out.back().also.push_back(kYard + "trees3");   // around the first home
-        for (const char* n : {"yard01_background/background_gradient_tom", "yard01_background/background_skyline"}) out.push_back({n, {}, false});
-        for (const char* n : {"pool_ground_l0_grp/pool_ground_l0", "pool_ground_l1_l2_l3_l4_l5_grp/pool_ground_l1_l2_l3_l4_l5"}) out.push_back({std::string(n) + "_g", {n}, false});   // the lawn
-        return out; }();
-    return v;
-}
-bool snowy(int r, int g, int b) { return r > 200 && g > 200 && b > 200; }
-bool leafy(int r, int g, int b) { return g > r + 20 && g > b + 20; }
-bool autumnal(int r, int g, int b) { return r > 170 && g > 70 && g < r - 25 && b < 90; }
-
-// Keeps the textures an asset consists of, and the city's scenery, out of everything the APK has.
+// Keeps what can be used out of everything the APK has.
 struct Collector {
-    std::map<std::string, std::string> piece; std::set<std::string> names; std::map<std::string, Bytes> city; std::vector<std::pair<std::string, MeshRef>> elsewhere;
-    std::map<std::string, Texture> found; std::set<std::string> wanted;
-    Collector() { for (auto& a : asset_kinds()) { wanted.insert(a.needed.begin(), a.needed.end()); wanted.insert(a.extra.begin(), a.extra.end()); } for (auto& p : city_pieces()) { piece[p.name] = p.name; for (auto& n : p.also) piece[n] = p.name; } for (auto& [n, p] : piece) names.insert(n); }
-    void look(const Bytes& file, const std::function<Bytes(const std::string&, uint64_t, uint64_t)>& other) {
+    Scenery& scenery; std::string version; std::vector<SceneryLook> looks; std::map<std::string, Texture> found; std::set<std::string> wanted;
+    explicit Collector(Scenery& s) : scenery(s) { for (auto& a : characters()) { wanted.insert(a.needed.begin(), a.needed.end()); wanted.insert(a.extra.begin(), a.extra.end()); } }
+    void look(const std::string& name, const Bytes& file, const std::function<Bytes(const std::string&, uint64_t, uint64_t)>& other) {
         UnityFile f; try { f = read_unity_file(file.data(), file.size()); } catch (const std::exception&) { return; }   // sounds and the like
-        for (auto& [n, m] : shown_meshes(file, f, names)) { if (m.file.empty()) take_mesh(file, f, m.id, piece[n]); else elsewhere.push_back({piece[n], m}); }
+        scenery.read(name, file, f);
         for (auto& o : f.objects) if (o.type == 28) {
             const uint8_t* p = file.data() + o.start; const std::string n = texture_name(p, o.size); if (!wanted.count(n) || found.count(n)) continue;
             Texture t; if (read_texture(p, o.size, other, t)) found[n] = std::move(t); }
     }
-    void take_mesh(const Bytes& file, const UnityFile& f, int64_t id, const std::string& name) { for (auto& o : f.objects) if (o.id == id && o.type == 43 && !city.count(name)) { Bytes m = convert_mesh(file.data() + o.start, o.size);   // one without colours has a texture, which would not be the right one
-        if (mesh_share(m, [](int, int, int) { return true; }) > 0) city[name] = std::move(m); } }
-    void finish(const std::function<Bytes(const std::string&)>& whole) {   // the meshes that are in another file than the object that shows them
-        std::sort(elsewhere.begin(), elsewhere.end(), [](auto& a, auto& b) { return a.second.file < b.second.file; }); std::string now; Bytes file; UnityFile f;
-        for (auto& [name, m] : elsewhere) { if (city.count(name)) continue; if (m.file != now) { now = m.file; file = whole(now); try { f = read_unity_file(file.data(), file.size()); } catch (const std::exception&) { f = {}; } } take_mesh(file, f, m.id, name); }
-        for (auto& p : city_pieces()) if (p.needed && !city.count(p.name)) { city.clear(); break; }
-    }
-    std::string city_look() const {   // told by its colours
-        if (city.empty()) return ""; double snow = 0, autumn = 0, green = 0; const char* const from[] = {"tom1_parkset01_30", "tom1_parkriverset02_30", "tom1_cityparkset01_30"};
-        for (const char* n : from) { const Bytes& m = city.at(n); snow += mesh_share(m, snowy) / 3; autumn += mesh_share(m, autumnal) / 3; green += mesh_share(m, leafy) / 3; }
-        return snow > 0.12 ? "Winter" : green > 0.1 ? "Default" : autumn > 0.1 ? "Autumn" : "Another look";
-    }
+    void finish(const std::function<Bytes(const std::string&)>& whole) { looks = scenery.compare(version, whole); }
 };
 
 bool write_file(const fs::path& p, const void* data, size_t n) { std::ofstream o(p, std::ios::binary | std::ios::trunc); o.write(static_cast<const char*>(data), std::streamsize(n)); o.close(); return bool(o); }
 std::string last_part(const std::string& s) { const size_t p = s.find_last_of('/'); return p == std::string::npos ? s : s.substr(p + 1); }
 bool safe_name(const std::string& s) { return !s.empty() && s.size() < 80 && s[0] != '.' && s.find_first_not_of("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ._-") == std::string::npos; }
+
+// A look in one file: a description, then everything it consists of, one after another.
+bool save_look(const fs::path& p, const SceneryLook& l) {
+    json parts = json::array(), clips = json::array(); Bytes all; auto add = [&](const Bytes& b) { all.insert(all.end(), b.begin(), b.end()); return b.size(); };
+    for (auto& s : l.parts) parts.push_back({{"prefab", s.prefab}, {"path", s.path}, {"size", add(s.mesh)}, {"sky", s.sky.colours}, {"wide", s.sky.wide}, {"from", s.sky.from}}); for (auto& [n, c] : l.clips) { const size_t a = add(c.object), b = add(c.sound); clips.push_back({{"path", n}, {"object", a}, {"sound", b}}); }
+    const std::string head = json{{"parts", parts}, {"clips", clips}, {"events", l.events}, {"music", l.music}, {"world", l.world}, {"fog", l.fog}}.dump(); Bytes o; for (int i = 0; i < 4; i++) o.push_back(uint8_t(head.size() >> (8 * i))); o.insert(o.end(), head.begin(), head.end()); o.insert(o.end(), all.begin(), all.end()); return write_file(p, o.data(), o.size());
+}
+bool load_look(const fs::path& p, SceneryLook& l) {
+    std::ifstream f(p, std::ios::binary); const Bytes b((std::istreambuf_iterator<char>(f)), {}); if (b.size() < 4) return false; const size_t n = size_t(b[0]) | size_t(b[1]) << 8 | size_t(b[2]) << 16 | size_t(b[3]) << 24; if (n > b.size() - 4) return false;
+    try {
+        const json j = json::parse(b.begin() + 4, b.begin() + 4 + std::ptrdiff_t(n)); size_t at = 4 + n; auto take = [&](size_t k) { if (k > b.size() - at) throw std::runtime_error("cut short"); Bytes o(b.begin() + std::ptrdiff_t(at), b.begin() + std::ptrdiff_t(at + k)); at += k; return o; };
+        for (auto& s : j.at("parts")) l.parts.push_back({s.at("prefab"), s.at("path"), take(s.at("size")), {s.at("sky").get<std::vector<int>>(), s.at("wide"), s.at("from")}}); for (auto& c : j.at("clips")) { Clip x; x.object = take(c.at("object")); x.sound = take(c.at("sound")); l.clips[c.at("path")] = std::move(x); }
+        l.events = j.at("events").get<std::vector<std::string>>(); l.music = j.at("music").get<std::vector<std::string>>(); l.world = j.at("world"); l.fog = j.at("fog").get<std::vector<float>>(); return true;
+    } catch (const std::exception&) { return false; }
+}
 
 bool read_apk(const fs::path& apk, const fs::path& scratch, const std::function<void(const std::string&, double)>& progress, Collector& c, ApkInfo& info, std::string& error) {
     Zip z; if (!z.init(apk)) { error = "that file is not an APK"; return false; }
@@ -94,15 +82,15 @@ bool read_apk(const fs::path& apk, const fs::path& scratch, const std::function<
     info = read_manifest(z.read(z.find("AndroidManifest.xml")));
     if (info.package != supported_build().package) { error = "that is not Talking Tom Gold Run"; return false; }
     if (!safe_name(info.version)) { error = "its version number could not be read"; return false; }
-    if (info.version == supported_build().version) { error = "that is the version you are already playing"; return false; }
+    c.version = info.version; if (info.version == supported_build().version) { error = "that is the version you are already playing"; return false; }
     if (const int packed = z.find(kData + "data.unity3d"); packed >= 0) {   // newer versions: one large file
         if (progress) progress("Reading the game's data", 0.1);
         const fs::path file = scratch / "import.unity3d"; bool ok = mz_zip_reader_extract_to_file(&z.z, mz_uint(packed), file.string().c_str(), 0);
         if (ok) try {
             DataFile d; ok = d.open(file, error); size_t i = 0;
             auto other = [&](const std::string& n, uint64_t at, uint64_t size) { for (auto& e : d.nodes()) if (e.name == last_part(n) && at + size <= e.size) return d.read(e.start + at, size); return Bytes(); };
-            if (ok) for (auto& n : d.nodes()) { if (progress) progress("Looking for assets", 0.2 + 0.7 * double(i++) / double(d.nodes().size())); if (n.flags & 4) c.look(d.read(n.start, n.size), other); }
-            if (ok) c.finish([&](const std::string& n) { for (auto& e : d.nodes()) if (e.name == n) return d.read(e.start, e.size); return Bytes(); });
+            if (ok) for (auto& n : d.nodes()) { if (progress) progress("Looking for assets", 0.2 + 0.7 * double(i++) / double(d.nodes().size())); if (n.flags & 4) c.look(n.name, d.read(n.start, n.size), other); }
+            if (ok) c.finish([&](const std::string& n) { for (auto& e : d.nodes()) if (e.name == n) return d.read(e.start, e.size); return Bytes(z.read(z.find(kData + n))); });
         } catch (const std::exception& e) { error = e.what(); ok = false; }
         std::error_code ec; fs::remove(file, ec); if (!ok && error.empty()) error = "its data could not be unpacked"; return ok;
     }
@@ -114,7 +102,7 @@ bool read_apk(const fs::path& apk, const fs::path& scratch, const std::function<
     }
     auto whole = [&](const std::string& n) { Bytes all; if (auto f = files.find(n); f != files.end()) for (int i : f->second) { const Bytes b = z.read(i); all.insert(all.end(), b.begin(), b.end()); } return all; };
     auto other = [&](const std::string& n, uint64_t at, uint64_t size) { const Bytes b = whole(last_part(n)); return at + size <= b.size() ? Bytes(b.begin() + std::ptrdiff_t(at), b.begin() + std::ptrdiff_t(at + size)) : Bytes(); };
-    size_t i = 0; for (auto& [n, parts] : files) { if (progress && i % 50 == 0) progress("Looking for assets", 0.05 + 0.9 * double(i) / double(files.size())); i++; if (n.find(".res") == std::string::npos) c.look(whole(n), other); } c.finish(whole);
+    size_t i = 0; for (auto& [n, parts] : files) { if (progress && i % 50 == 0) progress("Looking for assets", 0.05 + 0.9 * double(i) / double(files.size())); i++; if (n.find(".res") == std::string::npos) c.look(n, whole(n), other); } c.finish(whole);
     if (files.empty()) { error = "it has no game data in it"; return false; }
     return true;
 }
@@ -148,25 +136,46 @@ bool version_newer(const std::string& a, const std::string& b) {
 }
 
 std::vector<AssetSource> asset_sources(const Layout& l) {
-    std::vector<AssetSource> out; std::error_code ec;
+    std::vector<AssetSource> out; std::error_code ec; json names; { std::ifstream f(choices_file(l)); if (f) names = json::parse(f, nullptr, false); }
     for (auto& e : fs::directory_iterator(root(l), ec)) {
         std::ifstream f(e.path() / "assets.json"); if (!f) continue; const json j = json::parse(f, nullptr, false); if (!j.is_object() || !j.contains("textures") || !j["textures"].is_object()) continue;
-        AssetSource s{e.path().filename().string(), {}, {}};
-        for (auto& a : asset_kinds()) if (std::all_of(a.needed.begin(), a.needed.end(), [&](const std::string& n) { return j["textures"].contains(n) && fs::exists(e.path() / (n + ".tex"), ec); })) s.assets.insert(a.id);
-        if (j.contains("city") && j["city"].is_string() && std::all_of(city_pieces().begin(), city_pieces().end(), [&](const Piece& p) { return !p.needed || fs::exists(e.path() / file_of(p.name), ec); })) { s.city = j["city"]; s.assets.insert(kCityAsset); }
+        AssetSource s; s.version = e.path().filename().string(); try { s.old = j.value("format", 1) < kFormat; s.apk = path_of(j.value("apk", "")); } catch (const std::exception&) { s.old = true; } s.lost = s.apk.empty() || !fs::exists(s.apk, ec);
+        for (auto& a : characters()) if (std::all_of(a.needed.begin(), a.needed.end(), [&](const std::string& n) { return j["textures"].contains(n) && fs::exists(e.path() / (n + ".tex"), ec); })) s.assets.insert(a.id);
+        if (!s.old && j.contains("looks")) try { for (auto& x : j["looks"]) {
+            AssetLook k{x.at("id"), x.at("category"), x.at("name")}; if (!fs::exists(e.path() / (k.id + ".look"), ec)) continue;
+            if (k.id == kCity + s.version) { k.named = false; if (names.is_object() && names.contains(kNameOf + s.version) && names[kNameOf + s.version].is_string()) { k.name = names[kNameOf + s.version]; k.id = city_id(k.name); } }
+            s.assets.insert(k.id); s.looks.push_back(k); } } catch (const std::exception&) {}
         out.push_back(s);
     }
     std::sort(out.begin(), out.end(), [](auto& a, auto& b) { return version_newer(a.version, b.version); }); return out;
 }
+std::vector<AssetKind> asset_kinds(const std::vector<AssetSource>& sources) {
+    std::vector<AssetKind> out; for (auto& a : characters()) if (std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.assets.count(a.id) != 0; })) out.push_back(a);
+    std::map<std::string, std::map<std::string, AssetKind>> found; for (auto& s : sources) for (auto& k : s.looks) found[k.category].emplace(k.name, AssetKind{k.id, k.category, k.name, {}, {}, k.id.compare(0, kCity.size(), kCity) != 0 || k.id == kWinterCity});
+    for (const char* c : {"City themes", "Worlds", "Homes"}) for (auto& [n, k] : found[c]) out.push_back(k); return out;
+}
+std::string version_in_use(const std::vector<AssetSource>& sources, const AssetChoices& c, const AssetKind& a) {
+    const auto want = c.find(a.id); std::string first; for (auto& s : sources) if (!s.lost && s.assets.count(a.id)) { if (want != c.end() && want->second == s.version) return s.version; if (first.empty()) first = s.version; }
+    return a.ours ? "" : first;
+}
 
-bool import_assets(const Layout& l, const fs::path& apk, const std::function<void(const std::string&, double)>& progress, std::string& version, std::string& error) {
-    std::error_code ec; fs::create_directories(l.cache(), ec); Collector c; ApkInfo info;
+const std::vector<std::string>& known_city_names() { static const std::vector<std::string> v = {"Christmas", "Default", "10th Anniversary", "Chinatown", "Fall", "Halloween", "Las Vegas", "Summer of Sports", "Wild West"}; return v; }
+std::vector<CityTheme> city_themes(const std::vector<AssetSource>& sources) {
+    std::vector<CityTheme> out; std::set<std::string> have; for (auto& s : sources) if (!s.lost) for (auto& k : s.looks) have.insert(k.id);
+    for (auto& n : known_city_names()) out.push_back({city_id(n), n, city_id(n) == kWinterCity || have.count(city_id(n)) != 0});
+    for (auto& s : sources) if (!s.lost) for (auto& k : s.looks) if (k.category == "City themes" && std::none_of(out.begin(), out.end(), [&](const CityTheme& t) { return t.id == k.id; })) out.push_back({k.id, k.name, true});
+    std::stable_partition(out.begin() + 1, out.end(), [](const CityTheme& t) { return t.there; }); return out;
+}
+
+bool import_assets(const Layout& l, const fs::path& apk, const std::string& expected, const std::function<void(const std::string&, double)>& progress, std::string& version, std::string& error) {
+    std::error_code ec; fs::create_directories(l.cache(), ec); ApkInfo info; Scenery scenery; if (!scenery.open(l.data() / "data.unity3d", error)) { error = "the game has to be installed first"; return false; } Collector c(scenery);
     try { if (!read_apk(apk, l.cache(), progress, c, info, error)) return false; } catch (const std::exception& e) { error = e.what(); return false; }
-    version = info.version; if (c.found.empty() && c.city.empty()) { error = "nothing that can be used was found in version " + version; return false; }
-    const fs::path to = root(l) / version, fresh = root(l) / ".import"; fs::remove_all(fresh, ec); fs::create_directories(fresh, ec); json textures = json::object();
-    for (auto& [n, t] : c.found) { textures[n] = {{"width", t.width}, {"height", t.height}, {"format", t.format}, {"mips", t.mips}}; if (!write_file(fresh / (n + ".tex"), t.data.data(), t.data.size())) { error = "the assets could not be saved; the disk may be full"; fs::remove_all(fresh, ec); return false; } }
-    for (auto& [n, m] : c.city) if (!write_file(fresh / file_of(n), m.data(), m.size())) { error = "the assets could not be saved; the disk may be full"; fs::remove_all(fresh, ec); return false; }
-    json j{{"version", version}, {"textures", textures}}; if (!c.city.empty()) j["city"] = c.city_look(); const std::string text = j.dump(2) + "\n"; if (!write_file(fresh / "assets.json", text.data(), text.size())) { error = "the assets could not be saved; the disk may be full"; return false; }
+    version = info.version; if (!expected.empty() && version != expected) { error = "that is version " + version + ", not " + expected; return false; } if (c.found.empty() && c.looks.empty()) { error = "nothing that can be used was found in version " + version; return false; }
+    const fs::path to = root(l) / version, fresh = root(l) / ".import"; fs::remove_all(fresh, ec); fs::create_directories(fresh, ec); json textures = json::object(), looks = json::array(); bool ok = true;
+    for (auto& [n, t] : c.found) { textures[n] = {{"width", t.width}, {"height", t.height}, {"format", t.format}, {"mips", t.mips}}; ok = ok && write_file(fresh / (n + ".tex"), t.data.data(), t.data.size()); }
+    for (auto& k : c.looks) { looks.push_back({{"id", k.id}, {"category", k.category}, {"name", k.name}}); ok = ok && save_look(fresh / (k.id + ".look"), k); }
+    const std::string text = json{{"version", version}, {"format", kFormat}, {"apk", text_of(fs::absolute(apk, ec))}, {"textures", textures}, {"looks", looks}}.dump(2) + "\n"; ok = ok && write_file(fresh / "assets.json", text.data(), text.size());
+    if (!ok) { error = "the assets could not be saved; the disk may be full"; fs::remove_all(fresh, ec); return false; }
     fs::remove_all(to, ec); fs::rename(fresh, to, ec); if (ec) { error = "the assets could not be saved: " + ec.message(); return false; }
     fs::remove(l.cache() / "assets.json", ec);   // so that what was built from an earlier import of the same version is made again
     if (progress) progress("Done", 1); return true;
@@ -177,8 +186,11 @@ bool remove_assets(const Layout& l, const std::string& version, std::string& err
 }
 
 AssetChoices load_asset_choices(const Layout& l) {
-    AssetChoices out; std::ifstream f(choices_file(l)); if (!f) return out; const json j = json::parse(f, nullptr, false); if (!j.is_object()) return out;
-    const auto sources = asset_sources(l); for (auto& [id, v] : j.items()) if (v.is_string()) for (auto& s : sources) if (s.version == v.get<std::string>() && s.assets.count(id)) out[id] = s.version;
+    AssetChoices out; std::ifstream f(choices_file(l)); if (!f) return out; const json j = json::parse(f, nullptr, false); if (!j.is_object()) return out; const auto sources = asset_sources(l);
+    for (auto& [id, v] : j.items()) if (v.is_string()) { std::string to = v; const bool name = id.compare(0, kNameOf.size(), kNameOf) == 0;
+        for (auto& s : sources) if (id == kCityAsset ? to == s.version || to.compare(0, kCity.size(), kCity) == 0 : name ? id == kNameOf + s.version : s.version == to && s.assets.count(id)) {
+            if (id == kCityAsset && to == s.version) for (auto& k : s.looks) if (k.category == "City themes") to = k.id;   // it was a version at first
+            if (id != kCityAsset || to != s.version) out[id] = to; else if (s.old) out[id] = to; break; } }
     return out;
 }
 bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& error) {
@@ -187,32 +199,29 @@ bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& err
 
 bool build_assets(const Layout& l, const AssetChoices& c, fs::path& out, std::string& error) {
     out.clear(); std::error_code ec; const fs::path made = l.cache() / "assets.apk", note = l.cache() / "assets.json", data = l.cache() / "assets.unity3d", original = l.data() / "data.unity3d";
-    if (c.empty()) { fs::remove(made, ec); fs::remove(note, ec); return true; }
-    const std::string stamp = json{{"build", kBuild}, {"choices", c}, {"game", supported_build().version}, {"size", uint64_t(fs::file_size(original, ec))}}.dump();
+    const auto sources = asset_sources(l); std::vector<std::pair<AssetKind, std::string>> use; json used = json::object(); const auto city = c.find(kCityAsset);   // what is really changed
+    for (auto& a : asset_kinds(sources)) { const bool theme = a.category == "City themes"; if (theme && a.id != (city == c.end() ? kWinterCity : city->second)) continue; const std::string v = version_in_use(sources, c, a); if (v.empty()) continue; use.push_back({a, v}); used[a.id] = v; }
+    if (use.empty()) { fs::remove(made, ec); fs::remove(note, ec); return true; }
+    const std::string stamp = json{{"build", kBuild}, {"choices", used}, {"game", supported_build().version}, {"size", uint64_t(fs::file_size(original, ec))}}.dump();
     { std::ifstream f(note); std::string old((std::istreambuf_iterator<char>(f)), {}); if (old == stamp && fs::exists(made, ec)) { out = made; return true; } }
-    fs::create_directories(l.cache(), ec); fs::remove(note, ec); Changes changes; auto& textures = changes.textures; std::vector<std::string> missing; std::set<std::string> needed;
-    for (auto& a : asset_kinds()) if (auto v = c.find(a.id); v != c.end()) {
-        std::ifstream f(root(l) / v->second / "assets.json"); const json j = json::parse(f, nullptr, false); if (!j.is_object()) { error = "the assets of version " + v->second + " are damaged; add its APK again"; return false; }
+    fs::create_directories(l.cache(), ec); fs::remove(note, ec); Changes changes; auto& textures = changes.textures; std::vector<std::string> missing; std::set<std::string> needed; Scenery scenery; bool open = false;
+    for (auto& [a, version] : use) {
+        const std::string damaged = "the assets of version " + version + " are damaged; reload its APK on the Assets tab";
+        if (a.needed.empty()) {
+            SceneryLook k; k.id = a.id; std::string file = a.id; for (auto& s : sources) if (s.version == version) for (auto& x : s.looks) if (x.id == a.id && !x.named) file = kCity + version;
+            if (!load_look(root(l) / version / (file + ".look"), k)) { error = damaged; return false; } if (!open && !(open = scenery.open(original, error))) return false; scenery.apply(k, changes); continue; }
+        std::ifstream f(root(l) / version / "assets.json"); const json j = json::parse(f, nullptr, false); if (!j.is_object()) { error = damaged; return false; }
         auto take = [&](const std::string& n, bool must) {
-            try { const json& e = j.at("textures").at(n); Texture t{n, e.at("width"), e.at("height"), e.at("format"), e.at("mips"), {}}; std::ifstream b(root(l) / v->second / (n + ".tex"), std::ios::binary); t.data.assign((std::istreambuf_iterator<char>(b)), {}); if (!t.data.empty()) { textures.push_back(std::move(t)); return true; } } catch (const json::exception&) {}
+            try { const json& e = j.at("textures").at(n); Texture t{n, e.at("width"), e.at("height"), e.at("format"), e.at("mips"), {}}; std::ifstream b(root(l) / version / (n + ".tex"), std::ios::binary); t.data.assign((std::istreambuf_iterator<char>(b)), {}); if (!t.data.empty()) { textures.push_back(std::move(t)); return true; } } catch (const json::exception&) {}
             return !must; };
-        for (auto& n : a.needed) { needed.insert(n); if (!take(n, true)) { error = "the assets of version " + v->second + " are damaged; add its APK again"; return false; } } for (auto& n : a.extra) take(n, false);
+        for (auto& n : a.needed) { needed.insert(n); if (!take(n, true)) { error = damaged; return false; } } for (auto& n : a.extra) take(n, false);
     }
-    if (auto v = c.find(kCityAsset); v != c.end()) {
-        std::vector<std::string> absent;   // of the yard: a version can have it in fewer pieces, and then the others have to go
-        for (auto& p : city_pieces()) {
-            std::ifstream f(root(l) / v->second / file_of(p.name), std::ios::binary); Bytes b((std::istreambuf_iterator<char>(f)), {}); if (!b.empty()) changes.meshes[p.name] = std::move(b); else if (p.name.compare(0, kYard.size(), kYard) == 0) absent.push_back(p.name); else if (p.needed) { error = "the city of version " + v->second + " is damaged; add its APK again"; return false; }
-            if (p.needed) needed.insert(p.name); }
-        std::ifstream f(root(l) / v->second / "assets.json"); const json j = json::parse(f, nullptr, false);
-        if (j.is_object() && j.value("city", "") != "Winter") {   // the current game's winter: snow in the first yard, and snow falling there and in runs
-            changes.hide = {kYard + "snow", kYard + "snowman", "yard01_background/snow_fx"}; changes.links = {{"Tom1World", "Tom1SpecialWinterWorldController", "DefaultWorldController"}}; }
-        if (changes.meshes.count(kYard + "everything")) changes.hide.insert(changes.hide.end(), absent.begin(), absent.end());
-    }
-    if (!change_data(original, changes, data, missing, error)) { fs::remove(data, ec); return false; }
+    Bytes sound;
+    if (!change_data(original, changes, data, sound, missing, error)) { fs::remove(data, ec); return false; }
     for (auto& n : missing) if (needed.count(n)) { error = "the current game has no " + n; fs::remove(data, ec); return false; }
     Zip game; mz_zip_archive w{}; bool ok = game.init(l.apk()) && mz_zip_writer_init_file(&w, made.string().c_str(), 0);
     if (ok) { for (mz_uint i = 0, n = mz_zip_reader_get_num_files(&game.z); ok && i < n; i++) { const std::string f = game.name(i); if (f.compare(0, 11, "assets/bin/") == 0 && f != kData + "data.unity3d") ok = mz_zip_writer_add_from_zip_reader(&w, &game.z, i); }
-        ok = ok && mz_zip_writer_add_file(&w, (kData + "data.unity3d").c_str(), data.string().c_str(), nullptr, 0, MZ_NO_COMPRESSION) && mz_zip_writer_finalize_archive(&w); ok = mz_zip_writer_end(&w) && ok; }
+        ok = ok && mz_zip_writer_add_file(&w, (kData + "data.unity3d").c_str(), data.string().c_str(), nullptr, 0, MZ_NO_COMPRESSION) && (sound.empty() || mz_zip_writer_add_mem(&w, (kData + kSoundFile).c_str(), sound.data(), sound.size(), MZ_NO_COMPRESSION)) && mz_zip_writer_finalize_archive(&w); ok = mz_zip_writer_end(&w) && ok; }
     fs::remove(data, ec); if (!ok) { fs::remove(made, ec); error = "the changed game data could not be written; the disk may be full"; return false; }
     if (!write_file(note, stamp.data(), stamp.size())) { error = "the cache folder cannot be written to"; return false; } out = made; return true;
 }

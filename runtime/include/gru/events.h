@@ -17,7 +17,8 @@ struct EventSettings {
     bool arena = false;               // Arena Wipeout
     bool soccer = false;              // soccer pitches along the way
     std::string soccer_rate;          // "rare", "some" or "often" (whenever the game picks one)
-    bool carnival_city = false;       // the first world in its Carnival decorations
+    std::string fireworks_rate;       // the same for streets with boxes of fireworks; empty: none
+    bool carnival_props = false, carnival_event = false;   // Carnival decorations in every world; the event of that name
 };
 // An event lasts as many days as the plan says from the moment it was chosen, and then starts again as a new one. A broken or empty plan switches nothing on.
 // `shop_packs` is the shop's list (see offers.h), which travels in the same text; empty if there is no shop.

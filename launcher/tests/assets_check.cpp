@@ -14,14 +14,22 @@ int main(int argc, char** argv) {
     const auto dir = std::filesystem::temp_directory_path() / "gru_assets_check"; std::error_code ec; std::filesystem::remove_all(dir, ec); std::filesystem::create_directories(dir / "assets" / "6.8.0.1", ec);
     Layout t; t.root = t.program = dir; std::string e; check(asset_sources(t).empty(), "a folder without assets is not a version");
     { std::ofstream(dir / "assets" / "6.8.0.1" / "assets.json") << "{\"textures\":{\"Tom_Default_Body_TEX_RGB\":{},\"Ben_Default_Body_TEX_RGB\":{}}}"; std::ofstream(dir / "assets" / "6.8.0.1" / "Tom_Default_Body_TEX_RGB.tex") << "x"; }
-    auto s = asset_sources(t); check(s.size() == 1 && s[0].assets == std::set<std::string>{"character-tom"}, "only assets whose files are there count");
+    auto s = asset_sources(t); check(s.size() == 1 && s[0].old && s[0].lost && s[0].assets == std::set<std::string>{"character-tom"}, "only assets whose files are there count");
     check(save_asset_choices(t, {{"character-tom", "6.8.0.1"}, {"character-ben", "6.8.0.1"}, {"character-hank", "1.0"}}, e) && load_asset_choices(t) == AssetChoices{{"character-tom", "6.8.0.1"}}, "choices without their assets fall back to the current game");
     check(!remove_assets(t, "../settings", e) && remove_assets(t, "6.8.0.1", e) && load_asset_choices(t).empty(), "a version can be removed, and nothing outside its folder");
     std::filesystem::path none; check(build_assets(t, {}, none, e) && none.empty(), "without choices nothing is built"); std::filesystem::remove_all(dir, ec);
+    {
+        Shape one, two, back; one.places = {0, 0, 0, 1, 0, 0, 0, 0, 2}; one.colours = {0xff0000ff, 0xff00ff00, 0xffff0000}; one.corners = {0, 1, 2}; Matrix m; m.m[11] = 10; m.m[0] = -1; add_shape(two, one, Matrix()); add_shape(two, one, m);
+        const Bytes mesh = make_mesh("both", two); check(read_shape(mesh, back) && back.places == two.places && back.colours == two.colours && back.corners == std::vector<uint32_t>{0, 1, 2, 3, 5, 4}, "two models put into one can be read back, and the mirrored one is turned around");
+        check(convert_mesh(mesh.data(), mesh.size()) == mesh && mesh_share(mesh, [](int r, int g, int b) { return r == 255 && !g && !b; }) > 0.3 && mesh_look(mesh).box[5] == 6, "and have the right colours and size");
+        Shape three; add_shape(three, back, m); Shape four; add_shape(four, three, m.inverse()); check(four.places == back.places, "moving a model there and back changes nothing");
+    }
     if (argc > 2) {
         Layout l; l.root = l.program = argv[1]; AssetChoices c;
-        for (int i = 2; i < argc; i++) { std::string v, err; const auto t0 = std::chrono::steady_clock::now(); const bool ok = import_assets(l, argv[i], {}, v, err); std::printf("import: %s %s (%.1f s)\n", v.c_str(), ok ? "ok" : err.c_str(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); }
-        for (auto& a : asset_sources(l)) { std::printf("%s (city: %s):", a.version.c_str(), a.city.c_str()); for (auto& id : a.assets) { std::printf(" %s", id.c_str()); c.emplace(id, a.version); } std::printf("\n"); }
+        for (int i = 2; i < argc; i++) { std::string v, err; const auto t0 = std::chrono::steady_clock::now(); const bool ok = import_assets(l, argv[i], "", {}, v, err); std::printf("import: %s %s (%.1f s)\n", v.c_str(), ok ? "ok" : err.c_str(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); }
+        const auto sources = asset_sources(l); for (auto& a : sources) std::printf("%s: %zu assets%s\n", a.version.c_str(), a.assets.size(), a.lost ? ", APK not found" : "");
+        for (auto& k : asset_kinds(sources)) { std::printf("  %s: %s (%s):", k.category.c_str(), k.name.c_str(), k.id.c_str()); for (auto& a : sources) if (a.assets.count(k.id)) { std::printf(" %s", a.version.c_str()); c.emplace(k.id, a.version); } std::printf("%s\n", k.ours ? "" : ", not in the current game"); if (!k.ours) c.emplace(kCityAsset, k.id); }
+        for (auto& t : city_themes(sources)) std::printf("  %s%s;", t.name.c_str(), t.there ? "" : " (missing)"); std::printf("\n");
         {   // a mesh of the current game has to come out as it went in, but for its two sharpness hints
             DataFile d; std::string err; d.open(l.data() / "data.unity3d", err); int all = 0, taken = 0, same = 0;
             for (auto& n : d.nodes()) if (n.name == "resources.assets") { const Bytes b = d.read(n.start, n.size); for (auto& o : read_unity_file(b.data(), b.size()).objects) if (o.type == 43) {

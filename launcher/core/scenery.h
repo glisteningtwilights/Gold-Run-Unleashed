@@ -1,0 +1,33 @@
+// Finds which worlds, homes and city themes look different in another version of the game. There are no lists of pieces: the game itself says which scenery belongs to which world.
+#pragma once
+#include "unity_data.h"
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace gru_launcher {
+
+struct Sky { std::vector<int> colours; float wide = 1, from = 0; };         // from the horizon up: 16 colours, and which stretch of them shows
+struct SceneryPart { std::string prefab, path; Bytes mesh; Sky sky; };     // path as in Part; neither mesh nor sky: to be switched off
+struct SceneryLook {
+    std::string id, category, name;                                       // "city-halloween", "City themes", "Halloween"
+    std::vector<SceneryPart> parts;
+    std::string world; std::vector<float> fog;                            // for worlds: the name of its settings, and the fog in them: a colour, and from where to where
+    std::vector<std::string> events, music; std::map<std::string, Clip> clips;   // audio events that play something else, what they play, and the recordings themselves
+};
+const std::string kCity = "city-", kWinterCity = "city-christmas";        // the first one stands in front of every city theme; the second one is what the current game has
+
+class Scenery {
+public:
+    Scenery(); ~Scenery();
+    bool open(const std::filesystem::path& data, std::string& error);     // the current game
+    void read(const std::string& name, const Bytes& file, const UnityFile& f);                                                   // each file of the other version ...
+    std::vector<SceneryLook> compare(const std::string& version, const std::function<Bytes(const std::string&)>& whole);         // ... and then what is different in it
+    void apply(const SceneryLook& look, Changes& changes) const;
+    std::function<void(const std::string&)> report;                       // for the tests: why something was taken or not
+private:
+    struct Data; std::unique_ptr<Data> d;
+};
+
+}  // namespace gru_launcher

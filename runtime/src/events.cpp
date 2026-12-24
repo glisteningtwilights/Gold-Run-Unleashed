@@ -88,7 +88,7 @@ EventSettings event_settings(const std::string& plan_json, int64_t now, const st
         if (Slot s = slot(plan, "main", now); s.event == "pirate-treasures") {   // the game itself lets the digging event take the main event's place
             json e = timed_local(s, false); e["t"] = s.event; live["dEC"] = {e}; out.managers.insert({"DiggingEventManager", "TokenEventManager"});
         } else if (!s.event.empty()) {
-            json e = timed_local(s, false); e["t"] = s.event; e["pLE"] = false; if (s.event == "carnival") { e["rWTEC"] = {{"nOTpJ", 1}, {"nOTpRB", 1}, {"nOTpBI", 1}}; out.managers.insert("RunnerReskinManager"); }
+            json e = timed_local(s, false); e["t"] = s.event; e["pLE"] = false; if (s.event == "carnival") { out.carnival_event = true; e["rWTEC"] = {{"nOTpJ", 1}, {"nOTpRB", 1}, {"nOTpBI", 1}}; out.managers.insert("RunnerReskinManager"); }
             ext["tLOEs"] = {e}; out.managers.insert("TokenEventManager");
         }
         if (Slot s = slot(plan, "track", now); !s.event.empty()) if (json e = track(s, plan); !e.is_null()) { live["lOFILEs"] = {e}; out.managers.insert("FloorIsLavaManager"); }
@@ -97,7 +97,7 @@ EventSettings event_settings(const std::string& plan_json, int64_t now, const st
         out.soccer = plan.value("soccer", false); out.soccer_rate = text_at(plan, "soccer_rate"); out.arena = plan.value("arena", false);
         if (plan.contains("side_worlds") && plan["side_worlds"].is_array()) { std::set<std::string> on; for (auto& w : plan["side_worlds"]) if (w.is_string()) on.insert(w.get<std::string>());
             if (on != std::set<std::string>{"ancientworld", "olympicworld", "santaworld"}) out.side_worlds = on; }   // those three are the game's own rotation
-        out.carnival_city = text_at(plan, "city") == "carnival";
+        out.carnival_props = plan.value("carnival_props", false) || text_at(plan, "city") == "carnival"; out.fireworks_rate = text_at(plan, "fireworks");   // earlier launchers had the props among the city looks
     } catch (const json::exception& e) { std::fprintf(stderr, "[events] the event plan could not be read: %s\n", e.what()); return {}; }
     json shop = json::object();
     if (!packs.empty() && plan.contains("shop") && plan["shop"].is_object()) {   // what the shop shows besides its ordinary packs. More bundles exist, but their pictures were on the server
@@ -235,11 +235,23 @@ void install_events(Machine& m, const std::string& plan_json) {
         if (ok) m.invalidate_code(at, 0x64);
         std::fprintf(stderr, "[events] soccer zones: %s\n", ok ? "on" : "not possible in this game build");
     }
-    if (g_active.carnival_city) {
+    if (!g_active.fireworks_rate.empty()) {
+        // SpecialSegmentLevelBlockGenerator.IsFireworkLevelBlockValid: streets with boxes of fireworks to kick, by a chance that is 0 without the server's settings.
+        const uint64_t at = base + 0x2caad20; const bool ok = mem.read<uint32_t>(at) == 0xBD401501u && mem.read<uint32_t>(at + 4) == 0x1E212000u;
+        if (ok) { mem.write<uint32_t>(at, g_active.fireworks_rate == "often" ? 0x1E2E1001u : g_active.fireworks_rate == "some" ? 0x1E2C1001u : 0x1E281001u); m.invalidate_code(at, 4); }   // fmov s1, 1, 0.5 or 0.125
+        std::fprintf(stderr, "[events] firework zones: %s\n", ok ? "on" : "not possible in this game build");
+    }
+    if (g_active.carnival_props) {
         const uint64_t at = base + 0x2adabd0;   // RunnerReskinManager.get_EnableCarnivalReskins
         const bool ok = mem.read<uint32_t>(at) == 0xA9BF4FFEu && mem.read<uint32_t>(at + 4) == 0xAA0003F3u;
         if (ok) { mem.write<uint32_t>(at, 0x52800020u); mem.write<uint32_t>(at + 4, 0xD65F03C0u); m.invalidate_code(at, 8); }
-        std::fprintf(stderr, "[events] carnival city: %s\n", ok ? "on" : "not possible in this game build");
+        std::fprintf(stderr, "[events] carnival props: %s\n", ok ? "on" : "not possible in this game build");
+    }
+    if (g_active.carnival_props || g_active.carnival_event) {
+        // CarnivalConfettiVfxController.InitializeAndStart plays it only with the event, and only in a run that starts in the first world: straight on to Play instead.
+        const uint64_t at = base + 0x2c498ec; const bool ok = mem.read<uint32_t>(at) == 0xF81D0FFEu && mem.read<uint32_t>(base + 0x2c49a90) == 0x14000007u;
+        if (ok) { mem.write<uint32_t>(at, 0xAA1F03E1u); mem.write<uint32_t>(at + 4, 0x1400006Fu); m.invalidate_code(at, 8); }
+        std::fprintf(stderr, "[events] confetti: %s\n", ok ? "on" : "not possible in this game build");
     }
 }
 }  // namespace gru
