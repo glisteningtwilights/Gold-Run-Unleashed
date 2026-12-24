@@ -107,7 +107,7 @@ bool air_in(const uint8_t* p, size_t n, bool now, size_t& at, std::vector<float>
 }  // namespace
 
 const std::vector<Ride>& rides() { static const std::vector<Ride> v = {{11, 2, 8, "Surfboard", "OlympicWorld", "surfboard", true}, {16, -1, 3, "Cart", "AncientWorld", "mine cart", true},
-    {11, 1, 2, "", "SantaWorld", "skateboard", true}, {14, -1, 6, "", "SantaWorld", "wingsuit", false}, {18, -1, 5, "", "SantaWorld", "swimming gear", true}, {20, -1, 4, "", "SantaWorld", "spacesuit", true}}; return v; }
+    {11, 1, 2, "", "SantaWorld", "skateboard", true}, {14, -1, 6, "", "SantaWorld", "wingsuit", true}, {18, -1, 5, "", "SantaWorld", "swimming gear", true}, {20, -1, 4, "", "SantaWorld", "spacesuit", true}}; return v; }
 
 const GameFiles::One* GameFiles::open(const std::string& file) {
     if (auto i = have_.find(file); i != have_.end()) return i->second.bytes ? &i->second : nullptr; One& o = have_[file];
