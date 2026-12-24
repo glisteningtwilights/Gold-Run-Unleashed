@@ -163,11 +163,12 @@ void add_shape(Shape& to, const Shape& s, const Matrix& w) {
     to.colours.insert(to.colours.end(), s.colours.begin(), s.colours.end()); const bool turned = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) + m[2] * (m[4] * m[9] - m[5] * m[8]) < 0;   // mirrored: the triangles would show their backs
     for (size_t i = 0; i < s.corners.size(); i += 3) { to.corners.push_back(first + s.corners[i]); to.corners.push_back(first + s.corners[i + (turned ? 2 : 1)]); to.corners.push_back(first + s.corners[i + (turned ? 1 : 2)]); }
 }
-Bytes make_mesh(const std::string& name, const Shape& s) {
+Bytes make_mesh(const std::string& name, const std::vector<Shape>& layers) {
+    Shape s; std::vector<size_t> ends; for (auto& l : layers) { add_shape(s, l, Matrix()); ends.push_back(s.corners.size()); }
     float low[3], high[3]; for (int c = 0; c < 3; c++) { low[c] = high[c] = s.places.empty() ? 0 : s.places[size_t(c)]; } for (size_t i = 0; i < s.places.size(); i++) { low[i % 3] = std::min(low[i % 3], s.places[i]); high[i % 3] = std::max(high[i % 3], s.places[i]); }
     auto real = [](Bytes& o, float v) { uint32_t b; std::memcpy(&b, &v, 4); put_le(o, b, 4); }; Bytes box; for (int c = 0; c < 3; c++) real(box, (low[c] + high[c]) / 2); for (int c = 0; c < 3; c++) real(box, (high[c] - low[c]) / 2);
-    const uint32_t n = uint32_t(s.colours.size()); const int wide = n > 65535 ? 4 : 2; MeshParts m; m.name = name; m.count = 1;
-    put_le(m.pieces, 0, 4); put_le(m.pieces, s.corners.size(), 4); for (int i = 0; i < 3; i++) put_le(m.pieces, 0, 4); put_le(m.pieces, n, 4); m.pieces.insert(m.pieces.end(), box.begin(), box.end());
+    const uint32_t n = uint32_t(s.colours.size()); const int wide = n > 65535 ? 4 : 2; MeshParts m; m.name = name; m.count = uint32_t(layers.size());
+    for (size_t l = 0, from = 0; l < ends.size(); from = ends[l++]) { put_le(m.pieces, from * size_t(wide), 4); put_le(m.pieces, ends[l] - from, 4); for (int i = 0; i < 3; i++) put_le(m.pieces, 0, 4); put_le(m.pieces, n, 4); m.pieces.insert(m.pieces.end(), box.begin(), box.end()); }
     put_le(m.plain, s.corners.size() * size_t(wide), 4); for (uint32_t i : s.corners) put_le(m.plain, i, wide); while (m.plain.size() % 4) m.plain.push_back(0);
     put_le(m.plain, n, 4); put_le(m.plain, 14, 4); for (int k = 0; k < 14; k++) put_le(m.plain, k == 0 ? 0x03000000u : k == 3 ? 0x04020c00u : 0, 4); put_le(m.plain, size_t(n) * 16, 4); for (size_t i = 0; i < n; i++) { for (size_t c = 0; c < 3; c++) real(m.plain, s.places[i * 3 + c]); put_le(m.plain, s.colours[i], 4); }
     m.packed.assign(164, 0); m.box = box; m.wide = wide == 4; return write_mesh(m);

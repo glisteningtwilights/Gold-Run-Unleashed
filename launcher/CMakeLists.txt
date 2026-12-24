@@ -5,7 +5,7 @@ set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_FUZZERS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(miniz)
 
-add_library(gru_launcher_core STATIC core/layout.cpp core/settings.cpp core/events.cpp core/installer.cpp core/mods_create.cpp core/mods.cpp core/saves.cpp core/updater.cpp core/unity_data.cpp core/scenery.cpp core/assets.cpp)
+add_library(gru_launcher_core STATIC core/layout.cpp core/settings.cpp core/events.cpp core/installer.cpp core/mods_create.cpp core/mods.cpp core/saves.cpp core/updater.cpp core/unity_data.cpp core/runs.cpp core/scenery.cpp core/assets.cpp)
 target_include_directories(gru_launcher_core PUBLIC core)
 target_link_libraries(gru_launcher_core PUBLIC miniz nlohmann_json::nlohmann_json)
 

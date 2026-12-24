@@ -33,6 +33,9 @@ std::vector<CityTheme> city_themes(const std::vector<AssetSource>& sources);    
 const std::vector<std::string>& known_city_names();
 
 inline const std::string kIcon = "game-icon", kLoading = "loading-screen";
+struct OwnIcon { std::string id, name; };                                            // the current game brings more icons than the one it uses; chosen as "own:<id>" instead of a version
+const std::vector<OwnIcon>& own_icons();
+const OwnIcon* own_icon_in_use(const AssetChoices& c);                               // null if it is none of them
 std::filesystem::path picture_in_use(const Layout& l, const std::string& id);        // the file of one of these two; empty for the current game's
 bool city_has_snow(const Layout& l, const AssetChoices& c);                          // whether snow falls in the city theme in use
 

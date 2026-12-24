@@ -353,6 +353,10 @@ int main(int argc, char** argv) {
       g_backdrop = CreateWindowExW(WS_EX_NOACTIVATE, bw.lpszClassName, L"", WS_POPUP, 0, 0, 1, 1, nullptr, nullptr, inst, nullptr); }
     if (!a.icon.empty()) {   // the game's own icon, read from the player's APK by the launcher; wrapped as a PNG-in-ICO so Windows can use it directly
         std::ifstream f(a.icon, std::ios::binary); std::vector<unsigned char> png((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        if (gru_player::Bitmap b; png.size() > 12 && std::memcmp(png.data(), "RIFF", 4) == 0 && gru_player::load_picture(a.icon, b)) {   // Windows does not know WebP: the plain pixels instead, from the bottom up, and an empty mask
+            BITMAPINFOHEADER h{}; h.biSize = sizeof h; h.biWidth = b.w; h.biHeight = b.h * 2; h.biPlanes = 1; h.biBitCount = 32; png.assign(sizeof h, 0); std::memcpy(png.data(), &h, sizeof h);
+            for (int y = b.h; y--;) for (int x = 0; x < b.w; x++) { const uint8_t* p = &b.bgra[(size_t(y) * size_t(b.w) + size_t(x)) * 4]; for (int c = 0; c < 3; c++) png.push_back(p[3] ? uint8_t(std::min(255, p[c] * 255 / p[3])) : 0); png.push_back(p[3]); }
+            png.insert(png.end(), size_t((b.w + 31) / 32 * 4) * size_t(b.h), 0); }
         if (png.size() > 24) for (int sz : {32, 16}) {
             HICON ic = CreateIconFromResourceEx(png.data(), DWORD(png.size()), TRUE, 0x00030000, sz, sz, LR_DEFAULTCOLOR);
             if (ic) SendMessageW(hwnd, WM_SETICON, sz == 32 ? ICON_BIG : ICON_SMALL, reinterpret_cast<LPARAM>(ic));

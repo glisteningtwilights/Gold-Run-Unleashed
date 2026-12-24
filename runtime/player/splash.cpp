@@ -77,11 +77,15 @@ bool decode_other(const std::vector<uint8_t>& png, Bitmap& b) {   // PNG or JPEG
 }
 }  // namespace
 
+bool load_picture(const std::string& path, Bitmap& out) {
+    std::ifstream f(path, std::ios::binary); const std::vector<uint8_t> own((std::istreambuf_iterator<char>(f)), {}); return !own.empty() && (decode(own, out) || decode_other(own, out));
+}
+
 LoadingScreen load_loading_screen(const std::string& apk_path, const std::string& picture) {
     LoadingScreen s; Zip zip; if (!zip.open(apk_path)) return s;
     std::vector<uint8_t> raw;
     if (!zip.entry("res/drawable-hdpi-v4/loading_screen_background.webp", raw) || !decode(raw, s.background)) return s;
-    if (!picture.empty()) { std::ifstream f(picture, std::ios::binary); std::vector<uint8_t> own((std::istreambuf_iterator<char>(f)), {}); Bitmap b; if (!own.empty() && (decode(own, b) || decode_other(own, b))) s.background = std::move(b); else std::fprintf(stderr, "[loading screen] %s cannot be used\n", picture.c_str()); }
+    if (!picture.empty()) { Bitmap b; if (load_picture(picture, b)) s.background = std::move(b); else std::fprintf(stderr, "[loading screen] %s cannot be used\n", picture.c_str()); }
     auto bar = [&](const char* leaf, Bitmap& b) { return zip.entry(std::string("res/drawable-xxxhdpi-v4/loading_screen_progress_") + leaf + ".png", raw) && decode_other(raw, b); };
     s.ok = bar("background", s.bar_back) && bar("fill", s.bar_fill) && bar("alpha", s.bar_mask) && bar("overlay", s.bar_overlay);
     return s;

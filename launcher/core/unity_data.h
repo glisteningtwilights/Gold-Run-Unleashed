@@ -36,7 +36,8 @@ struct Matrix { float m[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}; Matrix opera
 struct Shape { std::vector<float> places; std::vector<uint32_t> colours, corners; };   // three numbers and one colour (red in the lowest byte) for each point; three points for each triangle
 bool read_shape(const Bytes& converted_mesh, Shape& out);
 void add_shape(Shape& to, const Shape& what, const Matrix& where);
-Bytes make_mesh(const std::string& name, const Shape& shape);
+Bytes make_mesh(const std::string& name, const std::vector<Shape>& layers);   // one layer for each material
+inline Bytes make_mesh(const std::string& name, const Shape& shape) { return make_mesh(name, std::vector<Shape>{shape}); }
 
 // The objects in a file that are not in another one, by name in small letters, with everything in them. A second one of the same name is "name~2".
 struct Ref { std::string file; int64_t id = 0; };                       // file as in `others`, or "" for the same one

@@ -1,5 +1,6 @@
 // Finds which worlds, homes and city themes look different in another version of the game. There are no lists of pieces: the game itself says which scenery belongs to which world.
 #pragma once
+#include "runs.h"
 #include "unity_data.h"
 #include <map>
 #include <memory>
@@ -9,11 +10,12 @@
 namespace gru_launcher {
 
 struct Sky { std::vector<int> colours; float wide = 1, from = 0; };         // from the horizon up: 16 colours, and which stretch of them shows
-struct SceneryPart { std::string prefab, path; Bytes mesh; Sky sky; };     // path as in Part; neither mesh nor sky: to be switched off
+struct SceneryPart { std::string prefab, path; Bytes mesh; Sky sky; std::vector<std::string> layers = {}; };   // path as in Part; neither mesh nor sky: to be switched off; layers: the materials of the mesh's further layers, by name
 struct SceneryLook {
     std::string id, category, name;                                       // "city-halloween", "City themes", "Halloween"
     std::vector<SceneryPart> parts;
     std::string world; std::vector<float> fog;                            // for worlds: the name of its settings, and the fog in them: a colour, and from where to where
+    std::vector<RunPiece> pieces; std::vector<Texture> textures;           // for worlds: how the runs there are laid out, and its road
     std::vector<std::string> events, music; std::map<std::string, Clip> clips;   // audio events that play something else, what they play, and the recordings themselves
 };
 const std::string kCity = "city-", kWinterCity = "city-christmas";        // the first one stands in front of every city theme; the second one is what the current game has

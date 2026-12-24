@@ -23,6 +23,8 @@ int main(int argc, char** argv) {
         Shape one, two, back; one.places = {0, 0, 0, 1, 0, 0, 0, 0, 2}; one.colours = {0xff0000ff, 0xff00ff00, 0xffff0000}; one.corners = {0, 1, 2}; Matrix m; m.m[11] = 10; m.m[0] = -1; add_shape(two, one, Matrix()); add_shape(two, one, m);
         const Bytes mesh = make_mesh("both", two); check(read_shape(mesh, back) && back.places == two.places && back.colours == two.colours && back.corners == std::vector<uint32_t>{0, 1, 2, 3, 5, 4}, "two models put into one can be read back, and the mirrored one is turned around");
         check(convert_mesh(mesh.data(), mesh.size()) == mesh && mesh_share(mesh, [](int r, int g, int b) { return r == 255 && !g && !b; }) > 0.3 && mesh_look(mesh).box[5] == 6, "and have the right colours and size");
+        const Bytes layered = make_mesh("layers", std::vector<Shape>{one, two}); check(read_shape(layered, back) && back.colours.size() == 9 && back.corners.size() == 9 && layered.size() > make_mesh("layers", back).size(), "a model can have a layer for each material");
+        read_shape(mesh, back);
         Shape three; add_shape(three, back, m); Shape four; add_shape(four, three, m.inverse()); check(four.places == back.places, "moving a model there and back changes nothing");
     }
     if (argc > 2) {
