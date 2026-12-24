@@ -74,7 +74,10 @@ Bytes lay_out(const Bytes& now, const RunPiece& old, const std::map<std::string,
         Entry e; e.space = kThings; e.kind = (t.kind == "DriveIn" ? "DriveInObstacle" : t.kind) + kEnd; base(e.data, t); if (t.kind == "Prop") put(e.data, uint32_t(0)); else if (t.kind == "Pickup") put(e.data, t.number);
         else if (t.kind == "DriveIn") { put(e.data, uint32_t(t.parts.size())); for (auto& part : t.parts) base(e.data, part); put(e.data, uint32_t(t.last)); put(e.data, t.number); for (float q : {0.f, 0.f, 0.f, 1.f}) put(e.data, q); put(e.data, uint32_t(0)); put(e.data, 0.f); }   // speed; not turned; not from the side
         entries.push_back(std::move(e)); }
-    if (!known) return {}; const size_t count = entries.size(); for (size_t k = 0; k < 3; k++) { Entry e; e.space = kCurves; e.kind = kLine; for (size_t i = 0; i < 6; i++) put(e.data, old.lanes[k * 6 + i]); entries.push_back(std::move(e)); }
+    if (!known) return {};
+    // Nearest first: the game puts them on the road in this order as the player comes closer, and stops at the first one that is still too far away. Anything out of order would hold up all that follows.
+    auto far = [](const Entry& e) { float z; std::memcpy(&z, e.data.data() + kPlace + 8, 4); return z; }; std::stable_sort(entries.begin(), entries.end(), [&](const Entry& a, const Entry& b) { return far(a) < far(b); });
+    const size_t count = entries.size(); for (size_t k = 0; k < 3; k++) { Entry e; e.space = kCurves; e.kind = kLine; for (size_t i = 0; i < 6; i++) put(e.data, old.lanes[k * 6 + i]); entries.push_back(std::move(e)); }
     Bytes o = p.head; put(o, uint32_t(count)); for (size_t i = 0; i < count; i++) put(o, int64_t(i)); o.insert(o.end(), p.middle.begin(), p.middle.end());
     put(o, uint32_t(3)); for (size_t k = 0; k < 3; k++) { o.insert(o.end(), p.lanes[k].first.begin(), p.lanes[k].first.end()); put(o, int64_t(count + k)); } o.insert(o.end(), p.rest.begin(), p.rest.end());
     put(o, uint32_t(2)); put(o, uint32_t(entries.size())); for (size_t i = 0; i < entries.size(); i++) { put(o, int64_t(i)); put_text(o, entries[i].kind); put_text(o, entries[i].space); put_text(o, kCode); o.insert(o.end(), entries[i].data.begin(), entries[i].data.end()); }

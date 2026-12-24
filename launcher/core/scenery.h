@@ -15,6 +15,7 @@ struct SceneryLook {
     std::string id, category, name;                                       // "city-halloween", "City themes", "Halloween"
     std::vector<SceneryPart> parts;
     std::string world; std::vector<float> fog;                            // for worlds: the name of its settings, and the fog in them: a colour, and from where to where
+    float view = 0;                                                       // for worlds: how many metres ahead the road is put together; 0: as now
     std::vector<RunPiece> pieces; std::vector<Texture> textures;           // for worlds: how the runs there are laid out, and its road
     std::vector<std::string> events, music; std::map<std::string, Clip> clips;   // audio events that play something else, what they play, and the recordings themselves
 };
