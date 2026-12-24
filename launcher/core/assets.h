@@ -10,7 +10,7 @@
 namespace gru_launcher {
 
 struct AssetKind { std::string id, category, name; std::vector<std::string> needed, extra; bool ours = true; };   // needed, extra: textures; ours: the current game has one as well
-struct AssetLook { std::string id, category, name; bool named = true; };             // scenery found in a version: a world, a home or a city theme; named: false if only the version it is from is known
+struct AssetLook { std::string id, category, name; bool named = true; size_t parts = 0; };   // scenery found in a version: a world, a home or a city theme; named: false if only the version it is from is known; parts: of how many models and recordings, for city themes and sounds
 struct AssetSource {   // one imported version
     std::string version; std::set<std::string> assets; std::vector<AssetLook> looks;   // the ids of everything found in it, and the names of the scenery among them
     std::map<std::string, std::filesystem::path> pictures;                            // the game icon and the loading screen, those among the ids that are not part of the game's data

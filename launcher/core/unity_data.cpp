@@ -38,10 +38,10 @@ Bytes unpack_lz4(const uint8_t* s, size_t n, size_t size) {
 struct Fields { size_t width, height, bytes, format, mips, streaming; size_t data_at, data_size, stream_offset, stream_size; std::string stream_file; int w, h, f, m; };
 bool fields(const uint8_t* p, size_t n, int layout, Fields& x) {
     try {
-        Reader r{p, n}; r.text(); if (layout >= 2020) r.skip(4); if (layout == 2020) r.skip(4);   // fallback format; two switches
+        Reader r{p, n}; r.text(); if (layout >= 2018) r.skip(4); if (layout == 2020 || layout == 2018) r.skip(4);   // fallback format; two switches
         x.width = r.at; x.w = r.le<int32_t>(); x.height = r.at; x.h = r.le<int32_t>(); x.bytes = r.at; const uint32_t bytes = r.le<uint32_t>(); if (layout >= 2020) r.skip(4);   // mips left out
         x.format = r.at; x.f = r.le<int32_t>(); x.mips = r.at; x.m = r.le<int32_t>(); r.skip(4); x.streaming = 0;                                                                  // switches
-        if (layout == 6000) { if (r.le<uint32_t>() > 200) return false; r.at -= 4; r.text(); x.streaming = r.at; r.skip(8); } else if (layout == 2020) r.skip(4);
+        if (layout == 6000) { if (r.le<uint32_t>() > 200) return false; r.at -= 4; r.text(); x.streaming = r.at; r.skip(8); } else if (layout >= 2018) r.skip(4);
         if (r.le<int32_t>() != 1 || r.le<int32_t>() != 2) return false;   // one image, two-dimensional
         r.skip(layout == 5 ? 16 : 24); r.skip(8); if (layout >= 2020) r.skip((size_t(r.le<uint32_t>()) + 3) / 4 * 4);   // filtering, wrapping; lightmap, colour space; a platform's own data
         x.data_size = r.le<uint32_t>(); x.data_at = r.at; r.skip(x.data_size); r.align();
@@ -49,14 +49,14 @@ bool fields(const uint8_t* p, size_t n, int layout, Fields& x) {
         return r.at <= n + 3 && r.at + 4 > n && x.w > 0 && x.w <= 8192 && x.h > 0 && x.h <= 8192 && x.m > 0 && x.m < 16 && (x.data_size ? x.data_size == bytes : stream == bytes);
     } catch (const std::runtime_error&) { return false; }
 }
-int layout_of(const uint8_t* p, size_t n, Fields& x) { for (int l : {6000, 2020, 5}) if (fields(p, n, l, x)) return l; return 0; }
+int layout_of(const uint8_t* p, size_t n, Fields& x) { for (int l : {6000, 2020, 2018, 5}) if (fields(p, n, l, x)) return l; return 0; }
 }  // namespace
 
 UnityFile read_unity_file(const uint8_t* file, size_t size) {
     Reader r{file, size}; r.skip(8); const uint32_t v = r.be<uint32_t>(); uint64_t data = r.be<uint32_t>(); const bool big = r.le<uint8_t>() != 0; r.skip(3);
     if (v < 14 || v > 22 || big) throw std::runtime_error("not a file of a known engine version");
     if (v >= 22) { r.skip(12); data = r.be<uint64_t>(); r.skip(8); }
-    UnityFile f; f.data = data; const std::string engine = r.zero(); f.old = engine.compare(0, 2, "5.") == 0 && engine.size() > 2 && engine[2] < '5'; r.skip(4);
+    UnityFile f; f.data = data; const std::string engine = r.zero(); f.old = engine.compare(0, 2, "5.") == 0 && engine.size() > 2 && engine[2] < '5'; f.engine = std::atoi(engine.c_str()); r.skip(4);
     if (r.le<uint8_t>()) throw std::runtime_error("files with type descriptions are not supported");
     std::vector<int> types; std::vector<std::pair<int, ScriptKind>> described; const uint32_t kinds = r.le<uint32_t>(); if (kinds > 100000) throw std::runtime_error("not a file of a known engine version");
     for (uint32_t i = 0; i < kinds; i++) { const int c = r.le<int32_t>(); if (v >= 16) r.skip(1); int which = -1; if (v >= 17) which = r.le<int16_t>(); ScriptKind k; auto take = [&] { r.need(16); Bytes b(r.p + r.at, r.p + r.at + 16); r.at += 16; return b; }; if (v < 16 ? c < 0 : c == 114) k.id = take(); k.hash = take(); if (c == 114 && which >= 0) described.push_back({which, k}); types.push_back(c); }
@@ -82,7 +82,7 @@ bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m, Bytes* bon
         for (uint32_t i = 0; i < m.count; i++) { r.need(48); const uint8_t* s = r.p + r.at; m.pieces.insert(m.pieces.end(), s, s + 12); if (layout == 5) m.pieces.insert(m.pieces.end(), 4, 0); m.pieces.insert(m.pieces.end(), s + 12, s + (layout == 5 ? 44 : 48)); r.at += layout == 5 ? 44 : 48; }
         for (int i = 0; i < 4; i++) if (r.le<uint32_t>()) return false;   // no shapes to blend
         const uint32_t bones = bone ? 1 : 0; if (r.le<uint32_t>() != bones) return false; if (bones) { r.need(64); bone->assign(r.p + r.at, r.p + r.at + 64); r.skip(64); } if (r.le<uint32_t>() != bones) return false; r.skip(4 * bones);
-        r.skip(4); if (layout >= 2020) { if (r.le<uint32_t>() != bones) return false; r.skip(24 * bones); skip_list(r, 4); } m.switches = r.le<uint32_t>(); if (layout >= 2020) { const uint32_t w = r.le<uint32_t>(); if (w > 1) return false; m.wide = w; }   // root bone; switches; 16-bit numbers
+        r.skip(4); if (layout >= 2019) { if (r.le<uint32_t>() != bones) return false; r.skip(24 * bones); skip_list(r, 4); } m.switches = r.le<uint32_t>(); if (layout >= 2018) { const uint32_t w = r.le<uint32_t>(); if (w > 1) return false; m.wide = w; }   // root bone; switches; 16-bit numbers
         const size_t open = r.at; if (layout == 5) {   // no bones; which kinds of data there are; the kinds: place, direction, colour, two for textures and three more, in another order than now
             skip_list(r, 1); const size_t end = r.at; if (r.le<uint32_t>()) return false; r.skip(4); const uint32_t corners = r.le<uint32_t>(), kinds = r.le<uint32_t>(); if (kinds > 8) return false; uint32_t kind[14] = {}; static const int now[8] = {0, 1, 3, 4, 5, 6, 7, 2};
             for (uint32_t i = 0; i < kinds; i++) { const uint32_t k = r.le<uint32_t>(); if (!(k >> 24)) continue; if ((k & 0xff) || (k >> 16 & 0xff) > 2) return false; kind[now[i]] = i == 0 && (k >> 24) == 4 ? (k & 0xffffff) | 0x34000000u : k; }   // one stream only; places have a fourth number that means nothing
@@ -91,11 +91,13 @@ bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m, Bytes* bon
                 kind[3] = at << 8 | 0x04020000u; for (uint32_t& k : kind) if (k >> 24 && (k >> 8 & 0xff) > at) k -= 12 << 8; for (uint32_t k : kind) put_le(m.plain, k, 4); const uint32_t each = length / corners; put_le(m.plain, (each - 12) * corners, 4);
                 for (uint32_t i = 0; i < corners; i++) { const uint8_t* c = p + data + 4 + i * each; m.plain.insert(m.plain.end(), c, c + at); for (int k = 0; k < 4; k++) { float x; std::memcpy(&x, c + at + 4 * k, 4); m.plain.push_back(uint8_t(std::clamp(x, 0.f, 1.f) * 255 + 0.5f)); } m.plain.insert(m.plain.end(), c + at + 16, c + each); } while (m.plain.size() % 4) m.plain.push_back(0); }
             else { for (uint32_t k : kind) put_le(m.plain, k, 4); m.plain.insert(m.plain.end(), p + data, p + r.at); } }
-        else { skip_list(r, 1); m.open = r.le<uint32_t>() != 0; skip_list(r, 4); skip_list(r, 1); m.plain.assign(p + open, p + r.at); }
+        else {
+            skip_list(r, 1); m.open = r.le<uint32_t>() != 0; const size_t kinds = r.at - open; skip_list(r, 4); skip_list(r, 1); m.plain.assign(p + open, p + r.at);
+            if (layout == 2018) for (size_t i = kinds + 4; i + 4 <= kinds + 4 + 4 * size_t(Reader{p, n, open + kinds}.le<uint32_t>()); i += 4) if (m.plain[i + 3] && m.plain[i + 2] > 1) { if (m.plain[i + 2] == 2) m.plain[i + 3] = 4; else m.plain[i + 2]--; } }   // colours were a form of their own, so the numbers behind it were one higher
         const size_t from = r.at; auto numbers = [&](bool real) { const uint32_t k = r.le<uint32_t>(); if (real) r.skip(8); skip_list(r, 1); r.skip(1); r.align(); return k; };
         const uint32_t corners = numbers(true); numbers(true); numbers(true); numbers(true); for (int i = 0; i < 3; i++) numbers(false); m.colours = r.at - from; numbers(true); numbers(false); const uint32_t triangles = numbers(false); r.skip(4);
         if (m.open ? corners || triangles : !corners || corners % 3 || !triangles) return false; m.packed.assign(p + from, p + r.at); r.need(24); m.box.assign(p + r.at, p + r.at + 24); r.skip(24); m.usage = r.le<uint32_t>();
-        if (layout == 6000) r.skip(4); skip_list(r, 1); skip_list(r, 1); if (layout >= 2020) { r.skip(8); m.from = r.le<uint64_t>(); m.bytes = r.le<uint32_t>(); m.outside = r.text(); if (m.outside.empty() == (m.bytes != 0)) return false; }
+        if (layout == 6000) r.skip(4); skip_list(r, 1); skip_list(r, 1); if (layout >= 2018) { r.skip(8); m.from = layout >= 2020 ? r.le<uint64_t>() : r.le<uint32_t>(); m.bytes = r.le<uint32_t>(); m.outside = r.text(); if (m.outside.empty() == (m.bytes != 0)) return false; }
         return r.at <= n + 3 && r.at + 4 > n;
     } catch (const std::runtime_error&) { return false; }
 }
@@ -116,10 +118,10 @@ Bytes finish_mesh(MeshParts& m, const FindBytes& other) {   // with what is kept
 }
 }  // namespace
 Bytes convert_mesh(const uint8_t* p, size_t n, const FindBytes& other, Bytes& place) {
-    MeshParts m; Bytes b; if (!mesh_parts(p, n, 2020, m, &b)) return {}; float f[16]; std::memcpy(f, b.data(), sizeof f); for (int i = 0; i < 12; i++) if (i % 4 != 3 && std::fabs(f[i] - (i % 5 ? 0.0f : 1.0f)) > 0.01f) return {};   // turned or sized otherwise than its bone
+    MeshParts m; Bytes b; if (!mesh_parts(p, n, 2020, m, &b) && !mesh_parts(p, n, 2019, m, &b) && !mesh_parts(p, n, 2018, m, &b)) return {}; float f[16]; std::memcpy(f, b.data(), sizeof f); for (int i = 0; i < 12; i++) if (i % 4 != 3 && std::fabs(f[i] - (i % 5 ? 0.0f : 1.0f)) > 0.01f) return {};   // turned or sized otherwise than its bone
     const float now[10] = {0, 0, 0, 1, f[3], f[7], f[11], 1, 1, 1}; place.assign(reinterpret_cast<const uint8_t*>(now), reinterpret_cast<const uint8_t*>(now) + sizeof now); return finish_mesh(m, other); }
 Bytes convert_mesh(const uint8_t* p, size_t n, const FindBytes& other) {
-    MeshParts m; if (!mesh_parts(p, n, 6000, m) && !mesh_parts(p, n, 2020, m) && !mesh_parts(p, n, 5, m)) return {}; return finish_mesh(m, other); }
+    MeshParts m; if (!mesh_parts(p, n, 6000, m) && !mesh_parts(p, n, 2020, m) && !mesh_parts(p, n, 2019, m) && !mesh_parts(p, n, 2018, m) && !mesh_parts(p, n, 5, m)) return {}; return finish_mesh(m, other); }
 double mesh_share(const Bytes& mesh, const std::function<bool(int, int, int)>& test) {
     MeshParts m; if (!mesh_parts(mesh.data(), mesh.size(), 6000, m)) return 0;
     if (m.open) {   // all about one corner together, the colour being the fourth kind of data: 4 numbers of 8 bits
@@ -248,7 +250,7 @@ std::string texture_name(const uint8_t* p, size_t n) { try { Reader r{p, n}; ret
 bool read_texture(const uint8_t* p, size_t n, const FindBytes& other, Texture& t) {
     Fields x; const int layout = layout_of(p, n, x); if (!layout) return false;
     t = {texture_name(p, n), x.w, x.h, x.f, x.m, {}}; if (x.data_size) { t.data.assign(p + x.data_at, p + x.data_at + x.data_size); return true; }
-    Reader r{p, n, x.stream_offset}; const uint64_t off = layout == 5 ? r.le<uint32_t>() : r.le<uint64_t>(); const uint32_t size = r.le<uint32_t>(); t.data = other(x.stream_file, off, size); return t.data.size() == size && size;
+    Reader r{p, n, x.stream_offset}; const uint64_t off = layout < 2020 ? r.le<uint32_t>() : r.le<uint64_t>(); const uint32_t size = r.le<uint32_t>(); t.data = other(x.stream_file, off, size); return t.data.size() == size && size;
 }
 
 bool DataFile::open(const fs::path& file, std::string& error) {

@@ -43,11 +43,11 @@ struct File {
     bool entry(int64_t id, Bytes& o) const {
         std::string k = kind(id); if (!ends(k, "Proxy")) return false; put_text(o, k + "Reference"); put_text(o, kThings); put_text(o, kCode); k.resize(k.size() - 5);
         Reader r{nullptr, 0}; if (!place(id, o, r)) return false;
-        if (k == "DriveInObstacle" || k == "SpawnPoint") { const uint32_t n = r.count(1000); put(o, n); for (uint32_t i = 0; i < n; i++) { Reader x{nullptr, 0}; if (!place(here(r), o, x)) return false; } }
-        else if (k != "Prop" && k != "Obstacle" && k != "Pickup" && k != "MissionItemSpawnPoint" && k != "BananaPeel" && k != "Hole" && k != "Checkpoint" && k != "RunnerTrigger") return false;
+        if (k == "DriveInObstacle" || k == "SpawnPoint" || k == "BoatObstacle" || k == "MovingObstacle" || k == "TimedTriggeredObstacle") { const uint32_t n = r.count(1000); put(o, n); for (uint32_t i = 0; i < n; i++) { Reader x{nullptr, 0}; if (!place(here(r), o, x)) return false; } }
+        else if (k != "Prop" && k != "Obstacle" && k != "Pickup" && k != "MissionItemSpawnPoint" && k != "BananaPeel" && k != "Hole" && k != "Checkpoint" && k != "RunnerTrigger" && k != "SpeedBooster" && k != "HoleFace" && k != "PlaceableObject" && k != "PropShark" && k != "PropShip") return false;
         r.copy_rest(o); while (o.size() % 4) o.push_back(0); return r.ok; }
-    bool piece(int64_t id, Bytes& o) const {
-        Reader r = read(id); r.copy(o, kName); put_text(o, r.text()); std::vector<int64_t> things, lines; for (uint32_t i = r.count(5000); i--;) things.push_back(here(r));
+    bool piece(int64_t id, Bytes& o, bool sound = false) const {   // sound: whether it says what one hears there
+        Reader r = read(id); r.copy(o, kName); put_text(o, r.text()); std::vector<int64_t> things, lines; for (uint32_t i = r.count(5000); i--;) things.push_back(here(r)); if (sound) r.skip(44);
         put(o, uint32_t(things.size())); for (size_t i = 0; i < things.size(); i++) put(o, int32_t(i)); blank(o, 12); put(o, 1.0f); put(o, 1.0f); blank(o, 24);   // a sound when one enters it: none
         const uint32_t lanes = r.count(9); put(o, lanes); for (uint32_t k = 0; k < lanes; k++) { r.copy(o, 12); const uint32_t n = r.count(9); put(o, n); for (uint32_t i = 0; i < n; i++) { put(o, int32_t(things.size() + lines.size())); lines.push_back(here(r)); } }
         const uint32_t gaps = r.count(100); put(o, gaps); for (uint32_t k = 0; k < gaps; k++) { const uint32_t n = r.count(5000); put(o, n); r.copy(o, size_t(n) * 8); } const uint32_t next = r.count(1000); put(o, next); r.copy(o, size_t(next) * 12);
@@ -57,7 +57,25 @@ struct File {
 };
 }  // namespace
 
+namespace {
+// 2018 and 2019: nearly everything is as in 2023 already.
+Older from_2018(const Bytes& file, const UnityFile& f, const ClassOf& class_of) {
+    Older o; o.bytes = file; o.f = f; std::map<int64_t, const UnityObject*> by; for (auto& x : f.objects) by[x.id] = &x; std::map<std::pair<int32_t, int64_t>, std::string> names;
+    for (auto& x : f.objects) if (x.type == 114) { Reader r{file.data() + x.start, x.size, 16}; const int32_t where = r.take<int32_t>(); const int64_t id = r.take<int64_t>(); if (!r.ok || where < 0 || size_t(where) > f.others.size()) continue; auto n = names.find({where, id}); if (n == names.end()) n = names.emplace(std::make_pair(where, id), class_of(where ? f.others[size_t(where) - 1] : "", id)).first; o.classes[x.id] = n->second; }
+    const File all{file, std::move(by), o.classes};
+    for (size_t i = 0; i < f.objects.size(); i++) {
+        const UnityObject& x = f.objects[i]; Reader r{file.data() + x.start, x.size}; Bytes b; bool good = false; const auto kind = o.classes.find(x.id);
+        if (x.type == 23 || x.type == 96 || x.type == 137 || x.type == 199) { r.copy(b, 20); blank(b, 4); r.copy_rest(b); good = r.ok; }   // anything drawn: two switches more
+        else if (x.type == 21) { r.copy_rest(b); while (b.size() % 4) b.push_back(0); blank(b, 4); good = r.ok; }                          // one empty list more
+        else if (kind != o.classes.end() && kind->second == "LevelBlockWithLane") good = all.piece(x.id, b, true);
+        else if (kind != o.classes.end() && kind->second == "WorldConfig") { r.copy(b, kName); for (int k = 0; k < 2; k++) put_text(b, r.text()); r.text(); r.skip(12); r.copy_rest(b); good = r.ok; }   // without the text and the picture that once announced it
+        if (!good) continue; UnityObject& y = o.f.objects[i]; while (o.bytes.size() % 16) o.bytes.push_back(0); y.start = o.bytes.size(); y.size = uint32_t(b.size()); o.bytes.insert(o.bytes.end(), b.begin(), b.end()); }
+    return o;
+}
+}  // namespace
+
 Older bring_up_to_date(const Bytes& file, const UnityFile& f, const ClassOf& class_of) {
+    if (f.engine == 2018 || f.engine == 2019) return from_2018(file, f, class_of);
     Older o; o.bytes = file; o.f = f; o.f.old = false; std::map<int64_t, const UnityObject*> by; for (auto& x : f.objects) by[x.id] = &x;
     for (auto& x : f.objects) if (x.type == 114) { Reader r{file.data() + x.start, x.size, 16}; const int32_t where = r.take<int32_t>(); const int64_t id = r.take<int64_t>(); if (r.ok && where >= 0 && size_t(where) <= f.others.size()) o.classes[x.id] = class_of(where ? f.others[size_t(where) - 1] : "", id); }
     const File all{file, std::move(by), o.classes};

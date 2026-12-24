@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
-constexpr int kBuild = 21;   // raise when build_assets makes something different from the same choices
-constexpr int kFormat = 20;   // raise when an import finds or keeps more than before
+constexpr int kBuild = 22;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 21;   // raise when an import finds or keeps more than before
 const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
@@ -160,7 +160,7 @@ std::vector<AssetSource> asset_sources(const Layout& l) {
         AssetSource s; s.version = e.path().filename().string(); try { s.old = j.value("format", 1) < kFormat; s.apk = path_of(j.value("apk", "")); } catch (const std::exception&) { s.old = true; } s.lost = s.apk.empty() || !fs::exists(s.apk, ec);
         for (auto& a : characters()) if (std::all_of(a.needed.begin(), a.needed.end(), [&](const std::string& n) { return j["textures"].contains(n) && fs::exists(e.path() / (n + ".tex"), ec); })) s.assets.insert(a.id);
         if (!s.old && j.contains("looks")) try { for (auto& x : j["looks"]) {
-            AssetLook k{x.at("id"), x.at("category"), x.at("name")}; if (!fs::exists(e.path() / (k.id + ".look"), ec)) continue;
+            AssetLook k{x.at("id"), x.at("category"), x.at("name")}; k.parts = x.value("parts", size_t(0)); if (!fs::exists(e.path() / (k.id + ".look"), ec)) continue;
             if (k.id == kCity + s.version) { k.named = false; if (names.is_object() && names.contains(kNameOf + s.version) && names[kNameOf + s.version].is_string()) { k.name = names[kNameOf + s.version]; k.id = city_id(k.name); } }
             s.assets.insert(k.id); s.looks.push_back(k); }
             for (auto& [id, file] : j.at("pictures").items()) if (const fs::path p = e.path() / last_part(file.get<std::string>()); (id == kIcon || id == kLoading) && fs::exists(p, ec)) { s.assets.insert(id); s.pictures[id] = p; } } catch (const std::exception&) {}
@@ -175,8 +175,9 @@ std::vector<AssetKind> asset_kinds(const std::vector<AssetSource>& sources) {
     for (auto& [id, name] : {std::pair(kIcon, "Game icon"), std::pair(kLoading, "Loading screen")}) if (id == kIcon || std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.pictures.count(id) != 0; })) out.push_back({id, kPictures, name, {}, {}}); return out;
 }
 std::string version_in_use(const std::vector<AssetSource>& sources, const AssetChoices& c, const AssetKind& a) {
-    const auto want = c.find(a.id); std::string first; for (auto& s : sources) if (!s.lost && s.assets.count(a.id)) { if (want != c.end() && want->second == s.version) return s.version; if (first.empty()) first = s.version; }
-    return a.ours ? "" : first;
+    const auto want = c.find(a.id); std::string best; size_t most = 0; for (auto& s : sources) if (!s.lost && s.assets.count(a.id)) {   // unless one was chosen: the most complete one, and of equals the newest
+        if (want != c.end() && want->second == s.version) return s.version; size_t parts = 0; for (auto& k : s.looks) if (k.id == a.id) parts = k.parts; if (best.empty() || parts > most) { best = s.version; most = parts; } }
+    return a.ours ? "" : best;
 }
 
 const std::vector<OwnIcon>& own_icons() { static const std::vector<OwnIcon> v = {{"one", "Roy Rakoon"}, {"two", "Wrecking ball"}, {"three", "Ginger"}, {"four", "Santa Tom"}, {"five", "Tom and Smiley"}, {"six", "Tom on purple"}, {"seven", "Tom with a gold bar"}}; return v; }
@@ -209,7 +210,8 @@ bool import_assets(const Layout& l, const fs::path& apk, const std::string& expe
     version = info.version; if (!expected.empty() && version != expected) { error = "that is version " + version + ", not " + expected; return false; } if (c.found.empty() && c.looks.empty() && c.pictures.empty()) { error = "nothing that can be used was found in version " + version; return false; }
     const fs::path to = root(l) / version, fresh = root(l) / ".import"; fs::remove_all(fresh, ec); fs::create_directories(fresh, ec); json textures = json::object(), looks = json::array(); bool ok = true;
     for (auto& [n, t] : c.found) { textures[n] = {{"width", t.width}, {"height", t.height}, {"format", t.format}, {"mips", t.mips}}; ok = ok && write_file(fresh / (n + ".tex"), t.data.data(), t.data.size()); }
-    for (auto& k : c.looks) { looks.push_back({{"id", k.id}, {"category", k.category}, {"name", k.name}}); ok = ok && save_look(fresh / (k.id + ".look"), k); }
+    for (auto& k : c.looks) { size_t parts = 0; if (k.category == "City themes" || k.category == "Sounds") parts = k.clips.size() + size_t(std::count_if(k.parts.begin(), k.parts.end(), [](const SceneryPart& p) { return !p.mesh.empty(); }));
+        looks.push_back({{"id", k.id}, {"category", k.category}, {"name", k.name}, {"parts", parts}}); ok = ok && save_look(fresh / (k.id + ".look"), k); }
     json pictures = json::object(); Pictures own; { Zip z; if (z.init(l.apk())) read_pictures(z, own); }
     for (auto& [id, p] : c.pictures) if (auto o = own.find(id); o == own.end() || o->second.second != p.second) { pictures[id] = id + p.first; ok = ok && write_file(fresh / (id + p.first), p.second.data(), p.second.size()); }   // not if it is the same in the current game
     const std::string text = json{{"version", version}, {"pictures", pictures}, {"format", kFormat}, {"apk", text_of(fs::absolute(apk, ec))}, {"textures", textures}, {"looks", looks}}.dump(2) + "\n"; ok = ok && write_file(fresh / "assets.json", text.data(), text.size());

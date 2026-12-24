@@ -17,7 +17,7 @@ struct Texture { std::string name; int width = 0, height = 0, format = 0, mips =
 
 struct UnityObject { int64_t id = 0; uint64_t start = 0; uint32_t size = 0; int type = 0; uint64_t entry = 0; };   // start: from the beginning of the file; entry: where the list says so
 struct ScriptKind { int32_t file = 0; int64_t script = 0; Bytes id, hash; };   // a kind of script object as a file describes it: which script (file: 0 for the same one, else 1 + the place in `others`), and two numbers of 16 bytes
-struct UnityFile { std::vector<ScriptKind> scripts; std::vector<UnityObject> objects; std::vector<std::string> others; uint64_t data = 0; bool old = false; };   // others: the files its objects refer to; data: where the objects begin; old: before Unity 5.5
+struct UnityFile { std::vector<ScriptKind> scripts; std::vector<UnityObject> objects; std::vector<std::string> others; uint64_t data = 0; bool old = false; int engine = 0; };   // others: the files its objects refer to; data: where the objects begin; old: before Unity 5.5; engine: 5, 2017, 2018 ...
 // The contents of one serialized file (format 14 to 22). Throws std::runtime_error if it is not one.
 UnityFile read_unity_file(const uint8_t* file, size_t size);
 

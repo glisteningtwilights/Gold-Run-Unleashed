@@ -1,4 +1,4 @@
-// The game's files from before Unity 5.5 (2016 and 2017), with the objects a side world is made of laid out as in the versions of 2023, so that everything else has to know only those.
+// The game's files from before Unity 5.5 (2016 and 2017) and from Unity 2018 and 2019 (2019 to 2022), with the objects a side world is made of laid out as in the versions of 2023, so that everything else has to know only those.
 #pragma once
 #include "unity_data.h"
 #include <map>

@@ -100,7 +100,7 @@ const std::vector<Ride>& rides() { static const std::vector<Ride> v = {{11, 2, 8
 const GameFiles::One* GameFiles::open(const std::string& file) {
     if (auto i = have_.find(file); i != have_.end()) return i->second.bytes ? &i->second : nullptr; One& o = have_[file];
     try { const Bytes& b = get_(file); if (b.empty()) return nullptr; o.f = read_unity_file(b.data(), b.size()); o.bytes = &b;
-        if (o.f.old) { o.old = true; o.older = bring_up_to_date(b, o.f, [&](const std::string& in, int64_t id) { return class_in(in.empty() ? file : last_part(in), id); }); o.f = o.older.f; o.bytes = &o.older.bytes; }
+        if (o.f.old || o.f.engine == 2018 || o.f.engine == 2019) { o.old = o.f.old; o.older = bring_up_to_date(b, o.f, [&](const std::string& in, int64_t id) { return class_in(in.empty() ? file : last_part(in), id); }); o.f = o.older.f; o.bytes = &o.older.bytes; }
         for (auto& x : o.f.objects) o.by[x.id] = &x; return &o; } catch (const std::exception&) { o.bytes = nullptr; return nullptr; }
 }
 std::string GameFiles::class_in(const std::string& file, int64_t id) {
@@ -185,6 +185,7 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
 
     // What one rides on there.
     const Ride* ride = nullptr; const int board = get<int32_t>(w.rules, 16); for (auto& p : w.pieces) for (int t : triggers_in(p.data)) for (auto& r : rides()) if (!ride && r.trigger == t && (r.board < 0 || r.board == board)) ride = &r;
+    if (!ride) for (auto& p : w.pieces) for (int t : triggers_in(p.data)) for (auto& r : rides()) if (r.trigger == t) return no("one goes there with something else than one's feet, which is not possible yet");
     if (ride && !ride->known) return no("one goes there with a " + std::string(ride->name) + ", which is not possible yet");
     if (ride) { w.ride = ride->prop; w.vehicle = ride->vehicle; } w.like = ride ? ride->like : "SantaWorld"; like = named(now.files, kMain, kScript, w.like); if (!like) return no("the current game has no " + w.like);
     for (auto& [n, a] : stages_of(now.files, like)) if (std::none_of(stages.begin(), stages.end(), [&](auto& s) { return after_first(s.first) == after_first(n); })) return no("it has nothing like " + n);
@@ -310,9 +311,11 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
 void widen_lost_world(LostWorld& w) {
     for (NewPrefab& o : w.prefabs) {
         for (NewPart& p : o.parts) if (p.paint == kPainted && !p.mesh.empty()) paint_forgotten(p.mesh);
-        const bool with_sky = std::count_if(o.parts.begin(), o.parts.end(), [](const NewPart& p) { return !p.mesh.empty(); }) > 1;   // others have a sky of their own behind them, which is wide enough
-        if (with_sky && std::any_of(w.backdrops.begin(), w.backdrops.end(), [&](const Backdrop& b) { return b.prefab == o.name; })) for (NewPart& p : o.parts) if (Shape one, all; !p.mesh.empty() && read_shape(p.mesh, one)) {
-            for (int side : {0, -1, 1}) { Matrix to; to.m[3] = float(side) * 1.998f * mesh_look(p.mesh).box[3]; add_shape(all, one, to); } p.mesh = make_mesh(Reader{p.mesh.data(), p.mesh.size()}.text(), all); } }
+        if (std::none_of(w.backdrops.begin(), w.backdrops.end(), [&](const Backdrop& b) { return b.prefab == o.name; })) continue;
+        const bool with_sky = std::count_if(o.parts.begin(), o.parts.end(), [](const NewPart& p) { return !p.mesh.empty(); }) > 1;   // hills and sky in one, which fit to themselves
+        for (NewPart& p : o.parts) if (Shape one, all; p.mesh.empty()) continue; else if (read_shape(p.mesh, one)) {
+            const MeshLook look = mesh_look(p.mesh); const float middle = look.box[0], half = look.box[3]; for (int side : {0, -1, 1}) { Matrix to; if (side) { to.m[3] = float(side) * 1.998f * half; if (!with_sky) { to.m[0] = -1; to.m[3] += 2 * middle; } } add_shape(all, one, to); } p.mesh = make_mesh(Reader{p.mesh.data(), p.mesh.size()}.text(), all); }
+            else if (p.place.size() == 40) set(p.place, 28, 3 * get<float>(p.place, 28)); }   // a sky, whose colours only change upwards
 }
 
 bool add_lost_world(const LostWorld& w, const NowGame& now, Changes& changes, const Report& tell) {
