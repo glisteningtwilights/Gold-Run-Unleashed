@@ -1,7 +1,7 @@
 // Side worlds the current game no longer has: takes one out of an older version and adds it to the current one, next to the worlds that are there.
 // The current game's own objects are the pattern for everything (a prefab is a copy of one that works the same way), so that all scripts have what today's code expects.
 #pragma once
-#include "unity_data.h"
+#include "older.h"
 #include <map>
 #include <memory>
 #include <set>
@@ -34,13 +34,14 @@ const std::vector<LostKind>& lost_kinds();
 class GameFiles {
 public:
     using Get = std::function<const Bytes&(const std::string&)>;
-    struct One { const Bytes* bytes = nullptr; UnityFile f; std::map<int64_t, const UnityObject*> by; };
+    struct One { const Bytes* bytes = nullptr; UnityFile f; std::map<int64_t, const UnityObject*> by; Older older; bool old = false; };   // old: from before Unity 5.5, and read from `older`
     struct At { std::string file; const One* in = nullptr; const UnityObject* o = nullptr; explicit operator bool() const { return o != nullptr; } const uint8_t* p() const { return in->bytes->data() + o->start; } size_t size() const { return o->size; } Bytes bytes() const { return Bytes(p(), p() + size()); } };
     explicit GameFiles(Get get) : get_(std::move(get)) {}
     const One* open(const std::string& file); At at(const std::string& file, int64_t id); At follow(const At& from, size_t offset);   // what it refers to there
     std::string script(const At& o);                                     // the class of a script object
 private:
-    Get get_; std::map<std::string, One> have_;
+    std::string class_in(const std::string& file, int64_t id);
+    Get get_; std::map<std::string, One> have_; std::map<std::string, std::map<int64_t, std::string>> names_;
 };
 
 using Prefabs = std::map<std::string, std::vector<Part>>;                // as prefabs() gives them

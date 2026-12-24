@@ -1,0 +1,16 @@
+// The game's files from before Unity 5.5 (2016 and 2017), with the objects a side world is made of laid out as in the versions of 2023, so that everything else has to know only those.
+#pragma once
+#include "unity_data.h"
+#include <map>
+#include <set>
+
+namespace gru_launcher {
+
+struct Older { Bytes bytes; UnityFile f; std::map<int64_t, std::string> classes; std::set<int64_t> known; };   // classes: of the script objects; known: those of them that were brought up to date
+using ClassOf = std::function<std::string(const std::string& file, int64_t id)>;                              // the name of a script; file as in `others`, or "" for the same one
+Older bring_up_to_date(const Bytes& file, const UnityFile& f, const ClassOf& class_of);
+
+// Where a piece of a run (as the current game has it, from its name on) has the numbers of prefabs, also those in its boxes of power-ups.
+std::vector<size_t> prefab_numbers(const Bytes& piece);
+
+}  // namespace gru_launcher
