@@ -107,12 +107,16 @@ bool air_in(const uint8_t* p, size_t n, bool now, size_t& at, std::vector<float>
 }  // namespace
 
 const std::vector<Ride>& rides() { static const std::vector<Ride> v = {{11, 2, 8, "Surfboard", "OlympicWorld", "surfboard", true}, {16, -1, 3, "Cart", "AncientWorld", "mine cart", true},
-    {11, 1, 2, "", "SantaWorld", "skateboard", true}, {14, -1, 6, "", "SantaWorld", "wingsuit", true}, {18, -1, 5, "", "SantaWorld", "swimming gear", true}, {20, -1, 4, "", "SantaWorld", "spacesuit", true}}; return v; }
+    {11, 0, 7, "", "OlympicWorld", "snowboard", true}, {11, 1, 2, "", "SantaWorld", "skateboard", true}, {14, -1, 6, "", "SantaWorld", "wingsuit", true}, {18, -1, 5, "", "SantaWorld", "swimming gear", true}, {20, -1, 4, "", "SantaWorld", "spacesuit", true}}; return v; }
 
+std::map<std::string, std::pair<int32_t, int64_t>> resource_paths(const Bytes& b, const UnityFile& f) {
+    std::map<std::string, std::pair<int32_t, int64_t>> out; for (auto& o : f.objects) if (o.type == 147) { uint64_t at = o.start + 4; for (uint32_t n = get<uint32_t>(b, o.start); n--;) { if (at + 4 > b.size()) break; const uint32_t k = get<uint32_t>(b, at); if (at + 4 + k > b.size()) break; const std::string path(reinterpret_cast<const char*>(b.data() + at + 4), k); at += 4 + (k + 3) / 4 * 4; if (at + 12 > b.size()) break; out[path] = {get<int32_t>(b, at), get<int64_t>(b, at + 4)}; at += 12; } } return out;
+}
 const GameFiles::One* GameFiles::open(const std::string& file) {
     if (auto i = have_.find(file); i != have_.end()) return i->second.bytes ? &i->second : nullptr; One& o = have_[file];
     try { const Bytes& b = get_(file); if (b.empty()) return nullptr; o.f = read_unity_file(b.data(), b.size()); o.bytes = &b;
-        if (o.f.engine == 5 || o.f.engine == 2018 || o.f.engine == 2019 || o.f.engine == 2021 || o.f.engine == 2022) { o.old = o.f.engine == 5; o.older = bring_up_to_date(b, o.f, [&](const std::string& in, int64_t id) { return class_in(in.empty() ? file : last_part(in), id); }); o.f = o.older.f; o.bytes = &o.older.bytes; }
+        if (o.f.engine == 5 || o.f.engine == 2018 || o.f.engine == 2019 || o.f.engine == 2021 || o.f.engine == 2022) { o.old = o.f.engine == 5; o.older = bring_up_to_date(b, o.f, [&](const std::string& in, int64_t id) { return class_in(in.empty() ? file : last_part(in), id); },
+            [&, paths = std::map<std::string, std::pair<int32_t, int64_t>>(), list = UnityFile()](const std::string& path) mutable { if (paths.empty()) { const Bytes& m = get_("globalgamemanagers"); list = read_unity_file(m.data(), m.size()); paths = resource_paths(m, list); } const auto x = paths.find(small(path)); if (x == paths.end() || x->second.first < 1 || size_t(x->second.first) > list.others.size() || last_part(list.others[size_t(x->second.first) - 1]) != file) return int64_t(0); return x->second.second; }); o.f = o.older.f; o.bytes = &o.older.bytes; }
         for (auto& x : o.f.objects) o.by[x.id] = &x; return &o; } catch (const std::exception&) { o.bytes = nullptr; return nullptr; }
 }
 std::string GameFiles::class_in(const std::string& file, int64_t id) {
@@ -135,7 +139,8 @@ static Bytes piece_from_2021(const uint8_t* object, size_t size, Follows& follow
     for (size_t at = r.at; at + 40 < size && !list; at += 4) { Reader h{object, size, at}; if (h.take<int32_t>() != 2 || h.take<uint32_t>() > 5000) continue; h.skip(8); const std::string kind = h.text(); if (!h.ok || !ends(kind, "Reference")) continue; h.text(); if (h.text() == kCode) list = at; }
     for (size_t at = r.at; at + 28 <= list && !lanes; at += 4) { Reader l{object, list, at}; count = l.take<uint32_t>(); if (count && count < 9 && l.take<float>() == -1 && l.take<int32_t>() == -1 && l.take<int32_t>() == -1 && l.take<int32_t>() == 1) lanes = at; } if (!list || !lanes) return {};
     Bytes o; put_text(o, name); o.insert(o.end(), object + from, object + lanes); put(o, -1.0f); put(o, uint32_t(0)); const size_t moved = o.size(); o.insert(o.end(), object + lanes, object + list);   // how often players fail there, and whether it is only for beginners, are new
-    Reader e{object, list, lanes + 4 + count * 24}; for (uint32_t i = e.count(100); i--;) e.skip(size_t(e.count(5000)) * 8); for (uint32_t i = e.count(1000); i--;) { if (e.take<int32_t>()) return {}; follows.push_back({uint32_t(moved + e.at - 4 - lanes), e.take<int64_t>()}); } if (!e.ok || e.at != list) return {};
+    Reader e{object, list, lanes + 4 + count * 24}; const uint32_t today = uint32_t(lanes - kName); for (uint32_t i = e.count(100); i--;) e.skip(size_t(e.count(5000)) * 8); for (uint32_t i = e.count(1000); i--;) { if (e.take<int32_t>()) return {}; follows.push_back({uint32_t(moved + e.at - 4 - lanes), e.take<int64_t>()}); } if (!e.ok || (e.at != list && e.at + 12 != list)) return {};
+    if (e.at != list) { for (auto& f : follows) f.first = f.first - uint32_t(moved) + today; return Bytes(object + kName, object + size); }   // 2025: as today already
     for (int i = 0; i < 3; i++) put(o, uint32_t(0)); o.insert(o.end(), object + list, object + size); return o;
 }
 Bytes piece_from_2020(const uint8_t* object, size_t size, Follows& follows) {
@@ -219,7 +224,7 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
     // The stretches of its runs and the pieces they are made of.
     auto stages_of = [](GameFiles& files, const At& world) { std::map<std::string, At> out; for (size_t i = kNumber; i + 12 <= world.size(); i += 4) if (const At a = files.follow(world, i); a && a.o->type == kScript && files.script(a) == "LevelBlockEntry") out[name_of(a)] = a; return out; };
     const auto stages = stages_of(old, mine);
-    for (auto& [n, a] : stages) { NewStage s; if (!read_stage(a.p(), a.size(), false, [&](int64_t id) { const At p = old.at(a.file, id); const std::string name = p ? name_of(p) : ""; if (!name.empty()) pieces[name] = p; return name; }, s, mine.in->old)) return no(n + " cannot be read"); w.stages.push_back(s); }
+    for (auto& [n, a] : stages) { NewStage s; if (!read_stage(a.p(), a.size(), false, [&](int64_t id) { const At p = old.at(a.file, id); const std::string name = p ? name_of(p) : ""; if (!name.empty()) pieces[name] = p; return name; }, s, mine.in->old) && !read_stage(a.p(), a.size(), true, [&](int64_t id) { const At p = old.at(a.file, id); const std::string name = p ? name_of(p) : ""; if (!name.empty()) pieces[name] = p; return name; }, s)) return no(n + " cannot be read"); w.stages.push_back(s); }
     std::set<std::string> done; for (bool more = true; more;) { more = false; for (auto& [n, a] : std::map<std::string, At>(pieces)) if (done.insert(n).second) {   // and those that are only named by others
         NewPiece p; p.name = n; Follows follows; p.data = piece_from_2020(a.p(), a.size(), follows); if (p.data.empty()) return no(n + " cannot be read"); const auto in = used_in(p.data); used.insert(in.begin(), in.end()); more = true;
         for (auto& [where, id] : follows) { const At f = old.at(a.file, id); const std::string next = f ? name_of(f) : ""; if (id && next.empty()) return no(n + " cannot be read"); p.follows.push_back({where, next}); if (f) pieces.emplace(next, f); } w.pieces.push_back(std::move(p)); } }

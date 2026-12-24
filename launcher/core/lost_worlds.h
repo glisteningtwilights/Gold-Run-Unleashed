@@ -51,6 +51,8 @@ private:
     Get get_; std::map<std::string, One> have_; std::map<std::string, std::map<int64_t, std::string>> names_;
 };
 
+std::map<std::string, std::pair<int32_t, int64_t>> resource_paths(const Bytes& file, const UnityFile& f);   // what can be loaded by path: which file (0: this one, else the one with that number in its list) and which object in it
+
 using Prefabs = std::map<std::string, std::vector<Part>>;                // as prefabs() gives them
 struct NowGame { GameFiles& files; const Prefabs& prefabs; const std::map<std::string, std::set<std::string>>& pools; const std::map<std::string, int64_t>& materials; };   // the current one: everything is in resources.assets
 using Report = std::function<void(const std::string&)>;

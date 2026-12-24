@@ -78,10 +78,6 @@ const char* lost_name(const std::string& world) {   // of a side world the curre
     if (world.size() < 8 || world.compare(world.size() - 5, 5, "World") != 0) return nullptr; const std::string id = small(world); if (own_side_worlds().count(id)) return nullptr;
     for (auto& w : side_worlds()) if (w.id == id) return w.name; return nullptr;
 }
-// What can be loaded by path: which file (0: this one, else the one with that number in its list) and which object in it.
-std::map<std::string, std::pair<int32_t, int64_t>> resource_paths(const Bytes& b, const UnityFile& f) {
-    std::map<std::string, std::pair<int32_t, int64_t>> out; for (auto& o : f.objects) if (o.type == 147) { uint64_t at = o.start + 4; for (uint32_t n = number<uint32_t>(b, o.start); n--;) { const uint32_t k = number<uint32_t>(b, at); if (at + 4 + k > b.size()) break; const std::string path(reinterpret_cast<const char*>(b.data() + at + 4), k); at += 4 + (k + 3) / 4 * 4; out[path] = {number<int32_t>(b, at), number<int64_t>(b, at + 4)}; at += 12; } } return out;
-}
 const std::string kNightLights = "/glow";                                 // in old streets: lit windows and their light on the pavement: the game switched them on at night only, which today's streets do without
 constexpr double kColour = 0.08, kSize = 0.25;                            // less than this is another version of the engine packing the same model
 }  // namespace

@@ -28,6 +28,7 @@ int main(int argc, char** argv) {
         const Bytes mesh = make_mesh("both", two); check(read_shape(mesh, back) && back.places == two.places && back.colours == two.colours && back.corners == std::vector<uint32_t>{0, 1, 2, 3, 5, 4}, "two models put into one can be read back, and the mirrored one is turned around");
         check(convert_mesh(mesh.data(), mesh.size()) == mesh && mesh_share(mesh, [](int r, int g, int b) { return r == 255 && !g && !b; }) > 0.3 && mesh_look(mesh).box[5] == 6, "and have the right colours and size");
         const Bytes layered = make_mesh("layers", std::vector<Shape>{one, two}); check(read_shape(layered, back) && back.colours.size() == 9 && back.corners.size() == 9 && layered.size() > make_mesh("layers", back).size(), "a model can have a layer for each material");
+        Shape laid = one; laid.picture = {0, 0, 1, 0, 0.5f, 1}; const auto apart = read_layers(make_mesh("laid", std::vector<Shape>{two, laid})); check(apart.size() == 2 && apart[0].places.size() == two.places.size() && apart[1].places == one.places && apart[1].picture == laid.picture, "its layers can be taken apart again, with where they are in their pictures");
         read_shape(mesh, back);
         Shape three; add_shape(three, back, m); Shape four; add_shape(four, three, m.inverse()); check(four.places == back.places, "moving a model there and back changes nothing");
     }

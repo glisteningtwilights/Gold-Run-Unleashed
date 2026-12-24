@@ -78,18 +78,37 @@ Older from_2018(const Bytes& file, const UnityFile& f, const ClassOf& class_of) 
         else if (const auto behind = kind == o.classes.end() ? kBehind.end() : kBehind.find(kind->second); behind != kBehind.end()) {
             Reader a = r; const bool ok = shared(a); const size_t rest = ok ? (x.size - a.at + 3) / 4 * 4 : 0;
             if (ok && kind->second == "Girder" && rest == 56) { r.copy(b, a.at); blank(b, 12); for (int k = 0; k < 2; k++) { blank(b, 12); put(b, 1.0f); put(b, 1.0f); blank(b, 24); } put(b, 6.0f); r.copy_rest(b); while (b.size() % 4) b.push_back(0); good = r.ok; }   // in 2019 they had no lights and no horn, and no sound when one passes them
+            else if (ok && kind->second == "CorkscrewRamp" && rest == 44) { r.copy(b, a.at); put(b, 14.0f); put(b, 24.0f); put(b, 7.0f); r.copy_rest(b); while (b.size() % 4) b.push_back(0); good = r.ok; }   // its shape was not written down
             else if (!ok || rest != behind->second) o.odd.insert(x.id); }
         if (!good) continue; UnityObject& y = o.f.objects[i]; while (o.bytes.size() % 16) o.bytes.push_back(0); y.start = o.bytes.size(); y.size = uint32_t(b.size()); o.bytes.insert(o.bytes.end(), b.begin(), b.end()); }
     return o;
 }
+// 2025: laid out as today, which is further than everything else goes, so this goes back: things say first how they look for events and what is drawn, and a world's stages can have an air of their own.
+struct Newer {
+    const PrefabAt& prefab_at;
+    static void list(Reader& r, Bytes& o, size_t each) { const uint32_t n = r.count(5000); put(o, n); r.copy(o, size_t(n) * each); }
+    static bool thing(Reader& r, const std::string& kind, Bytes& o) {
+        const bool scenery_ = scenery(kind); if (!scenery_ && !kBehind.count(kind)) return false; r.copy(o, kName); if (!r.text().empty()) return false; put(o, uint32_t(0)); r.copy(o, 4); put(o, uint32_t(1));
+        for (uint32_t i = r.count(50); i--;) { r.skip(4); r.text(); r.text(); r.skip(16); for (int k = 0; k < 2; k++) r.skip(size_t(r.count(500)) * 12); } Bytes drawn; list(r, drawn, 12); list(r, drawn, 12);   // what it looks like for events; its models and shadows
+        list(r, o, 12); { const uint32_t n = r.count(500); put(o, n); for (uint32_t i = 0; i < n; i++) { put_text(o, r.text()); r.copy(o, 24); } } list(r, o, 12); r.copy(o, 12); r.skip(4); if (scenery_) r.copy(o, 4); list(r, o, 12); list(r, o, 12); o.insert(o.end(), drawn.begin(), drawn.end()); if (!scenery_) { r.copy(o, 4); r.skip(36); }   // how far the camera rises, and the look for the summer
+        r.copy_rest(o); while (o.size() % 4) o.push_back(0); return r.ok; }
+    static void stage(Reader& r, Bytes& o) { r.copy(o, 32); r.skip(32); for (uint32_t n = r.count(20); n--;) { r.text(); r.text(); r.skip(8); } }
+    static void stages(Reader& r, Bytes& o) { const uint32_t n = r.count(200); put(o, n); for (uint32_t i = 0; i < n && r.ok; i++) stage(r, o); }
+    bool world(Reader& r, Bytes& o) const {
+        r.copy(o, kName); put_text(o, r.text()); put_text(o, r.text()); r.copy(o, 12); r.skip(4); r.copy(o, 4); Bytes gone; stages(r, o); stages(r, o); list(r, o, 12); stage(r, o); stages(r, o); stages(r, o); stage(r, o); stage(r, o); stages(r, gone);
+        r.copy(o, 16); r.at -= 16; r.copy(o, 16); r.copy(o, 8); r.at -= 4; r.copy(o, 8); r.copy(o, 16); r.at -= 16; r.copy(o, 32);   // the air: some numbers stood there twice, the second time for slow phones
+        const uint32_t n = r.count(20); put(o, n); for (uint32_t i = 0; i < n && r.ok; i++) { const int64_t id = prefab_at ? prefab_at(r.text()) : 0; r.text(); if (!id) return false; put(o, int32_t(0)); put(o, id); r.copy(o, 8); put(o, uint32_t(1)); }
+        r.copy(o, 16); put(o, 5.0f); r.copy(o, 72); stages(r, o); for (int k = 0; k < 2; k++) r.skip(size_t(r.count(100)) * 4); for (uint32_t k = r.count(100); k--;) { stage(r, gone); r.skip(size_t(r.count(500)) * 12); } r.text(); r.text(); r.skip(4);
+        r.copy(o, 16 + 24 + 4 + 12); r.skip(12); r.copy(o, 4 + 16 + 4 + 12); { const uint32_t bots = r.count(500); put(o, bots); for (uint32_t i = 0; i < bots; i++) { put_text(o, r.text()); put_text(o, r.text()); } } r.copy(o, 4); r.at -= 4; r.copy(o, 4 + 4 + 36); return r.ok; }
+};
 // 2024: a summer look for the city had been added to everything.
-Older from_2021(const Bytes& file, const UnityFile& f, const ClassOf& class_of) {
+Older from_2021(const Bytes& file, const UnityFile& f, const ClassOf& class_of, const PrefabAt& prefab_at) {
     Older o; o.bytes = file; o.f = f; std::map<int64_t, const UnityObject*> by; for (auto& x : f.objects) by[x.id] = &x; std::map<std::pair<int32_t, int64_t>, std::string> names;
     for (auto& x : f.objects) if (x.type == 114) { Reader r{file.data() + x.start, x.size, 16}; const int32_t where = r.take<int32_t>(); const int64_t id = r.take<int64_t>(); if (!r.ok || where < 0 || size_t(where) > f.others.size()) continue; auto n = names.find({where, id}); if (n == names.end()) n = names.emplace(std::make_pair(where, id), class_of(where ? f.others[size_t(where) - 1] : "", id)).first; o.classes[x.id] = n->second; }
     for (size_t i = 0; i < f.objects.size(); i++) {
         const UnityObject& x = f.objects[i]; Reader r{file.data() + x.start, x.size}; Bytes b; bool good = false; const auto kind = o.classes.find(x.id);
         if (x.type == 21) { put_text(b, r.text()); r.copy(b, 12); for (int k = 0; k < 2; k++) for (uint32_t n = r.count(200); n--;) r.text(); put_text(b, ""); r.copy_rest(b); good = r.ok; }   // its switches are two lists of texts now
-        else if (f.engine > 2021) continue;
+        else if (f.engine > 2021) { if (kind == o.classes.end()) continue; good = kind->second == "WorldConfig" ? Newer{prefab_at}.world(r, b) : Newer::thing(r, kind->second, b); }
         else if (kind != o.classes.end() && kBehind.count(kind->second)) { good = shared(r); const size_t from = r.at; r.skip(24); if (!r.ok || !good) continue; b.assign(file.begin() + std::ptrdiff_t(x.start), file.begin() + std::ptrdiff_t(x.start + from)); r.copy_rest(b); while (b.size() % 4) b.push_back(0); if (b.size() - from != kBehind.at(kind->second)) o.odd.insert(x.id); }   // two things that stood there in summer
         else if (kind != o.classes.end() && kind->second == "WorldConfig") {
             size_t shape = 0, speed = 0; auto number = [&](size_t at) { int32_t v = -1; if (at + 4 <= x.size) std::memcpy(&v, file.data() + x.start + at, 4); return v; }; auto real = [&](size_t at) { float v = 0; if (at + 4 <= x.size) std::memcpy(&v, file.data() + x.start + at, 4); return v; };
@@ -101,8 +120,8 @@ Older from_2021(const Bytes& file, const UnityFile& f, const ClassOf& class_of) 
 }
 }  // namespace
 
-Older bring_up_to_date(const Bytes& file, const UnityFile& f, const ClassOf& class_of) {
-    if (f.engine == 2018 || f.engine == 2019) return from_2018(file, f, class_of); if (f.engine == 2021 || f.engine == 2022) return from_2021(file, f, class_of);
+Older bring_up_to_date(const Bytes& file, const UnityFile& f, const ClassOf& class_of, const PrefabAt& prefab_at) {
+    if (f.engine == 2018 || f.engine == 2019) return from_2018(file, f, class_of); if (f.engine == 2021 || f.engine == 2022) return from_2021(file, f, class_of, prefab_at);
     Older o; o.bytes = file; o.f = f; o.f.old = false; std::map<int64_t, const UnityObject*> by; for (auto& x : f.objects) by[x.id] = &x;
     for (auto& x : f.objects) if (x.type == 114) { Reader r{file.data() + x.start, x.size, 16}; const int32_t where = r.take<int32_t>(); const int64_t id = r.take<int64_t>(); if (r.ok && where >= 0 && size_t(where) <= f.others.size()) o.classes[x.id] = class_of(where ? f.others[size_t(where) - 1] : "", id); }
     const File all{file, std::move(by), o.classes};

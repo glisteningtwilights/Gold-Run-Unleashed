@@ -67,8 +67,9 @@ Renewed renew_script(const std::string& kind, const uint8_t* object, size_t size
     auto link = [&](size_t at) { o.links.push_back({uint32_t(o.data.size()), uint32_t(at)}); copy(at, 12); };
     if (kind == "AnimationStateMachine") {   // each clip may be kept loaded or not now; the layers forgot where the editor showed them
         kind_now += "Old"; static const uint32_t alone[5] = {1, 0, 0, 1, 1}; struct { int32_t a[4] = {1, 0, 0, 0}; float b[5] = {1, 1, 1, 1, 1}; } layer; const size_t mark = sizeof layer; std::string path, id;
+        bool had = false; for (size_t i = 48; i + 28 <= size; i += 4) had |= !std::memcmp(object + i - 20, alone, 20) && !number(i) && !number(i + 4) && !number(i + 8) && !number(i + 12) && number(i + 16) > 0 && number(i + 16) < 20;   // early in 2019 a clip had that already: seen from one that is empty, behind which stand an empty list and a curve
         for (size_t i = from; i < size;) {
-            if (i >= 48 && i + 4 <= size) if (const size_t a = text(i, path)) if (const size_t b = text(a, id)) if ((id.size() == 32 && id.find_first_not_of("0123456789abcdef") == std::string::npos) || (id.empty() && path.empty() && !std::memcmp(object + i - 20, alone, 20))) { copy(i, b - i); zeros(1); i = b; continue; }
+            if (i >= 48 && i + 4 <= size) if (const size_t a = text(i, path)) if (const size_t b = text(a, id)) if ((id.size() == 32 && id.find_first_not_of("0123456789abcdef") == std::string::npos) || (id.empty() && path.empty() && !std::memcmp(object + i - 20, alone, 20))) { copy(i, b - i); zeros(1); i = had ? b + 4 : b; continue; }
             if (i + mark <= size && !std::memcmp(object + i, &layer, mark) && o.data.size() > 8) { o.data.resize(o.data.size() - 8); copy(i, mark); i += mark; continue; }
             if (i + 36 == size) { link(i); i += 12; continue; }   // what plays the clips
             copy(i, 4); i += 4; }

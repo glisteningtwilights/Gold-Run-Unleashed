@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
-constexpr int kBuild = 32;   // raise when build_assets makes something different from the same choices
-constexpr int kFormat = 31;   // raise when an import finds or keeps more than before
+constexpr int kBuild = 33;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 32;   // raise when an import finds or keeps more than before
 const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
@@ -176,7 +176,7 @@ std::vector<AssetKind> asset_kinds(const std::vector<AssetSource>& sources) {
 }
 std::string version_in_use(const std::vector<AssetSource>& sources, const AssetChoices& c, const AssetKind& a) {
     const auto want = c.find(a.id); std::string best; size_t most = 0; for (auto& s : sources) if (!s.lost && s.assets.count(a.id)) {   // unless one was chosen: the most complete one, and of equals the newest
-        if (want != c.end() && want->second == s.version) return s.version; size_t parts = 0; for (auto& k : s.looks) if (k.id == a.id) parts = k.parts; if (best.empty() || parts > most) { best = s.version; most = parts; } }
+        if (want != c.end() && want->second == s.version) return s.version; size_t parts = 0; for (auto& k : s.looks) if (k.id == a.id) parts = k.parts; if (best.empty() || parts > most || a.id.compare(0, kTunnel.size(), kTunnel) == 0) { best = s.version; most = parts; } }   // of tunnels the oldest
     return a.ours ? "" : best;
 }
 
