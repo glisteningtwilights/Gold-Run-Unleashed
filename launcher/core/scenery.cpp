@@ -107,7 +107,7 @@ bool Scenery::open(const std::filesystem::path& data, std::string& error) {
 
 void Scenery::read(const std::string& name, const Bytes& file, const UnityFile& f) {
     if (!f.old) for (auto& k : lost_kinds()) for (auto& o : f.objects) if (o.type == 114 && o.size > 200 && text_at(file, o.start + 28) == k.world) d->lost_in[k.world] = name;
-        else if (o.type == 1) if (const uint32_t n = number<uint32_t>(file, o.start); n < 100 && small(text_at(file, o.start + 8 + n * 12)).find(k.tag) != std::string::npos) d->lost_parts.insert(name);
+        else if (o.type == 1) if (const uint32_t n = number<uint32_t>(file, o.start); n < 100 && (small(text_at(file, o.start + 8 + n * 12)).find(k.tag) != std::string::npos || (*k.vehicle && text_at(file, o.start + 8 + n * 12) == k.vehicle))) d->lost_parts.insert(name);
     std::map<int64_t, std::string> outer; for (auto& [n, parts] : prefabs(file, f, [&](const std::string& s) { return d->families.count(family(s)) || d->sorts.count(sort_of(s)) || (s.size() > 4 && d->families.count(s.substr(0, s.size() - 4))); })) {
         const std::string key = n.substr(0, n.find('~')); outer[parts[0].object] = key; auto& have = d->old[key]; if (have.size() >= parts.size()) continue; have = parts; for (Part& p : have) for (Ref* r : {&p.mesh, &p.material}) if (r->file.empty()) r->file = name; }
     for (auto& o : f.objects) if (o.type == 114 && o.size > 36) { if (auto p = outer.find(number<int64_t>(file, o.start + 4)); p != outer.end() && !number<uint32_t>(file, o.start + 28)) d->old_ids.emplace(number<int32_t>(file, o.start + 32), p->second); else if (d->pieces.count(text_at(file, o.start + 28))) d->old_piece_files.insert(name); }

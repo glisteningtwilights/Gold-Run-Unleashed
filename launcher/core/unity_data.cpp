@@ -58,15 +58,16 @@ UnityFile read_unity_file(const uint8_t* file, size_t size) {
     if (v >= 22) { r.skip(12); data = r.be<uint64_t>(); r.skip(8); }
     UnityFile f; f.data = data; const std::string engine = r.zero(); f.old = engine.compare(0, 2, "5.") == 0 && engine.size() > 2 && engine[2] < '5'; r.skip(4);
     if (r.le<uint8_t>()) throw std::runtime_error("files with type descriptions are not supported");
-    std::vector<int> types; const uint32_t kinds = r.le<uint32_t>(); if (kinds > 100000) throw std::runtime_error("not a file of a known engine version");
-    for (uint32_t i = 0; i < kinds; i++) { const int c = r.le<int32_t>(); if (v >= 16) r.skip(1); if (v >= 17) r.skip(2); if (v < 16 ? c < 0 : c == 114) r.skip(16); r.skip(16); types.push_back(c); }
+    std::vector<int> types; std::vector<std::pair<int, ScriptKind>> described; const uint32_t kinds = r.le<uint32_t>(); if (kinds > 100000) throw std::runtime_error("not a file of a known engine version");
+    for (uint32_t i = 0; i < kinds; i++) { const int c = r.le<int32_t>(); if (v >= 16) r.skip(1); int which = -1; if (v >= 17) which = r.le<int16_t>(); ScriptKind k; auto take = [&] { r.need(16); Bytes b(r.p + r.at, r.p + r.at + 16); r.at += 16; return b; }; if (v < 16 ? c < 0 : c == 114) k.id = take(); k.hash = take(); if (c == 114 && which >= 0) described.push_back({which, k}); types.push_back(c); }
     const uint32_t count = r.le<uint32_t>(); r.need(size_t(count) * 20); f.objects.reserve(count);
     for (uint32_t i = 0; i < count; i++) {
         UnityObject o; r.align(); o.id = r.le<int64_t>(); o.entry = r.at; o.start = data + (v >= 22 ? r.le<uint64_t>() : r.le<uint32_t>()); o.size = r.le<uint32_t>(); const int32_t t = r.le<int32_t>();
         if (v < 16) { o.type = r.le<uint16_t>(); r.skip(2); if (v == 15) r.skip(1); } else { if (t < 0 || size_t(t) >= types.size()) throw std::runtime_error("the object list is damaged"); o.type = types[size_t(t)]; if (v == 16) r.skip(3); }
         if (o.start + o.size <= size) f.objects.push_back(o);
     }
-    for (uint32_t n = r.le<uint32_t>(); n--;) { r.skip(4); r.align(); r.skip(8); }   // scripts
+    std::vector<std::pair<int32_t, int64_t>> scripts; for (uint32_t n = r.le<uint32_t>(); n--;) { const int32_t file = r.le<int32_t>(); r.align(); scripts.push_back({file, r.le<int64_t>()}); }
+    for (auto& [which, k] : described) if (size_t(which) < scripts.size()) { k.file = scripts[size_t(which)].first; k.script = scripts[size_t(which)].second; f.scripts.push_back(k); }
     for (uint32_t n = r.le<uint32_t>(); n--;) { r.zero(); r.skip(20); const std::string path = r.zero(); f.others.push_back(path.substr(path.find_last_of('/') + 1)); }
     return f;
 }
@@ -75,12 +76,13 @@ namespace {
 void put_le(Bytes& o, uint64_t v, int bytes) { for (int i = 0; i < bytes; i++) o.push_back(uint8_t(v >> (8 * i))); }
 struct MeshParts { std::string name; Bytes pieces, plain, packed, box; uint32_t count = 0, usage = 0, switches = 0; size_t colours = 0; bool open = false, wide = false; std::string outside; uint64_t from = 0; uint32_t bytes = 0; };   // pieces: the sub-meshes as the current version writes them; plain: triangles and corners that are not packed; colours: where in `packed` they are; open: nothing is packed; outside, from, bytes: where the corners are if they are in another file; wide: 32-bit corner numbers
 void skip_list(Reader& r, size_t each) { const uint32_t n = r.le<uint32_t>(); r.need(size_t(n) * each); r.at += size_t(n) * each; r.align(); }
-bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m) {   // like textures: each arrangement is tried and must fit to the last byte
+bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m, Bytes* bone = nullptr) {   // like textures: each arrangement is tried and must fit to the last byte
     try {
         Reader r{p, n}; m = {}; m.name = r.text(); m.count = r.le<uint32_t>(); if (!m.count || m.count > 64) return false;
         for (uint32_t i = 0; i < m.count; i++) { r.need(48); const uint8_t* s = r.p + r.at; m.pieces.insert(m.pieces.end(), s, s + 12); if (layout == 5) m.pieces.insert(m.pieces.end(), 4, 0); m.pieces.insert(m.pieces.end(), s + 12, s + (layout == 5 ? 44 : 48)); r.at += layout == 5 ? 44 : 48; }
-        for (int i = 0; i < 6; i++) if (r.le<uint32_t>()) return false;   // no shapes to blend and no bones
-        r.skip(4); if (layout >= 2020) { if (r.le<uint32_t>() || r.le<uint32_t>()) return false; } m.switches = r.le<uint32_t>(); if (layout >= 2020) { const uint32_t w = r.le<uint32_t>(); if (w > 1) return false; m.wide = w; }   // root bone; switches; 16-bit numbers
+        for (int i = 0; i < 4; i++) if (r.le<uint32_t>()) return false;   // no shapes to blend
+        const uint32_t bones = bone ? 1 : 0; if (r.le<uint32_t>() != bones) return false; if (bones) { r.need(64); bone->assign(r.p + r.at, r.p + r.at + 64); r.skip(64); } if (r.le<uint32_t>() != bones) return false; r.skip(4 * bones);
+        r.skip(4); if (layout >= 2020) { if (r.le<uint32_t>() != bones) return false; r.skip(24 * bones); skip_list(r, 4); } m.switches = r.le<uint32_t>(); if (layout >= 2020) { const uint32_t w = r.le<uint32_t>(); if (w > 1) return false; m.wide = w; }   // root bone; switches; 16-bit numbers
         const size_t open = r.at; if (layout == 5) {   // no bones; which kinds of data there are; the kinds: place, direction, colour, two for textures and three more, in another order than now
             skip_list(r, 1); const size_t end = r.at; if (r.le<uint32_t>()) return false; r.skip(4); const uint32_t corners = r.le<uint32_t>(), kinds = r.le<uint32_t>(); if (kinds > 8) return false; uint32_t kind[14] = {}; static const int now[8] = {0, 1, 3, 4, 5, 6, 7, 2};
             for (uint32_t i = 0; i < kinds; i++) { const uint32_t k = r.le<uint32_t>(); if (!(k >> 24)) continue; if ((k & 0xff) || (k >> 16 & 0xff) > 2) return false; kind[now[i]] = i == 0 && (k >> 24) == 4 ? (k & 0xffffff) | 0x34000000u : k; }   // one stream only; places have a fourth number that means nothing
@@ -104,12 +106,16 @@ Bytes write_mesh(const MeshParts& m) {
     o.insert(o.end(), m.packed.begin(), m.packed.end()); o.insert(o.end(), m.box.begin(), m.box.end()); put_le(o, m.usage, 4); put_le(o, 30, 4); put_le(o, 0, 4); put_le(o, 0, 4);
     put_le(o, 0x3f800000, 4); put_le(o, 0x3f800000, 4); for (int i = 0; i < 4; i++) put_le(o, 0, 4); return o;
 }
-}  // namespace
-Bytes convert_mesh(const uint8_t* p, size_t n, const FindBytes& other) {
-    MeshParts m; if (!mesh_parts(p, n, 6000, m) && !mesh_parts(p, n, 2020, m) && !mesh_parts(p, n, 5, m)) return {};
+Bytes finish_mesh(MeshParts& m, const FindBytes& other) {   // with what is kept outside put into it
     if (m.bytes) { const Bytes b = other ? other(m.outside, m.from, m.bytes) : Bytes(); if (b.size() != m.bytes || m.plain.size() < 4 || std::any_of(m.plain.end() - 4, m.plain.end(), [](uint8_t x) { return x != 0; })) return {}; m.plain.resize(m.plain.size() - 4); put_le(m.plain, b.size(), 4); m.plain.insert(m.plain.end(), b.begin(), b.end()); while (m.plain.size() % 4) m.plain.push_back(0); }
     return write_mesh(m);
 }
+}  // namespace
+Bytes convert_mesh(const uint8_t* p, size_t n, const FindBytes& other, Bytes& place) {
+    MeshParts m; Bytes b; if (!mesh_parts(p, n, 2020, m, &b)) return {}; float f[16]; std::memcpy(f, b.data(), sizeof f); for (int i = 0; i < 12; i++) if (i % 4 != 3 && std::fabs(f[i] - (i % 5 ? 0.0f : 1.0f)) > 0.01f) return {};   // turned or sized otherwise than its bone
+    const float now[10] = {0, 0, 0, 1, f[3], f[7], f[11], 1, 1, 1}; place.assign(reinterpret_cast<const uint8_t*>(now), reinterpret_cast<const uint8_t*>(now) + sizeof now); return finish_mesh(m, other); }
+Bytes convert_mesh(const uint8_t* p, size_t n, const FindBytes& other) {
+    MeshParts m; if (!mesh_parts(p, n, 6000, m) && !mesh_parts(p, n, 2020, m) && !mesh_parts(p, n, 5, m)) return {}; return finish_mesh(m, other); }
 double mesh_share(const Bytes& mesh, const std::function<bool(int, int, int)>& test) {
     MeshParts m; if (!mesh_parts(mesh.data(), mesh.size(), 6000, m)) return 0;
     if (m.open) {   // all about one corner together, the colour being the fourth kind of data: 4 numbers of 8 bits
@@ -325,11 +331,17 @@ Bytes with_reference(const Bytes& file, const std::string& other, int64_t id, co
 }
 // The start of a file with more objects in its list. `start`: where each of them is, counted from where the objects begin now. The objects then begin `later` bytes further on, which is what the
 // list takes up; what was in that place has to have moved away.
-Bytes longer_list(const Bytes& head, const UnityFile& f, const std::vector<Changes::Fresh>& fresh, const std::vector<uint64_t>& start, uint64_t& later) {
+Bytes longer_list(const Bytes& was, const UnityFile& old, const std::vector<ScriptKind>& kinds, const std::vector<Changes::Fresh>& fresh, const std::vector<uint64_t>& start, uint64_t& later) {
+    Bytes head = was; UnityFile f = old; uint32_t first_kind = 0; if (!kinds.empty()) {   // more kinds of scripts: at the end of the list of kinds, and at the end of the list of scripts, which comes after the objects
+        Reader r{was.data(), was.size(), 48}; r.zero(); r.skip(5); const size_t number = r.at; first_kind = r.le<uint32_t>(); for (uint32_t i = 0; i < first_kind; i++) { const int c = r.le<int32_t>(); r.skip(3); if (c == 114) r.skip(16); r.skip(16); } const size_t end = r.at; const uint32_t count = r.le<uint32_t>(); r.align(); const size_t list = r.at; r.skip(size_t(count) * 24);
+        const size_t scripts = r.at; const uint32_t have = r.le<uint32_t>(); r.skip(size_t(have) * 12); const size_t info = 48 + (size_t(was[20]) << 24 | size_t(was[21]) << 16 | size_t(was[22]) << 8 | was[23]); if (r.at > info) throw std::runtime_error("the game's data is laid out differently than expected");
+        Bytes o(was.begin(), was.begin() + std::ptrdiff_t(end)), n; put_le(n, first_kind + kinds.size(), 4); std::copy(n.begin(), n.end(), o.begin() + std::ptrdiff_t(number)); for (size_t i = 0; i < kinds.size(); i++) { put_le(o, 114, 4); o.push_back(0); put_le(o, have + i, 2); o.insert(o.end(), kinds[i].id.begin(), kinds[i].id.end()); o.insert(o.end(), kinds[i].hash.begin(), kinds[i].hash.end()); }
+        put_le(o, count, 4); while (o.size() % 4) o.push_back(0); const size_t moved = o.size(); o.insert(o.end(), was.begin() + std::ptrdiff_t(list), was.begin() + std::ptrdiff_t(scripts)); put_le(o, have + kinds.size(), 4); o.insert(o.end(), was.begin() + std::ptrdiff_t(scripts + 4), was.begin() + std::ptrdiff_t(r.at)); for (auto& k : kinds) { put_le(o, uint32_t(k.file), 4); put_le(o, uint64_t(k.script), 8); }
+        o.insert(o.end(), was.begin() + std::ptrdiff_t(r.at), was.begin() + std::ptrdiff_t(info)); n.clear(); put_be(n, o.size() - 48, 4); std::copy(n.begin(), n.end(), o.begin() + 20); for (auto& x : f.objects) x.entry += moved - list; head = std::move(o); }
     if (f.objects.empty()) throw std::runtime_error("the game's data is laid out differently than expected"); size_t first = head.size(), last = 0; std::map<int64_t, size_t> entry; for (auto& o : f.objects) { first = std::min<size_t>(first, o.entry); last = std::max<size_t>(last, o.entry); entry[o.id] = o.entry; }
     first -= 8; last += 16; const size_t info = size_t(head[20]) << 24 | size_t(head[21]) << 16 | size_t(head[22]) << 8 | head[23], count = (last - first) / 24; size_t number = 0; for (size_t gap = 0; gap < 4 && !number; gap++) { Reader n{head.data(), head.size(), first - 4 - gap}; if (n.le<uint32_t>() == count) number = first - 4 - gap; }   // up to three unused bytes behind it
     if (!number || 48 + info > head.size()) throw std::runtime_error("the game's data is laid out differently than expected");
-    Bytes o(head.begin(), head.begin() + std::ptrdiff_t(last)); for (size_t i = 0; i < fresh.size(); i++) { const auto like = entry.find(fresh[i].like); if (like == entry.end()) throw std::runtime_error("the game's data is laid out differently than expected"); Reader k{head.data(), head.size(), like->second + 12}; put_le(o, uint64_t(fresh[i].id), 8); put_le(o, start[i], 8); put_le(o, fresh[i].object.size(), 4); put_le(o, k.le<uint32_t>(), 4); }
+    Bytes o(head.begin(), head.begin() + std::ptrdiff_t(last)); for (size_t i = 0; i < fresh.size(); i++) { uint32_t kind = first_kind + uint32_t(fresh[i].kind); if (fresh[i].kind < 0) { const auto like = entry.find(fresh[i].like); if (like == entry.end()) throw std::runtime_error("the game's data is laid out differently than expected"); Reader k{head.data(), head.size(), like->second + 12}; kind = k.le<uint32_t>(); } put_le(o, uint64_t(fresh[i].id), 8); put_le(o, start[i], 8); put_le(o, fresh[i].object.size(), 4); put_le(o, kind, 4); }
     o.insert(o.end(), head.begin() + std::ptrdiff_t(last), head.begin() + std::ptrdiff_t(48 + info)); const size_t length = o.size() - 48; while (o.size() % 16) o.push_back(0); while (o.size() < f.data) o.push_back(0); later = o.size() - f.data;
     for (size_t at = first; at < first + (count + fresh.size()) * 24; at += 24) { Reader k{o.data(), o.size(), at + 8}; Bytes b; put_le(b, k.le<uint64_t>() - later, 8); std::copy(b.begin(), b.end(), o.begin() + std::ptrdiff_t(at + 8)); }
     Bytes sizes; put_le(sizes, count + fresh.size(), 4); std::copy(sizes.begin(), sizes.end(), o.begin() + std::ptrdiff_t(number)); sizes.clear(); put_be(sizes, length, 4); std::copy(sizes.begin(), sizes.end(), o.begin() + 20); sizes.clear(); put_be(sizes, o.size(), 8); std::copy(sizes.begin(), sizes.end(), o.begin() + 32); return o;
@@ -380,9 +392,9 @@ bool change_data(const fs::path& original, const Changes& changes, const fs::pat
             for (auto& o : f.objects) if (const auto n = changes.objects.find(o.id); n != changes.objects.end()) { Bytes e(12); put(e, 0, d.append(n->second, file.start + f.data) - file.start - f.data, 8); put(e, 8, n->second.size(), 4); d.write(file.start + o.entry, e); moved.insert(o.id); }
         }
         if (!fresh.empty()) {   // the list of objects gets longer, so the first few objects make room for it
-            std::vector<uint64_t> start; for (auto& n : fresh) start.push_back(d.append(n.object, objects_at) - objects_at); uint64_t later = 0; longer_list(d.read(file.start, f.data), f, fresh, start, later);
+            std::vector<uint64_t> start; for (auto& n : fresh) start.push_back(d.append(n.object, objects_at) - objects_at); uint64_t later = 0; longer_list(d.read(file.start, f.data), f, changes.kinds, fresh, start, later);
             for (auto& o : f.objects) if (o.start - f.data < later && !moved.count(o.id)) { Bytes e(8); put(e, 0, d.append(d.read(file.start + o.start, o.size), objects_at) - objects_at, 8); d.write(file.start + o.entry, e); }
-            const Bytes head = longer_list(d.read(file.start, f.data), f, fresh, start, later); d.write(file.start, head);
+            const Bytes head = longer_list(d.read(file.start, f.data), f, changes.kinds, fresh, start, later); d.write(file.start, head);
         }
         if (!changes.objects.empty() || !fresh.empty()) { d.stretch(main); for (auto& n : d.nodes()) if (n.name == main) { Bytes size; put_be(size, n.size, 8); d.write(file.start + 24, size); } }   // the file's own idea of its length
         if (!changes.clips.empty() || !changes.paths.empty()) {   // a file of their own, and the game's list of what it can load by path has to know them

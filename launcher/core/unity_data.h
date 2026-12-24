@@ -16,7 +16,8 @@ using FindBytes = std::function<Bytes(const std::string& file, uint64_t offset, 
 struct Texture { std::string name; int width = 0, height = 0, format = 0, mips = 1; Bytes data; };   // format: Unity's own number for it; data: as the GPU gets it, or "crunched"
 
 struct UnityObject { int64_t id = 0; uint64_t start = 0; uint32_t size = 0; int type = 0; uint64_t entry = 0; };   // start: from the beginning of the file; entry: where the list says so
-struct UnityFile { std::vector<UnityObject> objects; std::vector<std::string> others; uint64_t data = 0; bool old = false; };   // others: the files its objects refer to; data: where the objects begin; old: before Unity 5.5
+struct ScriptKind { int32_t file = 0; int64_t script = 0; Bytes id, hash; };   // a kind of script object as a file describes it: which script (file: 0 for the same one, else 1 + the place in `others`), and two numbers of 16 bytes
+struct UnityFile { std::vector<ScriptKind> scripts; std::vector<UnityObject> objects; std::vector<std::string> others; uint64_t data = 0; bool old = false; };   // others: the files its objects refer to; data: where the objects begin; old: before Unity 5.5
 // The contents of one serialized file (format 14 to 22). Throws std::runtime_error if it is not one.
 UnityFile read_unity_file(const uint8_t* file, size_t size);
 
@@ -26,6 +27,7 @@ std::string texture_name(const uint8_t* object, size_t size);
 
 // Turns a Mesh object of any known version into one for the current game. Only plain scenery, which from before Unity 5.5 has to be in Unity's packed form; empty otherwise.
 Bytes convert_mesh(const uint8_t* object, size_t size, const FindBytes& other = {});
+Bytes convert_mesh(const uint8_t* object, size_t size, const FindBytes& other, Bytes& place);   // one that bends, but has only one bone: how it is turned, moved and sized on that
 double mesh_share(const Bytes& mesh, const std::function<bool(int r, int g, int b)>& test);   // which part of a converted mesh's corners has a colour that passes the test; 0 if it has none
 struct MeshLook { std::map<int, double> colours; float box[6] = {}; };   // colours: which share of the corners has it; box: middle and half size
 MeshLook mesh_look(const Bytes& converted_mesh);
@@ -78,7 +80,8 @@ struct Changes {
     std::map<uint64_t, Bytes> spots;                                     // anything else to write over what is there, by its place in resources.assets
     struct Link { std::string in, from, to; }; std::vector<Link> links;  // settings that refer to other settings, by name
     std::map<std::string, Clip> clips;                                   // new recordings, by the path the game asks for them
-    struct Fresh { int64_t id = 0, like = 0; Bytes object; Texture picture; }; std::vector<Fresh> fresh;   // more objects for resources.assets, each of the same kind as one that is there; for textures also the picture
+    struct Fresh { int64_t id = 0, like = 0; Bytes object; Texture picture = {}; int kind = -1; }; std::vector<Fresh> fresh;   // more objects for resources.assets, each of the same kind as one that is there, or one of `kinds`; for textures also the picture
+    std::vector<ScriptKind> kinds;                                       // scripts that no object uses so far
     std::map<std::string, int64_t> paths;                                // those among them that the game asks for by a path
 };
 const std::string kSoundFile = "unleashed.resource";                     // the new recordings; goes next to data.unity3d

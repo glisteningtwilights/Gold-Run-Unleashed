@@ -1,6 +1,7 @@
 // Dev check for the Assets tab's files. usage: launcher_assets_check [<folder of an installed game> <old APK>...]; without arguments only the parts that need no game are checked.
 #include "assets.h"
 #include "lost_worlds.h"
+#include "renew.h"
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -29,10 +30,13 @@ int main(int argc, char** argv) {
         Shape three; add_shape(three, back, m); Shape four; add_shape(four, three, m.inverse()); check(four.places == back.places, "moving a model there and back changes nothing");
     }
     {
-        LostWorld w, back; w.name = "SomeWorld"; w.key = "someworld"; w.air = {1, 2}; w.prefabs.push_back({"a", "b", -5, 3, {{"/x", {1, 2, 3}, {}, "paint", {{4}}, false}}}); w.pieces.push_back({"one", {9}, {{0, "two"}}}); NewStage st; st.name = "stage"; st.picks.resize(8); st.picks[0].list.push_back({"one", 1, 10}); st.rest = {0, 0, 0, 0}; w.stages.push_back(st);
+        LostWorld w, back; w.name = "SomeWorld"; w.key = "someworld"; w.air = {1, 2}; w.prefabs.push_back({"a", "b", -5, 3, {{"/x", "x", {1, 2, 3}, {}, "paint", {{4}}, false}}}); w.pieces.push_back({"one", {9}, {{0, "two"}}}); NewStage st; st.name = "stage"; st.picks.resize(8); st.picks[0].list.push_back({"one", 1, 10}); st.rest = {0, 0, 0, 0}; w.stages.push_back(st);
         check(unpack(pack(w), back) && pack(back) == pack(w) && back.prefabs[0].id == -5 && !back.prefabs[0].parts[0].on && back.pieces[0].follows[0].second == "two" && !unpack({1, 2}, back), "a lost side world can be kept in a file");
         Bytes object(28, 0); const Bytes text = write_stage(st, [](const std::string& n) { return n == "one" ? 77 : 0; }); object.insert(object.end(), text.begin(), text.end()); NewStage again;
         check(read_stage(object.data(), object.size(), true, [](int64_t id) { return id == 77 ? std::string("one") : ""; }, again) && again.name == "stage" && again.picks[0].list.size() == 1 && again.rest == st.rest && write_stage(st, [](const std::string&) { return 0; }).empty(), "which pieces a run is made of is written as it is read");
+        std::string kind; auto number = [](Bytes& b, int32_t v) { const auto* p = reinterpret_cast<const uint8_t*>(&v); b.insert(b.end(), p, p + 4); };
+        Bytes motion(12, 0); for (int32_t v : {1, 0, 7, 0, 1, 0, 8, 0, 2, 1, 3}) number(motion, v); const Renewed moves = renew(kMotion, motion.data(), motion.size()); check(moves && moves.data.size() == motion.size() - 12 + 4 && moves.links.size() == 2 && moves.links[1].second == 32 && !renew(kMotion, motion.data(), motion.size() - 4), "what plays animations is brought up to date");
+        Bytes machine(28, 0); for (int32_t v : {0, 5, 1, 0, 0, 1, 1, 0, 0, 9, 0, 21, 0, 1, 0, 1, 0, 1, 0}) number(machine, v); const Renewed clips = renew_script("AnimationStateMachine", machine.data(), machine.size(), kind); check(kind == "AnimationStateMachineOld" && clips.data.size() == machine.size() - 28 + 4 && clips.links.size() == 1 && clips.links[0].second == machine.size() - 36, "and what chooses them");
         check(side_world_there({}, "ancientworld") && !side_world_there({}, "candyworld"), "a lost side world is only there with a version that has it");
     }
     if (argc > 2) {
