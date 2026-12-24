@@ -9,28 +9,33 @@
 
 namespace gru {
 namespace {
-// The surfboard uses the skateboard's animations, and the sounds come with those. The game still has two sounds of a board on water, so those are played in their place; of the ones for
-// jumping and landing only the names are left, even in 6.8.0, and the splash of a turn stands in for them.
-struct Swap { const char *skate, *surf; };
-constexpr Swap kSwaps[] = {{"Skate-BoardingLoop.Audio", "surf-waterLP.Audio"}, {"Skate-Turn.Audio", "surf-turn.Audio"}, {"Skate-Jump.Audio", "surf-turn.Audio"}, {"Skate-Land.Audio", "surf-turn.Audio"}};
+// The surfboard uses the skateboard's animations, and the sounds come with those. The game still has two sounds of a board on water, so those are played in their place. Of the ones for
+// jumping, landing and ducking only the names are left, even in 6.8.0: if the launcher found the real ones in another version they are played, else the splash of a turn stands in.
+struct Swap { const char *skate, *surf, *instead; };
+constexpr const char* kLanding = "surf-land.Audio";   // the board plays this by itself when it is there, so that the skateboard's only has to be left out
+constexpr Swap kSwaps[] = {{"Skate-BoardingLoop.Audio", "surf-waterLP.Audio", ""}, {"Skate-Turn.Audio", "surf-turn.Audio", ""}, {"Skate-Jump.Audio", "surfboard-jump.Audio", "surf-turn.Audio"}, {"Skate-Land.Audio", kLanding, "surf-turn.Audio"},
+    {"surf-jump.Audio", "surfboard-jump.Audio", ""}, {"surf-duck.Audio", "surfboard-duck.Audio", ""}, {"tomT4_tomSkate_Duck.Audio", "surfboard-duck.Audio", ""}, {"SnowBoard-Turn.Audio", kLanding, ""}};
+constexpr const char* kBrought[] = {"surfboard-jump.Audio", "surfboard-duck.Audio", kLanding};   // under Audio/Unleashed, where the launcher puts what it brings along
 // They are loaded along with these animations' events.
-constexpr const char* kEvents[] = {"tomT4_tomSkateBRun", "tomT4_tomSkateSwitchLaneBRun_Left", "tomT4_tomSkateBJump2_Intro", "tomT4_tomSkateBJump2_Outro", "tomT4_tomSnowBRun", "tomT4_tomSnowBRJumpLeft"};
-std::map<uint64_t, uint64_t> g_sounds;   // sound asset -> the one to play instead
+constexpr const char* kEvents[] = {"tomT4_tomSkateBRun", "tomT4_tomSkateSwitchLaneBRun_Left", "tomT4_tomSkateBJump2_Intro", "tomT4_tomSkateBJump2_Outro", "tomT4_tomSnowBRun", "tomT4_tomSnowBRJumpLeft", "tomT4_tomSnowBDuck", "tomT4_tomSnowBJump_Intro", "tomT4_tomSnowBJump_Outro", "tomT4_tomSkate_Duck"};
+std::map<uint64_t, uint64_t> g_sounds;   // sound asset -> the one to play instead, 0 for none
 bool g_look = false;
 
 std::string text(GuestMemory& g, uint64_t s) {
     std::string t; for (int i = 0, n = s ? std::min(g.read<int32_t>(s + 0x10), 80) : 0; i < n; i++) t += char(g.read<uint16_t>(s + 0x14 + 2 * i)); return t;
 }
 void find_sounds(Machine& m) {
-    Il2cppBridge il(m); auto& g = m.mem(); static const uint64_t room = m.alloc(96); static std::set<uint64_t> held; const uint64_t events = il.klass("Outfit7.Animation", "AnimationClipEvent");
-    if (events) for (const char* e : kEvents) {
-        const std::string path = std::string("Characters/Animations/") + e + ".animevent"; for (size_t i = 0; i <= path.size(); i++) g.write<uint8_t>(room + i, uint8_t(path.c_str()[i]));
+    Il2cppBridge il(m); auto& g = m.mem(); static const uint64_t room = m.alloc(96); static std::set<uint64_t> held; const uint64_t events = il.klass("Outfit7.Animation", "AnimationClipEvent"), k = il.klass("Outfit7.Audio", "AudioEventData");
+    auto load = [&](const std::string& path, uint64_t events) { if (!events) return;
+        for (size_t i = 0; i <= path.size(); i++) g.write<uint8_t>(room + i, uint8_t(path.c_str()[i]));
         if (const uint64_t o = il.call_static("UnityEngine", "Resources", "Load", {il.call_raw("il2cpp_string_new", {room}), il.type_object(events)}); o && held.insert(o).second) il.call_raw("il2cpp_gchandle_new", {o, 0});
-    }
-    const uint64_t k = il.klass("Outfit7.Audio", "AudioEventData"), all = k ? il.call_static("UnityEngine", "Resources", "FindObjectsOfTypeAll", {il.type_object(k)}) : 0;
+    };
+    for (const char* e : kEvents) load(std::string("Characters/Animations/") + e + ".animevent", events); for (const char* e : kBrought) load(std::string("Audio/Unleashed/") + e, k);
+    const uint64_t all = k ? il.call_static("UnityEngine", "Resources", "FindObjectsOfTypeAll", {il.type_object(k)}) : 0;
     std::map<std::string, uint64_t> by_name; for (int i = 0, n = all ? g.read<int32_t>(all + 0x18) : 0; i < n; i++) if (uint64_t o = g.read<uint64_t>(all + 0x20 + 8 * i)) by_name.emplace(text(g, il.call_method(o, "get_name")), o);
     g_sounds.clear(); std::string gone;
-    for (auto& s : kSwaps) { const auto from = by_name.find(s.skate), to = by_name.find(s.surf); if (from == by_name.end() || to == by_name.end()) gone += std::string(" ") + (from == by_name.end() ? s.skate : s.surf); else g_sounds[from->second] = to->second; }
+    for (auto& s : kSwaps) { const auto from = by_name.find(s.skate), real = by_name.find(s.surf), other = by_name.find(s.instead);
+        if (from == by_name.end()) gone += std::string(" ") + s.skate; else if (real != by_name.end()) g_sounds[from->second] = s.surf == std::string(kLanding) ? 0 : real->second; else if (other != by_name.end()) g_sounds[from->second] = other->second; else gone += std::string(" ") + s.surf; }
     std::fprintf(stderr, "[worlds] surfboard: %zu sounds%s%s\n", g_sounds.size(), gone.empty() ? "" : ", not loaded:", gone.c_str());
 }
 // CharacterAnimationEvents.CharacterPropsController, IsInSurfWorld
@@ -42,7 +47,7 @@ bool surfing(Machine& m, uint64_t events) {
 Machine::Shim sound_shim(int at) {
     return [at](Machine& m, const uint64_t* a) -> uint64_t {
         const auto s = g_sounds.find(a[at]); if (s == g_sounds.end() || !surfing(m, a[0])) return 0;
-        set_argument(m, at, s->second); return 0; };
+        if (!s->second) return 1; set_argument(m, at, s->second); return 0; };
 }
 
 uint64_t g_water = 0, g_set_offset = 0, g_offset = 0;   // the canals' material, Material.set_mainTextureOffset, room for its argument

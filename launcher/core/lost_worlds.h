@@ -13,7 +13,8 @@ namespace gru_launcher {
 struct NewLink { uint32_t at = 0; int kind = 0, part = 0, index = 0; std::string name; };   // where a script object refers to something: Unity's number for its kind; which part of the prefab it is on, and which of several there; or, with a name, a material or script object of the game
 struct NewScript { std::string kind; Bytes data; std::vector<NewLink> links; };           // kind: its class, or '#' and Unity's number if it is something of the engine; data: all from its name on, or behind the thing it is on
 struct NewPart { std::string path, name; Bytes mesh, place; std::string paint; std::vector<Bytes> boxes; bool on = true; int32_t layer = 0, tag = 0; std::vector<NewScript> scripts; };   // path: in the prefab it is copied from; name: as written there, for what is built from its parts; place: turned, moved, sized; paint: its material; boxes: what one runs into
-struct NewPrefab { std::string name, like; int32_t id = 0, stock = 0; std::vector<NewPart> parts; };                    // like: the one it is a copy of; if there is none, it is built from its parts; id: the number by which pieces of runs refer to it; stock: how many are kept ready
+struct NewPrefab { std::string name, like; int32_t id = 0, stock = 0; std::vector<NewPart> parts; std::map<std::string, std::string> sounds; };                    // like: the one it is a copy of; if there is none, it is built from its parts; id: the number by which pieces of runs refer to it; stock: how many are kept ready; sounds: which audio event of the other one becomes which
+struct NewSound { std::string name, like; Bytes data; std::vector<std::pair<uint32_t, std::string>> links; std::vector<std::pair<std::string, std::string>> paths; };   // an audio event. data: all from its name on, with the places in it that refer to something with a name; if that cannot be read any more it is a copy of `like`; paths: what it plays now, and what that was called
 struct NewPaint { std::string name, like; int32_t order = 0; std::map<std::string, Bytes> numbers; std::map<std::string, std::pair<std::string, Bytes>> pictures; };   // order: when it is drawn; pictures: by their place in the material, with how they are laid on
 struct NewStage { std::string name; struct Pick { std::string piece; int32_t on = 0, weight = 0; }; struct Picks { std::vector<Pick> list; int32_t kind = 0; }; std::vector<Picks> picks; Bytes rest; };   // which pieces a stretch of the run is made of
 struct NewPiece { std::string name; Bytes data; std::vector<std::pair<uint32_t, std::string>> follows; };   // follows: as in Follows, by name
@@ -23,6 +24,7 @@ struct LostWorld {
     std::vector<float> air; std::vector<Backdrop> backdrops; std::string road; Bytes entrance, rules; int32_t ride = 0; std::string vehicle, floor; Bytes camera;   // air: fog and how the ground bends; rules: whether the road shows, the subways are cleared, one looks back, the robber is there, on which board one rides, and where one falls to; ride: whose movements it needs; vehicle: which of the prefabs is for that; floor: the shape of the road, which also says how its picture is laid on; camera: 18 numbers on how it follows
     std::vector<NewPrefab> prefabs; std::vector<NewPaint> paints; std::vector<Texture> textures; std::map<std::string, Bytes> script_ids; std::vector<NewPiece> pieces; std::vector<NewStage> stages;
     std::vector<std::string> music; std::map<std::string, std::vector<std::string>> events;       // the audio events it plays, and what those are made of that the current game does not have
+    std::vector<NewSound> sounds;                                        // audio events the current game has lost
     std::map<int32_t, int32_t> instead;                                  // not a world, but things of the city's own in an older version: the numbers of the current game's prefabs and of those that stand in the city instead
 };
 Bytes pack(const LostWorld& w);
@@ -54,6 +56,8 @@ using Report = std::function<void(const std::string&)>;
 
 // `settings`: the file its settings are in; `other`: finds what is kept outside of the files. False if it is not a side world (those have a way in of their own) or something it needs is missing.
 bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& settings, const WhereThings& parts, const FindBytes& other, const NowGame& now, const Report& say, LostWorld& out);
+// `event` under the name `as`, with its recordings moved to `folder` ("": where they were). What it plays is found separately.
+bool take_sound(GameFiles& old, const GameFiles::At& event, const std::string& as, const std::string& folder, const NowGame& now, NewSound& out);
 bool add_lost_world(const LostWorld& w, const NowGame& now, Changes& changes, const Report& say);
 
 using Follows = std::vector<std::pair<uint32_t, int64_t>>;                // where in a piece another one is named that may come after it, and which

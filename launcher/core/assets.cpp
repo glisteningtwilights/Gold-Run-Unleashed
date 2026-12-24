@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
-constexpr int kBuild = 17;   // raise when build_assets makes something different from the same choices
-constexpr int kFormat = 16;   // raise when an import finds or keeps more than before
+constexpr int kBuild = 18;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 17;   // raise when an import finds or keeps more than before
 const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
@@ -170,8 +170,8 @@ std::vector<AssetSource> asset_sources(const Layout& l) {
 }
 std::vector<AssetKind> asset_kinds(const std::vector<AssetSource>& sources) {
     std::vector<AssetKind> out; for (auto& a : characters()) if (std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.assets.count(a.id) != 0; })) out.push_back(a);
-    std::map<std::string, std::map<std::string, AssetKind>> found; for (auto& s : sources) for (auto& k : s.looks) found[k.category].emplace(k.name, AssetKind{k.id, k.category, k.name, {}, {}, (k.id.compare(0, kCity.size(), kCity) != 0 && k.id.compare(0, kSideWorld.size(), kSideWorld) != 0) || k.id == kWinterCity});
-    for (const char* c : {"City themes", "Worlds", "Side worlds", "Homes"}) for (auto& [n, k] : found[c]) out.push_back(k);
+    std::map<std::string, std::map<std::string, AssetKind>> found; for (auto& s : sources) for (auto& k : s.looks) found[k.category].emplace(k.name, AssetKind{k.id, k.category, k.name, {}, {}, (k.id.compare(0, kCity.size(), kCity) != 0 && k.id.compare(0, kSideWorld.size(), kSideWorld) != 0 && k.id.compare(0, kSounds.size(), kSounds) != 0) || k.id == kWinterCity});
+    for (const char* c : {"City themes", "Sounds", "Worlds", "Side worlds", "Homes"}) for (auto& [n, k] : found[c]) out.push_back(k);
     for (auto& [id, name] : {std::pair(kIcon, "Game icon"), std::pair(kLoading, "Loading screen")}) if (id == kIcon || std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.pictures.count(id) != 0; })) out.push_back({id, kPictures, name, {}, {}}); return out;
 }
 std::string version_in_use(const std::vector<AssetSource>& sources, const AssetChoices& c, const AssetKind& a) {
@@ -238,7 +238,7 @@ bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& err
 bool build_assets(const Layout& l, const AssetChoices& c, fs::path& out, std::string& error) {
     out.clear(); std::error_code ec; const fs::path made = l.cache() / "assets.apk", note = l.cache() / "assets.json", data = l.cache() / "assets.unity3d", original = l.data() / "data.unity3d";
     const auto sources = asset_sources(l); std::vector<std::pair<AssetKind, std::string>> use; json used = json::object(); const auto city = c.find(kCityAsset); const auto worlds = load_events(l).side_worlds;   // what is really changed
-    for (auto& a : asset_kinds(sources)) { const bool theme = a.category == "City themes"; if (a.category == kPictures) continue; if (theme && a.id != (city == c.end() ? kWinterCity : city->second)) continue; if (a.category == "Side worlds" && !worlds.count(a.id.substr(kSideWorld.size()))) continue; const std::string v = version_in_use(sources, c, a); if (v.empty()) continue; use.push_back({a, v}); used[a.id] = v; }
+    for (auto& a : asset_kinds(sources)) { const bool theme = a.category == "City themes"; if (a.category == kPictures || (a.category == "Sounds" && !worlds.count("veniceworld"))) continue; if (theme && a.id != (city == c.end() ? kWinterCity : city->second)) continue; if (a.category == "Side worlds" && !worlds.count(a.id.substr(kSideWorld.size()))) continue; const std::string v = version_in_use(sources, c, a); if (v.empty()) continue; use.push_back({a, v}); used[a.id] = v; }
     if (use.empty()) { fs::remove(made, ec); fs::remove(note, ec); return true; }
     const std::string stamp = json{{"build", kBuild}, {"choices", used}, {"game", supported_build().version}, {"size", uint64_t(fs::file_size(original, ec))}}.dump();
     { std::ifstream f(note); std::string old((std::istreambuf_iterator<char>(f)), {}); if (old == stamp && fs::exists(made, ec)) { out = made; return true; } }

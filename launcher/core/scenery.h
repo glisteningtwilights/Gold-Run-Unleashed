@@ -19,9 +19,10 @@ struct SceneryLook {
     float view = 0;                                                       // for worlds: how many metres ahead the road is put together; 0: as now
     std::vector<RunPiece> pieces; std::vector<Texture> textures;           // for worlds: how the runs there are laid out, and its road
     std::vector<std::string> events, music; std::map<std::string, Clip> clips;   // audio events that play something else, what they play, and the recordings themselves
-    std::shared_ptr<LostWorld> lost;                                      // a whole side world the current game does not have
+    std::shared_ptr<LostWorld> lost;                                      // a whole side world the current game does not have, or some of what it consists of
 };
 const std::string kSideWorld = "side-";                                  // in front of a lost side world's key
+const std::string kSounds = "sounds-";                                    // in front of what is only heard
 const std::string kCity = "city-", kWinterCity = "city-christmas";        // the first one stands in front of every city theme; the second one is what the current game has
 
 class Scenery {
