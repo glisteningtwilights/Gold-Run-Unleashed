@@ -28,6 +28,7 @@ std::string texture_name(const uint8_t* object, size_t size);
 // Turns a Mesh object of any known version into one for the current game. Only plain scenery, which from before Unity 5.5 has to be in Unity's packed form; empty otherwise.
 Bytes convert_mesh(const uint8_t* object, size_t size, const FindBytes& other = {});
 Bytes convert_mesh(const uint8_t* object, size_t size, const FindBytes& other, Bytes& place);   // one that bends, but has only one bone: how it is turned, moved and sized on that
+bool repeat_places(Bytes& converted_mesh);                              // where on the picture each corner is counts for the second and third picture as well; false if it is packed
 double mesh_share(const Bytes& mesh, const std::function<bool(int r, int g, int b)>& test);   // which part of a converted mesh's corners has a colour that passes the test; 0 if it has none
 struct MeshLook { std::map<int, double> colours; float box[6] = {}; };   // colours: which share of the corners has it; box: middle and half size
 MeshLook mesh_look(const Bytes& converted_mesh);

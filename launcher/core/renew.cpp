@@ -23,7 +23,7 @@ struct Work {
     uint32_t number() const { uint32_t v; if (at + 4 > n) throw std::runtime_error("short"); std::memcpy(&v, p + at, 4); return v; }
     void put(uint32_t v) { for (int i = 0; i < 4; i++) out.data.push_back(uint8_t(v >> 8 * i)); }
     void curve() { const uint32_t keys = number(); if (keys > 1000) throw std::runtime_error("keys"); copy(4 + keys * 28 + 12); }
-    void colours() { copy(160); const uint32_t mode = number(); at += 4; out.data.push_back(uint8_t(mode)); out.data.push_back(0xff); copy(2); align(); }
+    void colours() { if (!out.colours) out.colours = out.data.size(); copy(160); const uint32_t mode = number(); at += 4; out.data.push_back(uint8_t(mode)); out.data.push_back(0xff); copy(2); align(); }
     void run(const char* s, const char* end) {
         for (; s < end; s++) switch (*s) {
             case '1': copy(1); break; case '2': copy(2); break; case '4': copy(4); break; case 'a': align(); break;

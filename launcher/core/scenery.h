@@ -22,6 +22,7 @@ struct SceneryLook {
     std::shared_ptr<LostWorld> lost;                                      // a whole side world the current game does not have, or some of what it consists of
 };
 const std::string kSideWorld = "side-";                                  // in front of a lost side world's key
+const std::string kTunnel = "tunnel-";                                    // in front of a world that lacks only its big tunnel
 const std::string kSounds = "sounds-";                                    // in front of what is only heard
 const std::string kCity = "city-", kWinterCity = "city-christmas";        // the first one stands in front of every city theme; the second one is what the current game has
 

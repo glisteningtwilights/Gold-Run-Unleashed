@@ -90,7 +90,11 @@ Older bring_up_to_date(const Bytes& file, const UnityFile& f, const ClassOf& cla
     const File all{file, std::move(by), o.classes};
     for (size_t i = 0; i < f.objects.size(); i++) {
         const UnityObject& x = f.objects[i]; Reader r{file.data() + x.start, x.size}; Bytes b; int type = x.type; bool good = false;
-        if (type == 1) { const uint32_t n = r.count(200); put(b, n); for (uint32_t k = 0; k < n; k++) { r.skip(4); r.copy(b, 12); } r.copy_rest(b); good = r.ok; }   // its parts no longer say of what kind they are
+        if (type == 1 && !f.old) continue;                                 // since 5.5 it has been the same
+        if (type == 23 && !f.old) { r.copy(b, 15); b.push_back(1); r.copy(b, 3); blank(b, 1); r.at = 20; blank(b, 4); put(b, uint32_t(1)); put(b, uint32_t(0)); r.copy_rest(b); good = r.ok; }   // 5.6: some switches more
+        else if (type == 21 && !f.old) { r.copy_rest(b); while (b.size() % 4) b.push_back(0); blank(b, 4); good = r.ok; }   // and one empty list
+        else if (type == 48 && !f.old) continue;
+        else if (type == 1) { const uint32_t n = r.count(200); put(b, n); for (uint32_t k = 0; k < n; k++) { r.skip(4); r.copy(b, 12); } r.copy_rest(b); good = r.ok; }   // its parts no longer say of what kind they are
         else if (type == 23) { r.copy(b, 12); put(b, int32_t(1)); blank(b, 72 - b.size()); r.at = 56; r.copy_rest(b); good = r.ok; }   // only what is drawn with: that stands further back
         else if (type == 21) { put_text(b, r.text()); r.copy(b, 12); put_text(b, r.text()); r.copy(b, 4); blank(b, 4); r.copy_rest(b); good = r.ok; }   // two switches more
         else if (type == 48) { const std::string all_of(file.begin() + std::ptrdiff_t(x.start), file.begin() + std::ptrdiff_t(x.start + x.size)); const size_t at = all_of.find("Shader \""), end = at == std::string::npos ? at : all_of.find('"', at + 8); if (end != std::string::npos) { put_text(b, all_of.substr(at + 8, end - at - 8)); good = true; } }   // the text it was made from

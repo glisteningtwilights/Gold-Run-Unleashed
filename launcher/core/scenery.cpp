@@ -45,6 +45,9 @@ std::vector<float> old_fog(const uint8_t* p, size_t n) {
     for (size_t i = 32; i + 48 <= n; i += 4) { float q[12]; std::memcpy(q, p + i, sizeof q); if (q[3] == 1 && std::all_of(q, q + 3, [](float x) { return x >= 0 && x <= 1; }) && q[0] + q[1] > 0.1f && q[4] >= 1.5f && q[4] < q[5] && q[6] >= 1.5f && q[7] > q[4] && std::max({q[5], q[6], q[7]}) <= 1000 && (q[8] != 0 || q[9] != 0) && std::abs(q[8]) <= 200 && std::abs(q[9]) <= 200) { std::copy(q, q + 6, f.begin()); f[6] = q[7]; return f; } } return {};
 }
 // Settings of their own with the scenery of another world: the boss fight in the middle of a run, and the modes besides it.
+// What the current game's leftover side worlds lack: the big tunnel one leaves them through. Their runs still ask for it by its number.
+struct Lack { const char *prefab, *pools, *world, *name; int32_t number; };
+constexpr Lack kLacks[] = {{"tunnel_medieval", "ExtractionMedievalWorld", "extractionmedievalworld", "Medieval's tunnel", -490941984}, {"tunnel_crazyplanet", "ExtractionWackyWorld", "extractionwackyplanet", "Wacky Planet's tunnel", 1846448413}};
 const std::map<std::string, std::vector<std::string>> kAlso = {{"Tom1World", {"BossfightWorld", "RaceWorld", "RaceWorldShort", "TimeTrialWorld"}}, {"Hank1World", {"SurvivalWorld"}}};
 // A material that paints a sky takes its colours from one row of a picture that all skies share.
 const std::string kSkies = "GradientMap_TEX_RGB24";
@@ -66,7 +69,10 @@ std::vector<int> etc_colour(const Texture& t) {
 const std::vector<int> kAsphalt = {73, 72, 104};                          // by the same measure, the city's road without a theme, in every version so far
 const char* kCityRoad = "C_roadAsphalt01_TEX_RGB";
 int sky_difference(const std::vector<int>& a, const std::vector<int>& b) { if (a.size() != b.size() || a.empty()) return 999; int d = 0; for (size_t i = 0; i < a.size(); i++) d = std::max(d, std::abs(a[i] - b[i])); return d; }
-const char* lost_name(const std::string& world) {   // of a side world the current game no longer has
+// Side worlds the current game has as well, of which an older version can take the place: what their settings are called, and their id.
+const std::map<std::string, std::string> kStillThere = {{"AncientWorld", "ancientworld"}, {"MedievalWorld", "extractionmedievalworld"}, {"OlympicWorld", "olympicworld"}, {"SantaWorld", "santaworld"}, {"WackyPlanetWorld", "extractionwackyplanet"}};
+const char* lost_name(const std::string& world) {   // of a side world the current game no longer has, or has in another version
+    if (auto s = kStillThere.find(world); s != kStillThere.end()) for (auto& w : side_worlds()) if (w.id == s->second) return w.name;
     if (world.size() < 8 || world.compare(world.size() - 5, 5, "World") != 0) return nullptr; const std::string id = small(world); if (own_side_worlds().count(id)) return nullptr;
     for (auto& w : side_worlds()) if (w.id == id) return w.name; return nullptr;
 }
@@ -125,7 +131,7 @@ void Scenery::read(const std::string& name, const Bytes& file, const UnityFile& 
     for (auto& o : f.objects) if (o.type == 114 && o.size > 36) { if (!number<uint32_t>(file, o.start + 28)) { if (const int32_t id = number<int32_t>(file, o.start + 32); std::abs(int64_t(id)) > 1000000) d->parts_in.by_number[id].insert(name); }   // prefabs are known by large numbers
             else if (const std::string n = o.size > 200 ? text_at(file, o.start + 28) : ""; lost_name(n)) d->lost_in[n] = name; }
         else if (o.type == 1) if (const uint32_t n = number<uint32_t>(file, o.start); n < 100) if (const std::string t = text_at(file, o.start + 8 + n * (f.old ? 16 : 12)); std::any_of(rides().begin(), rides().end(), [&](const Ride& r) { return t == r.vehicle; })) d->parts_in.by_name[t].insert(name);
-    std::map<int64_t, std::string> outer; for (auto& [n, parts] : prefabs(file, f, [&](const std::string& s) { return d->families.count(family(s)) || d->sorts.count(sort_of(s)) || d->families.count(s.substr(0, s.rfind('_'))); })) {
+    std::map<int64_t, std::string> outer; for (auto& [n, parts] : prefabs(file, f, [&](const std::string& s) { return d->families.count(family(s)) || d->sorts.count(sort_of(s)) || d->families.count(s.substr(0, s.rfind('_'))) || std::any_of(std::begin(kLacks), std::end(kLacks), [&](const Lack& l) { return s == l.prefab; }); })) {
         const std::string key = n.substr(0, n.find('~')); outer[parts[0].object] = key; d->parts_in.by_name[key].insert(name); auto& have = d->old[key]; if (have.size() >= parts.size()) continue; have = parts; for (Part& p : have) for (Ref* r : {&p.mesh, &p.material}) if (r->file.empty()) r->file = name; }
     for (auto& o : f.objects) if (o.type == 114 && o.size > 36) { if (auto p = outer.find(number<int64_t>(file, o.start + 4)); p != outer.end() && !number<uint32_t>(file, o.start + 28)) d->old_ids.emplace(number<int32_t>(file, o.start + 32), p->second); else if (d->pieces.count(text_at(file, o.start + 28))) d->old_piece_files.insert(name); }
         else if (o.type == 28) for (auto& [w, n] : d->roads) if (texture_name(file.data() + o.start, o.size) == n) d->old_roads[n].assign(file.begin() + std::ptrdiff_t(o.start), file.begin() + std::ptrdiff_t(o.start + o.size));
@@ -281,8 +287,11 @@ std::vector<SceneryLook> Scenery::compare(const std::string& version, const std:
         say(std::string("  ") + h.name + ": " + std::to_string(r.same) + " same, " + std::to_string(r.changed) + " changed, " + std::to_string(r.gone) + " gone"); if (ground && r.painted >= 3 && r.same + r.changed > 2 * r.gone) { SceneryLook l; l.id = h.id; l.category = "Homes"; l.name = h.name; take(r, l); }
     }
     for (auto& [world, in] : d->lost_in) {   // side worlds that are gone
-        const LostKind k{world, lost_name(world), {}}; auto w = std::make_shared<LostWorld>(); if (!find_lost_world(k, before, in, d->parts_in, part_of, d->current(), report, *w)) continue;
-        SceneryLook l; l.id = kSideWorld + w->key; l.category = "Side worlds"; l.name = k.name; for (auto& [event, paths] : w->events) l.music.insert(l.music.end(), paths.begin(), paths.end()); add_clips(l); l.music.clear(); with_recordings(*w, l); l.lost = w; out.push_back(std::move(l)); }
+        const auto own = kStillThere.find(world); const LostKind k{world, lost_name(world), {}, 0, own == kStillThere.end() ? "" : own->second}; auto w = std::make_shared<LostWorld>(); if (!find_lost_world(k, before, in, d->parts_in, part_of, d->current(), report, *w)) continue;
+        SceneryLook l; l.id = kSideWorld + (k.own.empty() ? w->key : k.own); l.category = "Side worlds"; l.name = k.name; for (auto& [event, paths] : w->events) l.music.insert(l.music.end(), paths.begin(), paths.end()); add_clips(l); l.music.clear(); with_recordings(*w, l); l.lost = w; out.push_back(std::move(l)); }
+    for (auto& lack : kLacks) if (const auto in = d->parts_in.by_name.find(lack.prefab); in != d->parts_in.by_name.end() && !in->second.empty() && !d->now.count(lack.prefab)) {
+        const LostKind k{lack.pools, lack.name, {{lack.prefab, ""}}, lack.number}; auto w = std::make_shared<LostWorld>(); if (!find_lost_world(k, before, *in->second.begin(), d->parts_in, part_of, d->current(), report, *w)) continue;
+        SceneryLook l; l.id = kTunnel + std::string(lack.world); l.category = "Side worlds"; l.name = lack.name; l.lost = w; out.push_back(std::move(l)); }
     {   // The sounds of Venice, of which 6.8.0 has only the names. The current game has events for jumping and ducking, but not what they play, and uses them on snow as well: so they get other names here.
         SceneryLook l; l.id = kSounds + "surfboard"; l.category = "Sounds"; l.name = "Surfboard and boats"; auto w = std::make_shared<LostWorld>(); w->name = l.name;
         for (auto& [n, at] : d->surf) if (const auto e = before.at(at.first, at.second)) { const auto plays = music_paths(e.p(), e.size()); if (std::all_of(plays.begin(), plays.end(), [&](const std::string& p) { return have.count(small(p)) != 0; })) continue; const bool taken = std::any_of(d->f.objects.begin(), d->f.objects.end(), [&](const UnityObject& o) { return o.type == 114 && text_at(d->file, o.start + 28) == n; }); if (NewSound s; take_sound(before, e, taken ? "surfboard-" + n.substr(5) : n, taken ? "Audio/Unleashed/" : "", d->current(), s)) w->sounds.push_back(std::move(s)); }

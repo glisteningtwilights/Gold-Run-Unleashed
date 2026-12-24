@@ -122,6 +122,10 @@ Bytes convert_mesh(const uint8_t* p, size_t n, const FindBytes& other, Bytes& pl
     const float now[10] = {0, 0, 0, 1, f[3], f[7], f[11], 1, 1, 1}; place.assign(reinterpret_cast<const uint8_t*>(now), reinterpret_cast<const uint8_t*>(now) + sizeof now); return finish_mesh(m, other); }
 Bytes convert_mesh(const uint8_t* p, size_t n, const FindBytes& other) {
     MeshParts m; if (!mesh_parts(p, n, 6000, m) && !mesh_parts(p, n, 2020, m) && !mesh_parts(p, n, 2019, m) && !mesh_parts(p, n, 2018, m) && !mesh_parts(p, n, 5, m)) return {}; return finish_mesh(m, other); }
+bool repeat_places(Bytes& mesh) {
+    MeshParts m; if (!mesh_parts(mesh.data(), mesh.size(), 6000, m) || !m.open) return false; Reader r{m.plain.data(), m.plain.size()}; skip_list(r, 1); r.skip(4); if (r.le<uint32_t>() != 14) return false; r.need(56); uint8_t* k = m.plain.data() + r.at; if (!(k[4 * 4 + 3] & 15)) return false;
+    for (int i : {5, 6}) std::memcpy(k + 4 * i, k + 4 * 4, 4); mesh = write_mesh(m); return true;
+}
 double mesh_share(const Bytes& mesh, const std::function<bool(int, int, int)>& test) {
     MeshParts m; if (!mesh_parts(mesh.data(), mesh.size(), 6000, m)) return 0;
     if (m.open) {   // all about one corner together, the colour being the fourth kind of data: 4 numbers of 8 bits

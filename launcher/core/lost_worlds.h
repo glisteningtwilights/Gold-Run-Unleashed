@@ -33,7 +33,7 @@ bool unpack(const Bytes& b, LostWorld& w);
 // What one can ride on in a side world: the RunnerTrigger that starts it, WorldConfig.BoardingWorldType (-1: any), the PropType, the vehicle's prefab, and the world of the current game that is the pattern. On foot it is Santa's Village.
 struct Ride { int trigger, board, prop; const char *vehicle, *like, *name; bool known; };   // known: false for what cannot be brought back yet
 const std::vector<Ride>& rides();
-struct LostKind { std::string world, name; std::map<std::string, std::string> things; };   // "CandyWorld", "Candy"; things: only these prefabs, each with the one of the current game whose place it takes
+struct LostKind { std::string world, name; std::map<std::string, std::string> things; int32_t number = 0; std::string own = ""; };   // "CandyWorld", "Candy"; things: only these prefabs, each with the one of the current game whose place it takes; number: or only one, which the current game's runs in that world still ask for by this number; own: the id of a world the current game has as well, of which this is the older version
 struct WhereThings { std::map<int32_t, std::set<std::string>> by_number; std::map<std::string, std::set<std::string>> by_name; };   // the files that have the prefab with a number, or a vehicle
 
 // The files of one version of the game, each read only once.
@@ -63,7 +63,7 @@ bool add_lost_world(const LostWorld& w, const NowGame& now, Changes& changes, co
 
 using Follows = std::vector<std::pair<uint32_t, int64_t>>;                // where in a piece another one is named that may come after it, and which
 Bytes piece_from_2020(const uint8_t* object, size_t size, Follows& follows);   // a piece of a run (all from its name on) as the current game has it; empty if it is not one
-bool read_stage(const uint8_t* object, size_t size, bool now, const std::function<std::string(int64_t)>& piece, NewStage& out);
+bool read_stage(const uint8_t* object, size_t size, bool now, const std::function<std::string(int64_t)>& piece, NewStage& out, bool early = false);   // early: from 2017 or 2018, which had other lists
 Bytes write_stage(const NewStage& s, const std::function<int64_t(const std::string&)>& piece);   // from its name on; empty if a piece is missing
 
 }  // namespace gru_launcher

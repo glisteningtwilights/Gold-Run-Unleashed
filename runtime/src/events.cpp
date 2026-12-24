@@ -162,15 +162,16 @@ const char* lend(Machine& m, Il2cppBridge& il, GuestMemory& g, uint64_t world, u
     il.call_raw("il2cpp_gchandle_new", {mine, 0}); const uint64_t keep = m.alloc(8); g.write<uint64_t>(keep, 32);
     bool can = false; il.call_method(mine, "set_hideFlags", {keep}, &can); if (!can) return "a way to keep its scenery list loaded";
     auto all = items_of(g, g.read<uint64_t>(mine + 0x20)); size_t added = 0;   // PoolValues
+    auto name_of = [&](uint64_t pool) { const uint64_t prefab = g.read<uint64_t>(pool + 0x10), name = prefab ? il.call_method(prefab, "get_name") : 0; std::string t; for (int i = 0, n = name ? std::min(g.read<int32_t>(name + 0x10), 80) : 0; i < n; i++) t += char(g.read<uint16_t>(name + 0x14 + 2 * i)); return t; };
+    bool own = false; for (uint64_t pool : all) own |= name_of(pool).compare(0, 7, "Tunnel_") == 0;   // its real one, from an older version: the launcher put it there
     for (uint64_t pool : items_of(g, g.read<uint64_t>(theirs + 0x20))) {
-        const uint64_t prefab = g.read<uint64_t>(pool + 0x10), name = prefab ? il.call_method(prefab, "get_name") : 0; std::string t;
-        for (int i = 0, n = name ? std::min(g.read<int32_t>(name + 0x10), 80) : 0; i < n; i++) t += char(g.read<uint16_t>(name + 0x14 + 2 * i));
-        if (t != "special_subway_exit" && t.find("Tunnel") == std::string::npos) continue;
+        const uint64_t prefab = g.read<uint64_t>(pool + 0x10); const std::string t = name_of(pool);
+        if (t != "special_subway_exit" && (own || t.find("Tunnel") == std::string::npos)) continue;
         bool have = false; for (uint64_t p : all) have |= g.read<uint64_t>(p + 0x10) == prefab; added++; if (!have) all.push_back(pool);
     }
-    if (added < 2) return "the big tunnel";
+    if (added < (own ? 1u : 2u)) return "the big tunnel";
     set_items(il, g, g.read<uint64_t>(mine + 0x20), all);
-    g.write<uint64_t>(world + kPools, g.read<uint64_t>(scenery + kPools)); g.write<uint64_t>(world + kTunnelOut, g.read<uint64_t>(other + kTunnelOut)); g_lent.insert(world); g_lent.insert(scenery); return nullptr;
+    g.write<uint64_t>(world + kPools, g.read<uint64_t>(scenery + kPools)); if (!own) g.write<uint64_t>(world + kTunnelOut, g.read<uint64_t>(other + kTunnelOut)); else std::fprintf(stderr, "[events] %s has its own tunnel\n", world_name(g, world).c_str()); g_lent.insert(world); g_lent.insert(scenery); return nullptr;
 }
 
 bool choose_side_worlds(Machine& m, uint64_t base) {
@@ -193,8 +194,9 @@ void events_between_frames(Machine& m) {
     static std::set<std::string> ready; const uint64_t other = find("ancientworld"); const size_t before = ready.size(); std::string missing; tries++;
     std::vector<SideWorld> all(std::begin(kSideWorlds), std::end(kSideWorlds)); for (auto& id : *g_active.side_worlds) if (std::none_of(all.begin(), all.end(), [&](const SideWorld& s) { return id == s.id; })) all.push_back({id.c_str(), id.c_str(), ""});   // one that the launcher added to the game's data
     for (auto& s : all) if (g_active.side_worlds->count(s.id) && !ready.count(s.id)) {
-        const uint64_t w = find(s.name), scenery = *s.scenery ? find(s.scenery) : 0;
-        const char* gap = !w ? "the world" : !*s.scenery ? nullptr : !scenery ? "the world its scenery comes from" : !other ? "the world its tunnel comes from" : lend(m, il, g, w, scenery, other);
+        const uint64_t older = find(std::string("old") + s.id);              // an older version of it that the launcher added
+        const uint64_t w = older ? older : find(s.name), scenery = *s.scenery ? find(s.scenery) : 0;
+        const char* gap = !w ? "the world" : older || !*s.scenery ? nullptr : !scenery ? "the world its scenery comes from" : !other ? "the world its tunnel comes from" : lend(m, il, g, w, scenery, other);
         if (gap) { missing += std::string(missing.empty() ? "" : ", ") + s.name + ": " + gap; continue; }
         ready.insert(s.id); g_side_worlds.push_back(w); il.call_raw("il2cpp_gchandle_new", {w, 0}); old_world_ready(m, s.name, w); std::fprintf(stderr, "[events] side-world %s: in the rotation\n", s.name);
     }
