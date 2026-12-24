@@ -189,7 +189,8 @@ void events_between_frames(Machine& m) {
     const auto universes = loaded(il, g, ns, "UniverseConfig"), worlds = universes.empty() ? universes : loaded(il, g, ns, "WorldConfig"); if (worlds.empty()) return;
     auto find = [&](const std::string& name) -> uint64_t { for (uint64_t w : worlds) if (world_name(g, w) == name) return w; return 0; };
     static std::set<std::string> ready; const uint64_t other = find("ancientworld"); const size_t before = ready.size(); std::string missing; tries++;
-    for (auto& s : kSideWorlds) if (g_active.side_worlds->count(s.id) && !ready.count(s.id)) {
+    std::vector<SideWorld> all(std::begin(kSideWorlds), std::end(kSideWorlds)); for (auto& id : *g_active.side_worlds) if (std::none_of(all.begin(), all.end(), [&](const SideWorld& s) { return id == s.id; })) all.push_back({id.c_str(), id.c_str(), ""});   // one that the launcher added to the game's data
+    for (auto& s : all) if (g_active.side_worlds->count(s.id) && !ready.count(s.id)) {
         const uint64_t w = find(s.name), scenery = *s.scenery ? find(s.scenery) : 0;
         const char* gap = !w ? "the world" : !*s.scenery ? nullptr : !scenery ? "the world its scenery comes from" : !other ? "the world its tunnel comes from" : lend(m, il, g, w, scenery, other);
         if (gap) { missing += std::string(missing.empty() ? "" : ", ") + s.name + ": " + gap; continue; }

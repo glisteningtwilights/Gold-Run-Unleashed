@@ -391,7 +391,7 @@ void read_events() {   // changing an event or how long it lasts starts it from 
 void draw_button(const DRAWITEMSTRUCT* d);
 WindowLook window_look() { return {g_win, g_dpi, g_font, g_bold, g_small, g_p.bg, g_p.surface, g_p.text, g_p.muted, g_p.bad, g_bg_brush, g_surface_brush, g_p.dark, draw_button}; }
 void side_worlds_ui() {   // choosing worlds also switches to them; none ticked is the same as None
-    if (!pick_side_worlds(window_look(), kSideWorld, g_side_pick)) return;
+    if (!pick_side_worlds(window_look(), kSideWorld, g_side_pick, [](const std::string& id) { return side_world_there(g_sources, id); })) return;
     SendDlgItemMessageW(g_win, kSideMode, CB_SETCURSEL, g_side_pick.empty() ? kSideNone : kSideCustom, 0); if (g_side_pick.empty()) g_side_pick = default_side_worlds(); read_events();
 }
 void rewards_ui() {

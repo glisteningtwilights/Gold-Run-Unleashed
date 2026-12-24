@@ -78,6 +78,8 @@ struct Changes {
     std::map<uint64_t, Bytes> spots;                                     // anything else to write over what is there, by its place in resources.assets
     struct Link { std::string in, from, to; }; std::vector<Link> links;  // settings that refer to other settings, by name
     std::map<std::string, Clip> clips;                                   // new recordings, by the path the game asks for them
+    struct Fresh { int64_t id = 0, like = 0; Bytes object; Texture picture; }; std::vector<Fresh> fresh;   // more objects for resources.assets, each of the same kind as one that is there; for textures also the picture
+    std::map<std::string, int64_t> paths;                                // those among them that the game asks for by a path
 };
 const std::string kSoundFile = "unleashed.resource";                     // the new recordings; goes next to data.unity3d
 // `missing` gets the names of what was not found, `sound` the contents of kSoundFile.

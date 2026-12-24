@@ -23,9 +23,9 @@ const std::vector<Named>& meowathon_editions() {
     static const std::vector<Named> v = {{"", "Off"}, {"wacky-space", "Wacky Planet: Space Tom"}, {"wacky-moon", "Wacky Planet: Moon Festival"}, {"medieval-goddess", "Medieval: Goddess Angela"}, {"medieval-mushroom", "Medieval: Mushroom Angela"}}; return v; }
 const std::vector<Named>& road_events() { static const std::vector<Named> v = {{"", "Off"}, {"reward-track", "Road to Rewards"}, {"xmas-reward-track", "Present Path"}}; return v; }
 const std::vector<Named>& side_worlds() {
-    static const std::vector<Named> v = {{"ancientworld", "Ancient"}, {"extractionmedievalworld", "Medieval"}, {"olympicworld", "Olympic"}, {"santaworld", "Santa's Village"}, {"extractionwackyplanet", "Wacky Planet"}}; return v; }
+    static const std::vector<Named> v = {{"ancientworld", "Ancient"}, {"candyworld", "Candy"}, {"extractionmedievalworld", "Medieval"}, {"olympicworld", "Olympic"}, {"santaworld", "Santa's Village"}, {"extractionwackyplanet", "Wacky Planet"}}; return v; }
 const std::set<std::string>& default_side_worlds() { static const std::set<std::string> v = {"ancientworld", "olympicworld", "santaworld"}; return v; }
-const std::vector<std::string>& missing_side_worlds() { static const std::vector<std::string> v = {"Candy", "Cyber City", "Flying World", "Outer Space", "Skate World", "Underwater", "Venice Canals", "Water Park", "Wild West"}; return v; }
+const std::vector<std::string>& missing_side_worlds() { static const std::vector<std::string> v = {"Cyber City", "Flying World", "Outer Space", "Skate World", "Underwater", "Venice Canals", "Water Park", "Wild West"}; return v; }
 const std::vector<Named>& zone_rates() { static const std::vector<Named> v = {{"", "Off"}, {"rare", "Rare"}, {"some", "Normal"}, {"often", "Frequent"}}; return v; }
 const std::vector<Named>& shop_offers() { static const std::vector<Named> v = {{"ultimate", "Ultimate Bundle"}, {"mega", "Mega Sale"}, {"vip", "VIP Characters"}, {"worlds", "All Worlds"}}; return v; }
 const std::vector<Named>& reward_types() {

@@ -311,17 +311,28 @@ bool DataFile::save(const fs::path& file, std::string& error) {
 }
 
 namespace {
-// Adds a reference to another file and swaps one object, which makes everything move.
+// Adds a reference to another file (if there is one) and swaps one object, which makes everything move.
 Bytes with_reference(const Bytes& file, const std::string& other, int64_t id, const Bytes& object) {
     Reader r{file.data(), file.size()}; r.skip(8); if (r.be<uint32_t>() != 22) throw std::runtime_error("the game's data is laid out differently than expected"); const UnityFile f = read_unity_file(file.data(), file.size());
     r.at = 48; r.zero(); r.skip(5); const uint32_t kinds = r.le<uint32_t>(); for (uint32_t i = 0; i < kinds; i++) { const int c = r.le<int32_t>(); r.skip(3); if (c == 114) r.skip(16); r.skip(16); }
     const uint32_t count = r.le<uint32_t>(); r.align(); r.skip(size_t(count) * 24); for (uint32_t n = r.le<uint32_t>(); n--;) { r.skip(4); r.align(); r.skip(8); }
     const size_t list = r.at; const uint32_t others = r.le<uint32_t>(); for (uint32_t i = 0; i < others; i++) { r.zero(); r.skip(20); r.zero(); }
     Bytes head(file.begin(), file.begin() + std::ptrdiff_t(r.at)), rest(file.begin() + std::ptrdiff_t(r.at), file.begin() + std::ptrdiff_t(48 + size_t(file[20]) * 16777216 + size_t(file[21]) * 65536 + size_t(file[22]) * 256 + file[23]));
-    head[list] = uint8_t(others + 1); head[list + 1] = uint8_t((others + 1) >> 8); head.push_back(0); head.insert(head.end(), 20, 0); put_text(head, other); head.insert(head.end(), rest.begin(), rest.end()); const size_t info = head.size() - 48; while (head.size() % 16) head.push_back(0);
+    if (!other.empty()) { head[list] = uint8_t(others + 1); head[list + 1] = uint8_t((others + 1) >> 8); head.push_back(0); head.insert(head.end(), 20, 0); put_text(head, other); } head.insert(head.end(), rest.begin(), rest.end()); const size_t info = head.size() - 48; while (head.size() % 16) head.push_back(0);
     Bytes data(file.begin() + std::ptrdiff_t(f.data), file.end()); while (data.size() % 16) data.push_back(0); const UnityObject* o = nullptr; for (auto& x : f.objects) if (x.id == id) o = &x; if (!o) throw std::runtime_error("the game's data is laid out differently than expected");
     Bytes e; put_le(e, data.size(), 8); put_le(e, object.size(), 4); std::copy(e.begin(), e.end(), head.begin() + std::ptrdiff_t(o->entry)); data.insert(data.end(), object.begin(), object.end());
     Bytes sizes; put_be(sizes, info, 4); put_be(sizes, head.size() + data.size(), 8); put_be(sizes, head.size(), 8); std::copy(sizes.begin(), sizes.end(), head.begin() + 20); head.insert(head.end(), data.begin(), data.end()); return head;
+}
+// The start of a file with more objects in its list. `start`: where each of them is, counted from where the objects begin now. The objects then begin `later` bytes further on, which is what the
+// list takes up; what was in that place has to have moved away.
+Bytes longer_list(const Bytes& head, const UnityFile& f, const std::vector<Changes::Fresh>& fresh, const std::vector<uint64_t>& start, uint64_t& later) {
+    if (f.objects.empty()) throw std::runtime_error("the game's data is laid out differently than expected"); size_t first = head.size(), last = 0; std::map<int64_t, size_t> entry; for (auto& o : f.objects) { first = std::min<size_t>(first, o.entry); last = std::max<size_t>(last, o.entry); entry[o.id] = o.entry; }
+    first -= 8; last += 16; const size_t info = size_t(head[20]) << 24 | size_t(head[21]) << 16 | size_t(head[22]) << 8 | head[23], count = (last - first) / 24; size_t number = 0; for (size_t gap = 0; gap < 4 && !number; gap++) { Reader n{head.data(), head.size(), first - 4 - gap}; if (n.le<uint32_t>() == count) number = first - 4 - gap; }   // up to three unused bytes behind it
+    if (!number || 48 + info > head.size()) throw std::runtime_error("the game's data is laid out differently than expected");
+    Bytes o(head.begin(), head.begin() + std::ptrdiff_t(last)); for (size_t i = 0; i < fresh.size(); i++) { const auto like = entry.find(fresh[i].like); if (like == entry.end()) throw std::runtime_error("the game's data is laid out differently than expected"); Reader k{head.data(), head.size(), like->second + 12}; put_le(o, uint64_t(fresh[i].id), 8); put_le(o, start[i], 8); put_le(o, fresh[i].object.size(), 4); put_le(o, k.le<uint32_t>(), 4); }
+    o.insert(o.end(), head.begin() + std::ptrdiff_t(last), head.begin() + std::ptrdiff_t(48 + info)); const size_t length = o.size() - 48; while (o.size() % 16) o.push_back(0); while (o.size() < f.data) o.push_back(0); later = o.size() - f.data;
+    for (size_t at = first; at < first + (count + fresh.size()) * 24; at += 24) { Reader k{o.data(), o.size(), at + 8}; Bytes b; put_le(b, k.le<uint64_t>() - later, 8); std::copy(b.begin(), b.end(), o.begin() + std::ptrdiff_t(at + 8)); }
+    Bytes sizes; put_le(sizes, count + fresh.size(), 4); std::copy(sizes.begin(), sizes.end(), o.begin() + std::ptrdiff_t(number)); sizes.clear(); put_be(sizes, length, 4); std::copy(sizes.begin(), sizes.end(), o.begin() + 20); sizes.clear(); put_be(sizes, o.size(), 8); std::copy(sizes.begin(), sizes.end(), o.begin() + 32); return o;
 }
 // A file with nothing but recordings, numbered from 1. The description of their type is copied from the game.
 Bytes clip_file(const Bytes& like, const std::vector<Bytes>& clips) {
@@ -350,6 +361,10 @@ bool change_data(const fs::path& original, const Changes& changes, const fs::pat
             put(e, x.stream_offset, d.append(t.data, side.start) - side.start, 8); put(e, x.stream_size, t.data.size(), 4); d.write(file.start + o.start, e); want->second = nullptr;
         }
         for (auto& [name, t] : wanted) if (t) missing.push_back(name);
+        std::vector<Changes::Fresh> fresh = changes.fresh; std::sort(fresh.begin(), fresh.end(), [](auto& x, auto& y) { return x.id < y.id; });   // the engine finds them by halving
+        for (auto& n : fresh) if (!n.picture.data.empty()) {
+            Fields x; Bytes& e = n.object; const Texture& t = n.picture; if (!fields(e.data(), e.size(), 6000, x) || x.data_size || x.stream_file != stream) throw std::runtime_error("a new picture does not fit the current game");
+            put(e, x.width, uint64_t(t.width), 4); put(e, x.height, uint64_t(t.height), 4); put(e, x.bytes, t.data.size(), 4); put(e, x.format, uint64_t(t.format), 4); put(e, x.mips, uint64_t(t.mips), 4); put(e, x.streaming, 0, 4); put(e, x.stream_offset, d.append(t.data, side.start) - side.start, 8); put(e, x.stream_size, t.data.size(), 4); }
         if (!changes.links.empty()) {   // before whole objects are swapped: it changes them where they are
             std::set<std::string> names; for (auto& k : changes.links) names.insert({k.in, k.from, k.to}); std::map<std::string, const UnityObject*> found;
             for (auto& o : f.objects) if (o.type == 114 && o.size > 32) try { Reader r{all.data() + o.start, o.size, 28}; const std::string n = r.text(); if (names.count(n)) found[n] = &o; } catch (const std::runtime_error&) {}
@@ -360,16 +375,23 @@ bool change_data(const fs::path& original, const Changes& changes, const fs::pat
         }
         for (auto& [at, b] : changes.spots) d.write(file.start + at, b);
         for (uint64_t at : changes.off) d.write(file.start + at, Bytes{0});
+        const uint64_t objects_at = file.start + f.data; std::set<int64_t> moved;
         if (!changes.objects.empty()) {   // these can be longer than what they replace: they go to the end, and the list of objects is told so
-            for (auto& o : f.objects) if (const auto n = changes.objects.find(o.id); n != changes.objects.end()) { Bytes e(12); put(e, 0, d.append(n->second, file.start + f.data) - file.start - f.data, 8); put(e, 8, n->second.size(), 4); d.write(file.start + o.entry, e); }
-            d.stretch(main); for (auto& n : d.nodes()) if (n.name == main) { Bytes size; put_be(size, n.size, 8); d.write(file.start + 24, size); }   // the file's own idea of its length
+            for (auto& o : f.objects) if (const auto n = changes.objects.find(o.id); n != changes.objects.end()) { Bytes e(12); put(e, 0, d.append(n->second, file.start + f.data) - file.start - f.data, 8); put(e, 8, n->second.size(), 4); d.write(file.start + o.entry, e); moved.insert(o.id); }
         }
-        if (!changes.clips.empty()) {   // a file of their own, and the game's list of what it can load by path has to know them
+        if (!fresh.empty()) {   // the list of objects gets longer, so the first few objects make room for it
+            std::vector<uint64_t> start; for (auto& n : fresh) start.push_back(d.append(n.object, objects_at) - objects_at); uint64_t later = 0; longer_list(d.read(file.start, f.data), f, fresh, start, later);
+            for (auto& o : f.objects) if (o.start - f.data < later && !moved.count(o.id)) { Bytes e(8); put(e, 0, d.append(d.read(file.start + o.start, o.size), objects_at) - objects_at, 8); d.write(file.start + o.entry, e); }
+            const Bytes head = longer_list(d.read(file.start, f.data), f, fresh, start, later); d.write(file.start, head);
+        }
+        if (!changes.objects.empty() || !fresh.empty()) { d.stretch(main); for (auto& n : d.nodes()) if (n.name == main) { Bytes size; put_be(size, n.size, 8); d.write(file.start + 24, size); } }   // the file's own idea of its length
+        if (!changes.clips.empty() || !changes.paths.empty()) {   // a file of their own, and the game's list of what it can load by path has to know them
             const Bytes list = d.read(start.start, start.size); const UnityFile g = read_unity_file(list.data(), list.size()); const UnityObject* paths = nullptr; for (auto& o : g.objects) if (o.type == 147) paths = &o; if (!paths) throw std::runtime_error("the game's list of assets was not found");
-            std::vector<Bytes> objects; std::map<std::string, int64_t> fresh; for (auto& [path, c] : changes.clips) { while (sound.size() % 32) sound.push_back(0); objects.push_back(clip_object(c, sound.size())); sound.insert(sound.end(), c.sound.begin(), c.sound.end()); fresh[small(path)] = int64_t(objects.size()); }
-            Reader r{list.data() + paths->start, paths->size}; const uint32_t n = r.le<uint32_t>(); Bytes o; put_le(o, n + fresh.size(), 4); auto next = fresh.begin(); auto add = [&] { put_le(o, next->first.size(), 4); o.insert(o.end(), next->first.begin(), next->first.end()); while (o.size() % 4) o.push_back(0); put_le(o, g.others.size() + 1, 4); put_le(o, uint64_t(next->second), 8); ++next; };
-            for (uint32_t i = 0; i < n; i++) { const size_t from = r.at; const std::string name = r.text(); r.skip(12); while (next != fresh.end() && next->first < name) add(); o.insert(o.end(), r.p + from, r.p + r.at); } while (next != fresh.end()) add(); o.insert(o.end(), r.p + r.at, r.p + r.n);
-            d.place(added, clip_file(all, objects)); d.place(first, with_reference(list, added, paths->id, o));
+            uint32_t ours = 0; for (size_t i = 0; i < g.others.size(); i++) if (g.others[i] == main) ours = uint32_t(i + 1); if (!ours) throw std::runtime_error("the game's data is laid out differently than expected");
+            std::vector<Bytes> objects; std::map<std::string, std::pair<uint32_t, int64_t>> more; for (auto& [path, id] : changes.paths) more[small(path)] = {ours, id}; for (auto& [path, c] : changes.clips) { while (sound.size() % 32) sound.push_back(0); objects.push_back(clip_object(c, sound.size())); sound.insert(sound.end(), c.sound.begin(), c.sound.end()); more[small(path)] = {uint32_t(g.others.size() + 1), int64_t(objects.size())}; }
+            Reader r{list.data() + paths->start, paths->size}; const uint32_t n = r.le<uint32_t>(); Bytes o; put_le(o, n + more.size(), 4); auto next = more.begin(); auto add = [&] { put_le(o, next->first.size(), 4); o.insert(o.end(), next->first.begin(), next->first.end()); while (o.size() % 4) o.push_back(0); put_le(o, next->second.first, 4); put_le(o, uint64_t(next->second.second), 8); ++next; };
+            for (uint32_t i = 0; i < n; i++) { const size_t from = r.at; const std::string name = r.text(); r.skip(12); while (next != more.end() && next->first < name) add(); o.insert(o.end(), r.p + from, r.p + r.at); } while (next != more.end()) add(); o.insert(o.end(), r.p + r.at, r.p + r.n);
+            if (!objects.empty()) d.place(added, clip_file(all, objects)); d.place(first, with_reference(list, objects.empty() ? "" : added, paths->id, o));
         }
         return d.save(out, error);
     } catch (const std::exception& e) { error = e.what(); return false; }

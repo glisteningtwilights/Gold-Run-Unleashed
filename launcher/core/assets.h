@@ -31,6 +31,7 @@ std::string version_in_use(const std::vector<AssetSource>& sources, const AssetC
 struct CityTheme { std::string id, name; bool there; };                              // there: can be chosen
 std::vector<CityTheme> city_themes(const std::vector<AssetSource>& sources);         // all that are known, the current game's first
 const std::vector<std::string>& known_city_names();
+bool side_world_there(const std::vector<AssetSource>& sources, const std::string& id);   // whether the game has it, or one of the versions does
 
 inline const std::string kIcon = "game-icon", kLoading = "loading-screen";
 struct OwnIcon { std::string id, name; };                                            // the current game brings more icons than the one it uses; chosen as "own:<id>" instead of a version

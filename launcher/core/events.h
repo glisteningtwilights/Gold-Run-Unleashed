@@ -13,7 +13,7 @@ const std::vector<Named>& main_events();        // one at a time: they share one
 const std::vector<Named>& track_events();       // Lava Escape and Relic Rush, also one at a time
 const std::vector<Named>& meowathon_editions();
 const std::vector<Named>& road_events();
-const std::vector<Named>& side_worlds();        // any of them can take turns
+const std::vector<Named>& side_worlds();        // any of them can take turns; those of lost_kinds() only while an APK that has them is imported
 const std::set<std::string>& default_side_worlds();   // the game's own rotation
 const std::vector<std::string>& missing_side_worlds();   // side worlds the game once had, whose art is not in the supported APK
 const std::vector<Named>& zone_rates();         // how often a soccer pitch or a street with fireworks comes along

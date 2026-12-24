@@ -1,5 +1,6 @@
 // Finds which worlds, homes and city themes look different in another version of the game. There are no lists of pieces: the game itself says which scenery belongs to which world.
 #pragma once
+#include "lost_worlds.h"
 #include "runs.h"
 #include "unity_data.h"
 #include <map>
@@ -18,7 +19,9 @@ struct SceneryLook {
     float view = 0;                                                       // for worlds: how many metres ahead the road is put together; 0: as now
     std::vector<RunPiece> pieces; std::vector<Texture> textures;           // for worlds: how the runs there are laid out, and its road
     std::vector<std::string> events, music; std::map<std::string, Clip> clips;   // audio events that play something else, what they play, and the recordings themselves
+    std::shared_ptr<LostWorld> lost;                                      // a whole side world the current game does not have
 };
+const std::string kSideWorld = "side-";                                  // in front of a lost side world's key
 const std::string kCity = "city-", kWinterCity = "city-christmas";        // the first one stands in front of every city theme; the second one is what the current game has
 
 class Scenery {
@@ -27,7 +30,7 @@ public:
     bool open(const std::filesystem::path& data, std::string& error);     // the current game
     void read(const std::string& name, const Bytes& file, const UnityFile& f);                                                   // each file of the other version ...
     std::vector<SceneryLook> compare(const std::string& version, const std::function<Bytes(const std::string&)>& whole);         // ... and then what is different in it
-    void apply(const SceneryLook& look, Changes& changes) const;
+    bool apply(const SceneryLook& look, Changes& changes) const;          // false if a lost world cannot be put into this game
     std::function<void(const std::string&)> report;                       // for the tests: why something was taken or not
 private:
     struct Data; std::unique_ptr<Data> d;

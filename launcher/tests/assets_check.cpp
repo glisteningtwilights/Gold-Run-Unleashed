@@ -1,5 +1,6 @@
 // Dev check for the Assets tab's files. usage: launcher_assets_check [<folder of an installed game> <old APK>...]; without arguments only the parts that need no game are checked.
 #include "assets.h"
+#include "lost_worlds.h"
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -26,6 +27,13 @@ int main(int argc, char** argv) {
         const Bytes layered = make_mesh("layers", std::vector<Shape>{one, two}); check(read_shape(layered, back) && back.colours.size() == 9 && back.corners.size() == 9 && layered.size() > make_mesh("layers", back).size(), "a model can have a layer for each material");
         read_shape(mesh, back);
         Shape three; add_shape(three, back, m); Shape four; add_shape(four, three, m.inverse()); check(four.places == back.places, "moving a model there and back changes nothing");
+    }
+    {
+        LostWorld w, back; w.name = "SomeWorld"; w.key = "someworld"; w.air = {1, 2}; w.prefabs.push_back({"a", "b", -5, 3, {{"/x", {1, 2, 3}, {}, "paint", {{4}}, false}}}); w.pieces.push_back({"one", {9}, {{0, "two"}}}); NewStage st; st.name = "stage"; st.picks.resize(8); st.picks[0].list.push_back({"one", 1, 10}); st.rest = {0, 0, 0, 0}; w.stages.push_back(st);
+        check(unpack(pack(w), back) && pack(back) == pack(w) && back.prefabs[0].id == -5 && !back.prefabs[0].parts[0].on && back.pieces[0].follows[0].second == "two" && !unpack({1, 2}, back), "a lost side world can be kept in a file");
+        Bytes object(28, 0); const Bytes text = write_stage(st, [](const std::string& n) { return n == "one" ? 77 : 0; }); object.insert(object.end(), text.begin(), text.end()); NewStage again;
+        check(read_stage(object.data(), object.size(), true, [](int64_t id) { return id == 77 ? std::string("one") : ""; }, again) && again.name == "stage" && again.picks[0].list.size() == 1 && again.rest == st.rest && write_stage(st, [](const std::string&) { return 0; }).empty(), "which pieces a run is made of is written as it is read");
+        check(side_world_there({}, "ancientworld") && !side_world_there({}, "candyworld"), "a lost side world is only there with a version that has it");
     }
     if (argc > 2) {
         Layout l; l.root = l.program = argv[1]; AssetChoices c;
