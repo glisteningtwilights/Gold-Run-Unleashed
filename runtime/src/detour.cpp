@@ -21,4 +21,5 @@ bool detour(Machine& m, uint64_t at, const std::array<uint32_t, 4>& was, const s
     mem.write<uint32_t>(at, 0x58000050u); mem.write<uint32_t>(at + 4, 0xD61F0200u); mem.write<uint64_t>(at + 8, code); m.invalidate_code(at, 16);   // ldr x16, #8; br x16
     return true;
 }
+void set_argument(Machine& m, int index, uint64_t value) { m.mem().write<uint64_t>(m.cpu().sp() + uint64_t(index) * 8, value); }   // where the code above keeps them
 }  // namespace gru

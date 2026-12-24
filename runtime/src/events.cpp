@@ -8,6 +8,7 @@
 #include <random>
 #include <nlohmann/json.hpp>
 #include "gru/detour.h"
+#include "old_worlds.h"
 #include "offers.h"
 #include "gru/il2cpp_bridge.h"
 
@@ -184,6 +185,7 @@ bool choose_side_worlds(Machine& m, uint64_t base) {
 
 // The worlds arrive one after another while the game loads, so what is not there yet is looked for again.
 void events_between_frames(Machine& m) {
+    if (g_active.side_worlds) old_worlds_between_frames(m);
     static int wait = 0, tries = 0; if (g_side_done || !g_active.side_worlds || wait++ % 30) return;
     Il2cppBridge il(m); auto& g = m.mem(); const char* ns = "Outfit7.TalkingTomGoldRun.Runner.Universe";
     const auto universes = loaded(il, g, ns, "UniverseConfig"), worlds = universes.empty() ? universes : loaded(il, g, ns, "WorldConfig"); if (worlds.empty()) return;
@@ -194,7 +196,7 @@ void events_between_frames(Machine& m) {
         const uint64_t w = find(s.name), scenery = *s.scenery ? find(s.scenery) : 0;
         const char* gap = !w ? "the world" : !*s.scenery ? nullptr : !scenery ? "the world its scenery comes from" : !other ? "the world its tunnel comes from" : lend(m, il, g, w, scenery, other);
         if (gap) { missing += std::string(missing.empty() ? "" : ", ") + s.name + ": " + gap; continue; }
-        ready.insert(s.id); g_side_worlds.push_back(w); il.call_raw("il2cpp_gchandle_new", {w, 0}); std::fprintf(stderr, "[events] side-world %s: in the rotation\n", s.name);
+        ready.insert(s.id); g_side_worlds.push_back(w); il.call_raw("il2cpp_gchandle_new", {w, 0}); old_world_ready(m, s.name, w); std::fprintf(stderr, "[events] side-world %s: in the rotation\n", s.name);
     }
     if (ready.size() > before) for (uint64_t u : universes) if (const uint64_t list = g.read<uint64_t>(u + kSpecial); list && g.read<uint64_t>(list + 0x10)) set_items(il, g, list, g_side_worlds);   // the game lets the player out again only of worlds it counts as special
     g_side_done = missing.empty() || tries >= 200;
@@ -229,6 +231,7 @@ void install_events(Machine& m, const std::string& plan_json) {
         } else { g_active.text.clear(); std::fprintf(stderr, "[events] this game build differs: events stay off\n"); }
     }
     if (g_active.side_worlds && !choose_side_worlds(m, base)) { g_active.side_worlds.reset(); std::fprintf(stderr, "[events] side-worlds: cannot be chosen in this game build\n"); }
+    if (g_active.side_worlds) install_old_worlds(m, base, *g_active.side_worlds);
     if (g_active.arena) {
         const uint64_t at = base + 0x2b006b4; const bool ok = mem.read<uint32_t>(at) == 0x39406108u;   // ObstacleArenaManager.get_Enabled: its settings come with rewards in the game itself, only switched off
         if (ok) { mem.write<uint32_t>(at, 0x52800028u); m.invalidate_code(at, 4); }

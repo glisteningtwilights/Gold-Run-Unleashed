@@ -20,7 +20,7 @@ struct NewPiece { std::string name; Bytes data; std::vector<std::pair<uint32_t, 
 struct Backdrop { std::string prefab; float follows = 0, off = 0; };
 struct LostWorld {
     std::string name, key, like;                                         // "CandyWorld", "candyworld", and the world of the current game it is made after
-    std::vector<float> air; std::vector<Backdrop> backdrops; std::string road; Bytes entrance, rules; int32_t ride = 0; std::string vehicle;   // air: fog and how the ground bends; rules: whether the road shows, the subways are cleared, one looks back, the robber is there, on which board one rides, and where one falls to; ride: whose movements it needs; vehicle: which of the prefabs is for that
+    std::vector<float> air; std::vector<Backdrop> backdrops; std::string road; Bytes entrance, rules; int32_t ride = 0; std::string vehicle, floor; Bytes camera;   // air: fog and how the ground bends; rules: whether the road shows, the subways are cleared, one looks back, the robber is there, on which board one rides, and where one falls to; ride: whose movements it needs; vehicle: which of the prefabs is for that; floor: the shape of the road, which also says how its picture is laid on; camera: 18 numbers on how it follows
     std::vector<NewPrefab> prefabs; std::vector<NewPaint> paints; std::vector<Texture> textures; std::map<std::string, Bytes> script_ids; std::vector<NewPiece> pieces; std::vector<NewStage> stages;
     std::vector<std::string> music; std::map<std::string, std::vector<std::string>> events;       // the audio events it plays, and what those are made of that the current game does not have
 };
