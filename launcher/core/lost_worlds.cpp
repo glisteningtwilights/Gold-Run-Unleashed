@@ -112,7 +112,7 @@ const std::vector<Ride>& rides() { static const std::vector<Ride> v = {{11, 2, 8
 const GameFiles::One* GameFiles::open(const std::string& file) {
     if (auto i = have_.find(file); i != have_.end()) return i->second.bytes ? &i->second : nullptr; One& o = have_[file];
     try { const Bytes& b = get_(file); if (b.empty()) return nullptr; o.f = read_unity_file(b.data(), b.size()); o.bytes = &b;
-        if (o.f.engine == 5 || o.f.engine == 2018 || o.f.engine == 2019) { o.old = o.f.engine == 5; o.older = bring_up_to_date(b, o.f, [&](const std::string& in, int64_t id) { return class_in(in.empty() ? file : last_part(in), id); }); o.f = o.older.f; o.bytes = &o.older.bytes; }
+        if (o.f.engine == 5 || o.f.engine == 2018 || o.f.engine == 2019 || o.f.engine == 2021) { o.old = o.f.engine == 5; o.older = bring_up_to_date(b, o.f, [&](const std::string& in, int64_t id) { return class_in(in.empty() ? file : last_part(in), id); }); o.f = o.older.f; o.bytes = &o.older.bytes; }
         for (auto& x : o.f.objects) o.by[x.id] = &x; return &o; } catch (const std::exception&) { o.bytes = nullptr; return nullptr; }
 }
 std::string GameFiles::class_in(const std::string& file, int64_t id) {
