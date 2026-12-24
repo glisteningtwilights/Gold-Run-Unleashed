@@ -31,9 +31,10 @@ public:
     bool open(const std::filesystem::path& data, std::string& error);     // the current game
     void read(const std::string& name, const Bytes& file, const UnityFile& f);                                                   // each file of the other version ...
     std::vector<SceneryLook> compare(const std::string& version, const std::function<Bytes(const std::string&)>& whole);         // ... and then what is different in it
-    bool apply(const SceneryLook& look, Changes& changes) const;          // false if a lost world cannot be put into this game
+    bool apply(const SceneryLook& look, Changes& changes, bool wide) const;   // false if a lost world cannot be put into this game; wide: with more to both sides, for Widescreen Patches
     std::function<void(const std::string&)> report;                       // for the tests: why something was taken or not
 private:
+    void widen_look(SceneryLook& look, Changes& changes) const;
     struct Data; std::unique_ptr<Data> d;
 };
 

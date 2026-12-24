@@ -58,6 +58,7 @@ using Report = std::function<void(const std::string&)>;
 bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& settings, const WhereThings& parts, const FindBytes& other, const NowGame& now, const Report& say, LostWorld& out);
 // `event` under the name `as`, with its recordings moved to `folder` ("": where they were). What it plays is found separately.
 bool take_sound(GameFiles& old, const GameFiles::At& event, const std::string& as, const std::string& folder, const NowGame& now, NewSound& out);
+void widen_lost_world(LostWorld& w);   // for Widescreen Patches: what was made for the width of a phone goes on to both sides
 bool add_lost_world(const LostWorld& w, const NowGame& now, Changes& changes, const Report& say);
 
 using Follows = std::vector<std::pair<uint32_t, int64_t>>;                // where in a piece another one is named that may come after it, and which

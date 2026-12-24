@@ -235,7 +235,7 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
         for (auto& n : nodes) {   // what cannot be taken over is left out, unless it is the whole
             bool good = std::none_of(gone.begin(), gone.end(), [&](const std::string& g) { return starts(n.path, g + "/"); }); std::string why; NewPart p; p.path = n.path; const Part& q = *seen.at(n.thing.o->id); int boxes = 0, scripts = 0; std::vector<std::pair<int64_t, Own>> mine; const int here = int(o.parts.size());
             for (auto& c : n.parts) { const int type = c.o->type; if (type == kShown || type == kDrawn) mine.push_back({c.o->id, {type, here, 0}}); else if (box(old, c)) { p.boxes.push_back(box_of(c)); mine.push_back({c.o->id, {kScript, here, boxes++}}); } else if (type == kScript || type == kMotion || type == kTrail || type == kSparks || type == kSparksDrawn) mine.push_back({c.o->id, {-1, here, scripts++}}); else if (type == kSkinned) bent.push_back(c); else { good = false; why = "it has something of kind " + std::to_string(type); } }
-            if (good && q.mesh.id && q.material.id) { const At m = old.at(q.mesh.file.empty() ? n.thing.file : last_part(q.mesh.file), q.mesh.id), paint = old.at(q.material.file.empty() ? n.thing.file : last_part(q.material.file), q.material.id); if (m) p.mesh = convert_mesh(m.p(), m.size(), other); if (paint) p.paint = name_of(paint); if (p.mesh.empty()) { good = false; why = "its model cannot be read"; } else if (!paint || !can_paint(paint, "")) { good = false; why = "it cannot be painted"; } else if (p.paint == kPainted) paint_forgotten(p.mesh); }
+            if (good && q.mesh.id && q.material.id) { const At m = old.at(q.mesh.file.empty() ? n.thing.file : last_part(q.mesh.file), q.mesh.id), paint = old.at(q.material.file.empty() ? n.thing.file : last_part(q.material.file), q.material.id); if (m) p.mesh = convert_mesh(m.p(), m.size(), other); if (paint) p.paint = name_of(paint); if (p.mesh.empty()) { good = false; why = "its model cannot be read"; } else if (!paint || !can_paint(paint, "")) { good = false; why = "it cannot be painted"; } }
             if (!good) { if (!why.empty()) say(o.name + n.path + " is left out: " + why); if (n.path.empty()) return no(o.name + " cannot be built"); gone.insert(n.path); continue; }
             { Reader g{n.thing.p(), n.thing.size()}; g.skip(size_t(g.count(100)) * 12); p.layer = g.take<int32_t>(); p.name = g.text(); p.tag = g.take<uint16_t>(); } p.on = q.on; if (n.place) { p.place.assign(n.place.p() + 12, n.place.p() + 52); mine.push_back({n.place.o->id, {kPlace, here, 0}}); } mine.push_back({n.thing.o->id, {kObject, here, 0}}); own.insert(mine.begin(), mine.end()); kept.push_back(&n); o.parts.push_back(std::move(p)); }
         for (auto& c : bent) {   // a model that moves with one bone is a plain one that is on that bone
@@ -280,12 +280,10 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
             NewPart p; p.path = after[a].path; if (pair[a] < 0) { p.on = !model(today.at(after[a].thing.o->id)); o.parts.push_back(p); continue; } const Node& b = before[size_t(pair[a])]; const Part& q = *then.at(b.thing.o->id); p.on = q.on; p.boxes = boxes(old, b); if (p.boxes.size() != boxes(now.files, after[a]).size() || std::any_of(p.boxes.begin(), p.boxes.end(), [](const Bytes& x) { return get<int32_t>(x, 0) == -1; })) p.boxes.clear(); if (b.place) p.place.assign(b.place.p() + 12, b.place.p() + 52);
             if (q.mesh.id) {
                 if (const At m = old.at(q.mesh.file.empty() ? b.thing.file : last_part(q.mesh.file), q.mesh.id); m) p.mesh = convert_mesh(m.p(), m.size(), other); if (p.mesh.empty()) return no("a model of " + o.name + b.path + " cannot be read");
-                if (const At m = old_paint(b)) { p.paint = name_of(m); if (!can_paint(m, name_of(now_paint(after[a])))) return no("the current game cannot paint " + p.paint); if (p.paint == kPainted) paint_forgotten(p.mesh); } }
+                if (const At m = old_paint(b)) { p.paint = name_of(m); if (!can_paint(m, name_of(now_paint(after[a])))) return no("the current game cannot paint " + p.paint); } }
             o.parts.push_back(std::move(p)); } }
         if (o.like.empty() && !build(o, before, then)) return false;
         if (!o.like.empty()) { const auto is = played(now.files, tree(now.files, now.files.at(kMain, now.prefabs.at(o.like)[0].object))[0]), was = played(old, before[0]); if (is.size() == was.size()) for (size_t i = 0; i < is.size(); i++) if (const std::string a = name_of(is[i]), b = name_of(was[i]); a != b) { if (o.sounds.emplace(a, b).second) say(o.name + " sounds like " + b + " instead of " + a); if (!now_events.count(b)) heard.emplace(b, was[i]); } }
-        if (o.like.empty() && !id) for (size_t k = 0, n = o.parts.size(); k < n; k++) if (!o.parts[k].mesh.empty() && o.parts[k].place.size() == 40) for (int side : {-1, 1}) {   // a backdrop that was made for phones: the same again on both sides, for wide windows
-            NewPart p = o.parts[k]; p.path += side < 0 ? "~left" : "~right"; set(p.place, 16, get<float>(p.place, 16) + float(side) * 1.998f * mesh_look(p.mesh).box[3] * get<float>(p.place, 28)); o.parts.push_back(std::move(p)); }
         say(o.name + (o.like.empty() ? " is built from its parts" : " is made after " + o.like + " (" + std::to_string(int(best)) + ")")); w.prefabs.push_back(std::move(o)); }
 
     if (!w.vehicle.empty()) {   // what one rides on
@@ -309,6 +307,14 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
 }
 
 // ---- into the current game ----
+void widen_lost_world(LostWorld& w) {
+    for (NewPrefab& o : w.prefabs) {
+        for (NewPart& p : o.parts) if (p.paint == kPainted && !p.mesh.empty()) paint_forgotten(p.mesh);
+        const bool with_sky = std::count_if(o.parts.begin(), o.parts.end(), [](const NewPart& p) { return !p.mesh.empty(); }) > 1;   // others have a sky of their own behind them, which is wide enough
+        if (with_sky && std::any_of(w.backdrops.begin(), w.backdrops.end(), [&](const Backdrop& b) { return b.prefab == o.name; })) for (NewPart& p : o.parts) if (Shape one, all; !p.mesh.empty() && read_shape(p.mesh, one)) {
+            for (int side : {0, -1, 1}) { Matrix to; to.m[3] = float(side) * 1.998f * mesh_look(p.mesh).box[3]; add_shape(all, one, to); } p.mesh = make_mesh(Reader{p.mesh.data(), p.mesh.size()}.text(), all); } }
+}
+
 bool add_lost_world(const LostWorld& w, const NowGame& now, Changes& changes, const Report& tell) {
     using At = GameFiles::At; auto no = [&](const std::string& s) { if (tell) tell("  " + w.name + ": " + s); return false; }; GameFiles& files = now.files; const auto* game = files.open(kMain); if (!game) return no("the current game cannot be read");
     int64_t next = 0; for (auto& o : game->f.objects) next = std::max(next, o.id); for (auto& f : changes.fresh) next = std::max(next, f.id);

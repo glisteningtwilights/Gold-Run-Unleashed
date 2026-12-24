@@ -542,7 +542,7 @@ void play() {
     if (g_importing && std::any_of(g_sources.begin(), g_sources.end(), [](auto& s) { return s.old && !s.lost; })) { MessageBoxW(g_win, L"The APKs of your assets are still being read. That takes about a minute; the Assets tab shows how far it is.", L"Play", MB_ICONINFORMATION); return; }
     read_controls(); const bool plan = g_events.any() || g_set.purchases != "off"; if (std::error_code none; plan && !std::filesystem::exists(events_file(g_layout), none)) save_events_ui();   // the shop's extras are on from the start
     std::filesystem::path swapped; std::string wrong; g_assets = load_asset_choices(g_layout);
-    { const HCURSOR before = SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32514))); const bool ok = build_assets(g_layout, g_assets, swapped, wrong); SetCursor(before);   // a moment, and only after a change
+    { const HCURSOR before = SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32514))); const bool ok = build_assets(g_layout, g_assets, g_gfx.widescreen && g_gfx.widescreen_patches, swapped, wrong); SetCursor(before);   // a moment, and only after a change
       if (!ok) MessageBoxW(g_win, widen("The game starts with its own looks, because the chosen assets could not be used: " + wrong + ".").c_str(), L"Assets", MB_ICONWARNING); }
     std::filesystem::path icon = picture_in_use(g_layout, kIcon), loading = picture_in_use(g_layout, kLoading); if (icon.empty()) icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +

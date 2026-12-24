@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
     check(save_asset_choices(t, {{"character-tom", "6.8.0.1"}, {"character-ben", "6.8.0.1"}, {"character-hank", "1.0"}}, e) && load_asset_choices(t) == AssetChoices{{"character-tom", "6.8.0.1"}}, "choices without their assets fall back to the current game");
     { std::ofstream(dir / "assets" / "6.8.0.1" / "assets.json") << "{\"format\":1,\"textures\":{}}"; } check(asset_sources(t)[0].old && load_asset_choices(t).count("character-ben"), "until an older import is made again, its choices are kept");
     check(!remove_assets(t, "../settings", e) && remove_assets(t, "6.8.0.1", e) && load_asset_choices(t).empty(), "a version can be removed, and nothing outside its folder");
-    std::filesystem::path none; check(build_assets(t, {}, none, e) && none.empty(), "without choices nothing is built"); std::filesystem::remove_all(dir, ec);
+    std::filesystem::path none; check(build_assets(t, {}, false, none, e) && none.empty(), "without choices nothing is built"); std::filesystem::remove_all(dir, ec);
     {
         Shape one, two, back; one.places = {0, 0, 0, 1, 0, 0, 0, 0, 2}; one.colours = {0xff0000ff, 0xff00ff00, 0xffff0000}; one.corners = {0, 1, 2}; Matrix m; m.m[11] = 10; m.m[0] = -1; add_shape(two, one, Matrix()); add_shape(two, one, m);
         const Bytes mesh = make_mesh("both", two); check(read_shape(mesh, back) && back.places == two.places && back.colours == two.colours && back.corners == std::vector<uint32_t>{0, 1, 2, 3, 5, 4}, "two models put into one can be read back, and the mirrored one is turned around");
@@ -57,7 +57,7 @@ int main(int argc, char** argv) {
             for (auto& n : d.nodes()) if (n.name == "resources.assets") { const Bytes b = d.read(n.start, n.size); for (auto& o : read_unity_file(b.data(), b.size()).objects) if (o.type == 43) {
                 all++; const Bytes m = convert_mesh(b.data() + o.start, o.size); if (m.empty()) continue; taken++; Bytes was(b.begin() + std::ptrdiff_t(o.start), b.begin() + std::ptrdiff_t(o.start + o.size)); if (was.size() == m.size()) std::copy(m.end() - 24, m.end() - 16, was.end() - 24); same += was == m; } }
             std::printf("current meshes: %d, convertible %d, unchanged by it %d\n", all, taken, same); check(taken > 0 && same == taken, "converting a current mesh changes nothing"); }
-        for (int again = 0; again < 2; again++) { std::filesystem::path out; std::string err; const auto t0 = std::chrono::steady_clock::now(); const bool ok = build_assets(l, c, out, err); std::printf("build: %s %s (%.1f s)\n", ok ? "ok" : err.c_str(), out.string().c_str(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); }
+        for (int again = 0; again < 2; again++) { std::filesystem::path out; std::string err; const auto t0 = std::chrono::steady_clock::now(); const bool ok = build_assets(l, c, again, out, err); std::printf("build: %s %s (%.1f s)\n", ok ? "ok" : err.c_str(), out.string().c_str(), std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); }
     }
     return failed;
 }

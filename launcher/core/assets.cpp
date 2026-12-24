@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
-constexpr int kBuild = 20;   // raise when build_assets makes something different from the same choices
-constexpr int kFormat = 19;   // raise when an import finds or keeps more than before
+constexpr int kBuild = 21;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 20;   // raise when an import finds or keeps more than before
 const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
@@ -235,19 +235,19 @@ bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& err
     std::error_code ec; fs::create_directories(l.settings(), ec); const std::string text = json(c).dump(2) + "\n"; if (write_file(choices_file(l), text.data(), text.size())) return true; error = "the settings folder cannot be written to"; return false;
 }
 
-bool build_assets(const Layout& l, const AssetChoices& c, fs::path& out, std::string& error) {
+bool build_assets(const Layout& l, const AssetChoices& c, bool wide, fs::path& out, std::string& error) {
     out.clear(); std::error_code ec; const fs::path made = l.cache() / "assets.apk", note = l.cache() / "assets.json", data = l.cache() / "assets.unity3d", original = l.data() / "data.unity3d";
     const auto sources = asset_sources(l); std::vector<std::pair<AssetKind, std::string>> use; json used = json::object(); const auto city = c.find(kCityAsset); const auto worlds = load_events(l).side_worlds;   // what is really changed
     for (auto& a : asset_kinds(sources)) { const bool theme = a.category == "City themes"; if (a.category == kPictures || (a.category == "Sounds" && !worlds.count("veniceworld"))) continue; if (theme && a.id != (city == c.end() ? kWinterCity : city->second)) continue; if (a.category == "Side worlds" && !worlds.count(a.id.substr(kSideWorld.size()))) continue; const std::string v = version_in_use(sources, c, a); if (v.empty()) continue; use.push_back({a, v}); used[a.id] = v; }
     if (use.empty()) { fs::remove(made, ec); fs::remove(note, ec); return true; }
-    const std::string stamp = json{{"build", kBuild}, {"choices", used}, {"game", supported_build().version}, {"size", uint64_t(fs::file_size(original, ec))}}.dump();
+    const std::string stamp = json{{"build", kBuild}, {"wide", wide}, {"choices", used}, {"game", supported_build().version}, {"size", uint64_t(fs::file_size(original, ec))}}.dump();
     { std::ifstream f(note); std::string old((std::istreambuf_iterator<char>(f)), {}); if (old == stamp && fs::exists(made, ec)) { out = made; return true; } }
     fs::create_directories(l.cache(), ec); fs::remove(note, ec); Changes changes; auto& textures = changes.textures; std::vector<std::string> missing; std::set<std::string> needed; Scenery scenery; bool open = false;
     for (auto& [a, version] : use) {
         const std::string damaged = "the assets of version " + version + " are damaged; reload its APK on the Assets tab";
         if (a.needed.empty()) {
             SceneryLook k; k.id = a.id; std::string file = a.id; for (auto& s : sources) if (s.version == version) for (auto& x : s.looks) if (x.id == a.id && !x.named) file = kCity + version;
-            if (!load_look(root(l) / version / (file + ".look"), k)) { error = damaged; return false; } if (!open && !(open = scenery.open(original, error))) return false; if (!scenery.apply(k, changes)) { error = a.name + " cannot be added to this version of the game"; return false; } continue; }
+            if (!load_look(root(l) / version / (file + ".look"), k)) { error = damaged; return false; } if (!open && !(open = scenery.open(original, error))) return false; if (!scenery.apply(k, changes, wide)) { error = a.name + " cannot be added to this version of the game"; return false; } continue; }
         std::ifstream f(root(l) / version / "assets.json"); const json j = json::parse(f, nullptr, false); if (!j.is_object()) { error = damaged; return false; }
         auto take = [&](const std::string& n, bool must) {
             try { const json& e = j.at("textures").at(n); Texture t{n, e.at("width"), e.at("height"), e.at("format"), e.at("mips"), {}}; std::ifstream b(root(l) / version / (n + ".tex"), std::ios::binary); t.data.assign((std::istreambuf_iterator<char>(b)), {}); if (!t.data.empty()) { textures.push_back(std::move(t)); return true; } } catch (const json::exception&) {}

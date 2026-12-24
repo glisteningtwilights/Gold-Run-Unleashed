@@ -41,7 +41,7 @@ std::filesystem::path picture_in_use(const Layout& l, const std::string& id);   
 bool city_has_snow(const Layout& l, const AssetChoices& c);                          // whether snow falls in the city theme in use
 
 // Makes cache/assets.apk, which the player reads the game's data from instead of the player's APK. `out` stays empty when everything is as in the current game.
-bool build_assets(const Layout& l, const AssetChoices& c, std::filesystem::path& out, std::string& error);
+bool build_assets(const Layout& l, const AssetChoices& c, bool wide, std::filesystem::path& out, std::string& error);
 
 struct ApkInfo { std::string package, version; };
 ApkInfo read_manifest(const std::vector<unsigned char>& android_manifest);           // AndroidManifest.xml in its binary form; empty fields if it cannot be read
