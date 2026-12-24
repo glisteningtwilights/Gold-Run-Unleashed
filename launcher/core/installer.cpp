@@ -71,6 +71,7 @@ bool install_game(const Layout& l, const fs::path& source, const Progress& progr
     Zip top; if (!top.init(source)) { error = "that file is not a valid APK bundle"; return false; }
     fs::path base_out = l.game() / "base.apk", split_out = l.game() / "split_arm64.apk";
     int base_idx = top.find("base.apk"), split_idx = top.find("split_config.arm64_v8a.apk");
+    if (base_idx < 0) base_idx = top.find(std::string(supported_build().package) + ".apk"); if (split_idx < 0) split_idx = top.find("config.arm64_v8a.apk");   // as an .xapk names them
     if (progress) progress("Copying your APK", 0.02);
     if (base_idx >= 0) {   // a bundle: base APK plus config splits
         if (split_idx < 0) { error = "this bundle has no arm64-v8a package; download the arm64 build"; return false; }

@@ -90,11 +90,11 @@ bool load_look(const fs::path& p, SceneryLook& l) {
 
 bool read_apk(const fs::path& apk, const fs::path& scratch, const std::function<void(const std::string&, double)>& progress, Collector& c, ApkInfo& info, std::string& error) {
     Zip z; if (!z.init(apk)) { error = "that file is not an APK"; return false; }
-    if (const int base = z.find("base.apk"); base >= 0) {   // a bundle
+    int base = z.find("base.apk"); if (base < 0) base = z.find(std::string(supported_build().package) + ".apk"); if (base >= 0) {   // a bundle; in an .xapk the main part has the game's own name
         if (progress) progress("Unpacking the bundle", 0.02);
         const fs::path inner = scratch / "import.apk"; const bool ok = mz_zip_reader_extract_to_file(&z.z, mz_uint(base), inner.string().c_str(), 0) && read_apk(inner, scratch, progress, c, info, error);
         if (!ok && error.empty()) error = "the bundle could not be unpacked"; std::error_code ec; fs::remove(inner, ec);
-        for (mz_uint i = 0, n = mz_zip_reader_get_num_files(&z.z); ok && c.pictures.size() < 2 && i < n; i++) if (const std::string f = z.name(i); f.find("dpi.apk") != std::string::npos) { const Bytes b = z.read(int(i)); Zip part; if (part.init(b)) read_pictures(part, c.pictures); }   // pictures can be in a part of their own
+        for (mz_uint i = 0, n = mz_zip_reader_get_num_files(&z.z); ok && c.pictures.size() < 2 && i < n; i++) if (const std::string f = z.name(i); f.size() > 4 && f.compare(f.size() - 4, 4, ".apk") == 0 && f.find("dpi") != std::string::npos) { const Bytes b = z.read(int(i)); Zip part; if (part.init(b)) read_pictures(part, c.pictures); }   // pictures can be in a part of their own
         return ok;
     }
     info = read_manifest(z.read(z.find("AndroidManifest.xml")));
