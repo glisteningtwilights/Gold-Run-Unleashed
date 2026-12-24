@@ -1,4 +1,5 @@
 #include "unity_data.h"
+#include <map>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -38,10 +39,10 @@ Bytes unpack_lz4(const uint8_t* s, size_t n, size_t size) {
 struct Fields { size_t width, height, bytes, format, mips, streaming; size_t data_at, data_size, stream_offset, stream_size; std::string stream_file; int w, h, f, m; };
 bool fields(const uint8_t* p, size_t n, int layout, Fields& x) {
     try {
-        Reader r{p, n}; r.text(); if (layout >= 2018) r.skip(4); if (layout == 2020 || layout == 2018) r.skip(4);   // fallback format; two switches
+        Reader r{p, n}; r.text(); if (layout >= 2018) r.skip(4); if (layout == 2020 || layout == 2018 || layout == 2022) r.skip(4);   // fallback format; two switches
         x.width = r.at; x.w = r.le<int32_t>(); x.height = r.at; x.h = r.le<int32_t>(); x.bytes = r.at; const uint32_t bytes = r.le<uint32_t>(); if (layout >= 2020) r.skip(4);   // mips left out
         x.format = r.at; x.f = r.le<int32_t>(); x.mips = r.at; x.m = r.le<int32_t>(); r.skip(4); x.streaming = 0;                                                                  // switches
-        if (layout == 6000) { if (r.le<uint32_t>() > 200) return false; r.at -= 4; r.text(); x.streaming = r.at; r.skip(8); } else if (layout >= 2018) r.skip(4);
+        if (layout >= 2022) { if (r.le<uint32_t>() > 200) return false; r.at -= 4; r.text(); x.streaming = r.at; r.skip(8); } else if (layout >= 2018) r.skip(4);
         if (r.le<int32_t>() != 1 || r.le<int32_t>() != 2) return false;   // one image, two-dimensional
         r.skip(layout == 5 ? 16 : 24); r.skip(8); if (layout >= 2020) r.skip((size_t(r.le<uint32_t>()) + 3) / 4 * 4);   // filtering, wrapping; lightmap, colour space; a platform's own data
         x.data_size = r.le<uint32_t>(); x.data_at = r.at; r.skip(x.data_size); r.align();
@@ -49,7 +50,7 @@ bool fields(const uint8_t* p, size_t n, int layout, Fields& x) {
         return r.at <= n + 3 && r.at + 4 > n && x.w > 0 && x.w <= 8192 && x.h > 0 && x.h <= 8192 && x.m > 0 && x.m < 16 && (x.data_size ? x.data_size == bytes : stream == bytes);
     } catch (const std::runtime_error&) { return false; }
 }
-int layout_of(const uint8_t* p, size_t n, Fields& x) { for (int l : {6000, 2020, 2018, 5}) if (fields(p, n, l, x)) return l; return 0; }
+int layout_of(const uint8_t* p, size_t n, Fields& x) { for (int l : {6000, 2022, 2020, 2018, 5}) if (fields(p, n, l, x)) return l; return 0; }
 }  // namespace
 
 UnityFile read_unity_file(const uint8_t* file, size_t size) {
@@ -153,14 +154,15 @@ Matrix matrix_of(const float* q) {   // turned (four numbers), moved, sized
 float half(uint16_t h) { const int e = h >> 10 & 31, m = h & 1023; const float v = e == 0 ? std::ldexp(float(m), -24) : e == 31 ? 0.0f : std::ldexp(float(m + 1024), e - 25); return h & 0x8000 ? -v : v; }
 }  // namespace
 
-bool read_shape(const Bytes& mesh, Shape& out) {
+bool read_shape(const Bytes& mesh, Shape& out, bool any) {
     out = {}; MeshParts m; if (!mesh_parts(mesh.data(), mesh.size(), 6000, m)) return false;
     try {
         std::vector<uint32_t> index;
         if (m.open) {
             Reader r{m.plain.data(), m.plain.size()}; const uint32_t held = r.le<uint32_t>(); r.need(held); const uint8_t* tri = r.p + r.at; r.skip(held); r.align(); const uint32_t n = r.le<uint32_t>(); if (r.le<uint32_t>() != 14) return false; const uint8_t* k = r.p + r.at; r.skip(56); const uint32_t bytes = r.le<uint32_t>(); r.need(bytes); const uint8_t* d = r.p + r.at;
-            if (!n || bytes % n || k[0] || k[2] > 1 || (k[3] & 15) < 3 || k[12] || k[14] != 2 || (k[15] & 15) != 4) return false; const size_t each = bytes / n; if (k[1] + (k[2] ? 6u : 12u) > each || k[13] + 4u > each) return false;
-            out.places.resize(size_t(n) * 3); out.colours.resize(n); for (size_t i = 0; i < n; i++) { if (!k[2]) std::memcpy(&out.places[i * 3], d + i * each + k[1], 12); else for (size_t c = 0; c < 3; c++) out.places[i * 3 + c] = half(uint16_t(d[i * each + k[1] + c * 2] | d[i * each + k[1] + c * 2 + 1] << 8)); std::memcpy(&out.colours[i], d + i * each + k[13], 4); }
+            if (!n || bytes % n || k[0] || k[2] > 1 || (k[3] & 15) < 3) return false; const bool painted = !k[12] && k[14] == 2 && (k[15] & 15) == 4, mapped = !k[16] && k[18] <= 1 && (k[19] & 15) >= 2; if (!painted && (!any || (k[15] & 15))) return false; const size_t each = bytes / n; if (k[1] + (k[2] ? 6u : 12u) > each || (painted && k[13] + 4u > each) || (mapped && k[17] + (k[18] ? 4u : 8u) > each)) return false;
+            out.places.resize(size_t(n) * 3); out.colours.resize(n, 0xffffffffu); if (mapped) out.picture.resize(size_t(n) * 2); for (size_t i = 0; i < n; i++) { if (!k[2]) std::memcpy(&out.places[i * 3], d + i * each + k[1], 12); else for (size_t c = 0; c < 3; c++) out.places[i * 3 + c] = half(uint16_t(d[i * each + k[1] + c * 2] | d[i * each + k[1] + c * 2 + 1] << 8)); if (painted) std::memcpy(&out.colours[i], d + i * each + k[13], 4);
+                if (mapped) for (size_t c = 0; c < 2; c++) { const uint8_t* q = d + i * each + k[17]; if (k[18]) out.picture[i * 2 + c] = half(uint16_t(q[c * 2] | q[c * 2 + 1] << 8)); else std::memcpy(&out.picture[i * 2 + c], q + c * 4, 4); } }
             Reader s{m.pieces.data(), m.pieces.size()}; const uint32_t wide = m.wide ? 4 : 2; for (uint32_t i = 0; i < m.count; i++) { const uint32_t from = s.le<uint32_t>(), count = s.le<uint32_t>(), kind = s.le<uint32_t>(), base = s.le<uint32_t>(); s.skip(32); if (kind || uint64_t(from) + uint64_t(count) * wide > held) return false;
                 for (uint32_t c = 0; c < count; c++) { uint32_t v = 0; std::memcpy(&v, tri + from + c * wide, wide); index.push_back(v + base); } }
         } else {
@@ -168,13 +170,23 @@ bool read_shape(const Bytes& mesh, Shape& out) {
             auto list = [&](bool real, std::vector<float>* f, std::vector<uint32_t>* u) { const uint32_t n = r.le<uint32_t>(); float range = 0, start = 0; if (real) { range = r.le<float>(); start = r.le<float>(); } const uint32_t bytes = r.le<uint32_t>(); r.need(bytes); const uint8_t* d = r.p + r.at; r.skip(bytes); r.align(); const uint32_t bits = r.le<uint8_t>(); r.align();
                 if ((!f && !u) || !n) return; if (bits > 32 || uint64_t(n) * bits > uint64_t(bytes) * 8) throw std::runtime_error("packed numbers"); const double most = bits ? double((uint64_t(1) << bits) - 1) : 1;
                 for (uint64_t i = 0; i < n; i++) { uint64_t v = 0; for (uint32_t b = 0; b < bits; b++) { const uint64_t at = i * bits + b; v |= uint64_t(d[at / 8] >> (at % 8) & 1) << b; } if (f) f->push_back(float(double(v) / most * range + start)); else u->push_back(uint32_t(v)); } };
-            std::vector<float> colour; list(true, &out.places, nullptr); for (int i = 0; i < 3; i++) list(true, nullptr, nullptr); for (int i = 0; i < 3; i++) list(false, nullptr, nullptr); list(true, &colour, nullptr); list(false, nullptr, nullptr); list(false, nullptr, &index);
-            if (colour.size() != out.places.size() / 3 * 4) return false; for (size_t i = 0; i < colour.size(); i += 4) { uint32_t v = 0; for (int c = 0; c < 4; c++) v |= uint32_t(std::clamp(int(colour[i + size_t(c)] * 255 + 0.5f), 0, 255)) << (8 * c); out.colours.push_back(v); }
+            std::vector<float> colour, laid; list(true, &out.places, nullptr); list(true, &laid, nullptr); for (int i = 0; i < 2; i++) list(true, nullptr, nullptr); for (int i = 0; i < 3; i++) list(false, nullptr, nullptr); list(true, &colour, nullptr); list(false, nullptr, nullptr); list(false, nullptr, &index);
+            const size_t n = out.places.size() / 3; if (any && colour.empty()) colour.assign(n * 4, 1.0f); if (const uint32_t how = r.le<uint32_t>(); laid.size() >= n * 2) { const size_t each = how & 4 ? (how & 3) + 1 : 2; if (each >= 2 && laid.size() >= n * each) for (size_t i = 0; i < n; i++) out.picture.insert(out.picture.end(), {laid[i * each], laid[i * each + 1]}); }
+            if (colour.size() != n * 4) return false; for (size_t i = 0; i < colour.size(); i += 4) { uint32_t v = 0; for (int c = 0; c < 4; c++) v |= uint32_t(std::clamp(int(colour[i + size_t(c)] * 255 + 0.5f), 0, 255)) << (8 * c); out.colours.push_back(v); }
         }
         for (uint32_t i : index) if (i >= out.colours.size()) return false; if (index.size() % 3) return false; out.corners = std::move(index); return !out.corners.empty();
     } catch (const std::runtime_error&) { return false; }
 }
+std::vector<Shape> read_layers(const Bytes& mesh) {
+    Shape all; MeshParts m; if (!read_shape(mesh, all, true) || !mesh_parts(mesh.data(), mesh.size(), 6000, m)) return {}; std::vector<Shape> out; Reader r{m.pieces.data(), m.pieces.size()}; size_t from = 0;
+    for (uint32_t i = 0; i < m.count; i++) {
+        r.skip(4); const size_t count = r.le<uint32_t>(); r.skip(40); if (from + count > all.corners.size()) return {}; Shape s; std::map<uint32_t, uint32_t> place;
+        for (size_t c = from; c < from + count; c++) { const uint32_t v = all.corners[c]; const auto [at, fresh] = place.emplace(v, uint32_t(s.colours.size())); s.corners.push_back(at->second); if (!fresh) continue; s.colours.push_back(all.colours[v]); s.places.insert(s.places.end(), &all.places[v * 3], &all.places[v * 3] + 3); if (!all.picture.empty()) s.picture.insert(s.picture.end(), &all.picture[v * 2], &all.picture[v * 2] + 2); }
+        from += count; out.push_back(std::move(s)); }
+    return out;
+}
 void add_shape(Shape& to, const Shape& s, const Matrix& w) {
+    if (!s.picture.empty() || !to.picture.empty()) { to.picture.resize(to.colours.size() * 2); to.picture.insert(to.picture.end(), s.picture.begin(), s.picture.end()); to.picture.resize((to.colours.size() + s.colours.size()) * 2); }
     const uint32_t first = uint32_t(to.colours.size()); const float* m = w.m; for (size_t i = 0; i < s.places.size(); i += 3) { const float x = s.places[i], y = s.places[i + 1], z = s.places[i + 2]; for (int r = 0; r < 3; r++) to.places.push_back(m[r * 4] * x + m[r * 4 + 1] * y + m[r * 4 + 2] * z + m[r * 4 + 3]); }
     to.colours.insert(to.colours.end(), s.colours.begin(), s.colours.end()); const bool turned = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) + m[2] * (m[4] * m[9] - m[5] * m[8]) < 0;   // mirrored: the triangles would show their backs
     for (size_t i = 0; i < s.corners.size(); i += 3) { to.corners.push_back(first + s.corners[i]); to.corners.push_back(first + s.corners[i + (turned ? 2 : 1)]); to.corners.push_back(first + s.corners[i + (turned ? 1 : 2)]); }
@@ -183,10 +195,10 @@ Bytes make_mesh(const std::string& name, const std::vector<Shape>& layers) {
     Shape s; std::vector<size_t> ends; for (auto& l : layers) { add_shape(s, l, Matrix()); ends.push_back(s.corners.size()); }
     float low[3], high[3]; for (int c = 0; c < 3; c++) { low[c] = high[c] = s.places.empty() ? 0 : s.places[size_t(c)]; } for (size_t i = 0; i < s.places.size(); i++) { low[i % 3] = std::min(low[i % 3], s.places[i]); high[i % 3] = std::max(high[i % 3], s.places[i]); }
     auto real = [](Bytes& o, float v) { uint32_t b; std::memcpy(&b, &v, 4); put_le(o, b, 4); }; Bytes box; for (int c = 0; c < 3; c++) real(box, (low[c] + high[c]) / 2); for (int c = 0; c < 3; c++) real(box, (high[c] - low[c]) / 2);
-    const uint32_t n = uint32_t(s.colours.size()); const int wide = n > 65535 ? 4 : 2; MeshParts m; m.name = name; m.count = uint32_t(layers.size());
+    const bool mapped = !s.picture.empty(); const uint32_t n = uint32_t(s.colours.size()); const int wide = n > 65535 ? 4 : 2; MeshParts m; m.name = name; m.count = uint32_t(layers.size());
     for (size_t l = 0, from = 0; l < ends.size(); from = ends[l++]) { put_le(m.pieces, from * size_t(wide), 4); put_le(m.pieces, ends[l] - from, 4); for (int i = 0; i < 3; i++) put_le(m.pieces, 0, 4); put_le(m.pieces, n, 4); m.pieces.insert(m.pieces.end(), box.begin(), box.end()); }
     put_le(m.plain, s.corners.size() * size_t(wide), 4); for (uint32_t i : s.corners) put_le(m.plain, i, wide); while (m.plain.size() % 4) m.plain.push_back(0);
-    put_le(m.plain, n, 4); put_le(m.plain, 14, 4); for (int k = 0; k < 14; k++) put_le(m.plain, k == 0 ? 0x03000000u : k == 3 ? 0x04020c00u : 0, 4); put_le(m.plain, size_t(n) * 16, 4); for (size_t i = 0; i < n; i++) { for (size_t c = 0; c < 3; c++) real(m.plain, s.places[i * 3 + c]); put_le(m.plain, s.colours[i], 4); }
+    put_le(m.plain, n, 4); put_le(m.plain, 14, 4); for (int k = 0; k < 14; k++) put_le(m.plain, k == 0 ? 0x03000000u : k == 3 ? 0x04020c00u : k == 4 && mapped ? 0x02001000u : 0, 4); put_le(m.plain, size_t(n) * (mapped ? 24 : 16), 4); for (size_t i = 0; i < n; i++) { for (size_t c = 0; c < 3; c++) real(m.plain, s.places[i * 3 + c]); put_le(m.plain, s.colours[i], 4); if (mapped) { real(m.plain, s.picture[i * 2]); real(m.plain, s.picture[i * 2 + 1]); } }
     m.packed.assign(164, 0); m.box = box; m.wide = wide == 4; return write_mesh(m);
 }
 

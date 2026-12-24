@@ -36,8 +36,9 @@ double colour_difference(const MeshLook& a, const MeshLook& b);          // 0 th
 
 // A model as plain numbers, for putting several into one. Only from converted meshes with colours.
 struct Matrix { float m[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0}; Matrix operator*(const Matrix& b) const; Matrix inverse() const; };   // three rows of four
-struct Shape { std::vector<float> places; std::vector<uint32_t> colours, corners; };   // three numbers and one colour (red in the lowest byte) for each point; three points for each triangle
-bool read_shape(const Bytes& converted_mesh, Shape& out);
+struct Shape { std::vector<float> places; std::vector<uint32_t> colours, corners; std::vector<float> picture = {}; };   // three numbers and one colour (red in the lowest byte) for each point; three points for each triangle; picture: where in its picture each point is, two numbers, or nothing at all
+bool read_shape(const Bytes& converted_mesh, Shape& out, bool any = false);   // any: also one without colours, which is white then
+std::vector<Shape> read_layers(const Bytes& converted_mesh);               // the same with its layers apart
 void add_shape(Shape& to, const Shape& what, const Matrix& where);
 Bytes make_mesh(const std::string& name, const std::vector<Shape>& layers);   // one layer for each material
 inline Bytes make_mesh(const std::string& name, const Shape& shape) { return make_mesh(name, std::vector<Shape>{shape}); }

@@ -89,6 +89,7 @@ Older from_2021(const Bytes& file, const UnityFile& f, const ClassOf& class_of) 
     for (size_t i = 0; i < f.objects.size(); i++) {
         const UnityObject& x = f.objects[i]; Reader r{file.data() + x.start, x.size}; Bytes b; bool good = false; const auto kind = o.classes.find(x.id);
         if (x.type == 21) { put_text(b, r.text()); r.copy(b, 12); for (int k = 0; k < 2; k++) for (uint32_t n = r.count(200); n--;) r.text(); put_text(b, ""); r.copy_rest(b); good = r.ok; }   // its switches are two lists of texts now
+        else if (f.engine > 2021) continue;
         else if (kind != o.classes.end() && kBehind.count(kind->second)) { good = shared(r); const size_t from = r.at; r.skip(24); if (!r.ok || !good) continue; b.assign(file.begin() + std::ptrdiff_t(x.start), file.begin() + std::ptrdiff_t(x.start + from)); r.copy_rest(b); while (b.size() % 4) b.push_back(0); if (b.size() - from != kBehind.at(kind->second)) o.odd.insert(x.id); }   // two things that stood there in summer
         else if (kind != o.classes.end() && kind->second == "WorldConfig") {
             size_t shape = 0, speed = 0; auto number = [&](size_t at) { int32_t v = -1; if (at + 4 <= x.size) std::memcpy(&v, file.data() + x.start + at, 4); return v; }; auto real = [&](size_t at) { float v = 0; if (at + 4 <= x.size) std::memcpy(&v, file.data() + x.start + at, 4); return v; };
@@ -101,7 +102,7 @@ Older from_2021(const Bytes& file, const UnityFile& f, const ClassOf& class_of) 
 }  // namespace
 
 Older bring_up_to_date(const Bytes& file, const UnityFile& f, const ClassOf& class_of) {
-    if (f.engine == 2018 || f.engine == 2019) return from_2018(file, f, class_of); if (f.engine == 2021) return from_2021(file, f, class_of);
+    if (f.engine == 2018 || f.engine == 2019) return from_2018(file, f, class_of); if (f.engine == 2021 || f.engine == 2022) return from_2021(file, f, class_of);
     Older o; o.bytes = file; o.f = f; o.f.old = false; std::map<int64_t, const UnityObject*> by; for (auto& x : f.objects) by[x.id] = &x;
     for (auto& x : f.objects) if (x.type == 114) { Reader r{file.data() + x.start, x.size, 16}; const int32_t where = r.take<int32_t>(); const int64_t id = r.take<int64_t>(); if (r.ok && where >= 0 && size_t(where) <= f.others.size()) o.classes[x.id] = class_of(where ? f.others[size_t(where) - 1] : "", id); }
     const File all{file, std::move(by), o.classes};

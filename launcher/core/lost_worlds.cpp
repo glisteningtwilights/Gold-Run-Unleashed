@@ -112,7 +112,7 @@ const std::vector<Ride>& rides() { static const std::vector<Ride> v = {{11, 2, 8
 const GameFiles::One* GameFiles::open(const std::string& file) {
     if (auto i = have_.find(file); i != have_.end()) return i->second.bytes ? &i->second : nullptr; One& o = have_[file];
     try { const Bytes& b = get_(file); if (b.empty()) return nullptr; o.f = read_unity_file(b.data(), b.size()); o.bytes = &b;
-        if (o.f.engine == 5 || o.f.engine == 2018 || o.f.engine == 2019 || o.f.engine == 2021) { o.old = o.f.engine == 5; o.older = bring_up_to_date(b, o.f, [&](const std::string& in, int64_t id) { return class_in(in.empty() ? file : last_part(in), id); }); o.f = o.older.f; o.bytes = &o.older.bytes; }
+        if (o.f.engine == 5 || o.f.engine == 2018 || o.f.engine == 2019 || o.f.engine == 2021 || o.f.engine == 2022) { o.old = o.f.engine == 5; o.older = bring_up_to_date(b, o.f, [&](const std::string& in, int64_t id) { return class_in(in.empty() ? file : last_part(in), id); }); o.f = o.older.f; o.bytes = &o.older.bytes; }
         for (auto& x : o.f.objects) o.by[x.id] = &x; return &o; } catch (const std::exception&) { o.bytes = nullptr; return nullptr; }
 }
 std::string GameFiles::class_in(const std::string& file, int64_t id) {
@@ -162,6 +162,18 @@ std::set<int32_t> used_in(const Bytes& piece) {   // the numbers of the prefabs 
     for (size_t i = r.at; i + 40 < piece.size(); i += 4) { Reader h{piece.data(), piece.size(), i}; const std::string kind = h.text(); if (!h.ok || !ends(kind, "ProxyReference")) continue; const std::string space = h.text(); if (h.text() != kCode || space != kThings) continue; const size_t data = h.at; out.insert(h.take<int32_t>()); i = data;
         if (starts(kind, "DriveIn") || starts(kind, "TimedTriggered")) { h.at = data + 28; for (uint32_t k = h.count(1000); k--;) { const int32_t id = h.take<int32_t>(); if (h.ok) out.insert(id); h.skip(24); } } }
     return out;
+}
+// The material of the current game that has the most in common with one of the other version, of those that are asked for.
+std::string most_alike(const GameFiles::At& m, const NowGame& now, const std::function<bool(const GameFiles::At&)>& asked) {
+    const auto want = numbers_in(m.bytes()); std::string best; size_t most = 0;
+    for (auto& [k, id] : now.materials) { const auto a = now.files.at(kMain, id); if (!a || !asked(a)) continue; size_t same = 1; for (auto& [x, v] : numbers_in(a.bytes())) if (auto w = want.find(x); w != want.end() && w->second.second == v.second && (v.second == 28 ? (get<int64_t>(a.bytes(), v.first + 4) != 0) == (get<int64_t>(m.bytes(), w->second.first + 4) != 0) : std::equal(a.p() + v.first, a.p() + v.first + v.second, m.p() + w->second.first))) same++; if (same > most) { most = same; best = k; } }
+    return best;
+}
+bool copy_paint(GameFiles& old, const GameFiles::At& m, const FindBytes& other, NewPaint& p, LostWorld& w, std::string& picture) {   // its numbers and pictures
+    const Bytes b = m.bytes(); auto cut = [&](size_t from, size_t to) { return Bytes(b.begin() + std::ptrdiff_t(from), b.begin() + std::ptrdiff_t(to)); };
+    for (auto& [k, v] : numbers_in(b)) if (v.second == 4 || v.second == 16) p.numbers[k] = cut(v.first, v.first + v.second); else if (v.second == 28) if (const auto t = old.follow(m, v.first); t && t.o->type == kPicture) {
+        picture = name_of(t); p.pictures[k] = {picture, cut(v.first + 12, v.first + 28)}; Texture x; if (std::any_of(w.textures.begin(), w.textures.end(), [&](const Texture& y) { return y.name == picture; })) continue; if (!read_texture(t.p(), t.size(), other, x)) return false; w.textures.push_back(std::move(x)); }
+    return true;
 }
 }  // namespace
 namespace { std::vector<int> triggers_in(const Bytes& piece) {   // what starts and ends in it
@@ -258,8 +270,7 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
     std::map<std::string, std::pair<At, std::string>> paints; std::map<int64_t, std::string> shaders; auto shader_of = [&](GameFiles& files, const At& m) { Reader r{m.p(), m.size()}; r.text(); const At x = files.follow(m, r.at); if (!x) return std::string(); if (&files != &now.files) return shader_name(x); auto [i, fresh] = shaders.emplace(x.o->id, ""); if (fresh) i->second = shader_name(x); return i->second; };
     auto can_paint = [&](const At& m, const std::string& after) {
         const std::string n = name_of(m); if (now.materials.count(n) || paints.count(n)) return true; std::string shader = shader_of(old, m); if (shader.empty()) return false; if (const Water* flow = water(shader); flow && now.materials.count(flow->bends ? kBending : kFlowing)) { paints[n] = {m, flow->bends ? kBending : kFlowing}; return true; } if (auto same = kRenamed.find(shader); same != kRenamed.end()) shader = same->second; if (auto a = now.materials.find(after); a != now.materials.end() && shader_of(now.files, now.files.at(kMain, a->second)) == shader) { paints[n] = {m, after}; return true; }
-        const auto want = numbers_in(m.bytes()); std::string best; size_t most = 0; for (auto& [k, id] : now.materials) { const At a = now.files.at(kMain, id); if (!a || shader_of(now.files, a) != shader) continue; size_t same = 1; for (auto& [x, v] : numbers_in(a.bytes())) if (auto w = want.find(x); w != want.end() && w->second.second == v.second && (v.second == 28 ? (get<int64_t>(a.bytes(), v.first + 4) != 0) == (get<int64_t>(m.bytes(), w->second.first + 4) != 0) : std::equal(a.p() + v.first, a.p() + v.first + v.second, m.p() + w->second.first))) same++; if (same > most) { most = same; best = k; } }   // the most alike
-        if (best.empty()) { say(n + " needs a shader the game no longer has: " + shader); return false; } paints[n] = {m, best}; return true; };
+        const std::string best = most_alike(m, now, [&](const At& a) { return shader_of(now.files, a) == shader; }); if (best.empty()) { say(n + " needs a shader the game no longer has: " + shader); return false; } paints[n] = {m, best}; return true; };
 
     // A prefab taken over part by part, with its scripts translated: they are the same as they were, but for the order in which things stand.
     auto script_id = [&](const At& c, const std::string& was, const std::string& is) { if (const auto* f = c.o->type == kScript ? old.open(c.file) : nullptr) for (auto& t : f->f.scripts) { const At x = old.at(t.file ? last_part(f->f.others[size_t(t.file) - 1]) : c.file, t.script); if (x && name_of(x) == was) w.script_ids[is] = t.id; } };
@@ -347,7 +358,7 @@ bool find_lost_world(const LostKind& kind, GameFiles& old, const std::string& se
                 if (clear) { if (x.format != 1) return false; Bytes all; for (uint8_t a : x.data) { const float q = std::clamp((float(a) / 255 - flow->from) / (flow->to - flow->from), 0.0f, 1.0f); for (int k = 0; k < 3; k++) all.push_back(255); all.push_back(uint8_t(q * 255 + 0.5f)); } x.data = std::move(all); x.format = 4; x.name += "_Clear"; }   // only how thick it is counts, so white takes its colour
                 p.pictures[to] = {x.name, fits ? four(fits, fits_up, 0, 0) : Bytes(b.begin() + std::ptrdiff_t(v->second.first + 12), b.begin() + std::ptrdiff_t(v->second.first + 28))}; if (std::none_of(w.textures.begin(), w.textures.end(), [&](const Texture& y) { return y.name == x.name; })) w.textures.push_back(std::move(x)); return true; };
             if (*flow->picture && !picture(flow->picture, "_MainTex", flow->fits[0], flow->fits[1], flow->to > 0)) return no("a picture of water cannot be read"); if (*flow->mask) picture(flow->mask, "_MaskTex", 1, 1, false); w.paints.push_back(std::move(p)); continue; }
-        for (auto& [k, v] : numbers_in(b)) if (v.second == 4 || v.second == 16) p.numbers[k] = Bytes(b.begin() + std::ptrdiff_t(v.first), b.begin() + std::ptrdiff_t(v.first + v.second)); else if (v.second == 28) if (const At t = old.follow(m, v.first); t && t.o->type == kPicture) { const std::string picture = name_of(t); p.pictures[k] = {picture, Bytes(b.begin() + std::ptrdiff_t(v.first + 12), b.begin() + std::ptrdiff_t(v.first + 28))}; Texture x; if (std::none_of(w.textures.begin(), w.textures.end(), [&](const Texture& y) { return y.name == picture; })) { if (!read_texture(t.p(), t.size(), other, x)) return no("a picture cannot be read: " + picture); w.textures.push_back(std::move(x)); } }
+        if (std::string which; !copy_paint(old, m, other, p, w, which)) return no("a picture cannot be read: " + which);
         w.paints.push_back(std::move(p)); }
     if (things) { say(std::to_string(w.prefabs.size()) + " things of its own"); return true; }
     w.entrance = convert_mesh(entrance.p(), entrance.size(), other); if (w.entrance.empty()) return no("its entrance cannot be read");
@@ -372,6 +383,12 @@ void widen_lost_world(LostWorld& w) {
             else if (p.place.size() == 40) set(p.place, 28, 3 * get<float>(p.place, 28)); }   // a sky, whose colours only change upwards
 }
 
+bool take_paint(GameFiles& old, const GameFiles::At& paint, const FindBytes& other, const NowGame& now, LostWorld& w) {
+    if (!paint || paint.o->type != kPaint) return false; NewPaint p; p.name = name_of(paint); if (now.materials.count(p.name) || std::any_of(w.paints.begin(), w.paints.end(), [&](const NewPaint& x) { return x.name == p.name; })) return true;
+    auto shader = [](GameFiles& files, const GameFiles::At& m) { Reader r{m.p(), m.size()}; r.text(); const auto x = files.follow(m, r.at); return x ? shader_name(x) : std::string(); }; const std::string want = shader(old, paint); std::map<int64_t, std::string> known; if (want.empty()) return false;
+    p.like = most_alike(paint, now, [&](const GameFiles::At& a) { Reader r{a.p(), a.size()}; r.text(); const auto x = now.files.follow(a, r.at); if (!x) return false; auto [i, fresh] = known.emplace(x.o->id, ""); if (fresh) i->second = shader_name(x); return i->second == want; }); if (p.like.empty()) return false;
+    const Bytes b = paint.bytes(); if (const size_t i = order_in(b, false)) p.order = get<int32_t>(b, i); std::string which; if (!copy_paint(old, paint, other, p, w, which)) return false; w.paints.push_back(std::move(p)); return true;
+}
 bool add_lost_world(const LostWorld& w, const NowGame& now, Changes& changes, const Report& tell) {
     using At = GameFiles::At; auto no = [&](const std::string& s) { if (tell) tell("  " + w.name + ": " + s); return false; }; GameFiles& files = now.files; const auto* game = files.open(kMain); if (!game) return no("the current game cannot be read");
     int64_t next = 0; for (auto& o : game->f.objects) next = std::max(next, o.id); for (auto& f : changes.fresh) next = std::max(next, f.id);
