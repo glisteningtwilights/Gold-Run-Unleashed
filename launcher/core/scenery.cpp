@@ -226,7 +226,7 @@ std::vector<SceneryLook> Scenery::compare(const std::string& version, const std:
         SceneryLook l; l.category = "City themes"; l.world = "Tom1World"; l.fog = d->old_fog[l.world]; add_music(l, "musicTom"); const std::string tune = l.music.empty() ? "" : small(last_part(l.music[0])); if (n > 0) { snow /= n; autumn /= n; green /= n; }
         say("  the city: " + std::to_string(found) + " of " + std::to_string(all) + " sets, " + std::to_string(streets) + " changed; snow " + std::to_string(snow) + ", autumn " + std::to_string(autumn) + ", green " + std::to_string(green) + ", music " + tune);
         if (found * 2 >= all && streets >= 5) {   // told by its colours and its music
-            const char* name = snow > 0.14 ? "Christmas" : tune.find("chinese") != std::string::npos || tune.find("lunar") != std::string::npos ? "Chinese New Year" : autumn > 0.1 ? tune.find("wackyplanet") != std::string::npos ? "Halloween" : "Autumn" : green > 0.1 && tune.find("tomtheme") != std::string::npos ? "Default" : nullptr;
+            const char* name = snow > 0.14 ? "Christmas" : tune.find("chinese") != std::string::npos || tune.find("lunar") != std::string::npos ? "Chinese New Year" : autumn > 0.1 && tune.find("wackyplanet") != std::string::npos ? "Halloween" : autumn > 0.1 && tune.find("tomtheme") != std::string::npos ? "Fall" : green > 0.1 && tune.find("tomtheme") != std::string::npos ? "Default" : nullptr;
             l.name = name ? name : "City from " + version; l.id = kCity + (name ? small(name) : version); for (char& c : l.id) if (c == ' ') c = '-'; take(r, l); }
     }
     for (auto& w : kWorlds) {

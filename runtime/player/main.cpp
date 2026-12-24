@@ -1,4 +1,5 @@
 // The game window: runs a Session and shows its frames. Windows uses a native window with ANGLE; other platforms run headless (development).
+#include "old_logs.h"
 #include "splash.h"
 #include "audio_out.h"
 #include "gru/gles.h"
@@ -59,6 +60,7 @@ bool parse(int argc, char** argv, Args& a) {
 // Everything the program prints goes to the log file; debug mode also shows it live in a console window.
 void start_logging(const Args& a) {
     if (!a.log.empty()) {
+        gru::keep_old_logs(a.log, 4);   // with the new one that makes five
         if (!std::freopen(a.log.c_str(), "w", stderr)) return;
 #ifdef _WIN32
         _dup2(_fileno(stderr), _fileno(stdout));   // one shared file position, so the two never overwrite each other

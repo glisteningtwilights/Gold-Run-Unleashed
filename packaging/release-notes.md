@@ -9,4 +9,4 @@
 - **GoldRunUnleashed-win64-portable.zip**: portable. Unzip it anywhere you can write to. It tells you when an update is out but does not install one.
 
 ### If something goes wrong
-Open the launcher's **Open logs** button and send `player.log`. It shows how far the game got before it stopped.
+Open the launcher's **Open logs** button and send `player.log`. It shows how far the game got before it stopped. If you have started the game again since, send the one with the date and time of the problem in its name; the last five are kept.
