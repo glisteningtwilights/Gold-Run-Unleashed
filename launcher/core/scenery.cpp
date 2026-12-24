@@ -58,6 +58,7 @@ std::vector<int> sky_row(const Texture& t, float value) {
     for (int i = 0; i < 16; i++) for (int c = 0; c < 3; c++) o.push_back(t.data[(size_t(row) * size_t(t.width) + size_t(i * (t.width - 1) / 15)) * 3 + size_t(c)]); return o;
 }
 int sky_difference(const std::vector<int>& a, const std::vector<int>& b) { if (a.size() != b.size() || a.empty()) return 999; int d = 0; for (size_t i = 0; i < a.size(); i++) d = std::max(d, std::abs(a[i] - b[i])); return d; }
+const std::string kNightLights = "/glow";                                 // in old streets: lit windows and their light on the pavement: the game switched them on at night only, which today's streets do without
 constexpr double kColour = 0.08, kSize = 0.25;                            // less than this is another version of the engine packing the same model
 }  // namespace
 
@@ -150,8 +151,8 @@ std::vector<SceneryLook> Scenery::compare(const std::string& version, const std:
         const bool still = fixed(n);
         if (still && (extra || m.times > 1)) {   // cut up differently: everything old goes into the first model, the others are switched off
             Shape all, current; Shape one; std::map<std::string, Shape> layers; const Part* host = nullptr; for (const Part& p : after) if (p.mesh.id && p.on && d->model(p).coloured() && which(p, d->model(p))) { host = &p; break; }
-            const std::string paint = host ? d->model(*host).material : "";   // see-through things like shadows and light stay layers of their own, in the current game's material of that name
-            for (const Part& p : before) if (coloured(p) && read_shape(was(p).mesh, one)) { const std::string own = was(p).material; const bool same = own == paint || !d->materials.count(own); if (same && own != paint && (p.path.find("shadow") != std::string::npos || p.path.find("glow") != std::string::npos)) continue; Shape& to = same ? all : layers[own]; for (int i = 0; i < m.times; i++) { Matrix w = p.place; w.m[11] += float(i * piece_of(m.old).metres); add_shape(to, one, w); } }
+            const std::string paint = host ? d->model(*host).material : "";   // see-through things like shadows stay layers of their own, in the current game's material of that name
+            for (const Part& p : before) if (coloured(p) && read_shape(was(p).mesh, one)) { const std::string own = was(p).material; if (p.path == kNightLights) continue; const bool same = own == paint || !d->materials.count(own); if (same && own != paint && (p.path.find("shadow") != std::string::npos || p.path.find("glow") != std::string::npos)) continue; Shape& to = same ? all : layers[own]; for (int i = 0; i < m.times; i++) { Matrix w = p.place; w.m[11] += float(i * piece_of(m.old).metres); add_shape(to, one, w); } }
             for (const Part& p : after) if (p.mesh.id && p.on && d->model(p).coloured() && which(p, d->model(p)) && d->model(p).material == paint) { if (read_shape(d->model(p).mesh, one)) add_shape(current, one, p.place); }
             if (host && !all.corners.empty()) {
                 const MeshLook a = mesh_look(make_mesh("", all)), b = mesh_look(make_mesh("", current)); const double c = colour_difference(a, b), s = box_difference(a, b); say("    " + n + ": put together from " + m.old + " x" + std::to_string(m.times) + ", colour " + std::to_string(c) + ", size " + std::to_string(s));
