@@ -311,10 +311,7 @@ void destroy_chain(VkDevice device, Chain& c) {
 
 // Four thin solid bars copied onto the finished frame (the image is in TRANSFER_DST). One buffer of solid colour serves all four.
 void draw_outline(VkCommandBuffer cb, VkDevice device, VkImage dst, VkExtent2D e, VkFormat fmt) {
-    const int W = int(e.width), H = int(e.height), t = std::max(3, H / 180);
-    int x0 = int(g_ol[0] * W), y0 = int(g_ol[1] * H), x1 = int(g_ol[2] * W), y1 = int(g_ol[3] * H);
-    x0 = std::max(0, x0 - t); y0 = std::max(0, y0 - t); x1 = std::min(W, x1 + t); y1 = std::min(H, y1 + t);
-    if (x1 - x0 < 2 * t + 2 || y1 - y0 < 2 * t + 2) return;
+    const int W = int(e.width), H = int(e.height); int box[4], t = 0; if (!outline_box(W, H, box, t)) return; const int x0 = box[0], y0 = box[1], x1 = box[2], y1 = box[3];
     const VkDeviceSize need = VkDeviceSize(4) * t * std::max(W, H);
     if (!g_ol_buf || g_ol_size < need) {
         VkBufferCreateInfo bi{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO}; bi.size = need; bi.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT; bi.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
@@ -356,7 +353,12 @@ uint64_t acquire_slot(Machine& m, Chain& c, uint64_t semaphore, uint64_t fence, 
 
 }  // namespace
 
-void set_vulkan_outline(float x0, float y0, float x1, float y1, bool on) { g_ol[0] = x0; g_ol[1] = y0; g_ol[2] = x1; g_ol[3] = y1; g_ol_on = on; }
+void set_outline(float x0, float y0, float x1, float y1, bool on) { g_ol[0] = x0; g_ol[1] = y0; g_ol[2] = x1; g_ol[3] = y1; g_ol_on = on; }
+bool outline_box(int W, int H, int b[4], int& t) {
+    if (!g_ol_on.load()) return false; t = std::max(3, H / 180);
+    b[0] = std::max(0, int(g_ol[0] * W) - t); b[1] = std::max(0, int(g_ol[1] * H) - t); b[2] = std::min(W, int(g_ol[2] * W) + t); b[3] = std::min(H, int(g_ol[3] * H) + t);
+    return b[2] - b[0] >= 2 * t + 2 && b[3] - b[1] >= 2 * t + 2;
+}
 void set_vulkan_present(int pref) { g_present_pref = pref; }
 void set_vulkan_render_scale(float scale) { g_scale = std::min(std::max(scale, 1.0f), 4.0f); }
 
@@ -479,7 +481,7 @@ void install_vk_scale(Machine& M, bool has_window) {
         VkImageBlit bl{}; bl.srcSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}; bl.dstSubresource = bl.srcSubresource;
         bl.srcOffsets[1] = {int32_t(c.virtual_extent.width), int32_t(c.virtual_extent.height), 1}; bl.dstOffsets[1] = {int32_t(c.real_extent.width), int32_t(c.real_extent.height), 1};
         F.blit(s.cb, blit_from, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &bl, VK_FILTER_LINEAR);
-        if (g_ol_on.load()) draw_outline(s.cb, device, dst, c.real_extent, c.format);
+        draw_outline(s.cb, device, dst, c.real_extent, c.format);
         const bool shot = s.readback_ptr && !g_shot_prefix.empty() && g_shot_count % g_shot_every == 0;
         if (shot) {
             barrier_image(s.cb, dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);

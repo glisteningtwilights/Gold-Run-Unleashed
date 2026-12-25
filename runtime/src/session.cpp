@@ -759,17 +759,17 @@ static bool project_rect(Il2cppBridge& br, Machine& m, uint64_t tr, uint64_t, fl
     float minx = 1e9f, miny = 1e9f, maxx = -1e9f, maxy = -1e9f; for (int c = 0; c < 4; c++) { minx = std::min(minx, nx[c]); maxx = std::max(maxx, nx[c]); miny = std::min(miny, ny[c]); maxy = std::max(maxy, ny[c]); }
     out[0] = minx; out[1] = miny; out[2] = maxx; out[3] = maxy; return true;
 }
-void Session::outline_off() { gru::set_vulkan_outline(0, 0, 0, 0, false); }
+void Session::outline_off() { gru::set_outline(0, 0, 0, 0, false); }
 // Place the outline over the item; it is looked up fresh each time (no handles kept: the game's GC-handle calls return nothing here).
 bool Session::outline_update(uint64_t tr, uint64_t g) {
     Il2cppBridge br(*machine_); float r[4]; const char* why = "";
     static int said = 0; const bool say = said < 120;
     if (!tr || !project_rect(br, *machine_, tr, g, r, &why)) {
-        gru::set_vulkan_outline(0, 0, 0, 0, false);
+        gru::set_outline(0, 0, 0, 0, false);
         static std::string lastwhy; std::string w = tr ? why : "no item"; if (say && w != lastwhy) { said++; std::fprintf(stderr, "[input] outline: cannot place it (%s)\n", w.c_str()); } lastwhy = w; return false; }
     static float last[4] = {-9, -9, -9, -9}; bool moved = false; for (int i = 0; i < 4; i++) if (std::fabs(last[i] - r[i]) > 0.01f) moved = true; for (int i = 0; i < 4; i++) last[i] = r[i];
     if (say && moved) { said++; std::fprintf(stderr, "[input] outline: %s, x %.3f..%.3f y %.3f..%.3f of the screen\n", why, r[0], r[2], r[1], r[3]); }
-    gru::set_vulkan_outline(r[0], r[1], r[2], r[3], true); return true;
+    gru::set_outline(r[0], r[1], r[2], r[3], true); return true;
 }
 void Session::clear_highlight() { outline_off(); hl_node_ = 0; }
 void Session::highlight_tick() {

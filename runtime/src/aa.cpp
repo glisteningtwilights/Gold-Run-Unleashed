@@ -4,6 +4,7 @@
 //    This runs in a private GLES context that shares the engine's context, so none of the engine's GL state is touched.
 //  - Debug messages: in debug mode the host's GL driver reports errors and warnings to the log.
 #include "gru/gles.h"
+#include "gru/vk.h"
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <cstdio>
@@ -33,10 +34,11 @@ struct Gl {
     void (*UseProgram)(GLuint_); GLint_ (*GetUniformLocation)(GLuint_, const char*); void (*Uniform1i)(GLint_, GLint_); void (*Uniform2f)(GLint_, float, float);
     void (*Viewport)(GLint_, GLint_, GLsizei_, GLsizei_); void (*Disable)(GLenum_); void (*DrawArrays)(GLenum_, GLint_, GLsizei_); void (*GenVertexArrays)(GLsizei_, GLuint_*); void (*BindVertexArray)(GLuint_);
     void (*GetIntegerv)(GLenum_, GLint_*); void (*ActiveTexture)(GLenum_); void (*BindFramebuffer)(GLenum_, GLuint_); void (*Flush)(); void (*ColorMask)(unsigned char, unsigned char, unsigned char, unsigned char);
+    void (*Enable)(GLenum_); void (*Scissor)(GLint_, GLint_, GLsizei_, GLsizei_); void (*ClearColor)(float, float, float, float); void (*Clear)(unsigned);
     bool load(GlHost& h) {
 #define L(n) n = reinterpret_cast<decltype(n)>(h.proc("gl" #n)); if (!n) return false;
         L(GenTextures) L(BindTexture) L(TexImage2D) L(TexParameteri) L(CopyTexSubImage2D) L(CreateShader) L(ShaderSource) L(CompileShader) L(GetShaderiv) L(GetShaderInfoLog) L(CreateProgram) L(AttachShader) L(LinkProgram)
-        L(GetProgramiv) L(UseProgram) L(GetUniformLocation) L(Uniform1i) L(Uniform2f) L(Viewport) L(Disable) L(DrawArrays) L(GenVertexArrays) L(BindVertexArray) L(GetIntegerv) L(ActiveTexture) L(BindFramebuffer) L(Flush) L(ColorMask)
+        L(GetProgramiv) L(UseProgram) L(GetUniformLocation) L(Uniform1i) L(Uniform2f) L(Viewport) L(Disable) L(DrawArrays) L(GenVertexArrays) L(BindVertexArray) L(GetIntegerv) L(ActiveTexture) L(BindFramebuffer) L(Flush) L(ColorMask) L(Enable) L(Scissor) L(ClearColor) L(Clear)
 #undef L
         return true; }
 };
@@ -224,6 +226,9 @@ bool present_offscreen(GlHost& host, EGLDisplay dpy, EGLSurface game, void* cfg,
         g.BindFramebuffer(GL_FRAMEBUFFER_, 0); g.Viewport(0, 0, ww, wh);
         float ratio = float(w) / float(ww) > float(h) / float(wh) ? float(w) / float(ww) : float(h) / float(wh); int n = int(ratio + 0.999f); if (n < 1) n = 1; if (n > 4) n = 4;
         g.UseProgram(P.box); g.BindTexture(GL_TEXTURE_2D_, src); g.Uniform1i(P.bx_tex, 0); g.Uniform2f(P.bx_out, float(ww), float(wh)); g.Uniform1i(P.bx_n, n); g.DrawArrays(GL_TRIANGLES_, 0, 3);
+        if (int b[4], t = 0; outline_box(ww, wh, b, t)) {   // around what has the focus: four filled strips, counted from the bottom here
+            g.Enable(GL_SCISSOR_TEST_); g.ClearColor(1.0f, 215 / 255.0f, 40 / 255.0f, 1.0f); auto strip = [&](int x0, int y0, int x1, int y1) { g.Scissor(x0, wh - y1, x1 - x0, y1 - y0); g.Clear(0x4000); };
+            strip(b[0], b[1], b[2], b[1] + t); strip(b[0], b[3] - t, b[2], b[3]); strip(b[0], b[1], b[0] + t, b[3]); strip(b[2] - t, b[1], b[2], b[3]); g.Disable(GL_SCISSOR_TEST_); }
         P.count++;
         if (const char* dump = std::getenv("GRU_PRESENT_DUMP")) if (P.count == (std::getenv("GRU_PRESENT_DUMP_AT") ? std::atol(std::getenv("GRU_PRESENT_DUMP_AT")) : 20) && P.ReadPixels) {
             std::vector<unsigned char> px(size_t(ww) * wh * 4); P.ReadPixels(0, 0, ww, wh, GL_RGBA_, GL_UNSIGNED_BYTE_, px.data());

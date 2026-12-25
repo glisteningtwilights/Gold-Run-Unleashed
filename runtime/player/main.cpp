@@ -527,6 +527,7 @@ int main(int argc, char** argv) {
             else if (st.what == "capture") { if (i == st.frame) gru::request_capture(st.code ? st.code : 30, "/tmp/capture_test"); }
             else if (st.what == "move") { if (i == st.frame) std::fprintf(stderr, "[move %d] -> %d\n", st.code, session.move_character(st.code)); }
             else if (st.what == "pause") { if (i == st.frame) std::fprintf(stderr, "[pause] toggle -> %d\n", session.toggle_pause()); }
+            else if (st.what == "nav") { if (i == st.frame) session.nav_command(st.code); }   // code: 1 up, 2 down, 3 left, 4 right, 5 confirm
             else if (st.what == "type") { if (i == st.frame) session.type(uint32_t(st.code)); }
             else if (st.what == "pad") { if (i == st.frame) session.key(st.code, true, 0, 0, true); if (i == st.frame + 3) session.key(st.code, false, 0, 0, true); }
             else if (st.what == "key") { if (i == st.frame) session.key(st.code, true); if (i == st.frame + 3) session.key(st.code, false); }
@@ -543,7 +544,7 @@ int main(int argc, char** argv) {
         { static long hid = -1; if (gru::g_loading_hidden && hid < 0) hid = i; if (hid >= 0) session.safer_area_kick();
         if (std::getenv("GRU_PROBE") && hid >= 0 && i - hid < 45 && (i - hid) % 3 == 0) session.canvas_probe(); }
         gru::g_ui_settled = true; if (std::getenv("GRU_QUALITY_GUARD") && gru::g_loading_hidden && (i < 600 ? i % 2 == 0 : i % 20 == 0)) session.quality(true);
-        { const auto f0 = Clock::now(); session.frame(); if (Clock::now() - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); } pace(next);
+        { const auto f0 = Clock::now(); session.highlight_tick(); session.frame(); if (Clock::now() - f0 < std::chrono::milliseconds(4)) session.yield_to_background(); } pace(next);
         if (std::getenv("GRU_JAVALOG") && i + 1 == (a.headless_frames ? a.headless_frames : 600)) session.print_java_calls(std::getenv("GRU_JAVALOG"));
         if (!a.il2cpp_eval.empty() && (i == 400 || i == 401)) {   // development aid: "Namespace.Class:static|method|method..." walks a chain of calls and prints the class of each result
             gru::Il2cppBridge br(session.machine()); std::string e = a.il2cpp_eval; size_t c = e.find(':'), bar = e.find('|', c); std::string full = e.substr(0, c); size_t dot = full.rfind('.');
