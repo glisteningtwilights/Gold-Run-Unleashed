@@ -326,9 +326,12 @@ void begin_update_download() {
 void check_for_update(std::string channel) {
     if (channel_of(g_version) == "dev") { PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Dev), 0); return; }
     std::string body, err;
-    const bool nightly = channel == "nightly";   // not among the releases: a file of its own says what the newest one is
-    if (!http_get(nightly ? widen(kNightlyInfoUrl) : std::wstring(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=100"), body, err)) { g_check_error = err; PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
-    if (auto up = pick_update(nightly ? parse_nightly(body) : parse_releases(body), g_version, channel)) PostMessageW(g_win, WM_UPDATE_FOUND, 0, LPARAM(new ReleaseInfo(*up)));
+    const bool nightly = channel == "nightly";   // one rolling release, told apart by the commit its tag points to
+    std::string ref;
+    const bool got = http_get(nightly ? widen(kNightlyReleaseUrl) : std::wstring(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=100"), body, err) && (!nightly || http_get(widen(kNightlyRefUrl), ref, err));
+    if (!got) { g_check_error = err; PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
+    const std::optional<ReleaseInfo> up = nightly ? pick_nightly(parse_nightly(body, ref), g_version, GRU_COMMIT) : pick_update(parse_releases(body), g_version, channel);
+    if (up) PostMessageW(g_win, WM_UPDATE_FOUND, 0, LPARAM(new ReleaseInfo(*up)));
     else PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Yes), 0);
 }
 

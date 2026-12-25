@@ -31,6 +31,5 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.v.outputs.tag }}
         run: |
-          bash scripts/publish-nightly.sh "$TAG"
+          bash scripts/publish-nightly.sh

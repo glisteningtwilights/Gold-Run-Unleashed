@@ -53,22 +53,22 @@ std::vector<ReleaseInfo> parse_releases(const std::string& text) {
     return out;
 }
 
-namespace {
-const char* const kNightlyFiles = "https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/download/nightly/";
-bool plain_exe_name(const std::string& n) {   // a file name and nothing else: it is saved under this name and run
-    if (n.size() < 5 || n.compare(n.size() - 4, 4, ".exe") != 0 || n[0] == '.') return false;
-    return std::all_of(n.begin(), n.end(), [](unsigned char c) { return std::isalnum(c) || c == '.' || c == '-' || c == '_'; });
+std::optional<ReleaseInfo> parse_nightly(const std::string& release_json, const std::string& ref_json) {
+    const json ref = json::parse(ref_json, nullptr, false);
+    if (!ref.is_object() || !ref.contains("object") || !ref["object"].is_object() || !ref["object"].contains("sha") || !ref["object"]["sha"].is_string()) return std::nullopt;
+    const std::string commit = ref["object"]["sha"].get<std::string>(); if (commit.size() < 7) return std::nullopt;
+    const std::vector<ReleaseInfo> one = parse_releases("[" + release_json + "]");
+    if (one.size() != 1 || one[0].setup_url.empty() || one[0].setup_sha256.empty()) return std::nullopt;
+    ReleaseInfo i = one[0]; i.commit = commit; i.tag = "nightly " + commit.substr(0, 7);
+    // The release itself keeps the date it was first made; the installer's date is this build's.
+    const json rel = json::parse(release_json, nullptr, false);
+    for (const auto& a : rel["assets"]) if (a.value("name", "") == i.setup_name && a.contains("updated_at") && a["updated_at"].is_string()) i.published_at = a["updated_at"].get<std::string>();
+    return i;
 }
-}  // namespace
 
-std::vector<ReleaseInfo> parse_nightly(const std::string& text) {
-    const json j = json::parse(text, nullptr, false); if (!j.is_object()) return {};
-    auto str = [&](const char* key) { return j.contains(key) && j[key].is_string() ? j[key].get<std::string>() : std::string(); };
-    ReleaseInfo i; i.tag = str("tag"); i.body = str("body"); i.published_at = str("published_at"); i.setup_sha256 = str("sha256"); i.setup_name = str("setup");
-    if (channel_of(i.tag) != "nightly" || !plain_exe_name(i.setup_name) || i.setup_sha256.empty()) return {};
-    if (j.contains("size") && j["size"].is_number_integer()) i.setup_size = j["size"].get<long long>();
-    i.setup_url = kNightlyFiles + i.setup_name; i.page_url = "https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/tag/nightly"; i.prerelease = true;
-    return {i};
+std::optional<ReleaseInfo> pick_nightly(const std::optional<ReleaseInfo>& nightly, const std::string& current, const std::string& current_commit) {
+    if (!nightly || channel_of(current) == "dev" || (!current_commit.empty() && nightly->commit.rfind(current_commit, 0) == 0)) return std::nullopt;
+    return nightly;
 }
 
 std::optional<ReleaseInfo> pick_update(const std::vector<ReleaseInfo>& rs, const std::string& current, const std::string& channel) {
@@ -83,7 +83,6 @@ std::optional<ReleaseInfo> pick_update(const std::vector<ReleaseInfo>& rs, const
 }
 
 bool is_trusted_download(const std::string& url) {
-    if (url.rfind(kNightlyFiles, 0) == 0) return plain_exe_name(url.substr(std::string(kNightlyFiles).size()));
     return url.rfind("https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/download/", 0) == 0;
 }
 }  // namespace gru_launcher

@@ -43,11 +43,10 @@ int main(int argc, char** argv) {
       ok = ok && channel_of("v1.0.2-pre.20270101000000") == "prerelease" && is_newer("v1.0.2-pre.20270102000000", "v1.0.2-pre.20270101000000") && !is_newer("v1.0.2-pre.20270101000000", "v1.0.2-pre.20270102000000");
       auto three = parse_releases(R"([{"tag_name":"pre-v1.0.1-pre.20270101000000","prerelease":true,"assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"p"}]},{"tag_name":"v1.0.0","assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"s"}]}])");
       auto pre = pick_update(three, "v1.0.0", "prerelease"), back = pick_update(three, "v1.0.1-nightly.20261224073500", "stable"); ok = ok && pre && pre->setup_url == "p" && back && back->setup_url == "s";
-      auto night = parse_nightly(R"({"tag":"v1.0.1-nightly.20261226000000","setup":"GoldRunUnleashed-win64-setup.exe","size":7,"sha256":"ab","body":"notes"})");
-      auto got = pick_update(night, "v1.0.1-nightly.20261224073500", "nightly");
-      ok = ok && got && got->setup_size == 7 && is_trusted_download(got->setup_url) && !pick_update(night, "v1.0.1-nightly.20261226000000", "nightly") && !pick_update(night, "v1.0.0", "stable")
-              && parse_nightly(R"({"tag":"v1.0.1-nightly.20261226000000","setup":"../x.exe","sha256":"ab"})").empty() && parse_nightly("nonsense").empty()
-              && !is_trusted_download("https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/download/nightly/../x.exe");
+      const std::string rel = R"({"tag_name":"nightly","prerelease":true,"assets":[{"name":"GoldRunUnleashed-win64-setup.exe","size":7,"digest":"sha256:ab","browser_download_url":"https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/download/nightly/GoldRunUnleashed-win64-setup.exe"}]})";
+      auto night = parse_nightly(rel, R"({"object":{"sha":"0123456789abcdef"}})"); auto got = pick_nightly(night, "v1.0.1-nightly.20261224073500", "fedcba9");
+      ok = ok && got && got->setup_size == 7 && got->tag == "nightly 0123456" && is_trusted_download(got->setup_url) && !pick_nightly(night, "v1.0.1-nightly.20261224073500", "0123456") && !pick_nightly(night, "dev", "")
+              && !parse_nightly(rel, "{}") && !parse_nightly("nonsense", R"({"object":{"sha":"0123456789abcdef"}})") && !pick_update(parse_releases("[" + rel + "]"), "v1.0.0", "stable") && !is_trusted_download("https://example.com/x.exe");
       std::printf("update logic: %s\n", ok ? "ok" : "FAILED"); if (!ok) return 1; }
     return st.installed ? 0 : 1;
 }
