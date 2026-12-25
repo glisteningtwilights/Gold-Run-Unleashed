@@ -54,7 +54,7 @@ _If you have any issues, please open an issue and attach the latest log which ca
 
 ## Debug Menu
 
-Turn on **Debug menu** on the launcher's Options page, then press **F1** in the game. A menu opens over it where you can give yourself gold bars, diamonds, dynamite, event tokens and power-ups, or change the score multiplier. **F1** or **Esc** closes it, and you can drag it by its title bar. Your save from before the first change is kept in the `backups` folder, and **Import saves** brings it back.
+Turn on **Debug menu** on the launcher's Options page, then press **F1** in the game. A menu opens over it where you can give yourself gold bars, diamonds, dynamite, event tokens and power-ups, or change the score multiplier. During a run, the **Summon** tab puts the tunnel to a side world of your choice on the road ahead. **F1** or **Esc** closes it, and you can drag it by its title bar. Your save from before the first change is kept in the `backups` folder, and **Import saves** brings it back.
 
 ## Requirements
 

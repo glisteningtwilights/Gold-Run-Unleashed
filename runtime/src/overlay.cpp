@@ -21,6 +21,7 @@ std::atomic<bool> g_open{false}, g_wants_text{false};
 std::mutex g_mu;
 struct Event { int type; float x, y; uint32_t code; };   // 0 move, 1 button, 2 wheel, 3 character, 4 key
 std::vector<Event> g_events; std::vector<Change> g_changes; CheatValues g_values;
+SummonState g_summon; std::vector<SummonRequest> g_asked;
 float g_rect[4] = {0, 0, 0, 0};
 long long g_amount[kCount];
 float g_scale = 0, g_font_size = 13;
@@ -57,15 +58,35 @@ void currency_tab() {
     ImGui::EndTable();
 }
 
+void summon(Summon what, int world) {
+    { std::lock_guard<std::mutex> l(g_mu); g_asked.push_back({what, world}); }
+    set_open(false);   // back to the run, to see it arrive
+}
+
+void summon_tab() {
+    SummonState now; { std::lock_guard<std::mutex> l(g_mu); now = g_summon; }
+    const float em = ImGui::GetFontSize();
+    if (!now.in_run) { ImGui::TextUnformatted("Start a run first, then press F1 again."); return; }
+    ImGui::SeparatorText("Side world tunnel");
+    ImGui::BeginDisabled(!now.main_road);
+    for (int i = 0; i < int(now.worlds.size()); i++) {
+        if (i % 3) ImGui::SameLine();
+        ImGui::PushID(i); if (ImGui::Button(now.worlds[size_t(i)].c_str(), {10 * em, 0})) summon(Summon::SideWorld, i); ImGui::PopID();
+    }
+    ImGui::EndDisabled();
+    ImGui::Spacing();
+    ImGui::TextUnformatted(now.main_road ? "Resume, then look for the tunnel with the green arrow and run into it." : "A tunnel can only be asked for while running on the main road.");
+}
+
 void menu() {
     ImGui::SetNextWindowPos({16 * g_scale, 48 * g_scale}, ImGuiCond_FirstUseEver);
     bool keep = true;
     ImGui::Begin("Debug menu (F1)", &keep, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
     if (ImGui::BeginTabBar("tabs")) {
-        if (ImGui::BeginTabItem("Currency")) { currency_tab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Currency")) { currency_tab(); ImGui::Spacing(); ImGui::TextDisabled("Your save is backed up before the first change."); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Summon")) { summon_tab(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
-    ImGui::Spacing(); ImGui::TextDisabled("Your save is backed up before the first change.");
     const ImVec2 at = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
     { std::lock_guard<std::mutex> l(g_mu); g_rect[0] = at.x; g_rect[1] = at.y; g_rect[2] = at.x + size.x; g_rect[3] = at.y + size.y; }
     ImGui::End();
@@ -87,6 +108,8 @@ bool over(float x, float y) { std::lock_guard<std::mutex> l(g_mu); return g_open
 bool wants_text() { return g_open && g_wants_text; }
 std::vector<Change> changes() { std::vector<Change> out; std::lock_guard<std::mutex> l(g_mu); out.swap(g_changes); return out; }
 void show(const CheatValues& now) { std::lock_guard<std::mutex> l(g_mu); g_values = now; }
+std::vector<SummonRequest> summons() { std::vector<SummonRequest> out; std::lock_guard<std::mutex> l(g_mu); out.swap(g_asked); return out; }
+void show_summon(const SummonState& now) { std::lock_guard<std::mutex> l(g_mu); g_summon = now; }
 
 namespace detail {
 void init_context() {

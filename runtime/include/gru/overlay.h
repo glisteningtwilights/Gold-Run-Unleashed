@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <vector>
 #include "gru/cheats.h"
+#include "gru/summon.h"
 #include <vulkan/vulkan_core.h>
 
 namespace gru {
@@ -26,6 +27,9 @@ bool wants_text();              // is a number being typed?
 // What was asked for since the last call, and the balances to show.
 std::vector<Change> changes();
 void show(const CheatValues& now);
+struct SummonRequest { Summon what; int world; };
+std::vector<SummonRequest> summons();
+void show_summon(const SummonState& now);
 
 // Drawing, on the thread that presents. Does nothing while the menu is closed.
 void draw_gl(GlHost& host, int width, int height);

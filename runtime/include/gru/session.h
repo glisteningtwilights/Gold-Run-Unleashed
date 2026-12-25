@@ -3,6 +3,7 @@
 #include <array>
 #include "gru/android_java.h"
 #include "gru/cheats.h"
+#include "gru/summon.h"
 #include "gru/jni.h"
 #include "gru/machine.h"
 #include <functional>
@@ -70,6 +71,9 @@ public:
     bool errors_patched_ = false, city_snow_ = true; std::string event_plan_;
     void patch_tick();                  // call every half second or so once the game is showing: applies / undoes the patches as the window shape changes
     void event_screens_tick();          // the part of it for the event screens; cheap enough to be called often while g_screen_soon counts down
+    SummonState summon_state();   // the debug menu's Summon tab (summon.cpp)
+    bool summon(Summon what, int world);
+    void summon_tick();
     CheatValues cheat_values();   // for the debug menu
     bool cheat(int item, long long amount, bool set);   // item: an index into kCheatItems; set = make it this much, else add this much
     void ui_probe();
