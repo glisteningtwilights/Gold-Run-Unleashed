@@ -36,6 +36,7 @@ _If you have any issues, please open an issue and attach the latest log which ca
 | Head Start | H |
 | Hit Roy Rakoon | R |
 | Select Character/Mobility | B |
+| Debug Menu | F1 |
 
 **Controller:**
 | Action | Keybind |
