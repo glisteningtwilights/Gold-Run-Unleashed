@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
-constexpr int kBuild = 34;   // raise when build_assets makes something different from the same choices
-constexpr int kFormat = 33;   // raise when an import finds or keeps more than before
+constexpr int kBuild = 35;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 34;   // raise when an import finds or keeps more than before
 const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
@@ -73,7 +73,7 @@ Placed get_placed(const json& j) { Placed t; t.kind = j.at(0); t.prefab = j.at(1
 // A look in one file: a description, then everything it consists of, one after another.
 bool save_look(const fs::path& p, const SceneryLook& l) {
     json parts = json::array(), clips = json::array(); Bytes all; auto add = [&](const Bytes& b) { all.insert(all.end(), b.begin(), b.end()); return b.size(); };
-    for (auto& s : l.parts) parts.push_back({{"prefab", s.prefab}, {"path", s.path}, {"size", add(s.mesh)}, {"sky", s.sky.colours}, {"wide", s.sky.wide}, {"from", s.sky.from}, {"layers", s.layers}}); for (auto& [n, c] : l.clips) { const size_t a = add(c.object), b = add(c.sound); clips.push_back({{"path", n}, {"object", a}, {"sound", b}}); }
+    for (auto& s : l.parts) parts.push_back({{"prefab", s.prefab}, {"path", s.path}, {"size", add(s.mesh)}, {"sky", s.sky.colours}, {"wide", s.sky.wide}, {"from", s.sky.from}, {"layers", s.layers}, {"own", s.own}}); for (auto& [n, c] : l.clips) { const size_t a = add(c.object), b = add(c.sound); clips.push_back({{"path", n}, {"object", a}, {"sound", b}}); }
     json textures = json::array(), pieces = json::array(); for (auto& t : l.textures) textures.push_back({{"name", t.name}, {"width", t.width}, {"height", t.height}, {"format", t.format}, {"mips", t.mips}, {"size", add(t.data)}}); for (auto& r : l.pieces) { json things = json::array(); for (auto& t : r.things) things.push_back(put_placed(t)); pieces.push_back({{"name", r.name}, {"lanes", r.lanes}, {"things", things}}); }
     const size_t lost = l.lost ? add(pack(*l.lost)) : 0;
     const std::string head = json{{"lost", lost}, {"textures", textures}, {"pieces", pieces}, {"parts", parts}, {"clips", clips}, {"events", l.events}, {"music", l.music}, {"world", l.world}, {"fog", l.fog}, {"view", l.view}}.dump(); Bytes o; for (int i = 0; i < 4; i++) o.push_back(uint8_t(head.size() >> (8 * i))); o.insert(o.end(), head.begin(), head.end()); o.insert(o.end(), all.begin(), all.end()); return write_file(p, o.data(), o.size());
@@ -82,7 +82,7 @@ bool load_look(const fs::path& p, SceneryLook& l) {
     std::ifstream f(p, std::ios::binary); const Bytes b((std::istreambuf_iterator<char>(f)), {}); if (b.size() < 4) return false; const size_t n = size_t(b[0]) | size_t(b[1]) << 8 | size_t(b[2]) << 16 | size_t(b[3]) << 24; if (n > b.size() - 4) return false;
     try {
         const json j = json::parse(b.begin() + 4, b.begin() + 4 + std::ptrdiff_t(n)); size_t at = 4 + n; auto take = [&](size_t k) { if (k > b.size() - at) throw std::runtime_error("cut short"); Bytes o(b.begin() + std::ptrdiff_t(at), b.begin() + std::ptrdiff_t(at + k)); at += k; return o; };
-        for (auto& s : j.at("parts")) l.parts.push_back({s.at("prefab"), s.at("path"), take(s.at("size")), {s.at("sky").get<std::vector<int>>(), s.at("wide"), s.at("from")}, s.at("layers").get<std::vector<std::string>>()}); for (auto& c : j.at("clips")) { Clip x; x.object = take(c.at("object")); x.sound = take(c.at("sound")); l.clips[c.at("path")] = std::move(x); }
+        for (auto& s : j.at("parts")) l.parts.push_back({s.at("prefab"), s.at("path"), take(s.at("size")), {s.at("sky").get<std::vector<int>>(), s.at("wide"), s.at("from")}, s.at("layers").get<std::vector<std::string>>(), s.at("own")}); for (auto& c : j.at("clips")) { Clip x; x.object = take(c.at("object")); x.sound = take(c.at("sound")); l.clips[c.at("path")] = std::move(x); }
         for (auto& t : j.at("textures")) { Texture x{t.at("name"), t.at("width"), t.at("height"), t.at("format"), t.at("mips"), {}}; x.data = take(t.at("size")); l.textures.push_back(std::move(x)); } for (auto& r : j.at("pieces")) { RunPiece x; x.name = r.at("name"); x.lanes = r.at("lanes").get<std::vector<float>>(); for (auto& t : r.at("things")) x.things.push_back(get_placed(t)); l.pieces.push_back(std::move(x)); }
         l.events = j.at("events").get<std::vector<std::string>>(); l.music = j.at("music").get<std::vector<std::string>>(); l.world = j.at("world"); l.fog = j.at("fog").get<std::vector<float>>(); l.view = j.at("view"); if (const size_t lost = j.at("lost")) { l.lost = std::make_shared<LostWorld>(); if (!unpack(take(lost), *l.lost)) return false; } return true;
     } catch (const std::exception&) { return false; }

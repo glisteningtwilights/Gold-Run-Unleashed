@@ -41,11 +41,14 @@ bool read_shape(const Bytes& converted_mesh, Shape& out, bool any = false);   //
 std::vector<Shape> read_layers(const Bytes& converted_mesh);               // the same with its layers apart
 void add_shape(Shape& to, const Shape& what, const Matrix& where);
 Bytes make_mesh(const std::string& name, const std::vector<Shape>& layers);   // one layer for each material
+struct Bend { Bytes bones; std::vector<float> share; std::vector<uint32_t> which; uint32_t switches = 0; };   // how a model bends: its bones as the engine writes them; for each point two bones, and how much each of them counts
+bool read_bent(const uint8_t* object, size_t size, const FindBytes& other, Shape& out, Bend& bend);   // a Mesh object with bones; only one that is not packed, from Unity 2020 on
+Bytes make_bent(const std::string& name, const std::vector<Shape>& layers, const Bend& bend);   // all layers with the same bones; `share` and `which` for all their points, one layer after another
 inline Bytes make_mesh(const std::string& name, const Shape& shape) { return make_mesh(name, std::vector<Shape>{shape}); }
 
 // The objects in a file that are not in another one, by name in small letters, with everything in them. A second one of the same name is "name~2".
 struct Ref { std::string file; int64_t id = 0; };                       // file as in `others`, or "" for the same one
-struct Part { std::string path; int64_t object = 0; uint64_t active = 0; bool on = true; Ref mesh, material; uint64_t painted = 0; Matrix place; };   // path: "" for the outer one, "/a/b#1" further in; active: where in the file it is switched on; mesh.id 0: shows none; painted: where the material's id is; place: within the outer one
+struct Part { std::string path; int64_t object = 0; uint64_t active = 0; bool on = true; Ref mesh, material; uint64_t painted = 0; Matrix place; int64_t bent = 0; };   // path: "" for the outer one, "/a/b#1" further in; active: where in the file it is switched on; mesh.id 0: shows none; painted: where the material's id is; place: within the outer one; bent: what draws a model with bones there, which is not in `mesh`
 std::map<std::string, std::vector<Part>> prefabs(const Bytes& file, const UnityFile& f, const std::function<bool(const std::string&)>& wanted);
 
 struct Clip { Bytes object, sound; };                                    // an AudioClip, which has been the same in all versions, and the recording it plays

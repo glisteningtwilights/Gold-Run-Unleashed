@@ -75,7 +75,7 @@ UnityFile read_unity_file(const uint8_t* file, size_t size) {
 
 namespace {
 void put_le(Bytes& o, uint64_t v, int bytes) { for (int i = 0; i < bytes; i++) o.push_back(uint8_t(v >> (8 * i))); }
-struct MeshParts { std::string name; Bytes pieces, plain, packed, box; uint32_t count = 0, usage = 0, switches = 0; size_t colours = 0; bool open = false, wide = false; std::string outside; uint64_t from = 0; uint32_t bytes = 0; };   // pieces: the sub-meshes as the current version writes them; plain: triangles and corners that are not packed; colours: where in `packed` they are; open: nothing is packed; outside, from, bytes: where the corners are if they are in another file; wide: 32-bit corner numbers
+struct MeshParts { std::string name; Bytes pieces, plain, packed, box, bones; uint32_t count = 0, usage = 0, switches = 0; size_t colours = 0; bool open = false, wide = false; std::string outside; uint64_t from = 0; uint32_t bytes = 0; };   // pieces: the sub-meshes as the current version writes them; plain: triangles and corners that are not packed; colours: where in `packed` they are; open: nothing is packed; outside, from, bytes: where the corners are if they are in another file; wide: 32-bit corner numbers
 void skip_list(Reader& r, size_t each) { const uint32_t n = r.le<uint32_t>(); r.need(size_t(n) * each); r.at += size_t(n) * each; r.align(); }
 bool mesh_parts(const uint8_t* p, size_t n, int layout, MeshParts& m, Bytes* bone = nullptr) {   // like textures: each arrangement is tried and must fit to the last byte
     try {
@@ -108,7 +108,7 @@ std::string small(std::string s) { for (char& c : s) if (c >= 'A' && c <= 'Z') c
 namespace {
 Bytes write_mesh(const MeshParts& m) {
     Bytes o; put_le(o, m.name.size(), 4); o.insert(o.end(), m.name.begin(), m.name.end()); while (o.size() % 4) o.push_back(0);
-    put_le(o, m.count, 4); o.insert(o.end(), m.pieces.begin(), m.pieces.end()); for (int i = 0; i < 9; i++) put_le(o, 0, 4);   // no shapes, no bones
+    put_le(o, m.count, 4); o.insert(o.end(), m.pieces.begin(), m.pieces.end()); for (int i = 0; i < 4; i++) put_le(o, 0, 4); if (m.bones.empty()) for (int i = 0; i < 5; i++) put_le(o, 0, 4); else o.insert(o.end(), m.bones.begin(), m.bones.end());   // no shapes; bones
     put_le(o, m.switches, 4); put_le(o, m.wide, 4); o.insert(o.end(), m.plain.begin(), m.plain.end());   // how it is packed and kept
     o.insert(o.end(), m.packed.begin(), m.packed.end()); o.insert(o.end(), m.box.begin(), m.box.end()); put_le(o, m.usage, 4); put_le(o, 30, 4); put_le(o, 0, 4); put_le(o, 0, 4);
     put_le(o, 0x3f800000, 4); put_le(o, 0x3f800000, 4); for (int i = 0; i < 4; i++) put_le(o, 0, 4); return o;
@@ -202,8 +202,29 @@ Bytes make_mesh(const std::string& name, const std::vector<Shape>& layers) {
     m.packed.assign(164, 0); m.box = box; m.wide = wide == 4; return write_mesh(m);
 }
 
+bool read_bent(const uint8_t* p, size_t n, const FindBytes& other, Shape& out, Bend& bend) {
+    out = {}; bend = {}; try {
+        Reader r{p, n}; r.text(); const uint32_t layers = r.le<uint32_t>(); if (!layers || layers > 64) return false; r.skip(48 * layers); for (int i = 0; i < 4; i++) if (r.le<uint32_t>()) return false; const size_t from = r.at;   // its bones are taken out, and what is left is read like any other
+        const uint32_t bones = r.le<uint32_t>(); if (!bones || bones > 200) return false; r.skip(64 * bones); if (r.le<uint32_t>() != bones) return false; r.skip(4 * bones + 4); if (r.le<uint32_t>() != bones) return false; r.skip(24 * bones); if (r.le<uint32_t>()) return false; bend.bones.assign(p + from, p + r.at);
+        Bytes plain(p, p + from); plain.insert(plain.end(), 20, 0); plain.insert(plain.end(), p + r.at, p + n); MeshParts m; if ((!mesh_parts(plain.data(), plain.size(), 6000, m) && !mesh_parts(plain.data(), plain.size(), 2020, m)) || !m.open) return false; const Bytes whole = finish_mesh(m, other); if (whole.empty() || !mesh_parts(whole.data(), whole.size(), 6000, m)) return false; bend.switches = m.switches;
+        Reader v{m.plain.data(), m.plain.size()}; const uint32_t held = v.le<uint32_t>(); v.need(held); const uint8_t* tri = v.p + v.at; v.skip(held); v.align(); const uint32_t points = v.le<uint32_t>(); if (v.le<uint32_t>() != 14) return false; const uint8_t* k = v.p + v.at; v.skip(56); const uint32_t bytes = v.le<uint32_t>(); v.need(bytes); const uint8_t* d = v.p + v.at;
+        static const int sizes[12] = {4, 2, 1, 1, 2, 2, 1, 1, 2, 2, 4, 4}; size_t each[4] = {}, start[4] = {}; for (int i = 0; i < 14; i++) if (const int many = k[4 * i + 3] & 15) { if (k[4 * i] > 3 || k[4 * i + 2] > 11) return false; each[k[4 * i]] = std::max(each[k[4 * i]], k[4 * i + 1] + size_t(many * sizes[k[4 * i + 2]])); } size_t end = 0; for (int s = 0; s < 4; s++) { start[s] = end = (end + 15) / 16 * 16; end += each[s] * points; }   // several rows of data, one behind the other
+        auto kind = [&](int i, int format, int many) { return (k[4 * i + 3] & 15) == many && k[4 * i + 2] == format; }; auto at = [&](int i, size_t point) { return d + start[k[4 * i]] + point * each[k[4 * i]] + k[4 * i + 1]; };
+        if (!points || end > bytes || !kind(0, 0, 3) || (!kind(4, 0, 2) && !kind(4, 1, 2)) || !kind(12, 0, 2) || !kind(13, 10, 2)) return false; out.places.resize(size_t(points) * 3); out.colours.resize(points, 0xffffffffu); out.picture.resize(size_t(points) * 2); bend.share.resize(size_t(points) * 2); bend.which.resize(size_t(points) * 2);
+        for (size_t i = 0; i < points; i++) { std::memcpy(&out.places[i * 3], at(0, i), 12); if (kind(4, 0, 2)) std::memcpy(&out.picture[i * 2], at(4, i), 8); else for (size_t c = 0; c < 2; c++) out.picture[i * 2 + c] = half(uint16_t(at(4, i)[c * 2] | at(4, i)[c * 2 + 1] << 8)); std::memcpy(&bend.share[i * 2], at(12, i), 8); std::memcpy(&bend.which[i * 2], at(13, i), 8); if (kind(3, 2, 4)) std::memcpy(&out.colours[i], at(3, i), 4); if (bend.which[i * 2] >= bones || bend.which[i * 2 + 1] >= bones) return false; }
+        Reader s{m.pieces.data(), m.pieces.size()}; const uint32_t wide = m.wide ? 4 : 2; for (uint32_t i = 0; i < m.count; i++) { const uint32_t first = s.le<uint32_t>(), count = s.le<uint32_t>(), type = s.le<uint32_t>(), base = s.le<uint32_t>(); s.skip(32); if (type || count % 3 || uint64_t(first) + uint64_t(count) * wide > held) return false; for (uint32_t c = 0; c < count; c++) { uint32_t x = 0; std::memcpy(&x, tri + first + c * wide, wide); if (x + base >= points) return false; out.corners.push_back(x + base); } }
+        return !out.corners.empty();
+    } catch (const std::runtime_error&) { return false; }
+}
+Bytes make_bent(const std::string& name, const std::vector<Shape>& layers, const Bend& bend) {
+    const Bytes plain = make_mesh(name, layers); MeshParts m; if (!mesh_parts(plain.data(), plain.size(), 6000, m)) return {}; Shape s; for (auto& l : layers) add_shape(s, l, Matrix()); const size_t n = s.colours.size(); if (s.picture.size() != n * 2 || bend.share.size() != n * 2 || bend.which.size() != n * 2) return {};
+    Reader r{m.plain.data(), m.plain.size()}; skip_list(r, 1); m.plain.resize(r.at); put_le(m.plain, n, 4); put_le(m.plain, 14, 4); for (int k = 0; k < 14; k++) put_le(m.plain, k == 0 ? 0x03000000u : k == 3 ? 0x04020001u : k == 4 ? 0x02000401u : k == 12 ? 0x02000002u : k == 13 ? 0x020a0802u : 0, 4);   // three rows: places; colours and the picture; bones
+    Bytes d; auto add = [&](const void* x, size_t size) { const auto* b = static_cast<const uint8_t*>(x); d.insert(d.end(), b, b + size); }; add(s.places.data(), n * 12); while (d.size() % 16) d.push_back(0); for (size_t i = 0; i < n; i++) { add(&s.colours[i], 4); add(&s.picture[i * 2], 8); } while (d.size() % 16) d.push_back(0); for (size_t i = 0; i < n; i++) { add(&bend.share[i * 2], 8); add(&bend.which[i * 2], 8); }
+    put_le(m.plain, d.size(), 4); m.plain.insert(m.plain.end(), d.begin(), d.end()); while (m.plain.size() % 4) m.plain.push_back(0); m.bones = bend.bones; m.switches = bend.switches; return write_mesh(m);
+}
+
 std::map<std::string, std::vector<Part>> prefabs(const Bytes& file, const UnityFile& f, const std::function<bool(const std::string&)>& wanted) {
-    struct Thing { std::string name; uint64_t active = 0; bool on = true; Ref mesh, material; uint64_t painted = 0; }; struct Place { int64_t thing = 0, in = 0; std::vector<int64_t> parts; Matrix at; };
+    struct Thing { std::string name; uint64_t active = 0; bool on = true; Ref mesh, material; uint64_t painted = 0; int64_t bent = 0; }; struct Place { int64_t thing = 0, in = 0; std::vector<int64_t> parts; Matrix at; };
     std::map<int64_t, Thing> things; std::map<int64_t, Place> places; std::set<int64_t> materials; for (auto& o : f.objects) if (o.type == 21) materials.insert(o.id);
     for (auto& o : f.objects) try {
         Reader r{file.data() + o.start, o.size};
@@ -216,6 +237,7 @@ std::map<std::string, std::vector<Part>> prefabs(const Bytes& file, const UnityF
         for (const size_t at : {f.old ? size_t(56) : size_t(72), size_t(68), size_t(64), size_t(60)}) try {
             Reader r{file.data() + o.start, o.size}; r.skip(4); const auto t = things.find(r.le<int64_t>()); if (t == things.end()) break; r.at = at; const uint32_t n = r.le<uint32_t>(); const int32_t where = r.le<int32_t>(); const int64_t id = r.le<int64_t>();
             if (!n || n > 8 || !id || where < 0 || size_t(where) > f.others.size() || (!where && !materials.count(id))) continue; t->second.material = {where ? f.others[size_t(where) - 1] : "", id}; t->second.painted = where ? 0 : o.start + at + 8; break; } catch (const std::runtime_error&) {}
+    } else if (o.type == 137) { if (o.size > 12) if (const auto t = things.find(Reader{file.data() + o.start + 4, 8}.le<int64_t>()); t != things.end()) t->second.bent = o.id;
     } else if (o.type == 33) try {   // MeshFilter: whose, and which mesh
         Reader r{file.data() + o.start, o.size}; if (r.le<int32_t>()) continue; const auto t = things.find(r.le<int64_t>()); const int32_t where = r.le<int32_t>(); const int64_t id = r.le<int64_t>(); if (t == things.end() || !id || where < 0 || size_t(where) > f.others.size()) continue;
         t->second.mesh = {where ? f.others[size_t(where) - 1] : "", id}; } catch (const std::runtime_error&) {}
@@ -223,7 +245,7 @@ std::map<std::string, std::vector<Part>> prefabs(const Bytes& file, const UnityF
     for (auto& [id, p] : places) if (!p.in) if (const auto t = things.find(p.thing); t != things.end() && wanted(t->second.name)) {
         std::vector<Part> parts; std::function<void(int64_t, const std::string&, const Matrix&, int)> walk = [&](int64_t at, const std::string& path, const Matrix& in, int deep) {
             const auto q = places.find(at); if (q == places.end() || deep > 40) return; const auto x = things.find(q->second.thing); if (x == things.end()) return;
-            const Matrix here = deep ? in * q->second.at : Matrix(); parts.push_back({path, q->second.thing, x->second.active, x->second.on, x->second.mesh, x->second.material, x->second.painted, here}); std::map<std::string, int> seen;
+            const Matrix here = deep ? in * q->second.at : Matrix(); parts.push_back({path, q->second.thing, x->second.active, x->second.on, x->second.mesh, x->second.material, x->second.painted, here, x->second.bent}); std::map<std::string, int> seen;
             for (int64_t c : q->second.parts) { const auto cp = places.find(c); const auto ct = cp == places.end() ? things.end() : things.find(cp->second.thing); if (ct == things.end()) continue; const int n = seen[ct->second.name]++;
                 walk(c, path + "/" + ct->second.name + (n ? "#" + std::to_string(n) : ""), here, deep + 1); } };
         walk(id, "", Matrix(), 0); std::string name = t->second.name; for (int n = 2; out.count(name); n++) name = t->second.name + "~" + std::to_string(n); out[name] = std::move(parts); }

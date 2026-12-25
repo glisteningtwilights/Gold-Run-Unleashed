@@ -11,7 +11,7 @@
 namespace gru_launcher {
 
 struct Sky { std::vector<int> colours; float wide = 1, from = 0; };         // from the horizon up: 16 colours, and which stretch of them shows
-struct SceneryPart { std::string prefab, path; Bytes mesh; Sky sky; std::vector<std::string> layers = {}; };   // path as in Part; neither mesh nor sky: to be switched off; layers: the materials of the mesh's further layers, by name
+struct SceneryPart { std::string prefab, path; Bytes mesh; Sky sky; std::vector<std::string> layers = {}; bool own = false; };   // path as in Part; neither mesh nor sky: to be switched off; layers: the materials of the mesh's further layers, by name; own: of all its layers, and the mesh that is there now stays for others
 struct SceneryLook {
     std::string id, category, name;                                       // "city-halloween", "City themes", "Halloween"
     std::vector<SceneryPart> parts;
