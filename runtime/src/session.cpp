@@ -121,6 +121,7 @@ void Session::resize(int width, int height) {
     std::fprintf(stderr, "[gru] window resized to %dx%d\n", width, height);
     if (recreate_) machine_->call(recreate_, {jvm_->env(), player_, 0, jvm_->new_instance("android/view/Surface")});
     if (wide_) widescreen(true);   // the cameras work their shape out again for the new window
+    g_screen_soon = 24;
 }
 
 void Session::close() {
@@ -184,7 +185,7 @@ void Session::trace_format_errors() {
     if (!code || mem.read<uint32_t>(code) != 0xF81E0FFEu || mem.read<uint32_t>(code + 4) != 0xA9014FF4u || mem.read<uint32_t>(code + 8) != 0x36000220u || mem.read<uint32_t>(code + 12) != 0xAA0103E0u) {
         std::fprintf(stderr, "[gru] format errors will not be traced: the game is not as expected\n"); return; }
     const uint64_t base = code - rva;
-    fix_animation_loops(base); keep_animations_loaded(base);
+    fix_animation_loops(base); keep_animations_loaded(base); notice_new_screens(base);
     machine_->add_shim("gru_format_error", [base](Machine& m, const uint64_t* a) -> uint64_t {   // (-, -, stack pointer, return address)
         static int reports = 0; if (reports >= 8) return 0; reports++;
         std::string out = "[game] a number could not be read; called from libil2cpp+0x"; char b[24];
@@ -496,6 +497,7 @@ void Session::patch_tick() {
     if (!patches_ || !wide_) return;
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     { static int tick = 0; if (std::getenv("GRU_UI_TREE") && ++tick % 6 == 0) ui_tree_dump(*machine_, patch_buf_); }
+    event_screens_tick();
     uint64_t obj = br.klass("UnityEngine", "Object"), group = br.klass("UnityEngine.UI", "HorizontalLayoutGroup");
     uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !group) return;
     if (!patch_buf_) patch_buf_ = machine_->alloc(64);
