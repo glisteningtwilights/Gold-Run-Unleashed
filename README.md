@@ -52,6 +52,10 @@ _If you have any issues, please open an issue and attach the latest log which ca
 
 **Export saves** on the launcher's home page puts your progress in a single `.zip` file, and **Import saves** loads one back in. Close the game first. Importing replaces your current progress, but a copy of it is kept in the `backups` folder in case you want it back.
 
+## Debug Menu
+
+Turn on **Debug menu** on the launcher's Options page, then press **F1** in the game to give yourself gold bars, diamonds, dynamite, event tokens and power-ups, or to change the score multiplier. Your save from before the first change is kept in the `backups` folder, and **Import saves** brings it back.
+
 ## Requirements
 
 - Windows 10 or 11, 64-bit

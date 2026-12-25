@@ -26,6 +26,7 @@ struct LauncherSettings {
     std::string accent = "blue";        // "blue", "teal", "green", "violet", "coral" or "gold"
     bool discord_presence = true;       // on by default, can be turned off
     bool debug_console = false;         // open a console window with live log output while the game runs
+    bool debug_menu = false;            // F1 in the game opens a menu of cheats
     std::string ads = "ask", purchases = "ask";   // what a "watch ad" or buy button does: "ask" first, "give" the reward or item, or "off" (as without a connection)
     bool auto_update = true;            // look for a newer release at start; the installed version also installs it
     std::string update_channel;         // "stable" or "nightly"; empty follows the kind of build that is running

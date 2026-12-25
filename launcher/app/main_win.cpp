@@ -41,7 +41,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabAssets, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kReloadAssets, kCarnival, kFireworks, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kQuestItems, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPicks, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kReloadAssets, kCarnival, kFireworks, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kQuestItems, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPicks, kSideWorld, kSideWorldEnd = kSideWorld + 20, kDebugMenu, kHeading = 1 };
 constexpr UINT WM_ASSETS_PROGRESS = WM_APP + 8, WM_ASSETS_DONE = WM_APP + 9;
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
@@ -507,6 +507,7 @@ void read_controls() {   // only controls that are on screen are read; everythin
     read_events();
     if (has(kDiscord)) g_set.discord_presence = checked(kDiscord);
     if (has(kDebug)) g_set.debug_console = checked(kDebug);
+    if (has(kDebugMenu)) g_set.debug_menu = checked(kDebugMenu);
     if (has(kAutoUpdate)) g_set.auto_update = checked(kAutoUpdate);
     if (has(kChannel)) g_set.update_channel = sel(kChannel) == 1 ? "nightly" : "stable";
     static const char* offers[] = {"give", "ask", "off"};   // Instant, Ask, Offline
@@ -532,6 +533,8 @@ std::filesystem::path ensure_icon() {
     mz_zip_reader_end(&z); return out;
 }
 
+std::wstring time_now(const wchar_t* format) { SYSTEMTIME t; GetLocalTime(&t); wchar_t b[64]; swprintf(b, 64, format, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); return b; }
+
 HANDLE g_game = nullptr; DWORD g_game_pid = 0; ULONGLONG g_stop_asked = 0;
 bool game_running() { if (!g_game) return false; if (WaitForSingleObject(g_game, 0) == WAIT_TIMEOUT) return true; CloseHandle(g_game); g_game = nullptr; return false; }
 void update_play() {   // one game at a time: while it runs the big button stops it
@@ -553,6 +556,12 @@ void play() {
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + (swapped.empty() ? L"" : L"\" --assets \"" + swapped.wstring()) + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
         L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (plan ? L" --event-plan \"" + events_file(g_layout).wstring() + L"\"" : L"") + L" --ads " + widen(g_set.ads) + L" --purchases " + widen(g_set.purchases) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"") + (loading.empty() ? L"" : L" --loading \"" + loading.wstring() + L"\"") + (city_has_snow(g_layout, g_assets) ? L"" : L" --no-city-snow");
+    if (g_set.debug_menu) {   // the saves as they are now: the game keeps this copy when the first cheat is used
+        const std::filesystem::path now = g_layout.cache() / L"before-cheats.zip"; std::error_code none; std::filesystem::remove(now, none); std::filesystem::create_directories(g_layout.backups(), none);
+        std::string why;
+        if (has_saves(g_layout) && !export_saves(g_layout, now, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), why)) MessageBoxW(g_win, widen("The debug menu is off this time, because your save could not be backed up first: " + why).c_str(), L"Debug menu", MB_ICONWARNING);
+        else cmd += L" --debug-menu --cheat-backup \"" + now.wstring() + L"\" \"" + (g_layout.backups() / (L"Before cheats " + time_now(L"%04d-%02d-%02d %02d-%02d-%02d") + L".zip")).wstring() + L"\"";
+    }
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
@@ -571,7 +580,6 @@ void start_install() {
 }
 
 // ---- save backups
-std::wstring time_now(const wchar_t* format) { SYSTEMTIME t; GetLocalTime(&t); wchar_t b[64]; swprintf(b, 64, format, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); return b; }
 bool saves_free() {   // the game keeps its save in memory and writes it as it goes, so it must be closed (also one that an earlier launcher started)
     if (!game_running() && !FindWindowW(L"GoldRunUnleashedWindow", nullptr)) return true;
     MessageBoxW(g_win, L"Close the game first, then try again.", L"Gold Run: Unleashed", MB_ICONINFORMATION); return false;
@@ -620,7 +628,7 @@ void draw_button(const DRAWITEMSTRUCT* d) {
         if (on) { RECT u{r.left + S(10), r.bottom - S(3), r.right - S(10), r.bottom}; HBRUSH b = CreateSolidBrush(g_p.accent); FillRect(dc, &u, b); DeleteObject(b); }
         return;
     }
-    if (id == kVsync || id == kWide || id == kWidePatches || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDiscord || id == kAutoUpdate) {   // checkbox
+    if (id == kVsync || id == kWide || id == kWidePatches || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDebugMenu || id == kDiscord || id == kAutoUpdate) {   // checkbox
         FillRect(dc, &r, g_bg_brush); bool on = GetWindowLongPtrW(d->hwndItem, GWLP_USERDATA) != 0;
         int bs = S(16), top = (r.bottom - r.top - bs) / 2; RECT box{r.left, top, r.left + bs, top + bs};
         HBRUSH b = CreateSolidBrush(on ? (off ? g_p.line : g_p.accent) : (hot && !off ? g_p.hot : g_p.surface)); FillRect(dc, &box, b); DeleteObject(b);
@@ -739,7 +747,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kImportMod) {
                 wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = h; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Mods (*.tompack)\0*.tompack\0"; o.Flags = OFN_FILEMUSTEXIST;
                 if (GetOpenFileNameW(&o)) { std::error_code ec; std::filesystem::copy_file(file, g_layout.mods() / std::filesystem::path(file).filename(), std::filesystem::copy_options::overwrite_existing, ec); refresh_mods(); }
-            } else if (id == kVsync || id == kWide || id == kWidePatches || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDiscord || id == kAutoUpdate) {
+            } else if (id == kVsync || id == kWide || id == kWidePatches || (id >= kOffer && id <= kOutfits) || (id >= kSideWorld && id < kSideWorldEnd) || id == kDebug || id == kDebugMenu || id == kDiscord || id == kAutoUpdate) {
                 HWND c = GetDlgItem(h, id); SetWindowLongPtrW(c, GWLP_USERDATA, !GetWindowLongPtrW(c, GWLP_USERDATA)); InvalidateRect(c, nullptr, FALSE); read_controls();
             } else if (code == CBN_SELCHANGE) { read_controls(); if (id == kTheme || id == kAccent) apply_theme(); }
             return 0; }
@@ -832,7 +840,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     check(1, L"Tell me when an update is out", rx, oy, 280, kAutoUpdate, g_set.auto_update); oy += 34;
     { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Stable releases", L"Nightly builds"}, cur == "nightly" ? 1 : 0); oy += 44; }
     heading(1, L"DIAGNOSTICS", rx, oy, 270); oy += 26;
-    check(1, L"Debug console while playing", rx, oy, 280, kDebug, g_set.debug_console);
+    check(1, L"Debug console while playing", rx, oy, 280, kDebug, g_set.debug_console); oy += 30;
+    check(1, L"Debug menu (F1 while playing)", rx, oy, 280, kDebugMenu, g_set.debug_menu);
     // Patches
     heading(2, L"WIDESCREEN", M, y, 300);
     check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);
