@@ -54,7 +54,7 @@ std::vector<ReleaseInfo> parse_releases(const std::string& text) {
 }
 
 namespace {
-const char* const kNightlyFiles = "https://raw.githubusercontent.com/glisteningtwilights/Gold-Run-Unleashed/nightly-builds/";
+const char* const kNightlyFiles = "https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/download/nightly/";
 bool plain_exe_name(const std::string& n) {   // a file name and nothing else: it is saved under this name and run
     if (n.size() < 5 || n.compare(n.size() - 4, 4, ".exe") != 0 || n[0] == '.') return false;
     return std::all_of(n.begin(), n.end(), [](unsigned char c) { return std::isalnum(c) || c == '.' || c == '-' || c == '_'; });
@@ -67,7 +67,7 @@ std::vector<ReleaseInfo> parse_nightly(const std::string& text) {
     ReleaseInfo i; i.tag = str("tag"); i.body = str("body"); i.published_at = str("published_at"); i.setup_sha256 = str("sha256"); i.setup_name = str("setup");
     if (channel_of(i.tag) != "nightly" || !plain_exe_name(i.setup_name) || i.setup_sha256.empty()) return {};
     if (j.contains("size") && j["size"].is_number_integer()) i.setup_size = j["size"].get<long long>();
-    i.setup_url = kNightlyFiles + i.setup_name; i.page_url = "https://github.com/glisteningtwilights/Gold-Run-Unleashed/tree/nightly-builds"; i.prerelease = true;
+    i.setup_url = kNightlyFiles + i.setup_name; i.page_url = "https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/tag/nightly"; i.prerelease = true;
     return {i};
 }
 

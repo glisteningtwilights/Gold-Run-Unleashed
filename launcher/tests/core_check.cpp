@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
       auto got = pick_update(night, "v1.0.1-nightly.20261224073500", "nightly");
       ok = ok && got && got->setup_size == 7 && is_trusted_download(got->setup_url) && !pick_update(night, "v1.0.1-nightly.20261226000000", "nightly") && !pick_update(night, "v1.0.0", "stable")
               && parse_nightly(R"({"tag":"v1.0.1-nightly.20261226000000","setup":"../x.exe","sha256":"ab"})").empty() && parse_nightly("nonsense").empty()
-              && !is_trusted_download("https://raw.githubusercontent.com/glisteningtwilights/Gold-Run-Unleashed/nightly-builds/../main/x.exe");
+              && !is_trusted_download("https://github.com/glisteningtwilights/Gold-Run-Unleashed/releases/download/nightly/../x.exe");
       std::printf("update logic: %s\n", ok ? "ok" : "FAILED"); if (!ok) return 1; }
     return st.installed ? 0 : 1;
 }

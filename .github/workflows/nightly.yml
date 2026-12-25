@@ -1,4 +1,4 @@
-# Every push to main. Nightlies are not releases: scripts/publish-nightly.sh puts them on the nightly-builds branch.
+# Every push to main. There is one rolling "nightly" pre-release, whose files are replaced each time (scripts/publish-nightly.sh).
 name: nightly
 on:
   push:
@@ -37,12 +37,12 @@ jobs:
         run: |
           git log -1 --format=%s > body.md
           bash scripts/release-notes.sh "$TAG" body.md > notes.md
-          # Once, while there is no nightly-builds branch yet: nightlies installed before it only look at the releases, so this one is also listed there.
-          if ! git ls-remote --exit-code --heads origin nightly-builds > /dev/null; then
+          # Once, before the rolling release exists: launchers installed until now only find the new place through a release tagged like this.
+          if ! gh release view nightly > /dev/null 2>&1; then
             for f in portable.zip setup.exe; do cp "GoldRunUnleashed-win64-$f" "GoldRunUnleashed-nightly-win64-$f"; done
-            { echo '**The last nightly listed as a release.** Install it once; from then on nightlies arrive without appearing here. They are on the [nightly-builds branch](https://github.com/glisteningtwilights/Gold-Run-Unleashed/tree/nightly-builds).'; echo
+            { echo '**Install this once if your launcher is older.** Newer nightlies are all in the one release called nightly.'; echo
               sed 's/GoldRunUnleashed-win64-/GoldRunUnleashed-nightly-win64-/g' notes.md; } > bridge.md
-            gh release create "$TAG" GoldRunUnleashed-nightly-win64-portable.zip GoldRunUnleashed-nightly-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file bridge.md
+            gh release create "$TAG" GoldRunUnleashed-nightly-win64-portable.zip GoldRunUnleashed-nightly-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT (one-time)" --notes-file bridge.md
           fi
-          sed "s/GoldRunUnleashed-win64-/GoldRunUnleashed-nightly-${TAG##*-nightly.}-/g" notes.md > branch.md
-          bash scripts/publish-nightly.sh "$TAG" branch.md
+          sed "s/GoldRunUnleashed-win64-/GoldRunUnleashed-nightly-${TAG##*-nightly.}-/g" notes.md > rolling.md
+          bash scripts/publish-nightly.sh "$TAG" rolling.md
