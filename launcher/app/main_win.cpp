@@ -41,7 +41,7 @@ using namespace gru_launcher;
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabAssets, kTabMods, kTabCreator,
           kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
-          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kReloadAssets, kCarnival, kFireworks, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPicks, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
+          kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kReloadAssets, kCarnival, kFireworks, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kExportSaves, kImportSaves, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kQuestItems, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPicks, kSideWorld, kSideWorldEnd = kSideWorld + 20, kHeading = 1 };
 constexpr UINT WM_ASSETS_PROGRESS = WM_APP + 8, WM_ASSETS_DONE = WM_APP + 9;
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
 
@@ -77,7 +77,7 @@ std::vector<unsigned char> g_banner_src, g_banner; int g_bw = 0, g_bh = 0; int g
 std::atomic<bool> g_busy{false}; std::string g_install_error; bool g_ready = false; int g_tab = 0;
 std::mutex g_step_mu; std::string g_step; std::vector<HWND> g_pages[7];   // Home, Options, Patches, Events, Assets, Mods, Creator
 std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_empty;
-const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 448, kAssetsTabH = 422; DWORD g_style = 0;
+const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 480, kAssetsTabH = 422; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
@@ -127,7 +127,7 @@ void apply_theme() {
     g_bg_brush = CreateSolidBrush(g_p.bg); g_surface_brush = CreateSolidBrush(g_p.surface);
     SetClassLongPtrW(g_win, GCLP_HBRBACKGROUND, LONG_PTR(g_bg_brush));
     const wchar_t* combo_theme = g_p.dark ? L"DarkMode_CFD" : L"Explorer"; const wchar_t* list_theme = g_p.dark ? L"DarkMode_Explorer" : L"Explorer";
-    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kArena, kCity, kSoccer, kFireworks, kCarnival, kSideMode}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
+    for (int id : {kApi, kRatio, kMode, kScale, kRender, kAA, kAds, kPurchases, kTheme, kAccent, kChannel, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kArena, kCity, kQuestItems, kSoccer, kFireworks, kCarnival, kSideMode}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kName, kModId, kAuthor, kDescription}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, combo_theme, nullptr);
     for (int id : {kAssetList, kAssetPicks}) if (HWND c = GetDlgItem(g_win, id)) SetWindowTheme(c, list_theme, nullptr);
     dark_menus(g_p.dark);
@@ -359,15 +359,20 @@ std::set<std::string> wanted_worlds() { const int mode = sel(kSideMode); return 
 AssetChoices g_assets; std::vector<AssetSource> g_sources;   // what was imported on the Assets tab, and what is used of it
 std::vector<std::string> versions_of(const std::string& id) { std::vector<std::string> v; for (auto& s : g_sources) if (s.assets.count(id)) v.push_back(s.version); return v; }
 void save_assets_ui() { std::string e; if (!save_asset_choices(g_layout, g_assets, e)) MessageBoxW(g_win, widen("Your choice could not be saved: " + e + ".").c_str(), L"Assets", MB_ICONWARNING); }
-std::vector<CityTheme> g_cities; int g_city_at = 0;   // as in the list, and which one it showed last
-void show_cities() {   // every theme the game has had; those that no added APK has are grey
-    HWND c = GetDlgItem(g_win, kCity); if (!c) return; g_cities = city_themes(g_sources); SendMessageW(c, CB_RESETCONTENT, 0, 0); const auto on = g_assets.find(kCityAsset); int at = 0;
-    for (size_t i = 0; i < g_cities.size(); i++) { SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(g_cities[i].name).c_str())); if (on != g_assets.end() && on->second == g_cities[i].id && g_cities[i].there) at = int(i); } g_city_at = at; SendMessageW(c, CB_SETCURSEL, WPARAM(at), 0);
+// Two lists of things from other versions, the city themes and what missions ask for. They show everything the game has had; what no added APK has is grey.
+struct FromVersions { int id; const std::string& key; std::vector<CityTheme> (*all)(const std::vector<AssetSource>&); std::vector<CityTheme> list = {}; int at = 0; };   // key: what it is called among the choices; at: which one it showed last
+FromVersions g_lists[] = {{kCity, kCityAsset, city_themes}, {kQuestItems, kQuestAsset, quest_items}};
+void show_cities() {
+    for (auto& f : g_lists) {
+        HWND c = GetDlgItem(g_win, f.id); if (!c) return; f.list = f.all(g_sources); SendMessageW(c, CB_RESETCONTENT, 0, 0); const auto on = g_assets.find(f.key); int at = 0;
+        for (size_t i = 0; i < f.list.size(); i++) { SendMessageW(c, CB_ADDSTRING, 0, LPARAM(widen(f.list[i].name).c_str())); if (on != g_assets.end() && on->second == f.list[i].id && f.list[i].there) at = int(i); } f.at = at; SendMessageW(c, CB_SETCURSEL, WPARAM(at), 0);
+    }
 }
 void draw_city(const DRAWITEMSTRUCT* d) {
-    HDC dc = d->hDC; RECT r = d->rcItem; const bool box = d->itemState & ODS_COMBOBOXEDIT, there = d->itemID < g_cities.size() && g_cities[d->itemID].there, on = !box && there && d->itemState & ODS_SELECTED;
-    HBRUSH b = CreateSolidBrush(on ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); if (d->itemID >= g_cities.size()) return; SetBkMode(dc, TRANSPARENT); SelectObject(dc, g_font); SetTextColor(dc, there ? g_p.text : g_p.muted); r.left += S(4); r.right -= S(6);
-    DrawTextW(dc, widen(g_cities[d->itemID].name).c_str(), -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); if (!there) DrawTextW(dc, L"not added", -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    const auto& list = g_lists[d->CtlID == kCity ? 0 : 1].list;
+    HDC dc = d->hDC; RECT r = d->rcItem; const bool box = d->itemState & ODS_COMBOBOXEDIT, there = d->itemID < list.size() && list[d->itemID].there, on = !box && there && d->itemState & ODS_SELECTED;
+    HBRUSH b = CreateSolidBrush(on ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); if (d->itemID >= list.size()) return; SetBkMode(dc, TRANSPARENT); SelectObject(dc, g_font); SetTextColor(dc, there ? g_p.text : g_p.muted); r.left += S(4); r.right -= S(6);
+    DrawTextW(dc, widen(list[d->itemID].name).c_str(), -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); if (!there) DrawTextW(dc, L"not added", -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
 std::string chosen(int id, const std::vector<Named>& all) { return all[size_t(std::clamp(sel(id), 0, int(all.size()) - 1))].id; }
 void read_events() {   // changing an event or how long it lasts starts it from now
@@ -379,8 +384,8 @@ void read_events() {   // changing an event or how long it lasts starts it from 
         s = {event, days, now_ms()}; changed = true;
     }
     const std::set<std::string> side = wanted_worlds();
-    if (const int look = sel(kCity); look != g_city_at && look >= 0 && look < int(g_cities.size())) {   // only when it was changed: the APK of the one in use may be missing for now
-        AssetChoices assets = g_assets; if (g_cities[size_t(look)].there) { if (look) assets[kCityAsset] = g_cities[size_t(look)].id; else assets.erase(kCityAsset); g_city_at = look; } else show_cities();   // a grey one: back to what it was
+    for (auto& f : g_lists) if (const int look = sel(f.id); look != f.at && look >= 0 && look < int(f.list.size())) {   // only when it was changed: the APK of the one in use may be missing for now
+        AssetChoices assets = g_assets; if (f.list[size_t(look)].there) { if (look) assets[f.key] = f.list[size_t(look)].id; else assets.erase(f.key); f.at = look; } else show_cities();   // a grey one: back to what it was
         if (assets != g_assets) { g_assets = assets; save_assets_ui(); } }
     const std::string soccer = chosen(kSoccer, zone_rates()), fireworks = chosen(kFireworks, zone_rates()); const bool carnival = sel(kCarnival) > 0; const bool arena = sel(kArena) > 0, outfits = checked(kOutfits);
     std::set<std::string> offers; for (size_t i = 0; i < shop_offers().size(); i++) if (checked(kOffer + int(i))) offers.insert(shop_offers()[i].id);
@@ -705,7 +710,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             SetTextColor(dc, id == kVersion ? (g_latest == Latest::Yes ? g_p.good : (g_latest == Latest::No || g_latest == Latest::Failed) ? g_p.bad : g_p.muted) : id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || (id >= kMainEnds && id <= kRoadEnds) || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
         case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
         case WM_MEASUREITEM: { auto* mi = reinterpret_cast<MEASUREITEMSTRUCT*>(lp); if (mi->CtlID == kModList) { mi->itemHeight = UINT(S(kRow)); return TRUE; } break; }
-        case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else if (di->CtlID == kAssetPicks) draw_asset_row(di); else if (di->CtlID == kCity) draw_city(di); else if (di->CtlID == kAssetList) draw_source(di); else draw_button(di); return TRUE; }
+        case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else if (di->CtlID == kAssetPicks) draw_asset_row(di); else if (di->CtlID == kCity || di->CtlID == kQuestItems) draw_city(di); else if (di->CtlID == kAssetList) draw_source(di); else draw_button(di); return TRUE; }
         case WM_TIMER: { if (g_stop_asked && game_running() && GetTickCount64() - g_stop_asked > 4000) { TerminateProcess(g_game, 0); g_stop_asked = 0; } update_play(); POINT p; GetCursorPos(&p); HWND w = WindowFromPoint(p); if (w != g_hover) { HWND old = g_hover; g_hover = w; if (old) InvalidateRect(old, nullptr, FALSE); if (w) InvalidateRect(w, nullptr, FALSE); } return 0; }
         case WM_COMMAND: {
             int id = LOWORD(wp), code = HIWORD(wp);
@@ -841,20 +846,21 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     // Events
     heading(3, L"EVENTS (EXPERIMENTAL)", M, y, 300); int ey = y + 26; static const wchar_t* rows[] = {L"Main event", L"Track event", L"Meowathon", L"Reward path"};
     for (int i = 0; i < 4; i++) {
-        const EventRow& r = kEventRows[i]; const Slot& s = g_events.*r.slot; label(3, rows[i], M, ey, 96); combo_named(3, r.event, M + 100, ey, 220, r.all(), s.event);
+        const EventRow& r = kEventRows[i]; const Slot& s = g_events.*r.slot; label(3, rows[i], M, ey, 120); combo_named(3, r.event, M + 124, ey, 220, r.all(), s.event);
         int di = 4; for (int d = 0; d < int(std::size(kDays)); d++) if (kDays[d] == s.days) di = d;
-        combo(3, r.days, M + 330, ey, 92, {L"1 day", L"2 days", L"3 days", L"5 days", L"7 days", L"10 days", L"14 days", L"21 days", L"30 days"}, di); label(3, L"", M + 432, ey, cw - 432, r.ends); ey += 32;
+        combo(3, r.days, M + 354, ey, 92, {L"1 day", L"2 days", L"3 days", L"5 days", L"7 days", L"10 days", L"14 days", L"21 days", L"30 days"}, di); label(3, L"", M + 456, ey, cw - 456, r.ends); ey += 32;
     }
-    label(3, L"Arena Wipeout", M, ey, 96); combo(3, kArena, M + 100, ey, 220, {L"Off", L"On"}, g_events.arena); ey += 40;
-    button(3, L"Customise track rewards...", M + 100, ey, 220, 30, kRewards); button(3, L"Start events again", M + 330, ey, 180, 30, kRestartEvents); ey += 46;
+    label(3, L"Arena Wipeout", M, ey, 120); combo(3, kArena, M + 124, ey, 220, {L"Off", L"On"}, g_events.arena); ey += 40;
+    button(3, L"Customise track rewards...", M + 124, ey, 220, 30, kRewards); button(3, L"Start events again", M + 354, ey, 180, 30, kRestartEvents); ey += 46;
     heading(3, L"WORLDS (EXPERIMENTAL)", M, ey, 300); ey += 26;
-    label(3, L"City look", M, ey, 96); HWND city = make(3, L"COMBOBOX", L"", CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, M + 100, ey, 220, 320, kCity); SendMessageW(city, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(city, CB_SETITEMHEIGHT, 0, S(22)); ey += 32;   // filled once the added versions are read
-    label(3, L"Carnival props", M, ey, 96); combo(3, kCarnival, M + 100, ey, 220, {L"Off", L"On"}, g_events.carnival_props); ey += 32;
-    label(3, L"Soccer zones", M, ey, 96); combo_named(3, kSoccer, M + 100, ey, 220, zone_rates(), g_events.soccer); ey += 32;
-    label(3, L"Firework zones", M, ey, 96); combo_named(3, kFireworks, M + 100, ey, 220, zone_rates(), g_events.fireworks); ey += 32;
-    label(3, L"Side worlds", M, ey, 96); g_side_pick = g_events.side_worlds.empty() ? default_side_worlds() : g_events.side_worlds;
-    combo(3, kSideMode, M + 100, ey, 220, {L"Default rotation", L"Custom rotation", L"None"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom);
-    button(3, L"Choose worlds...", M + 330, ey - 2, 180, 28, kSideEdit); ey += 32;
+    for (const auto& [name, id] : {std::pair(L"City look", kCity), std::pair(L"Quest collectibles", kQuestItems)}) {   // filled once the added versions are read
+        label(3, name, M, ey, 120); HWND c = make(3, L"COMBOBOX", L"", CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, M + 124, ey, 220, 340, id); SendMessageW(c, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(c, CB_SETITEMHEIGHT, 0, S(22)); ey += 32; }
+    label(3, L"Carnival props", M, ey, 120); combo(3, kCarnival, M + 124, ey, 220, {L"Off", L"On"}, g_events.carnival_props); ey += 32;
+    label(3, L"Soccer zones", M, ey, 120); combo_named(3, kSoccer, M + 124, ey, 220, zone_rates(), g_events.soccer); ey += 32;
+    label(3, L"Firework zones", M, ey, 120); combo_named(3, kFireworks, M + 124, ey, 220, zone_rates(), g_events.fireworks); ey += 32;
+    label(3, L"Side worlds", M, ey, 120); g_side_pick = g_events.side_worlds.empty() ? default_side_worlds() : g_events.side_worlds;
+    combo(3, kSideMode, M + 124, ey, 220, {L"Default rotation", L"Custom rotation", L"None"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom);
+    button(3, L"Choose worlds...", M + 354, ey - 2, 180, 28, kSideEdit); ey += 32;
     show_events();
     // Assets
     heading(4, L"OTHER VERSIONS (EXPERIMENTAL)", M, y, 300); int ay = y + 24;

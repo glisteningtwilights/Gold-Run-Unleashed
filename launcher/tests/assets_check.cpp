@@ -3,6 +3,7 @@
 #include "events.h"
 #include "lost_worlds.h"
 #include "renew.h"
+#include "scenery.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -44,6 +45,8 @@ int main(int argc, char** argv) {
         std::string kind; auto number = [](Bytes& b, int32_t v) { const auto* p = reinterpret_cast<const uint8_t*>(&v); b.insert(b.end(), p, p + 4); };
         Bytes motion(12, 0); for (int32_t v : {1, 0, 7, 0, 1, 0, 8, 0, 2, 1, 3}) number(motion, v); const Renewed moves = renew(kMotion, motion.data(), motion.size()); check(moves && moves.data.size() == motion.size() - 12 + 4 && moves.links.size() == 2 && moves.links[1].second == 32 && !renew(kMotion, motion.data(), motion.size() - 4), "what plays animations is brought up to date");
         Bytes machine(28, 0); for (int32_t v : {0, 5, 1, 0, 0, 1, 1, 0, 0, 9, 0, 21, 0, 1, 0, 1, 0, 1, 0}) number(machine, v); const Renewed clips = renew_script("AnimationStateMachine", machine.data(), machine.size(), kind); check(kind == "AnimationStateMachineOld" && clips.data.size() == machine.size() - 28 + 4 && clips.links.size() == 1 && clips.links[0].second == machine.size() - 36, "and what chooses them");
+        { AssetSource has; has.looks.push_back({"quest-space", "Quest collectibles", "Space"}); has.looks.push_back({"quest-1.0", "Quest collectibles", "Items from 1.0"}); const auto q = quest_items({has}); auto there = [&](const char* id) { for (auto& t : q) if (t.id == id) return int(t.there); return -1; };
+          check(q[0].id == kWinterQuest && q[0].there && there("quest-space") == 1 && there("quest-1.0") == 1 && there("quest-chinatown") == 0 && q.size() == quest_sets().size() + 1, "what missions ask for: today's first, those of the added versions can be chosen, the others are known"); has.lost = true; check(quest_items({has}).size() == quest_sets().size() && !quest_items({has})[1].there, "and without the APK it cannot"); }
         check(side_world_there({}, "ancientworld") && !side_world_there({}, "candyworld"), "a lost side world is only there with a version that has it");
         std::set<std::string> ids; for (auto& w : side_worlds()) ids.insert(w.id); check(ids.size() == side_worlds().size() && std::includes(ids.begin(), ids.end(), own_side_worlds().begin(), own_side_worlds().end()) && !side_world_there({}, "futuristicworld"), "every side world has a name, the current game's own ones too");
     }

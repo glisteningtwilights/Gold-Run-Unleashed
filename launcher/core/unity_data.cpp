@@ -234,7 +234,7 @@ std::map<std::string, std::vector<Part>> prefabs(const Bytes& file, const UnityF
             r.skip(4); Place p; p.thing = r.le<int64_t>(); float q[10]; for (float& x : q) x = r.le<float>(); p.at = matrix_of(q); const uint32_t n = r.le<uint32_t>(); r.need(size_t(n) * 12); for (uint32_t i = 0; i < n; i++) { r.skip(4); p.parts.push_back(r.le<int64_t>()); } r.skip(4); p.in = r.le<int64_t>(); places[o.id] = std::move(p); }
     } catch (const std::runtime_error&) {}
     for (auto& o : f.objects) if (o.type == 23) {   // MeshRenderer: its first material, which every version has somewhere else
-        for (const size_t at : {f.old ? size_t(56) : size_t(72), size_t(68), size_t(64), size_t(60)}) try {
+        for (const size_t at : {f.old ? size_t(56) : size_t(72), size_t(68), size_t(64), size_t(60), size_t(56)}) try {
             Reader r{file.data() + o.start, o.size}; r.skip(4); const auto t = things.find(r.le<int64_t>()); if (t == things.end()) break; r.at = at; const uint32_t n = r.le<uint32_t>(); const int32_t where = r.le<int32_t>(); const int64_t id = r.le<int64_t>();
             if (!n || n > 8 || !id || where < 0 || size_t(where) > f.others.size() || (!where && !materials.count(id))) continue; t->second.material = {where ? f.others[size_t(where) - 1] : "", id}; t->second.painted = where ? 0 : o.start + at + 8; break; } catch (const std::runtime_error&) {}
     } else if (o.type == 137) { if (o.size > 12) if (const auto t = things.find(Reader{file.data() + o.start + 4, 8}.le<int64_t>()); t != things.end()) t->second.bent = o.id;

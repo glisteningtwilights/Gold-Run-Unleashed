@@ -23,6 +23,7 @@ bool import_assets(const Layout& l, const std::filesystem::path& apk, const std:
 bool remove_assets(const Layout& l, const std::string& version, std::string& error);
 
 using AssetChoices = std::map<std::string, std::string>;                             // asset id -> version; not listed: the current game's, or for something it does not have, the newest
+inline const std::string kQuestAsset = "quest";                                      // like kCityAsset: the id of the things that missions ask for
 inline const std::string kCityAsset = "city", kNameOf = "name:";                     // two other entries: the id of the city theme in use, chosen on the Events tab, and "name:<version>" -> what the player called its city
 AssetChoices load_asset_choices(const Layout& l);                                    // without those whose version was removed
 bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& error);
@@ -30,6 +31,7 @@ std::string version_in_use(const std::vector<AssetSource>& sources, const AssetC
 
 struct CityTheme { std::string id, name; bool there; };                              // there: can be chosen
 std::vector<CityTheme> city_themes(const std::vector<AssetSource>& sources);         // all that are known, the current game's first
+std::vector<CityTheme> quest_items(const std::vector<AssetSource>& sources);         // the same for the things that missions ask for
 const std::vector<std::string>& known_city_names();
 bool side_world_there(const std::vector<AssetSource>& sources, const std::string& id);   // whether the game has it, or one of the versions does
 

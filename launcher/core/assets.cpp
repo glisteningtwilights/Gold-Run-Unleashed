@@ -14,8 +14,8 @@ namespace fs = std::filesystem;
 using nlohmann::json;
 
 namespace {
-constexpr int kBuild = 35;   // raise when build_assets makes something different from the same choices
-constexpr int kFormat = 34;   // raise when an import finds or keeps more than before
+constexpr int kBuild = 36;   // raise when build_assets makes something different from the same choices
+constexpr int kFormat = 35;   // raise when an import finds or keeps more than before
 const std::vector<AssetKind>& characters() {   // only these six have changed between versions so far
     static const std::vector<AssetKind> v = [] {
         std::vector<AssetKind> out;
@@ -73,7 +73,7 @@ Placed get_placed(const json& j) { Placed t; t.kind = j.at(0); t.prefab = j.at(1
 // A look in one file: a description, then everything it consists of, one after another.
 bool save_look(const fs::path& p, const SceneryLook& l) {
     json parts = json::array(), clips = json::array(); Bytes all; auto add = [&](const Bytes& b) { all.insert(all.end(), b.begin(), b.end()); return b.size(); };
-    for (auto& s : l.parts) parts.push_back({{"prefab", s.prefab}, {"path", s.path}, {"size", add(s.mesh)}, {"sky", s.sky.colours}, {"wide", s.sky.wide}, {"from", s.sky.from}, {"layers", s.layers}, {"own", s.own}}); for (auto& [n, c] : l.clips) { const size_t a = add(c.object), b = add(c.sound); clips.push_back({{"path", n}, {"object", a}, {"sound", b}}); }
+    for (auto& s : l.parts) parts.push_back({{"prefab", s.prefab}, {"path", s.path}, {"size", add(s.mesh)}, {"sky", s.sky.colours}, {"wide", s.sky.wide}, {"from", s.sky.from}, {"layers", s.layers}, {"own", s.own}, {"place", s.place}}); for (auto& [n, c] : l.clips) { const size_t a = add(c.object), b = add(c.sound); clips.push_back({{"path", n}, {"object", a}, {"sound", b}}); }
     json textures = json::array(), pieces = json::array(); for (auto& t : l.textures) textures.push_back({{"name", t.name}, {"width", t.width}, {"height", t.height}, {"format", t.format}, {"mips", t.mips}, {"size", add(t.data)}}); for (auto& r : l.pieces) { json things = json::array(); for (auto& t : r.things) things.push_back(put_placed(t)); pieces.push_back({{"name", r.name}, {"lanes", r.lanes}, {"things", things}}); }
     const size_t lost = l.lost ? add(pack(*l.lost)) : 0;
     const std::string head = json{{"lost", lost}, {"textures", textures}, {"pieces", pieces}, {"parts", parts}, {"clips", clips}, {"events", l.events}, {"music", l.music}, {"world", l.world}, {"fog", l.fog}, {"view", l.view}}.dump(); Bytes o; for (int i = 0; i < 4; i++) o.push_back(uint8_t(head.size() >> (8 * i))); o.insert(o.end(), head.begin(), head.end()); o.insert(o.end(), all.begin(), all.end()); return write_file(p, o.data(), o.size());
@@ -82,7 +82,7 @@ bool load_look(const fs::path& p, SceneryLook& l) {
     std::ifstream f(p, std::ios::binary); const Bytes b((std::istreambuf_iterator<char>(f)), {}); if (b.size() < 4) return false; const size_t n = size_t(b[0]) | size_t(b[1]) << 8 | size_t(b[2]) << 16 | size_t(b[3]) << 24; if (n > b.size() - 4) return false;
     try {
         const json j = json::parse(b.begin() + 4, b.begin() + 4 + std::ptrdiff_t(n)); size_t at = 4 + n; auto take = [&](size_t k) { if (k > b.size() - at) throw std::runtime_error("cut short"); Bytes o(b.begin() + std::ptrdiff_t(at), b.begin() + std::ptrdiff_t(at + k)); at += k; return o; };
-        for (auto& s : j.at("parts")) l.parts.push_back({s.at("prefab"), s.at("path"), take(s.at("size")), {s.at("sky").get<std::vector<int>>(), s.at("wide"), s.at("from")}, s.at("layers").get<std::vector<std::string>>(), s.at("own")}); for (auto& c : j.at("clips")) { Clip x; x.object = take(c.at("object")); x.sound = take(c.at("sound")); l.clips[c.at("path")] = std::move(x); }
+        for (auto& s : j.at("parts")) l.parts.push_back({s.at("prefab"), s.at("path"), take(s.at("size")), {s.at("sky").get<std::vector<int>>(), s.at("wide"), s.at("from")}, s.at("layers").get<std::vector<std::string>>(), s.at("own"), s.at("place").get<std::vector<float>>()}); for (auto& c : j.at("clips")) { Clip x; x.object = take(c.at("object")); x.sound = take(c.at("sound")); l.clips[c.at("path")] = std::move(x); }
         for (auto& t : j.at("textures")) { Texture x{t.at("name"), t.at("width"), t.at("height"), t.at("format"), t.at("mips"), {}}; x.data = take(t.at("size")); l.textures.push_back(std::move(x)); } for (auto& r : j.at("pieces")) { RunPiece x; x.name = r.at("name"); x.lanes = r.at("lanes").get<std::vector<float>>(); for (auto& t : r.at("things")) x.things.push_back(get_placed(t)); l.pieces.push_back(std::move(x)); }
         l.events = j.at("events").get<std::vector<std::string>>(); l.music = j.at("music").get<std::vector<std::string>>(); l.world = j.at("world"); l.fog = j.at("fog").get<std::vector<float>>(); l.view = j.at("view"); if (const size_t lost = j.at("lost")) { l.lost = std::make_shared<LostWorld>(); if (!unpack(take(lost), *l.lost)) return false; } return true;
     } catch (const std::exception&) { return false; }
@@ -170,8 +170,8 @@ std::vector<AssetSource> asset_sources(const Layout& l) {
 }
 std::vector<AssetKind> asset_kinds(const std::vector<AssetSource>& sources) {
     std::vector<AssetKind> out; for (auto& a : characters()) if (std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.assets.count(a.id) != 0; })) out.push_back(a);
-    std::map<std::string, std::map<std::string, AssetKind>> found; for (auto& s : sources) for (auto& k : s.looks) found[k.category].emplace(k.name, AssetKind{k.id, k.category, k.name, {}, {}, (k.id.compare(0, kCity.size(), kCity) != 0 && k.id.compare(0, kSideWorld.size(), kSideWorld) != 0 && k.id.compare(0, kTunnel.size(), kTunnel) != 0 && k.id.compare(0, kSounds.size(), kSounds) != 0) || k.id == kWinterCity || (k.id.compare(0, kSideWorld.size(), kSideWorld) == 0 && own_side_worlds().count(k.id.substr(kSideWorld.size())))});
-    for (const char* c : {"City themes", "Sounds", "Worlds", "Side worlds", "Homes"}) for (auto& [n, k] : found[c]) out.push_back(k);
+    std::map<std::string, std::map<std::string, AssetKind>> found; for (auto& s : sources) for (auto& k : s.looks) found[k.category].emplace(k.name, AssetKind{k.id, k.category, k.name, {}, {}, (k.id.compare(0, kCity.size(), kCity) != 0 && k.id.compare(0, kQuest.size(), kQuest) != 0 && k.id.compare(0, kSideWorld.size(), kSideWorld) != 0 && k.id.compare(0, kTunnel.size(), kTunnel) != 0 && k.id.compare(0, kSounds.size(), kSounds) != 0) || k.id == kWinterCity || (k.id.compare(0, kSideWorld.size(), kSideWorld) == 0 && own_side_worlds().count(k.id.substr(kSideWorld.size())))});
+    for (const char* c : {"City themes", "Quest collectibles", "Sounds", "Worlds", "Side worlds", "Homes"}) for (auto& [n, k] : found[c]) out.push_back(k);
     for (auto& [id, name] : {std::pair(kIcon, "Game icon"), std::pair(kLoading, "Loading screen")}) if (id == kIcon || std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.pictures.count(id) != 0; })) out.push_back({id, kPictures, name, {}, {}}); return out;
 }
 std::string version_in_use(const std::vector<AssetSource>& sources, const AssetChoices& c, const AssetKind& a) {
@@ -197,6 +197,13 @@ std::vector<CityTheme> city_themes(const std::vector<AssetSource>& sources) {
     std::vector<CityTheme> out; std::set<std::string> have; for (auto& s : sources) if (!s.lost) for (auto& k : s.looks) have.insert(k.id);
     for (auto& n : known_city_names()) out.push_back({city_id(n), n, city_id(n) == kWinterCity || have.count(city_id(n)) != 0});
     for (auto& s : sources) if (!s.lost) for (auto& k : s.looks) if (k.category == "City themes" && std::none_of(out.begin(), out.end(), [&](const CityTheme& t) { return t.id == k.id; })) out.push_back({k.id, k.name, true});
+    std::stable_partition(out.begin() + 1, out.end(), [](const CityTheme& t) { return t.there; }); return out;
+}
+
+std::vector<CityTheme> quest_items(const std::vector<AssetSource>& sources) {
+    std::vector<CityTheme> out; auto add = [&](const std::string& id, const std::string& name, bool there) { for (auto& t : out) if (t.id == id) { t.there |= there; return; } out.push_back({id, name, there}); };
+    for (auto& q : quest_sets()) { std::string id = kQuest + city_id(q.name).substr(kCity.size()); add(id, q.name, id == kWinterQuest); }
+    for (auto& s : sources) if (!s.lost) for (auto& k : s.looks) if (k.category == "Quest collectibles") add(k.id, k.name, true);
     std::stable_partition(out.begin() + 1, out.end(), [](const CityTheme& t) { return t.there; }); return out;
 }
 
@@ -227,7 +234,7 @@ bool remove_assets(const Layout& l, const std::string& version, std::string& err
 
 AssetChoices load_asset_choices(const Layout& l) {
     AssetChoices out; std::ifstream f(choices_file(l)); if (!f) return out; const json j = json::parse(f, nullptr, false); if (!j.is_object()) return out; const auto sources = asset_sources(l);
-    for (auto& [id, v] : j.items()) if (v.is_string()) { std::string to = v; const bool name = id.compare(0, kNameOf.size(), kNameOf) == 0; if (id == kIcon && to.compare(0, 4, "own:") == 0) { out[id] = to; continue; }
+    for (auto& [id, v] : j.items()) if (v.is_string()) { std::string to = v; const bool name = id.compare(0, kNameOf.size(), kNameOf) == 0; if ((id == kIcon && to.compare(0, 4, "own:") == 0) || (id == kQuestAsset && to.compare(0, kQuest.size(), kQuest) == 0)) { out[id] = to; continue; }
         for (auto& s : sources) if (id == kCityAsset ? to == s.version || to.compare(0, kCity.size(), kCity) == 0 : name ? id == kNameOf + s.version : s.version == to && (s.old || s.assets.count(id))) {
             if (id == kCityAsset && to == s.version) for (auto& k : s.looks) if (k.category == "City themes") to = k.id;   // it was a version at first
             if (id != kCityAsset || to != s.version) out[id] = to; else if (s.old) out[id] = to; break; } }
@@ -239,8 +246,8 @@ bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& err
 
 bool build_assets(const Layout& l, const AssetChoices& c, bool wide, fs::path& out, std::string& error) {
     out.clear(); std::error_code ec; const fs::path made = l.cache() / "assets.apk", note = l.cache() / "assets.json", data = l.cache() / "assets.unity3d", original = l.data() / "data.unity3d";
-    const auto sources = asset_sources(l); std::vector<std::pair<AssetKind, std::string>> use; json used = json::object(); const auto city = c.find(kCityAsset); const auto worlds = load_events(l).side_worlds;   // what is really changed
-    for (auto& a : asset_kinds(sources)) { const bool theme = a.category == "City themes"; if (a.category == kPictures || (a.category == "Sounds" && !worlds.count("veniceworld"))) continue; if (theme && a.id != (city == c.end() ? kWinterCity : city->second)) continue; if (a.category == "Side worlds" && !worlds.count(a.id.substr(a.id.find('-') + 1))) continue; const std::string v = version_in_use(sources, c, a); if (v.empty()) continue;
+    const auto sources = asset_sources(l); std::vector<std::pair<AssetKind, std::string>> use; json used = json::object(); const auto city = c.find(kCityAsset), quest = c.find(kQuestAsset); const auto worlds = load_events(l).side_worlds;   // what is really changed
+    for (auto& a : asset_kinds(sources)) { const bool theme = a.category == "City themes"; if (a.category == kPictures || (a.category == "Sounds" && !worlds.count("veniceworld"))) continue; if (theme && a.id != (city == c.end() ? kWinterCity : city->second)) continue; if (a.category == "Quest collectibles" && (quest == c.end() || a.id != quest->second)) continue; if (a.category == "Side worlds" && !worlds.count(a.id.substr(a.id.find('-') + 1))) continue; const std::string v = version_in_use(sources, c, a); if (v.empty()) continue;
         if (a.id.compare(0, kTunnel.size(), kTunnel) == 0) { AssetKind whole; whole.id = kSideWorld + a.id.substr(kTunnel.size()); if (!version_in_use(sources, c, whole).empty()) continue; }   // an older version of the whole world has it already
         use.push_back({a, v}); used[a.id] = v; }
     if (use.empty()) { fs::remove(made, ec); fs::remove(note, ec); return true; }

@@ -11,7 +11,7 @@
 namespace gru_launcher {
 
 struct Sky { std::vector<int> colours; float wide = 1, from = 0; };         // from the horizon up: 16 colours, and which stretch of them shows
-struct SceneryPart { std::string prefab, path; Bytes mesh; Sky sky; std::vector<std::string> layers = {}; bool own = false; };   // path as in Part; neither mesh nor sky: to be switched off; layers: the materials of the mesh's further layers, by name; own: of all its layers, and the mesh that is there now stays for others
+struct SceneryPart { std::string prefab, path; Bytes mesh; Sky sky; std::vector<std::string> layers = {}; bool own = false; std::vector<float> place = {}; };   // path as in Part; neither mesh nor sky: to be switched off; layers: the materials of the mesh's further layers, by name; own: of all its layers, and the mesh that is there now stays for others; place: how it stands in what is around it, as the engine has it: a turn (4 numbers), a place (3), a size (3)
 struct SceneryLook {
     std::string id, category, name;                                       // "city-halloween", "City themes", "Halloween"
     std::vector<SceneryPart> parts;
@@ -24,6 +24,9 @@ struct SceneryLook {
 const std::string kSideWorld = "side-";                                  // in front of a lost side world's key
 const std::string kTunnel = "tunnel-";                                    // in front of a world that lacks only its big tunnel
 const std::string kSounds = "sounds-";                                    // in front of what is only heard
+const std::string kQuest = "quest-", kWinterQuest = "quest-christmas";      // in front of every set of twelve things that missions ask for; the second one is what the current game has
+struct QuestSet { std::string name; std::string pictures[2]; };           // pictures: what two of its icons are called, in small letters; no other set has both
+const std::vector<QuestSet>& quest_sets();                                // all that are known, the current game's first
 const std::string kCity = "city-", kWinterCity = "city-christmas";        // the first one stands in front of every city theme; the second one is what the current game has
 
 class Scenery {
