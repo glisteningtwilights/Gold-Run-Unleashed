@@ -3,8 +3,8 @@
 # usage: publish-nightly.sh, inside a clone of the repository with gh signed in, with GoldRunUnleashed-win64-{setup.exe,portable.zip} in the current folder.
 set -euo pipefail
 setup=GoldRunUnleashed-win64-setup.exe; zip=GoldRunUnleashed-win64-portable.zip
-notes='The newest build of the latest change, replaced after every change. Less tested than a release.'
-gh release view nightly > /dev/null 2>&1 || gh release create nightly --prerelease --latest=false --title nightly --notes "$notes"
+notes='The latest commit for Gold Run: Unleashed, everything featured here is early in development and you will encounter bugs.'
+gh release view nightly > /dev/null 2>&1 || gh release create nightly --prerelease --latest=false --title "Latest Nightly" --notes "$notes"
 gh release upload nightly "$setup" "$zip" --clobber
 git tag -f nightly > /dev/null; git push -q -f origin refs/tags/nightly   # after the files, so the new commit is never announced without them
 gh release edit nightly --prerelease --latest=false --title nightly --notes "$notes"
