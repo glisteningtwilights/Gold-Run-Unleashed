@@ -296,7 +296,7 @@ void save_all() {   // every launcher and graphics setting goes to settings\*.js
     if (!(a && b) && !warned) { warned = true; MessageBoxW(g_win, widen("Your settings could not be saved:\n" + (a ? e2 : e1) + "\n\nCheck that the launcher folder is writable.").c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
 }
 
-// ---- updates. The check runs on a background thread at start; nothing happens when offline or when the project's releases cannot be read.
+// ---- updates. The check runs on a background thread at start; nothing happens when offline or when the project's builds cannot be read.
 std::string update_channel() { if (!g_set.update_channel.empty()) return g_set.update_channel; std::string c = channel_of(g_version); return c == "dev" ? "stable" : c; }
 void refresh_version() {
     std::string t = g_version == "dev" ? "Local build (updates are off)" : "Build " + g_version; std::string c = GRU_COMMIT; if (!c.empty()) t += "  -  commit " + c;
@@ -326,8 +326,9 @@ void begin_update_download() {
 void check_for_update(std::string channel) {
     if (channel_of(g_version) == "dev") { PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Dev), 0); return; }
     std::string body, err;
-    if (!http_get(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=100", body, err)) { g_check_error = err; PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
-    if (auto up = pick_update(parse_releases(body), g_version, channel)) PostMessageW(g_win, WM_UPDATE_FOUND, 0, LPARAM(new ReleaseInfo(*up)));
+    const bool nightly = channel == "nightly";   // not among the releases: a file of its own says what the newest one is
+    if (!http_get(nightly ? widen(kNightlyInfoUrl) : std::wstring(L"https://api.github.com/repos/glisteningtwilights/Gold-Run-Unleashed/releases?per_page=100"), body, err)) { g_check_error = err; PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Failed), 0); return; }
+    if (auto up = pick_update(nightly ? parse_nightly(body) : parse_releases(body), g_version, channel)) PostMessageW(g_win, WM_UPDATE_FOUND, 0, LPARAM(new ReleaseInfo(*up)));
     else PostMessageW(g_win, WM_UPDATE_CHECKED, int(Latest::Yes), 0);
 }
 
@@ -509,7 +510,7 @@ void read_controls() {   // only controls that are on screen are read; everythin
     if (has(kDebug)) g_set.debug_console = checked(kDebug);
     if (has(kDebugMenu)) g_set.debug_menu = checked(kDebugMenu);
     if (has(kAutoUpdate)) g_set.auto_update = checked(kAutoUpdate);
-    if (has(kChannel)) g_set.update_channel = sel(kChannel) == 1 ? "nightly" : "stable";
+    if (has(kChannel)) g_set.update_channel = sel(kChannel) == 2 ? "nightly" : sel(kChannel) == 1 ? "prerelease" : "stable";
     static const char* offers[] = {"give", "ask", "off"};   // Instant, Ask, Offline
     if (has(kAds)) g_set.ads = offers[std::clamp(sel(kAds), 0, 2)];
     if (has(kPurchases)) g_set.purchases = offers[std::clamp(sel(kPurchases), 0, 2)];
@@ -838,7 +839,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     label(1, L"Accent", rx, oy, 60); combo(1, kAccent, rx + 68, oy, 202, {L"Blue", L"Teal", L"Green", L"Violet", L"Coral", L"Gold"}, find(g_set.accent, {"blue", "teal", "green", "violet", "coral", "gold"}));
     oy += 44; heading(1, L"UPDATES", rx, oy, 270); oy += 26;
     check(1, L"Tell me when an update is out", rx, oy, 280, kAutoUpdate, g_set.auto_update); oy += 34;
-    { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Stable releases", L"Nightly builds"}, cur == "nightly" ? 1 : 0); oy += 44; }
+    { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Releases", L"Pre-releases", L"Nightly builds"}, cur == "nightly" ? 2 : cur == "prerelease" ? 1 : 0); oy += 44; }
     heading(1, L"DIAGNOSTICS", rx, oy, 270); oy += 26;
     check(1, L"Debug console while playing", rx, oy, 280, kDebug, g_set.debug_console); oy += 30;
     check(1, L"Debug menu (F1 while playing)", rx, oy, 280, kDebugMenu, g_set.debug_menu);

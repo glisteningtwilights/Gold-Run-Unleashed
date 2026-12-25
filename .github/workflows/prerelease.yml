@@ -1,0 +1,38 @@
+# Started by hand: a build listed among the releases as a pre-release, for players who chose Pre-releases in the launcher.
+name: pre-release
+on:
+  workflow_dispatch:
+concurrency:
+  group: prerelease
+permissions:
+  contents: write
+jobs:
+  prerelease:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # v1.0.1-pre.20261224073500: the version after the newest stable release, then the time in Brisbane. GitHub sorts releases by version, so these come above the
+          # stable release they follow and below the next one.
+          last=$(gh release view --json tagName -q .tagName)
+          [[ "$last" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "unexpected stable tag: $last" >&2; exit 1; }
+          echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tag=v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))-pre.$(TZ=AEST-10 date +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/build
+        with:
+          version: ${{ steps.v.outputs.tag }}
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHORT: ${{ steps.v.outputs.short }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          git log -1 --format=%s > body.md
+          bash scripts/release-notes.sh "$TAG" body.md | sed 's/GoldRunUnleashed-win64-/GoldRunUnleashed-prerelease-win64-/g' > notes.md
+          for f in portable.zip setup.exe; do mv "GoldRunUnleashed-win64-$f" "GoldRunUnleashed-prerelease-win64-$f"; done   # a name of their own: version 1.0.0 would take the installer for a stable one
+          gh release create "$TAG" GoldRunUnleashed-prerelease-win64-portable.zip GoldRunUnleashed-prerelease-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "pre-release: $SHORT" --notes-file notes.md

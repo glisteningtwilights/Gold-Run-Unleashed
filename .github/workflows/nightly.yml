@@ -1,3 +1,4 @@
+# Every push to main. Nightlies are not releases: scripts/publish-nightly.sh puts them on the nightly-builds branch.
 name: nightly
 on:
   push:
@@ -19,8 +20,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # v1.0.1-nightly.20261224073500: the version after the newest stable release, then the time in Brisbane. GitHub sorts releases by version, so nightlies come above the
-          # stable release they follow and below the next one. launcher/core/updater.h has the rules the launcher goes by.
+          # v1.0.1-nightly.20261224073500: the version after the newest stable release, then the time in Brisbane. launcher/core/updater.h has the rules the launcher goes by.
           last=$(gh release view --json tagName -q .tagName)
           [[ "$last" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "unexpected stable tag: $last" >&2; exit 1; }
           echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
@@ -36,6 +36,13 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           git log -1 --format=%s > body.md
-          bash scripts/release-notes.sh "$TAG" body.md | sed 's/GoldRunUnleashed-win64-/GoldRunUnleashed-nightly-win64-/g' > notes.md
-          for f in portable.zip setup.exe; do mv "GoldRunUnleashed-win64-$f" "GoldRunUnleashed-nightly-win64-$f"; done   # a name of their own: version 1.0.0 would take the installer for a stable one
-          gh release create "$TAG" GoldRunUnleashed-nightly-win64-portable.zip GoldRunUnleashed-nightly-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file notes.md
+          bash scripts/release-notes.sh "$TAG" body.md > notes.md
+          # Once, while there is no nightly-builds branch yet: nightlies installed before it only look at the releases, so this one is also listed there.
+          if ! git ls-remote --exit-code --heads origin nightly-builds > /dev/null; then
+            for f in portable.zip setup.exe; do cp "GoldRunUnleashed-win64-$f" "GoldRunUnleashed-nightly-win64-$f"; done
+            { echo '**The last nightly listed as a release.** Install it once; from then on nightlies arrive without appearing here. They are on the [nightly-builds branch](https://github.com/glisteningtwilights/Gold-Run-Unleashed/tree/nightly-builds).'; echo
+              sed 's/GoldRunUnleashed-win64-/GoldRunUnleashed-nightly-win64-/g' notes.md; } > bridge.md
+            gh release create "$TAG" GoldRunUnleashed-nightly-win64-portable.zip GoldRunUnleashed-nightly-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT" --notes-file bridge.md
+          fi
+          sed "s/GoldRunUnleashed-win64-/GoldRunUnleashed-nightly-${TAG##*-nightly.}-/g" notes.md > branch.md
+          bash scripts/publish-nightly.sh "$TAG" branch.md

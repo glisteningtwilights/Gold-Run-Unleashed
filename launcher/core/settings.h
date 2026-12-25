@@ -29,7 +29,7 @@ struct LauncherSettings {
     bool debug_menu = false;            // F1 in the game opens a menu of cheats
     std::string ads = "ask", purchases = "ask";   // what a "watch ad" or buy button does: "ask" first, "give" the reward or item, or "off" (as without a connection)
     bool auto_update = true;            // look for a newer release at start; the installed version also installs it
-    std::string update_channel;         // "stable" or "nightly"; empty follows the kind of build that is running
+    std::string update_channel;         // "stable", "prerelease" or "nightly"; empty follows the kind of build that is running
     int last_tab = 0;                   // the tab that was open when the launcher closed
     int window_x = -32768, window_y = -32768;   // where the launcher window was (-32768: not remembered yet)
 };

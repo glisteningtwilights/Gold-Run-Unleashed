@@ -40,6 +40,14 @@ int main(int argc, char** argv) {
       auto mixed = parse_releases(R"([{"tag_name":"v1.0.1-nightly.20261224073500","prerelease":true,"assets":[{"name":"GoldRunUnleashed-nightly-win64-setup.exe","browser_download_url":"n"}]},{"tag_name":"v1.0.0","assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"s"}]}])");
       auto from_old = pick_update(mixed, "nightly-2026.12.24-071311", "nightly"), stable = pick_update(mixed, "v0.9.0", "stable");
       ok = ok && from_old && from_old->setup_url == "n" && stable && stable->tag == "v1.0.0" && !pick_update(mixed, "v1.0.0", "stable");
+      ok = ok && channel_of("v1.0.2-pre.20270101000000") == "prerelease" && is_newer("v1.0.2-pre.20270102000000", "v1.0.2-pre.20270101000000") && !is_newer("v1.0.2-pre.20270101000000", "v1.0.2-pre.20270102000000");
+      auto three = parse_releases(R"([{"tag_name":"v1.0.1-pre.20270101000000","prerelease":true,"assets":[{"name":"GoldRunUnleashed-prerelease-win64-setup.exe","browser_download_url":"p"}]},{"tag_name":"v1.0.0","assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"s"}]}])");
+      auto pre = pick_update(three, "v1.0.0", "prerelease"), back = pick_update(three, "v1.0.1-nightly.20261224073500", "stable"); ok = ok && pre && pre->setup_url == "p" && back && back->setup_url == "s";
+      auto night = parse_nightly(R"({"tag":"v1.0.1-nightly.20261226000000","setup":"GoldRunUnleashed-nightly-20261226000000-setup.exe","size":7,"sha256":"ab","body":"notes"})");
+      auto got = pick_update(night, "v1.0.1-nightly.20261224073500", "nightly");
+      ok = ok && got && got->setup_size == 7 && is_trusted_download(got->setup_url) && !pick_update(night, "v1.0.1-nightly.20261226000000", "nightly") && !pick_update(night, "v1.0.0", "stable")
+              && parse_nightly(R"({"tag":"v1.0.1-nightly.20261226000000","setup":"../x.exe","sha256":"ab"})").empty() && parse_nightly("nonsense").empty()
+              && !is_trusted_download("https://raw.githubusercontent.com/glisteningtwilights/Gold-Run-Unleashed/nightly-builds/../main/x.exe");
       std::printf("update logic: %s\n", ok ? "ok" : "FAILED"); if (!ok) return 1; }
     return st.installed ? 0 : 1;
 }

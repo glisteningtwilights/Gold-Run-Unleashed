@@ -17,7 +17,7 @@ Gold Run Unleashed is an unofficial PC port for Talking Tom Gold Run through a c
 
 ## How to Install
 
-1. Download the launcher from the releases tab, you can get a setup or the portable version.
+1. Download the launcher from the releases tab, you can get a setup or the portable version. To try newer, less tested builds, set **Updates from** on the launcher's Options page to Pre-releases or Nightly builds.
 2. Open the launcher and on the home page select your APK/APKM file. The APK version needed will always be listed in the latest release notes.
 3. Configure your game's settings & install any mods you may want.
 4. Launch the game and it should work correctly.

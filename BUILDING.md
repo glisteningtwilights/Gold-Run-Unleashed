@@ -61,6 +61,14 @@ Remove files that are no longer needed as soon as a stage supersedes them (histo
 
 ## Releases and the installer
 
-The `nightly` workflow runs on every push to `main`; `stable` is started by hand with a version number, and takes its update log from `packaging/update-log.md` (edit that first). Both build the launcher and player, then produce a portable zip and `GoldRunUnleashed-win64-setup.exe` (Inno Setup, script in `packaging/installer.iss`), and write the release notes with `scripts/release-notes.sh`. The notes always open with the game version the launcher accepts, read from `launcher/core/installer.cpp`, so change it there when supporting a new game build.
+Three workflows build the launcher and player into a portable zip and an installer (Inno Setup, script in `packaging/installer.iss`), with notes written by `scripts/release-notes.sh`. The launcher's **Updates from** setting picks which of them it follows.
+
+| Workflow | Started | Version | Published as |
+| --- | --- | --- | --- |
+| `nightly` | every push to `main` | `v1.0.1-nightly.<time>` | files and `latest.json` on the `nightly-builds` branch (`scripts/publish-nightly.sh`), not a release |
+| `pre-release` | by hand | `v1.0.1-pre.<time>` | a GitHub pre-release |
+| `stable` | by hand, with a version number | `v1.0.1` | the latest GitHub release, with the update log from `packaging/update-log.md` (edit that first) |
+
+The `nightly-builds` branch is a single commit that is replaced each time; never base work on it. The notes always open with the game version the launcher accepts, read from `launcher/core/installer.cpp`, so change it there when supporting a new game build.
 
 Local builds pass `-DGRU_VERSION=dev` implicitly and never offer updates. To try the updater, build with `-DGRU_VERSION=v0.0.1-nightly.20000101000000`.
