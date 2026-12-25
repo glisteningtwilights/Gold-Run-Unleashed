@@ -11,7 +11,7 @@ Two downloads from Releases:
 
 The installed copy is recognised by a `GoldRunUnleashed.install` file next to the launcher. Delete it to run that folder as a portable copy.
 
-Release tags are `v<version>` for stable releases and `v<next version>-nightly.<date and time>` for nightlies (Brisbane time), for example `v1.0.1-nightly.20261224073500` after `v1.0.0`. GitHub sorts releases by version, so nightlies are listed above the stable release they follow. Their files are called `GoldRunUnleashed-nightly-win64-...`. The launcher offers updates from the channel chosen in Options, which follows the kind of build you installed by default.
+Release tags are `v<version>` for stable releases and `pre-v<next version>-pre.<date and time>` for pre-releases (Brisbane time). Nightlies share one rolling pre-release tagged `nightly`, whose `latest.json` names the build, for example `v1.0.1-nightly.20261224073500`. Every kind uses the same file names, `GoldRunUnleashed-win64-...`. The launcher offers updates from the channel chosen in Options, which follows the kind of build you installed by default.
 
 ## Layout
 

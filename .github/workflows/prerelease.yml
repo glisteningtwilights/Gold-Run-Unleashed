@@ -33,6 +33,6 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           git log -1 --format=%s > body.md
-          bash scripts/release-notes.sh "$TAG" body.md | sed 's/GoldRunUnleashed-win64-/GoldRunUnleashed-prerelease-win64-/g' > notes.md
-          for f in portable.zip setup.exe; do mv "GoldRunUnleashed-win64-$f" "GoldRunUnleashed-prerelease-win64-$f"; done   # a name of their own: version 1.0.0 would take the installer for a stable one
-          gh release create "$TAG" GoldRunUnleashed-prerelease-win64-portable.zip GoldRunUnleashed-prerelease-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "pre-release: $SHORT" --notes-file notes.md
+          bash scripts/release-notes.sh "$TAG" body.md > notes.md
+          # The release tag starts with "pre-": version 1.0.0 would take a tag starting with "v" for a stable release.
+          gh release create "pre-$TAG" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "pre-release: $SHORT" --notes-file notes.md

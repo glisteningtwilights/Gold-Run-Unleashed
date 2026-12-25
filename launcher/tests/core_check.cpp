@@ -37,13 +37,13 @@ int main(int argc, char** argv) {
       ok = ok && rs.size() == 2 && up && up->tag == "nightly-2026.12.18-050000" && up->setup_sha256 == "ab" && is_trusted_download(up->setup_url) && !pick_update(rs, "dev", "nightly") && !pick_update(rs, "nightly-2026.12.18-050000", "nightly");
       ok = ok && channel_of("v1.0.1-nightly.20261224073500") == "nightly" && channel_of("v1.0.1") == "stable" && is_newer("v1.0.1-nightly.20261224073500", "nightly-2026.12.24-071311") && !is_newer("nightly-2026.12.24-071311", "v1.0.1-nightly.20261224073500")
               && is_newer("v1.0.2-nightly.20270101000000", "v1.0.1-nightly.20261224073500") && is_newer("v1.0.10-nightly.20270201000000", "v1.0.9-nightly.20270101000000");
-      auto mixed = parse_releases(R"([{"tag_name":"v1.0.1-nightly.20261224073500","prerelease":true,"assets":[{"name":"GoldRunUnleashed-nightly-win64-setup.exe","browser_download_url":"n"}]},{"tag_name":"v1.0.0","assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"s"}]}])");
+      auto mixed = parse_releases(R"([{"tag_name":"v1.0.1-nightly.20261224073500","prerelease":true,"assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"n"}]},{"tag_name":"v1.0.0","assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"s"}]}])");
       auto from_old = pick_update(mixed, "nightly-2026.12.24-071311", "nightly"), stable = pick_update(mixed, "v0.9.0", "stable");
       ok = ok && from_old && from_old->setup_url == "n" && stable && stable->tag == "v1.0.0" && !pick_update(mixed, "v1.0.0", "stable");
       ok = ok && channel_of("v1.0.2-pre.20270101000000") == "prerelease" && is_newer("v1.0.2-pre.20270102000000", "v1.0.2-pre.20270101000000") && !is_newer("v1.0.2-pre.20270101000000", "v1.0.2-pre.20270102000000");
-      auto three = parse_releases(R"([{"tag_name":"v1.0.1-pre.20270101000000","prerelease":true,"assets":[{"name":"GoldRunUnleashed-prerelease-win64-setup.exe","browser_download_url":"p"}]},{"tag_name":"v1.0.0","assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"s"}]}])");
+      auto three = parse_releases(R"([{"tag_name":"pre-v1.0.1-pre.20270101000000","prerelease":true,"assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"p"}]},{"tag_name":"v1.0.0","assets":[{"name":"GoldRunUnleashed-win64-setup.exe","browser_download_url":"s"}]}])");
       auto pre = pick_update(three, "v1.0.0", "prerelease"), back = pick_update(three, "v1.0.1-nightly.20261224073500", "stable"); ok = ok && pre && pre->setup_url == "p" && back && back->setup_url == "s";
-      auto night = parse_nightly(R"({"tag":"v1.0.1-nightly.20261226000000","setup":"GoldRunUnleashed-nightly-20261226000000-setup.exe","size":7,"sha256":"ab","body":"notes"})");
+      auto night = parse_nightly(R"({"tag":"v1.0.1-nightly.20261226000000","setup":"GoldRunUnleashed-win64-setup.exe","size":7,"sha256":"ab","body":"notes"})");
       auto got = pick_update(night, "v1.0.1-nightly.20261224073500", "nightly");
       ok = ok && got && got->setup_size == 7 && is_trusted_download(got->setup_url) && !pick_update(night, "v1.0.1-nightly.20261226000000", "nightly") && !pick_update(night, "v1.0.0", "stable")
               && parse_nightly(R"({"tag":"v1.0.1-nightly.20261226000000","setup":"../x.exe","sha256":"ab"})").empty() && parse_nightly("nonsense").empty()

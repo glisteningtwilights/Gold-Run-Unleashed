@@ -10,7 +10,7 @@ using nlohmann::json;
 bool is_nightly_tag(const std::string& t) { return t.rfind("nightly-", 0) == 0 || (t.rfind("v", 0) == 0 && t.find("-nightly.") != std::string::npos); }
 std::string channel_of(const std::string& t) {
     if (is_nightly_tag(t)) return "nightly";
-    if (t.rfind("v", 0) == 0 && t.find("-pre.") != std::string::npos) return "prerelease";
+    if ((t.rfind("v", 0) == 0 || t.rfind("pre-v", 0) == 0) && t.find("-pre.") != std::string::npos) return "prerelease";
     if (t.size() > 1 && t[0] == 'v' && std::isdigit(static_cast<unsigned char>(t[1]))) return "stable";
     return "dev";
 }
@@ -43,7 +43,7 @@ std::vector<ReleaseInfo> parse_releases(const std::string& text) {
         if (r.contains("published_at") && r["published_at"].is_string()) i.published_at = r["published_at"].get<std::string>();
         if (r.contains("assets") && r["assets"].is_array()) for (const auto& a : r["assets"]) {
             std::string n = a.value("name", "");
-            if (n == "GoldRunUnleashed-win64-setup.exe" || n == "GoldRunUnleashed-nightly-win64-setup.exe" || n == "GoldRunUnleashed-prerelease-win64-setup.exe" || (n.rfind("GoldRunUnleashed-Setup-", 0) == 0 && n.size() > 4 && n.compare(n.size() - 4, 4, ".exe") == 0)) {   // the older name is still recognised
+            if (n == "GoldRunUnleashed-win64-setup.exe" || (n.rfind("GoldRunUnleashed-Setup-", 0) == 0 && n.size() > 4 && n.compare(n.size() - 4, 4, ".exe") == 0)) {   // the older name is still recognised
                 i.setup_name = n; i.setup_url = a.value("browser_download_url", ""); i.setup_size = a.value("size", 0LL);
                 std::string d = a.value("digest", ""); if (d.rfind("sha256:", 0) == 0) i.setup_sha256 = d.substr(7);
             }

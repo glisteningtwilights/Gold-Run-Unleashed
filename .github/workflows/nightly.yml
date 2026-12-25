@@ -23,7 +23,6 @@ jobs:
           # v1.0.1-nightly.20261224073500: the version after the newest stable release, then the time in Brisbane. launcher/core/updater.h has the rules the launcher goes by.
           last=$(gh release view --json tagName -q .tagName)
           [[ "$last" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "unexpected stable tag: $last" >&2; exit 1; }
-          echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
           echo "tag=v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))-nightly.$(TZ=AEST-10 date +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/build
         with:
@@ -32,17 +31,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          SHORT: ${{ steps.v.outputs.short }}
           TAG: ${{ steps.v.outputs.tag }}
         run: |
-          git log -1 --format=%s > body.md
-          bash scripts/release-notes.sh "$TAG" body.md > notes.md
-          # Once, before the rolling release exists: launchers installed until now only find the new place through a release tagged like this.
-          if ! gh release view nightly > /dev/null 2>&1; then
-            for f in portable.zip setup.exe; do cp "GoldRunUnleashed-win64-$f" "GoldRunUnleashed-nightly-win64-$f"; done
-            { echo '**Install this once if your launcher is older.** Newer nightlies are all in the one release called nightly.'; echo
-              sed 's/GoldRunUnleashed-win64-/GoldRunUnleashed-nightly-win64-/g' notes.md; } > bridge.md
-            gh release create "$TAG" GoldRunUnleashed-nightly-win64-portable.zip GoldRunUnleashed-nightly-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "nightly: $SHORT (one-time)" --notes-file bridge.md
-          fi
-          sed "s/GoldRunUnleashed-win64-/GoldRunUnleashed-nightly-${TAG##*-nightly.}-/g" notes.md > rolling.md
-          bash scripts/publish-nightly.sh "$TAG" rolling.md
+          bash scripts/publish-nightly.sh "$TAG"

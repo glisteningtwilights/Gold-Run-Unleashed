@@ -1,7 +1,7 @@
 // Finding a newer build. Pure logic with no network code, so it can be tested anywhere; the Windows launcher does the downloading.
 // Stable builds ("v1.2.3") and pre-releases ("v1.2.4-pre.20261218044832": the version that comes next, then the date and time) are GitHub releases.
 // Nightlies ("v1.2.4-nightly.20261218044832") share one rolling release tagged "nightly": the newest is described by its latest.json file (scripts/publish-nightly.sh).
-// Older nightlies are "nightly-2026.12.18-044832". Version 1.0.0 takes anything that starts with "v1" for a stable release, so the other kinds' installers have names of their own that it does not look for.
+// // Older nightlies are "nightly-2026.12.18-044832". Version 1.0.0 takes any tag starting with "v" for a stable release, so pre-releases are tagged "pre-v1.2.4-pre.<time>".
 #pragma once
 #include <optional>
 #include <string>
