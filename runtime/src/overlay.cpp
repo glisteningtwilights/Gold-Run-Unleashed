@@ -67,6 +67,12 @@ void summon_tab() {
     SummonState now; { std::lock_guard<std::mutex> l(g_mu); now = g_summon; }
     const float em = ImGui::GetFontSize();
     if (!now.in_run) { ImGui::TextUnformatted("Start a run first, then press F1 again."); return; }
+    ImGui::SeparatorText("Raccoons");
+    ImGui::BeginDisabled(!now.main_road);
+    if (ImGui::Button("Raccoon chase", {10 * em, 0})) summon(Summon::RaccoonChase, 0);
+    ImGui::SameLine(); if (ImGui::Button("Boss fight", {10 * em, 0})) summon(Summon::BossFight, 0);
+    ImGui::EndDisabled();
+    ImGui::SameLine(); ImGui::BeginDisabled(!now.boss); if (ImGui::Button("Skip to the plane", {10 * em, 0})) summon(Summon::Plane, 0); ImGui::EndDisabled();
     ImGui::SeparatorText("Side world tunnel");
     ImGui::BeginDisabled(!now.main_road);
     for (int i = 0; i < int(now.worlds.size()); i++) {
@@ -75,7 +81,7 @@ void summon_tab() {
     }
     ImGui::EndDisabled();
     ImGui::Spacing();
-    ImGui::TextUnformatted(now.main_road ? "Resume, then look for the tunnel with the green arrow and run into it." : "A tunnel can only be asked for while running on the main road.");
+    ImGui::TextUnformatted(now.main_road ? "Resume and keep running. A tunnel has a green arrow: run into it." : "Ask while running on the main road. The plane: during the truck fight.");
 }
 
 void menu() {

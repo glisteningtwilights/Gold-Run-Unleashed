@@ -60,6 +60,11 @@ struct Run {
         const uint64_t state = game ? m.mem().read<uint64_t>(game + kRunState) : 0;
         return state && m.mem().read<int32_t>(state + kRunnerDoing) == 0 && flag("get_IsInMainWorld");
     }
+    uint64_t truck() {   // the boss controller, while the fight is still in its truck stage
+        const uint64_t boss = game && flag("get_IsInBossFight") ? br.field_object(game, "BossFightController") : 0, data = boss ? br.call_method(boss, "get_BossFightData") : 0;
+        const uint64_t stage = data ? br.call_method(data, "get_CurrentStage") : 0, p = stage ? br.unbox(stage) : 0;
+        return p && m.mem().read<int32_t>(p) == 0 ? boss : 0;
+    }
     std::vector<uint64_t> worlds() {   // every side world, the special ones after the ordinary ones
         std::vector<uint64_t> out; if (!universe) return out;
         for (const char* name : {"SideWorlds", "SpecialWorlds"}) for (uint64_t w : items(m, br.field_object(universe, name))) if (w) out.push_back(w);
@@ -87,7 +92,7 @@ struct Run {
 SummonState Session::summon_state() {
     SummonState out; out.in_run = in_run(); if (!out.in_run) return out;
     Run r(*machine_); if (!r.game) return out;
-    out.main_road = r.running(); out.boss = r.flag("get_IsInBossFight");
+    out.main_road = r.running(); out.boss = r.truck() != 0;
     for (uint64_t w : r.worlds()) out.worlds.push_back(label(r.name(w)));
     return out;
 }
@@ -95,7 +100,7 @@ SummonState Session::summon_state() {
 bool Session::summon(Summon what, int world) {
     Run r(*machine_); if (!r.game || !r.universe || !in_run()) return false;
     if (what == Summon::Plane) {   // the truck turns into the plane, as it does when it has taken enough bombs
-        const uint64_t boss = r.br.field_object(r.game, "BossFightController"); if (!boss || !r.flag("get_IsInBossFight")) return false;
+        const uint64_t boss = r.truck(); if (!boss) return false;
         r.br.call_method(boss, "StartPlaneSequence"); std::fprintf(stderr, "[summon] the plane\n"); return true;
     }
     if (!r.running()) { const uint64_t state = r.m.mem().read<uint64_t>(r.game + kRunState); std::fprintf(stderr, "[summon] not now (runner %d)\n", state ? r.m.mem().read<int32_t>(state + kRunnerDoing) : -1); return false; }
