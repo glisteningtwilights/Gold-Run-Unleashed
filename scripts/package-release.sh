@@ -5,6 +5,7 @@ build="$1"; version="$2"; out="GoldRunUnleashed"; rm -rf "$out"; mkdir -p "$out/
 cp "$build/launcher/GoldRunUnleashed.exe" "$out/"
 cp "$build/runtime/GoldRun.exe" "$out/runtime/"
 cp packaging/README.txt "$out/"
+cp packaging/third-party.txt "$out/"
 cp resources/banner.png "$out/runtime/banner.png"
 # the graphics layer (ANGLE) and whatever non-system DLLs the programs need
 for dll in libEGL.dll libGLESv2.dll; do cp "$(dirname "$(command -v gcc)")/$dll" "$out/runtime/"; done

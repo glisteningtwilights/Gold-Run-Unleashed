@@ -15,6 +15,7 @@
 // EGL stand-ins. The engine's EGL calls are forwarded to the host's EGL (ANGLE on Windows). Window surfaces become
 // host pbuffers for now; the launcher's window presents the frame from the swap callback.
 #include <cstdio>
+#include "gru/overlay.h"
 #include "gru/android_java.h"
 #include "gru/gles.h"
 #include <EGL/egl.h>
@@ -261,6 +262,7 @@ void install_egl_shims(Machine& M, GlHost& host) {
         if (host.desktop()) gpu_time_gl_frame(host);
         if (finish_each) { using Fin = void (*)(); static auto fin = reinterpret_cast<Fin>(host.proc("glFinish")); if (fin) fin(); }
         if (!g_offscreen && !test_present) aa_before_swap(host, reinterpret_cast<EGLDisplay>(a[0]), reinterpret_cast<EGLSurface>(a[1]));
+        overlay::draw_gl(host, g_w, g_h);
         g_swaps++; if (g_content_seen) capture_after_draw(host);
         static int black_frames = 0; if (!g_content_seen && ++black_frames > 4000) g_content_seen = true;
         static int hidden_wait = 0; if (g_content_seen && !g_loading_hidden && ++hidden_wait > 3000) g_loading_hidden = true;   // safety net: if the game never says its loading screen is done, show it anyway   // safety net: never hide the game forever

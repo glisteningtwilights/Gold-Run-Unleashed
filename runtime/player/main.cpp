@@ -2,7 +2,7 @@
 #include "old_logs.h"
 #include "splash.h"
 #include "audio_out.h"
-#include "debug_menu.h"
+#include "gru/overlay.h"
 #include "gru/gles.h"
 #include "gru/vk.h"
 #include "gru/session.h"
@@ -121,6 +121,25 @@ void pace(Clock::time_point& next) {   // the frame-rate limit, 60 by default (n
 struct Input { int kind; float x, y; };   // kind: touch action, or -1 focus lost / -2 focus gained
 std::mutex g_mu; std::vector<Input> g_inputs; std::atomic<bool> g_failed{false};
 void push(int k, float x = 0, float y = 0) { std::lock_guard<std::mutex> l(g_mu); g_inputs.push_back({k, x, y}); }
+
+// The debug menu takes what is meant for it out of the game's input: F1 (kind 117), Esc, the mouse while it is over the menu, and typing.
+float g_menu_x = -1, g_menu_y = -1;   // the mouse, as the debug menu last saw it
+template <class Running, class Pause> void menu_input(std::vector<Input>& in, Running running, Pause pause) {
+    static bool dragging = false;
+    std::erase_if(in, [&](const Input& e) {
+        if (e.kind >= 200 && e.kind <= 202) { g_menu_x = e.x; g_menu_y = e.y; }
+        if (e.kind == 117) { const bool open = !gru::overlay::open(); gru::overlay::set_open(open); dragging = false; if (open && running()) pause(); return true; }
+        if (!gru::overlay::open()) return false;
+        if (e.kind == 110) { gru::overlay::set_open(false); dragging = false; return true; }   // Esc
+        if (e.kind == 120) { gru::overlay::character(uint32_t(e.x)); return gru::overlay::wants_text(); }
+        if (e.kind >= 100 && e.kind <= 115) return gru::overlay::wants_text();
+        if (e.kind == 200) { gru::overlay::mouse_move(e.x, e.y); return dragging || gru::overlay::over(e.x, e.y); }
+        if (e.kind == 201) { gru::overlay::mouse_move(e.x, e.y); if (!gru::overlay::over(e.x, e.y)) return false; dragging = true; gru::overlay::mouse_button(true); return true; }
+        if (e.kind == 202) { if (!dragging) return false; gru::overlay::mouse_move(e.x, e.y); gru::overlay::mouse_button(false); dragging = false; return true; }
+        if (e.kind == 203) { if (!gru::overlay::over(g_menu_x, g_menu_y)) return false; gru::overlay::wheel(e.x); return true; }
+        return false;
+    });
+}
 
 // Xbox controllers through XInput (loaded on demand, so a PC without it just has no pad). The pad is turned into the same events the keyboard makes, which the game's own
 // controller input already understands: D-pad and left stick move, A confirms (jumps in a run), B / Start go back or pause, X hits the robber in a run (garage action in menus),
@@ -287,8 +306,13 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_MOUSEWHEEL: push(203, float(GET_WHEEL_DELTA_WPARAM(wp)) / WHEEL_DELTA, 0); return 0;
         case WM_KEYDOWN: case WM_SYSKEYDOWN: {   // WASD and the arrow keys: left, right, up (jump), down (slide), sent straight to the game
             if (wp == VK_F4 && (GetKeyState(VK_MENU) & 0x8000)) return DefWindowProcW(h, msg, wp, lp);   // Alt+F4 closes the window
+            if (g_debug_menu && gru::overlay::wants_text()) {   // typing an amount: the editing keys go to the menu (and may repeat)
+                static const std::pair<WPARAM, gru::overlay::Key> edit[] = {{VK_BACK, gru::overlay::Key::Backspace}, {VK_DELETE, gru::overlay::Key::Delete}, {VK_LEFT, gru::overlay::Key::Left}, {VK_RIGHT, gru::overlay::Key::Right},
+                    {VK_HOME, gru::overlay::Key::Home}, {VK_END, gru::overlay::Key::End}, {VK_RETURN, gru::overlay::Key::Enter}, {VK_TAB, gru::overlay::Key::Tab}};
+                for (const auto& k : edit) if (wp == k.first && !(GetKeyState(VK_MENU) & 0x8000)) { gru::overlay::key(k.second); return 0; }
+            }
             if (lp & (1 << 30)) return 0;   // ignore key repeat
-            if (wp == VK_F1 && g_debug_menu) { if (g_shown) { gru_player::debug_menu_toggle(h, [](bool gained) { push(gained ? -2 : -1); }); if (gru_player::debug_menu_owns(GetFocus())) push(116); } return 0; }
+            if (wp == VK_F1 && g_debug_menu) { if (g_shown) push(117); return 0; }
             if (wp == VK_F12) { push(111); return 0; }
             if (wp == VK_F9) { push(112); return 0; }
             if (wp == VK_F8) { push(113); return 0; }
@@ -310,7 +334,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_SIZE: if (wp != SIZE_MINIMIZED) { int cw = LOWORD(lp), ch = HIWORD(lp); if (cw > 0 && ch > 0) { g_want_w = cw; g_want_h = ch; g_want_tick = GetTickCount64(); } } return 0;
         case WM_SETFOCUS: push(-2); return 0;
-        case WM_KILLFOCUS: if (!gru_player::debug_menu_owns(reinterpret_cast<HWND>(wp))) push(-1); return 0;
+        case WM_KILLFOCUS: push(-1); return 0;
         case WM_ERASEBKGND: return 1;
         case WM_PAINT: if (!g_shown) { PAINTSTRUCT ps; HDC dc = BeginPaint(h, &ps); HDC mem = CreateCompatibleDC(dc); RECT r; GetClientRect(h, &r); HBITMAP bmp = CreateCompatibleBitmap(dc, r.right, r.bottom);
             HGDIOBJ old = SelectObject(mem, bmp); paint_loading(h, mem); BitBlt(dc, 0, 0, r.right, r.bottom, mem, 0, 0, SRCCOPY); SelectObject(mem, old); DeleteObject(bmp); DeleteDC(mem); EndPaint(h, &ps); return 0; } break;
@@ -452,7 +476,8 @@ int main(int argc, char** argv) {
             if (g_focused) poll_pad(session.in_run() && !session.run_paused());
             std::vector<Input> in; { std::lock_guard<std::mutex> l(g_mu); in.swap(g_inputs); }
             auto running = [&] { return session.in_run() && !session.run_paused(); };   // a paused run is a menu: the keys then navigate it
-            for (auto& e : in) { if (e.kind == -2 || e.kind == -1) std::fprintf(stderr, "[window] focus %s at frame %ld\n", e.kind == -2 ? "gained" : "lost", frames); if (e.kind == -2) { g_focused = true; session.set_focus(true); } else if (e.kind == -1) { g_focused = false; session.set_focus(false); } else if (e.kind == 120) session.type(uint32_t(e.x)); else if (e.kind >= 100 && e.kind <= 110 && session.typing()) {} else if (e.kind == 110) session.escape(); else if (e.kind == 116) { if (running()) session.toggle_pause(); } else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
+            if (g_debug_menu) menu_input(in, running, [&] { session.toggle_pause(); });
+            for (auto& e : in) { if (e.kind == -2 || e.kind == -1) std::fprintf(stderr, "[window] focus %s at frame %ld\n", e.kind == -2 ? "gained" : "lost", frames); if (e.kind == -2) { g_focused = true; session.set_focus(true); } else if (e.kind == -1) { g_focused = false; session.set_focus(false); } else if (e.kind == 120) session.type(uint32_t(e.x)); else if (e.kind >= 100 && e.kind <= 110 && session.typing()) {} else if (e.kind == 110) session.escape(); else if (e.kind == 115) session.garage_action(); else if (e.kind == 112 && g_debug) session.ui_probe(); else if (e.kind == 113 && g_debug) session.input_probe(); else if (e.kind == 114 && g_debug) session.garage_probe(); else if (e.kind == 111 && g_debug) { char ts[40]; std::time_t t = std::time(nullptr); std::strftime(ts, sizeof ts, "%Y-%m-%d_%H-%M-%S", std::localtime(&t)); gru::request_capture(300, g_capture_dir + "/" + ts); } else if (e.kind >= 200) {   // mouse
                 static float mx = 0, my = 0; static bool left = false, down_in_run = false; static int said = 0;
                 if (e.kind == 200) { g_ptr_x = e.x; g_ptr_y = e.y; g_ptr_dirty = true; if (e.x != mx || e.y != my) session.clear_highlight(); mx = e.x; my = e.y; if (!left && !running()) session.mouse(gru::kActionHoverMove, mx, my, 0); }   // a held-button drag is never sent, and the release lands where the press did: the game can never see a swipe
                 else if (e.kind == 201) { mx = e.x; my = e.y; left = true; g_down_x = int(mx); g_down_y = int(my); down_in_run = running() && !session.ui_button_at(mx / std::max(1.f, float(g_w)), my / std::max(1.f, float(g_h))); { static int n = 0; if (n++ < 200) std::fprintf(stderr, "[input] click at %.0f,%.0f%s\n", mx, my, down_in_run ? " (in a run, not on a button: only hits the robber)" : ""); } session.clear_highlight();
@@ -463,9 +488,9 @@ int main(int argc, char** argv) {
                 else if (e.kind == 203) { session.clear_highlight(); static const float wheel = [] { const char* v = std::getenv("GRU_WHEEL_SCALE"); float f = v ? float(std::atof(v)) : 120.f; return f > 0 ? f : 120.f; }(); const float sens = session.scroll_sensitivity_at(mx / std::max(1.f, float(g_w)), my / std::max(1.f, float(g_h))); session.mouse(gru::kActionScroll, mx, my, 0, 0, e.x * wheel / std::max(1.f, sens), 0); if (said < 8) { said++; std::fprintf(stderr, "[input] mouse wheel %.1f at %.0f,%.0f\n", e.x, mx, my); } }
             } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) { if (e.kind == 104 && session.exit_dialog_submit()) {} else session.nav_command(nav[e.kind - 100]); } } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
             if (g_debug_menu) {   // what the debug menu asked for, and the balances it shows
-                const auto changes = gru_player::debug_menu_changes();
+                const auto changes = gru::overlay::changes();
                 for (const auto& c : changes) { backup_before_cheats(a); if (!session.cheat(c.item, c.amount, c.set)) std::fprintf(stderr, "[cheat] could not change %s\n", gru::kCheatItems[size_t(c.item)].name); }
-                if (!changes.empty() || (gru_player::debug_menu_open() && frames % 30 == 1)) gru_player::debug_menu_show(session.cheat_values());
+                if (!changes.empty() || (gru::overlay::open() && frames % 30 == 1)) gru::overlay::show(session.cheat_values());
             }
             {   // the Windows pointer follows what is under it: a hand over a button, busy while the game loads
                 // Where the buttons are is looked up in the game a few times a second at most, only when the mouse has moved, never while a screen is changing
@@ -480,6 +505,7 @@ int main(int argc, char** argv) {
                     if (now >= busy_until && now - last_look >= 300 && (g_ptr_dirty || recheck || kind == 2) && g_last_frame_ms < 40.0) { session.refresh_hover(); last_look = now; recheck = false; have = true; changed = true; }
                     if (changed || g_ptr_dirty) { kind = have && session.hover_at(g_ptr_x / std::max(1.f, float(g_w)), g_ptr_y / std::max(1.f, float(g_h))) ? 1 : 0; if (have) g_ptr_dirty = false; }
                 }
+                if (g_shown && gru::overlay::over(g_menu_x, g_menu_y)) kind = 0;   // an arrow over the debug menu
                 if (kind != g_cursor_kind) { g_cursor_kind = kind; if (g_hwnd) PostMessageW(g_hwnd, WM_APP + 7, 0, 0); }
             }
             // The engine picks texture quality when it starts and sizes some UI from it. Once the game has hidden its loading screen, texture reduction is kept off,
@@ -502,7 +528,6 @@ int main(int argc, char** argv) {
     });
     for (MSG msg; !g_quit;) {
         if (!GetMessageW(&msg, nullptr, 0, 0)) { g_quit = true; break; }
-        if (gru_player::debug_menu_message(msg)) continue;
         TranslateMessage(&msg); DispatchMessageW(&msg);
     }
     g_quit = true; game.join(); DestroyWindow(hwnd);
@@ -536,6 +561,8 @@ int main(int argc, char** argv) {
         if (i > 450 && a.widescreen_patches && gru::g_screen_soon > 0 && gru::g_screen_soon-- % 4 == 0) session.event_screens_tick();
         if (a.widescreen_patches && i > 450 && (i % 6 == 3 || session.slots_closed())) session.slots_tick();
         if (i >= 450 && i % 20 == 0) session.frame_rate(a.fps);
+        { const auto asked = gru::overlay::changes(); for (const auto& c : asked) std::fprintf(stderr, "[cheat] menu asked %d %lld %d -> %d\n", c.item, c.amount, int(c.set), session.cheat(c.item, c.amount, c.set));
+          if (!asked.empty() || (gru::overlay::open() && i % 30 == 1)) gru::overlay::show(session.cheat_values()); }
         for (auto& st : steps) {
             if (st.what == "tap") { if (i == st.frame) session.touch(gru::kActionDown, 0, st.x, st.y); if (i == st.frame + 4) session.touch(gru::kActionUp, 0, st.x, st.y); }
             else if (st.what == "swipe") {   // code: 0 left, 1 right, 2 up, 3 down
@@ -544,6 +571,11 @@ int main(int argc, char** argv) {
             else if (st.what == "wide") { if (i == st.frame) { session.wide_probe(); session.widescreen(st.code != 0); session.wide_probe(); } }
             else if (st.what == "resize") { if (i == st.frame) session.resize(int(st.x), int(st.y)); }
             else if (st.what == "cheat") { if (i == st.frame) { std::fprintf(stderr, "[cheat] asked %d %d -> %d\n", st.code, int(st.y), session.cheat(st.code, (long long)st.y, false)); } if (i == st.frame + 2) { const auto v = session.cheat_values(); for (size_t k = 0; k < v.size(); k++) std::fprintf(stderr, "[cheat] %s = %lld\n", gru::kCheatItems[k].name, v[k]); } }
+            else if (st.what == "menu") { if (i == st.frame) gru::overlay::set_open(st.code != 0); }
+            else if (st.what == "ui") {   // a click on the debug menu
+                if (i == st.frame) gru::overlay::mouse_move(st.x, st.y); if (i == st.frame + 2) gru::overlay::mouse_button(true); if (i == st.frame + 4) gru::overlay::mouse_button(false); }
+            else if (st.what == "uikey") { if (i == st.frame) gru::overlay::key(gru::overlay::Key(st.code)); }
+            else if (st.what == "uitype") { if (i == st.frame) gru::overlay::character(uint32_t(st.code)); }
             else if (st.what == "quality") { if (i == st.frame) session.quality(st.code != 0); }
             else if (st.what == "capture") { if (i == st.frame) gru::request_capture(st.code ? st.code : 30, "/tmp/capture_test"); }
             else if (st.what == "move") { if (i == st.frame) std::fprintf(stderr, "[move %d] -> %d\n", st.code, session.move_character(st.code)); }

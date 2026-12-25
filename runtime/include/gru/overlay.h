@@ -1,0 +1,45 @@
+// The debug menu: a Dear ImGui panel drawn into the game's own finished frame (F1), for giving yourself currency and setting the multiplier.
+// The drawing code asks for nothing from the game itself: the player feeds it input and picks up what was asked for.
+#pragma once
+#include <cstdint>
+#include <vector>
+#include "gru/cheats.h"
+#include <vulkan/vulkan_core.h>
+
+namespace gru {
+class GlHost;
+namespace overlay {
+
+struct Change { int item; long long amount; bool set; };
+enum class Key { Backspace, Delete, Left, Right, Home, End, Enter, Tab };
+
+void set_open(bool open);
+bool open();
+// Input, in the game's own picture coordinates. Any thread.
+void mouse_move(float x, float y);
+void mouse_button(bool down);
+void wheel(float steps);
+void character(uint32_t codepoint);
+void key(Key k);
+bool over(float x, float y);    // is that point on the menu?
+bool wants_text();              // is a number being typed?
+// What was asked for since the last call, and the balances to show.
+std::vector<Change> changes();
+void show(const CheatValues& now);
+
+// Drawing, on the thread that presents. Does nothing while the menu is closed.
+void draw_gl(GlHost& host, int width, int height);
+struct VulkanFrame {
+    VkInstance instance; VkPhysicalDevice physical; VkDevice device; VkQueue queue; uint32_t family;
+    VkSwapchainKHR swapchain; VkFormat format; VkExtent2D extent; const std::vector<VkImage>* images; uint32_t index;
+    const VkSemaphore* waits; uint32_t wait_count;   // the present's semaphores: waited on and signalled again, so the present still waits for them
+};
+void draw_vulkan(const VulkanFrame& f);
+
+// Shared by the two renderers (overlay.cpp).
+namespace detail {
+void init_context();
+void begin_frame(int width, int height);   // takes the queued input, builds the menu
+}  // namespace detail
+}  // namespace overlay
+}  // namespace gru

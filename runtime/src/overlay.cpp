@@ -1,0 +1,148 @@
+// The debug menu itself, and its OpenGL renderer (both the ANGLE/Direct3D 11 path and native OpenGL present through it).
+#include "gru/overlay.h"
+#include "gru/gles.h"
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <mutex>
+#include <string>
+
+#include "imgui.h"
+#include "imgui_impl_opengl3.h"
+#include "imgui_impl_opengl3_loader.h"
+
+namespace gru::overlay {
+namespace {
+constexpr int kCount = int(kCheatItems.size());
+std::atomic<bool> g_open{false}, g_wants_text{false};
+std::mutex g_mu;
+struct Event { int type; float x, y; uint32_t code; };   // 0 move, 1 button, 2 wheel, 3 character, 4 key
+std::vector<Event> g_events; std::vector<Change> g_changes; CheatValues g_values;
+float g_rect[4] = {0, 0, 0, 0};
+long long g_amount[kCount];
+float g_scale = 0, g_font_size = 13;
+
+void push(Event e) { if (!g_open) return; std::lock_guard<std::mutex> l(g_mu); if (g_events.size() < 256) g_events.push_back(e); }
+void ask(int item, bool set) { std::lock_guard<std::mutex> l(g_mu); g_changes.push_back({item, g_amount[item], set}); }
+
+std::string number(long long v) {   // 1234567 -> 1,234,567
+    if (v < 0) return "-";
+    std::string s = std::to_string(v); for (int i = int(s.size()) - 3; i > 0; i -= 3) s.insert(size_t(i), ","); return s;
+}
+
+void currency_tab() {
+    CheatValues now; { std::lock_guard<std::mutex> l(g_mu); now = g_values; }
+    if (!ImGui::BeginTable("currencies", 5, ImGuiTableFlags_SizingFixedFit)) return;
+    const float em = ImGui::GetFontSize();
+    ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed, 7.0f * em); ImGui::TableSetupColumn("now", ImGuiTableColumnFlags_WidthFixed, 5.5f * em);
+    ImGui::TableSetupColumn("amount", ImGuiTableColumnFlags_WidthFixed, 6.0f * em); ImGui::TableSetupColumn("add"); ImGui::TableSetupColumn("set");
+    for (int i = 0; i < kCount; i++) {
+        const bool multiplier = kCheatItems[size_t(i)].id_field == nullptr;
+        ImGui::PushID(i); ImGui::TableNextRow();
+        ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(kCheatItems[size_t(i)].name);
+        ImGui::TableNextColumn(); const std::string value = number(now[size_t(i)]);
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(value.c_str()).x)); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(value.c_str());
+        ImGui::TableNextColumn(); ImGui::SetNextItemWidth(-1);
+        ImGui::InputScalar("##amount", ImGuiDataType_S64, &g_amount[i], nullptr, nullptr, "%lld", ImGuiInputTextFlags_CharsDecimal);   // the number is kept as it is typed, so the buttons use it
+        const bool entered = ImGui::IsItemDeactivatedAfterEdit() && ImGui::IsKeyPressed(ImGuiKey_Enter);
+        g_amount[i] = std::clamp(g_amount[i], 0LL, 999999999LL);
+        if (entered) ask(i, multiplier);   // Enter: add, or set the multiplier
+        ImGui::TableNextColumn(); if (ImGui::Button("Add")) ask(i, false);
+        ImGui::TableNextColumn(); if (ImGui::Button("Set to")) ask(i, true);
+        ImGui::PopID();
+    }
+    ImGui::EndTable();
+}
+
+void menu() {
+    ImGui::SetNextWindowPos({16 * g_scale, 48 * g_scale}, ImGuiCond_FirstUseEver);
+    bool keep = true;
+    ImGui::Begin("Debug menu (F1)", &keep, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
+    if (ImGui::BeginTabBar("tabs")) {
+        if (ImGui::BeginTabItem("Currency")) { currency_tab(); ImGui::EndTabItem(); }
+        ImGui::EndTabBar();
+    }
+    ImGui::Spacing(); ImGui::TextDisabled("Your save is backed up before the first change.");
+    const ImVec2 at = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
+    { std::lock_guard<std::mutex> l(g_mu); g_rect[0] = at.x; g_rect[1] = at.y; g_rect[2] = at.x + size.x; g_rect[3] = at.y + size.y; }
+    ImGui::End();
+    if (!keep) set_open(false);
+}
+}  // namespace
+
+void set_open(bool o) {
+    g_open = o; g_wants_text = false;
+    std::lock_guard<std::mutex> l(g_mu); g_events.clear(); g_rect[2] = g_rect[0] = 0;
+}
+bool open() { return g_open; }
+void mouse_move(float x, float y) { push({0, x, y, 0}); }
+void mouse_button(bool down) { push({1, 0, 0, down ? 1u : 0u}); }
+void wheel(float steps) { push({2, 0, steps, 0}); }
+void character(uint32_t c) { push({3, 0, 0, c}); }
+void key(Key k) { push({4, 0, 0, uint32_t(k)}); }
+bool over(float x, float y) { std::lock_guard<std::mutex> l(g_mu); return g_open && x >= g_rect[0] && x < g_rect[2] && y >= g_rect[1] && y < g_rect[3]; }
+bool wants_text() { return g_open && g_wants_text; }
+std::vector<Change> changes() { std::vector<Change> out; std::lock_guard<std::mutex> l(g_mu); out.swap(g_changes); return out; }
+void show(const CheatValues& now) { std::lock_guard<std::mutex> l(g_mu); g_values = now; }
+
+namespace detail {
+void init_context() {
+    if (ImGui::GetCurrentContext()) return;
+    IMGUI_CHECKVERSION(); ImGui::CreateContext(); ImGuiIO& io = ImGui::GetIO(); io.IniFilename = nullptr; io.LogFilename = nullptr;
+    io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+    const char* windows = std::getenv("WINDIR"); const std::string font = std::string(windows ? windows : "C:\\Windows") + "\\Fonts\\segoeui.ttf";
+    if (FILE* f = std::fopen(font.c_str(), "rb")) { std::fclose(f); io.Fonts->AddFontFromFileTTF(font.c_str(), 32.0f); g_font_size = 32; }   // drawn large and scaled down, so any window size stays sharp
+    else { io.Fonts->AddFontDefault(); g_font_size = 13; }
+    for (int i = 0; i < kCount; i++) g_amount[i] = kCheatItems[size_t(i)].id_field ? 1000 : 10;
+}
+
+void begin_frame(int width, int height) {
+    ImGuiIO& io = ImGui::GetIO();
+    io.DisplaySize = {float(width), float(height)};
+    static std::chrono::steady_clock::time_point last; const auto now = std::chrono::steady_clock::now();
+    io.DeltaTime = std::clamp(std::chrono::duration<float>(now - last).count(), 1.0f / 1000, 0.1f); last = now;
+    const float scale = std::clamp(float(std::min(width, height)) / 800.0f, 1.0f, 3.0f);
+    if (scale != g_scale) { g_scale = scale; ImGui::GetStyle() = ImGuiStyle(); ImGui::StyleColorsDark(); ImGui::GetStyle().ScaleAllSizes(scale); ImGui::GetStyle().WindowRounding = 6 * scale; }
+    io.FontGlobalScale = 17.0f * scale / g_font_size;
+    std::vector<Event> events; { std::lock_guard<std::mutex> l(g_mu); events.swap(g_events); }
+    for (const Event& e : events) {
+        if (e.type == 0) io.AddMousePosEvent(e.x, e.y);
+        else if (e.type == 1) io.AddMouseButtonEvent(0, e.code != 0);
+        else if (e.type == 2) io.AddMouseWheelEvent(0, e.y);
+        else if (e.type == 3) { if (e.code >= 32 && e.code != 127) io.AddInputCharacter(e.code); }
+        else { static const ImGuiKey keys[] = {ImGuiKey_Backspace, ImGuiKey_Delete, ImGuiKey_LeftArrow, ImGuiKey_RightArrow, ImGuiKey_Home, ImGuiKey_End, ImGuiKey_Enter, ImGuiKey_Tab};
+            if (e.code < 8) { io.AddKeyEvent(keys[e.code], true); io.AddKeyEvent(keys[e.code], false); } }
+    }
+    ImGui::NewFrame(); menu(); ImGui::Render();
+    g_wants_text = io.WantTextInput;
+}
+}  // namespace detail
+
+namespace {
+GlHost* g_gl = nullptr;
+}
+
+void draw_gl(GlHost& host, int width, int height) {
+    if (!g_open || width <= 0 || height <= 0) return;
+    using Bind = void (*)(unsigned, unsigned); using Get = void (*)(unsigned, int*);
+    auto bind = reinterpret_cast<Bind>(host.proc("glBindFramebuffer")); auto get = reinterpret_cast<Get>(host.proc("glGetIntegerv"));
+    if (!bind || !get) return;
+    detail::init_context();
+    static bool ready = false, failed = false;
+    if (failed) return;
+    if (!ready) {   // the game's context is current here
+        g_gl = &host;
+        if (imgl3wInit2([](const char* n) { return reinterpret_cast<GL3WglProc>(g_gl->proc(n)); }) != 0 || !ImGui_ImplOpenGL3_Init(host.desktop() ? "#version 130" : "#version 300 es")) {
+            std::fprintf(stderr, "[debug menu] OpenGL could not be set up for it\n"); failed = true; return; }
+        ready = true;
+    }
+    int draw_fb = 0; get(0x8CA6 /* DRAW_FRAMEBUFFER_BINDING */, &draw_fb);
+    bind(0x8CA9 /* DRAW_FRAMEBUFFER */, 0);
+    ImGui_ImplOpenGL3_NewFrame(); detail::begin_frame(width, height);
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    bind(0x8CA9, unsigned(draw_fb));
+}
+}  // namespace gru::overlay

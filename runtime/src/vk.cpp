@@ -1,5 +1,6 @@
 // Vulkan pass-through: the hand-written parts. The commands themselves are generated (vk_generated.cpp); what lives here is what cannot be a plain forward:
 // finding the host driver, the Android surface becoming a window surface, extension lists, mapped memory, and the loader's proc-address calls.
+#include "gru/overlay.h"
 #include "gru/vk.h"
 #include "gru/android_java.h"
 #include <cstdio>
@@ -187,6 +188,12 @@ bool vulkan_wanted() {
 void set_vulkan_window_size(int width, int height) { g_win_w = width; g_win_h = height; }
 void set_vulkan_window(void* hwnd, int width, int height) { g_child_window = hwnd; g_win_w = width; g_win_h = height; }
 
+namespace {
+struct SwapInfo { VkFormat format; VkExtent2D extent; std::vector<VkImage> images; };
+std::unordered_map<uint64_t, SwapInfo>& swapchains() { static std::unordered_map<uint64_t, SwapInfo> m; return m; }
+std::unordered_map<uint64_t, uint32_t>& queue_families() { static std::unordered_map<uint64_t, uint32_t> m; return m; }
+}  // namespace
+
 void install_vulkan(Machine& M) {
     if (!load_host()) return;
     std::fprintf(stderr, "[vk] Vulkan pass-through: the engine's Vulkan calls go to the host driver\n");
@@ -324,9 +331,27 @@ void install_vulkan(Machine& M) {
     install_vk_astc(M);
     install_vk_scale(M, g_child_window != nullptr);
 
+    // ---- what the debug menu needs to draw on a frame: the swapchain's images and the queues' families (the images are the game's own, so vk_scale shrinks the menu along with them)
+    { auto gq = M.shim("vkGetDeviceQueue"); M.add_shim("vkGetDeviceQueue", [gq](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = gq(m, a); queue_families()[m.mem().read<uint64_t>(a[3])] = uint32_t(a[1]); return r; });
+      auto csc = M.shim("vkCreateSwapchainKHR"); M.add_shim("vkCreateSwapchainKHR", [csc](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = csc(m, a);
+          if (uint32_t(r) == VK_SUCCESS) swapchains()[m.mem().read<uint64_t>(a[3])] = {VkFormat(m.mem().read<uint32_t>(a[1] + 36)), {m.mem().read<uint32_t>(a[1] + 44), m.mem().read<uint32_t>(a[1] + 48)}, {}};
+          return r; });
+      auto gsi = M.shim("vkGetSwapchainImagesKHR"); M.add_shim("vkGetSwapchainImagesKHR", [gsi](Machine& m, const uint64_t* a) -> uint64_t { uint64_t r = gsi(m, a);
+          if (a[3] && uint32_t(r) <= VK_INCOMPLETE) { uint32_t n = m.mem().read<uint32_t>(a[2]); auto& v = swapchains()[a[1]].images; v.clear(); for (uint32_t i = 0; i < n; i++) v.push_back(VkImage(m.mem().read<uint64_t>(a[3] + 8 * i))); }
+          return r; }); }
+
     // ---- presenting: until the game shows something, frames are not worth showing; the first real one lifts the launcher's loading screen
     auto present = M.shim("vkQueuePresentKHR");
     M.add_shim("vkQueuePresentKHR", [present](Machine& m, const uint64_t* a) -> uint64_t {
+        if (overlay::open() && m.mem().read<uint32_t>(a[1] + 32) == 1) {   // present info: waitSemaphoreCount @16, pWaitSemaphores @24, swapchainCount @32, pSwapchains @40, pImageIndices @48
+            const uint64_t sc = m.mem().read<uint64_t>(m.mem().read<uint64_t>(a[1] + 40)); const auto found = swapchains().find(sc);
+            if (found != swapchains().end()) {
+                std::vector<VkSemaphore> waits; const uint32_t n = m.mem().read<uint32_t>(a[1] + 16); const uint64_t list = m.mem().read<uint64_t>(a[1] + 24);
+                for (uint32_t i = 0; i < n; i++) waits.push_back(VkSemaphore(m.mem().read<uint64_t>(list + 8 * i)));
+                overlay::draw_vulkan({g_instance, g_phys, g_device, reinterpret_cast<VkQueue>(a[0]), queue_families()[a[0]], VkSwapchainKHR(sc), found->second.format, found->second.extent,
+                                      &found->second.images, m.mem().read<uint32_t>(m.mem().read<uint64_t>(a[1] + 48)), waits.data(), uint32_t(waits.size())});
+            }
+        }
         if (shots().every && shots().device && ++shots().presents % shots().every == 0 && g_content_seen) {   // present info: swapchainCount @32, pSwapchains @40, pImageIndices @48
             uint64_t sc = m.mem().read<uint64_t>(m.mem().read<uint64_t>(a[1] + 40)); uint32_t idx = m.mem().read<uint32_t>(m.mem().read<uint64_t>(a[1] + 48));
             save_shot(reinterpret_cast<VkQueue>(a[0]), VkSwapchainKHR(sc), idx); }
