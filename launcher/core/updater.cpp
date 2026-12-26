@@ -10,7 +10,7 @@ using nlohmann::json;
 bool is_nightly_tag(const std::string& t) { return t.rfind("nightly-", 0) == 0 || (t.rfind("v", 0) == 0 && t.find("-nightly.") != std::string::npos); }
 std::string channel_of(const std::string& t) {
     if (is_nightly_tag(t)) return "nightly";
-    if ((t.rfind("v", 0) == 0 || t.rfind("pre-v", 0) == 0) && t.find("-prerelease.") != std::string::npos) return "prerelease";
+    if (t.rfind("pre-v", 0) == 0 || (t.rfind("v", 0) == 0 && t.find("-prerelease.") != std::string::npos)) return "prerelease";   // the second form: the first pre-release
     if (t.size() > 1 && t[0] == 'v' && std::isdigit(static_cast<unsigned char>(t[1]))) return "stable";
     return "dev";
 }
@@ -21,7 +21,7 @@ std::vector<long> numbers(const std::string& t) {
     return v;
 }
 std::string built_at(const std::string& t) {   // when a nightly or pre-release was made, as year to second without separators
-    size_t p = t.find("-nightly."); if (p == std::string::npos) p = t.find("-prerelease."); std::string out; for (char c : t.substr(p == std::string::npos ? 0 : p)) if (std::isdigit(static_cast<unsigned char>(c))) out += c; return out;
+    size_t p = t.find("-nightly."); if (p == std::string::npos) p = t.rfind('-'); std::string out; for (char c : t.substr(p == std::string::npos ? 0 : p)) if (std::isdigit(static_cast<unsigned char>(c))) out += c; return out;
 }
 }  // namespace
 

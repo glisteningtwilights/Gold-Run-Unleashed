@@ -30,9 +30,9 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          # v2.5.1-prerelease.20261224073500: the version chosen when starting this, then the time in Brisbane. launcher/core/updater.h has the rules the launcher goes by.
+          # pre-v2.5.1-20261224073500: the version chosen when starting this, then the time in Brisbane. launcher/core/updater.h has the rules the launcher goes by.
           [[ "${VERSION#v}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version must look like 2.5.1, not: $VERSION" >&2; exit 1; }
-          echo "tag=v${VERSION#v}-prerelease.$(TZ=AEST-10 date +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+          echo "tag=pre-v${VERSION#v}-$(TZ=AEST-10 date +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/build
         with:
           version: ${{ steps.v.outputs.tag }}
@@ -44,5 +44,5 @@ jobs:
           TITLE: ${{ inputs.title }}
         run: |
           bash scripts/release-notes.sh "$TAG" packaging/pre-release-notes.md > notes.md
-          # The release tag starts with "pre-": version 1.0.0 would take a tag starting with "v" for a stable release.
-          gh release create "pre-$TAG" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "${TITLE:-$TAG}" --notes-file notes.md
+          # The tag starts with "pre-": version 1.0.0 would take a tag starting with "v" for a stable release.
+          gh release create "$TAG" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "${TITLE:-$TAG}" --notes-file notes.md

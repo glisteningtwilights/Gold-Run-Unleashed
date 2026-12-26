@@ -66,7 +66,7 @@ Three workflows build the launcher and player into a portable zip and an install
 | Workflow | Started | Version | Published as |
 | --- | --- | --- | --- |
 | `nightly` | every push to `main` | `v1.0.1-nightly.<time>` | the files of one rolling pre-release tagged `nightly`, replaced each time (`scripts/publish-nightly.sh`) |
-| `pre-release` | by hand | `v<version you type>-prerelease.<time>` | a GitHub pre-release tagged `pre-v<version>-prerelease.<time>`; patch notes from `packaging/pre-release-notes.md` |
+| `pre-release` | by hand | `pre-v<version you type>-<time>` | a GitHub pre-release with the same tag; patch notes from `packaging/pre-release-notes.md` |
 | `stable` | by hand, with a version number | `v1.0.1` | the latest GitHub release, with the update log from `packaging/update-log.md` (edit that first) | The notes always open with the game version the launcher accepts, read from `launcher/core/installer.cpp`, so change it there when supporting a new game build.
 
 Local builds pass `-DGRU_VERSION=dev` implicitly and never offer updates. To try the updater, build with `-DGRU_VERSION=v0.0.1-nightly.20000101000000`.
