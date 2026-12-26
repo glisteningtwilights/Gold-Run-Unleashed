@@ -102,16 +102,6 @@ struct Boosts {
     }
     static float read(Machine& m, uint64_t at) { const uint32_t bits = m.mem().read<uint32_t>(at); float v = 0; std::memcpy(&v, &bits, 4); return v; }
 } g_boosts;
-// The street gets faster and harder in stages; a new run can be moved on through them as soon as it begins, by the game's own method.
-void skip_stages(Machine& m, uint64_t game, int stages) {
-    Il2cppBridge br(m);
-    const uint64_t streets = br.field_object(game, "WorldStreamingController"); if (!streets) return;
-    static Machine* of = nullptr; static uint64_t value = 0; if (of != &m) { of = &m; value = m.alloc(8); }
-    m.mem().write<uint32_t>(value, uint32_t(stages - 1));   // it moves on one more than it is told
-    br.call_method(streets, "GoToNextStage", {value});
-    const uint64_t top = br.call_method(streets, "GetMainWorldMaxStageIndex"), at = top ? br.unbox(top) : 0;
-    std::fprintf(stderr, "[misc] start further along: %d (the street has %d)\n", stages, at ? m.mem().read<int32_t>(at) : -1);
-}
 }  // namespace
 
 void ask_boost(int which) { if (which >= 0 && which < kBoostCount) g_boosts.asked |= 1u << which; }
@@ -122,14 +112,8 @@ void Session::apply_misc(const MiscSettings& want) {
     static uint64_t run = 0; static float game_speed = 0, held = 0, written = 0;
     g_time.apply(*machine_, (want.game_speed != 1.0f || g_time.on) && in_run() && !run_paused() ? want.game_speed : 1.0f);
     const bool speed_wanted = want.run_speed != 1.0f || want.freeze_speed;
-    if (!in_run() || !g_runner.find(*machine_)) return;
+    if ((!want.god && !god_given && !speed_wanted && written == 0 && !g_boosts.busy()) || !in_run() || !g_runner.find(*machine_)) return;
     auto& mem = machine_->mem();
-    // every run is noticed as it begins, so that a setting changed during one waits for the next
-    static uint64_t begun = 0; static bool to_skip = false;
-    const uint64_t current = mem.read<uint64_t>(g_runner.game + kRunData);
-    if (current && current != begun) { begun = current; to_skip = want.start_stage > 0; }
-    if (to_skip && mem.read<int32_t>(current + kRunnerDoing) == 0 && !run_paused()) { to_skip = false; skip_stages(*machine_, g_runner.game, want.start_stage); }
-    if (!want.god && !god_given && !speed_wanted && written == 0 && !g_boosts.busy()) return;
     const uint64_t runner = mem.read<uint64_t>(g_runner.game + g_runner.runner_at); if (!runner) return;
 
     if (g_boosts.busy() && !run_paused() && ++g_boosts.age >= 5) { g_boosts.age = 0; g_boosts.tick(*machine_, g_runner.game, want.infinite_boosts); }

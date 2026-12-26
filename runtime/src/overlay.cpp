@@ -166,9 +166,6 @@ void misc_tab() {
     ImGui::Spacing(); ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
     changed |= ImGui::SliderFloat("Game speed", &now.game_speed, 0.25f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SameLine(); if (ImGui::Button("Reset##game")) { now.game_speed = 1.0f; changed = true; }
-    ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
-    changed |= ImGui::SliderInt("Start further along", &now.start_stage, 0, 6, now.start_stage ? "%d stages" : "Off", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::TextDisabled("New runs soon speed up to later stages. Score starts at 0.");
     if (changed) { std::lock_guard<std::mutex> l(g_mu); g_misc = now; }
 }
 
