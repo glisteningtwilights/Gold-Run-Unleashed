@@ -97,6 +97,7 @@ public:
 private:
     std::function<void(const std::string&)> on_fatal_error_;
     bool wide_ = false, patches_ = false;
+    std::array<uint64_t, 5> patch_seen_{}; int patch_fresh_ = 0, patch_input_ = 0; unsigned patch_idle_ = 0; bool patch_search_due();
     uint64_t patch_buf_ = 0; bool bottom_patched_ = false; int win_w_ = 0, win_h_ = 0; int slots_state_ = 0; uint64_t slots_str_ = 0, slots_mgr_ = 0, slots_ctl_ = 0; float slots_bg_x_ = 0; uint64_t ctl_class_ = 0, slots_buf_ = 0;  float bottom_orig_[2][8] = {{0, 0, 1, 1, 0, 0, 0, 0}, {0, 0, 1, 1, 0, 0, 0, 0}};   // the bottom button row's own layout, kept so it can be put back
     uint64_t native(const char* name_and_sig) const;
     std::unique_ptr<Machine> machine_;

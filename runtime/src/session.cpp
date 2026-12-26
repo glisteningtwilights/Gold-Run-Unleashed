@@ -272,6 +272,7 @@ void Session::print_java_calls(const char* filter) {
 
 void Session::key(int keycode, bool down, int repeat, int unicode, bool gamepad) {
     if (!inject_) return; int64_t now = Machine::now_ns(); if (down && !repeat) key_down_ns_ = now;
+    if (!down) patch_input_ = 6;
     auto ev = new_key_event(*jvm_, down ? kKeyDown : kKeyUp, keycode, 0, 0, repeat, unicode, key_down_ns_, now, gamepad);
     machine_->call(inject_, {jvm_->env(), player_, ev});
 }
@@ -288,6 +289,7 @@ static uint64_t tmp_slot(Machine& m, int slot) { static uint64_t base = m.alloc(
 
 void Session::touch(int action, int id, float x, float y) {
     if (!inject_) return;
+    if (action == kActionUp) patch_input_ = 6;
     int64_t now = Machine::now_ns();
     if (action == kActionDown) { down_.push_back({id, x, y}); down_ns_ = now; }
     else for (auto& p : down_) if (p.id == id) { p.x = x; p.y = y; }
@@ -419,6 +421,13 @@ void Session::slots_tick() {
         if ((word == kWas || word == kNone) && word != want) { mem.write<uint32_t>(base + kRva, want); machine_->invalidate_code(base + 0x2b20000, 0x100000); }
     }
     const bool patched = code_is(true);
+    // Looking for the screen goes through every object in the game, slow enough to be felt as stutter. So it is only looked for while the game says that screen is up.
+    if (!slots_ctl_ && !patched) {
+        const uint64_t game = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance");
+        const uint64_t state = game ? br.call_method(game, "get_CurrentState") : 0;
+        const std::string name = state ? br.class_name(state) : "";
+        if (name.find("CharacterSelection") == std::string::npos) return;
+    }
     uint64_t arr = br.invoke(find, 0, {br.type_object(ctl_class_), 0}); const int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
     if (n < 1) {   // the screen is closed: put the original code back, so that the next opening (which starts with five slots again) finds code and data that agree
         slots_ctl_ = 0;
@@ -493,11 +502,28 @@ void Session::slots_tick() {
 }
 
 static void ui_tree_dump(Machine& machine, uint64_t patch_buf);
+// The widescreen patches find their screens by going through every object in the game, slow enough to be felt as stutter. A screen only needs that soon after it appears:
+// after a change of game state, dialog or window size, or (outside a run) after a click or key. Otherwise menus are looked over now and then, and a run not at all.
+bool Session::patch_search_due() {
+    Il2cppBridge br(*machine_);
+    const uint64_t game = br.call_static("Outfit7.TalkingTomGoldRun.GameState", "TtgrGameStateManager", "get_Instance");
+    const uint64_t state = game ? br.call_method(game, "get_CurrentState") : 0;
+    const std::array<uint64_t, 5> now = {state, br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveModal"),
+                                         br.call_static("Outfit7.Input", "ControllerNavigationGraph", "get_ActiveState"), uint64_t(win_w_), uint64_t(win_h_)};
+    if (now != patch_seen_) { patch_seen_ = now; patch_fresh_ = 10; }   // ten looks, half a second apart
+    const bool running = state && br.class_name(state) == "RunnerState";
+    if (running) patch_input_ = 0;
+    if (patch_fresh_ > 0) { patch_fresh_--; return true; }
+    if (g_patch_soon > 0) return true;
+    if (patch_input_ > 0) { patch_input_--; return true; }
+    return !running && ++patch_idle_ % 4 == 0;
+}
 void Session::patch_tick() {
     if (!patches_ || !wide_) return;
     Il2cppBridge br(*machine_); auto& mem = machine_->mem();
     { static int tick = 0; if (std::getenv("GRU_UI_TREE") && ++tick % 6 == 0) ui_tree_dump(*machine_, patch_buf_); }
-    event_screens_tick();
+    const bool search = patch_search_due();
+    if (search) event_screens_tick();
     uint64_t obj = br.klass("UnityEngine", "Object"), group = br.klass("UnityEngine.UI", "HorizontalLayoutGroup");
     uint64_t find = obj ? br.method(obj, "FindObjectsOfType", 2) : 0; if (!find || !group) return;
     if (!patch_buf_) patch_buf_ = machine_->alloc(64);
@@ -506,7 +532,7 @@ void Session::patch_tick() {
     auto put = [&](uint64_t o, const char* n, float x, float y) { mem.write<float>(patch_buf_, x); mem.write<float>(patch_buf_ + 4, y); br.call_method(o, n, {patch_buf_}); };
     {   // Full-screen backgrounds (the settings pages, the end-of-round screen) are a square picture with flat margins that portrait never shows; in a wide window the margins appear as blue bars. Scaled up a little they cover.
         static std::map<uint64_t, std::array<float, 3>> bg_orig; constexpr float kCover = 1.22f;
-        uint64_t raw = br.klass("UnityEngine.UI", "RawImage"); uint64_t rarr = raw ? br.invoke(find, 0, {br.type_object(raw), 0}) : 0; int rn = rarr ? mem.read<int32_t>(rarr + 0x18) : 0;
+        uint64_t raw = br.klass("UnityEngine.UI", "RawImage"); uint64_t rarr = search && raw ? br.invoke(find, 0, {br.type_object(raw), 0}) : 0; int rn = rarr ? mem.read<int32_t>(rarr + 0x18) : 0;
         for (int j = 0; j < rn && j < 200; j++) {
             uint64_t c = mem.read<uint64_t>(rarr + 0x20 + 8 * j); uint64_t go = c ? br.call_method(c, "get_gameObject") : 0; if (!go || str(br.call_method(go, "get_name")) != "img_background") continue;
             uint64_t ab = br.call_method(go, "get_activeInHierarchy"); uint64_t ap = ab ? br.unbox(ab) : 0; if (!ap || !mem.read<uint8_t>(ap)) continue;
@@ -527,7 +553,7 @@ void Session::patch_tick() {
     }
     {   // The two panels before a race are as wide as the window and together taller than a wide one: drawn at half size, in an area twice as large so that they still reach the edges.
         static std::map<uint64_t, std::array<float, 2>> size_orig; constexpr float kSmaller = 0.5f;   // their area -> its own sizeDelta
-        uint64_t ck = br.klass("UnityEngine", "Canvas"), carr = ck ? br.invoke(find, 0, {br.type_object(ck), 0}) : 0; const int cn = carr ? mem.read<int32_t>(carr + 0x18) : 0;
+        uint64_t ck = br.klass("UnityEngine", "Canvas"), carr = search && ck ? br.invoke(find, 0, {br.type_object(ck), 0}) : 0; const int cn = carr ? mem.read<int32_t>(carr + 0x18) : 0;
         for (int j = 0; j < cn && j < 200; j++) {
             uint64_t c = mem.read<uint64_t>(carr + 0x20 + 8 * j); if (!c || str(br.call_method(c, "get_name")) != "Canvas_Race") continue;
             uint64_t root = br.call_method(c, "get_transform"); float rect[4]; if (!root || !get(root, "get_rect", rect, 4) || rect[3] < 1) continue;
@@ -572,7 +598,7 @@ void Session::patch_tick() {
             }
         }
     }
-    uint64_t arr = br.invoke(find, 0, {br.type_object(group), 0}); int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
+    uint64_t arr = search ? br.invoke(find, 0, {br.type_object(group), 0}) : 0; int n = arr ? mem.read<int32_t>(arr + 0x18) : 0;
     for (int j = 0; j < n && j < 80; j++) {
         uint64_t c = mem.read<uint64_t>(arr + 0x20 + 8 * j); uint64_t go = c ? br.call_method(c, "get_gameObject") : 0;
         if (!go) continue;
