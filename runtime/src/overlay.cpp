@@ -133,8 +133,8 @@ bool prepare(int width, int height) {
     // Sized by what ends up on screen: with render quality above 1x the surface is larger than the window and is shrunk to fit it, the menu with it.
     const float rs = g_render_scale, scale = std::clamp(float(std::min(width, height)) / rs / 800.0f, 0.8f, 3.0f) * rs;
     if (scale == g_scale) return false;
-    g_scale = scale; ImGui::GetStyle() = ImGuiStyle(); ImGui::StyleColorsDark(); ImGui::GetStyle().ScaleAllSizes(scale); ImGui::GetStyle().WindowRounding = 6 * scale;
-    const int px = int(17.0f * scale + 0.5f);
+    g_scale = scale; ImGui::GetStyle() = ImGuiStyle(); ImGui::StyleColorsDark(); ImGui::GetStyle().ScaleAllSizes(scale * 0.9f); ImGui::GetStyle().WindowRounding = 6 * scale;
+    const int px = int(15.0f * scale + 0.5f);
     if (px == g_font_px) return false;
     g_font_px = px;   // the font is drawn at exactly this size: stretching one size to another blurs it
     ImGuiIO& io = ImGui::GetIO(); io.Fonts->Clear();
