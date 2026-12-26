@@ -35,7 +35,7 @@ int g_count = 0; Clock::time_point g_last;
 std::string g_gpu = "Unknown", g_api = "Unknown";
 
 // What the game is using, read once a second while the tab is shown. Below 0: not available here.
-struct Usage { double cpu = -1, gpu = -1, memory_mb = -1, video_mb = -1, used_gb = -1, total_gb = -1; };
+struct Usage { double cpu = -1, gpu = -1, memory_mb = -1, video_mb = -1; };
 
 #ifdef _WIN32
 std::vector<double> counter_values(PDH_HCOUNTER counter, std::vector<std::wstring>* names = nullptr) {
@@ -56,7 +56,6 @@ double process_seconds() {
 
 void read_platform(Usage& u) {
     PROCESS_MEMORY_COUNTERS memory{}; if (GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof memory)) u.memory_mb = double(memory.WorkingSetSize) / 1048576;
-    MEMORYSTATUSEX all{}; all.dwLength = sizeof all; if (GlobalMemoryStatusEx(&all)) { u.total_gb = double(all.ullTotalPhys) / 1073741824; u.used_gb = u.total_gb - double(all.ullAvailPhys) / 1073741824; }
     // Windows' own GPU counters for this process, the ones Task Manager reads. Setting them up and reading them takes a while,
     // so a thread of its own does that, about once a second while the tab is being shown.
     static std::atomic<bool> wanted{false}; static std::atomic<double> gpu{-1}, video_mb{-1};
@@ -170,7 +169,6 @@ void diagnostics_tab() {
     ImGui::SeparatorText("System");
     row("CPU usage", "%.0f%%", u.cpu);
     row("Memory", "%.0f MB", u.memory_mb);
-    if (u.total_gb > 0) { char t[64]; std::snprintf(t, sizeof t, "%.1f of %.1f GB", u.used_gb, u.total_gb); row("All programs", t); }
     ImGui::Spacing(); ImGui::TextDisabled("Resume with the menu open to see these during a run.");
 }
 }  // namespace gru::overlay::detail
