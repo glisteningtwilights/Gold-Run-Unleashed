@@ -7,6 +7,10 @@ on:
         description: Version number, for example 1.0.0
         required: true
         type: string
+      title:
+        description: Title of the release (left empty, it is the version)
+        required: false
+        type: string
 permissions:
   contents: write
 jobs:
@@ -26,6 +30,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+          TITLE: ${{ inputs.title }}
         run: |
           bash scripts/release-notes.sh "v$VERSION" packaging/update-log.md > notes.md
-          gh release create "v$VERSION" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --latest --title "$VERSION" --notes-file notes.md
+          gh release create "v$VERSION" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --latest --title "${TITLE:-$VERSION}" --notes-file notes.md

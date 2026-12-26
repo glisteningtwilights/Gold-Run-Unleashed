@@ -8,6 +8,10 @@ on:
         description: Version this pre-release is for, for example 2.5.1
         required: true
         type: string
+      title:
+        description: Title of the release (left empty, it is the version)
+        required: false
+        type: string
 concurrency:
   group: prerelease
 permissions:
@@ -37,7 +41,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
+          TITLE: ${{ inputs.title }}
         run: |
           bash scripts/release-notes.sh "$TAG" packaging/pre-release-notes.md > notes.md
           # The release tag starts with "pre-": version 1.0.0 would take a tag starting with "v" for a stable release.
-          gh release create "pre-$TAG" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "$TAG" --notes-file notes.md
+          gh release create "pre-$TAG" GoldRunUnleashed-win64-portable.zip GoldRunUnleashed-win64-setup.exe --target "$GITHUB_SHA" --prerelease --latest=false --title "${TITLE:-$TAG}" --notes-file notes.md
