@@ -85,7 +85,7 @@ LoadingScreen load_loading_screen(const std::string& apk_path, const std::string
     LoadingScreen s; Zip zip; if (!zip.open(apk_path)) return s;
     std::vector<uint8_t> raw;
     if (!zip.entry("res/drawable-hdpi-v4/loading_screen_background.webp", raw) || !decode(raw, s.background)) return s;
-    if (!picture.empty()) { Bitmap b; if (load_picture(picture, b)) s.background = std::move(b); else std::fprintf(stderr, "[loading screen] %s cannot be used\n", picture.c_str()); }
+    if (!picture.empty()) { Bitmap b; if (load_picture(picture, b)) { s.background = std::move(b); s.chosen = true; } else std::fprintf(stderr, "[loading screen] %s cannot be used\n", picture.c_str()); }
     auto bar = [&](const char* leaf, Bitmap& b) { return zip.entry(std::string("res/drawable-xxxhdpi-v4/loading_screen_progress_") + leaf + ".png", raw) && decode_other(raw, b); };
     s.ok = bar("background", s.bar_back) && bar("fill", s.bar_fill) && bar("alpha", s.bar_mask) && bar("overlay", s.bar_overlay);
     return s;
@@ -174,23 +174,30 @@ Bitmap compose_splash(const Splash& sp, int w, int h) {
 
 Bitmap compose_loading(const LoadingScreen& ls, int w, int h, double progress) {
     // The bar is 202 x 32 dp (808 x 128 pixels at four times density), 24 dp above the bottom edge and centred; a phone is taken as 360 dp wide.
-    // In a window wider than it is tall the picture is a square panel as tall as the window, centred, with a darkened, blurred copy of the picture filling the sides.
-    // A picture that is wide to begin with covers the whole window instead.
+    // In a window wider than it is tall the game's picture is a square panel as tall as the window, centred, with a darkened, blurred copy of the picture filling the sides.
     static int cw = 0, ch = 0; static Bitmap bg, side, back, fill, mask, over;
     const int pw = loading_panel_width(w, h), px = (w - pw) / 2;
-    const bool wide_picture = ls.background.w * 5 > ls.background.h * 6;   // a picture that is itself wide (one of the player's own) fills the window
-    const int picture_w = wide_picture && pw < w ? w : pw, picture_x = (w - picture_w) / 2;
+    // the game's picture covers the square panel; one the player chose is shown whole, as large as the window allows
+    int picture_w = pw, picture_h = h;
+    if (ls.chosen && ls.background.w > 0 && ls.background.h > 0) {
+        picture_w = int(int64_t(h) * ls.background.w / ls.background.h); picture_h = h;
+        if (picture_w > w) { picture_w = w; picture_h = int(int64_t(w) * ls.background.h / ls.background.w); }
+        picture_w = std::max(1, picture_w); picture_h = std::max(1, picture_h);
+    }
+    const int picture_x = (w - picture_w) / 2, picture_y = (h - picture_h) / 2;
+    const bool around = picture_w < w || picture_h < h;   // something of the window is left beside or above it
     if (cw != w || ch != h) {
-        cw = w; ch = h; const double dp = pw / 360.0; int bw = std::max(1, int(202 * dp + 0.5)), bh = std::max(1, int(32 * dp + 0.5));
-        bg = resized_cover(ls.background, picture_w, h); back = resized(ls.bar_back, bw, bh); fill = resized(ls.bar_fill, bw, bh); mask = resized(ls.bar_mask, bw, bh); over = resized(ls.bar_overlay, bw, bh);
+        cw = w; ch = h; const double dp = std::min(pw, picture_w) / 360.0;   // the bar is never wider than the picture
+        int bw = std::max(1, int(202 * dp + 0.5)), bh = std::max(1, int(32 * dp + 0.5));
+        bg = resized_cover(ls.background, picture_w, picture_h); back = resized(ls.bar_back, bw, bh); fill = resized(ls.bar_fill, bw, bh); mask = resized(ls.bar_mask, bw, bh); over = resized(ls.bar_overlay, bw, bh);
         side = Bitmap{};
-        if (picture_w < w) {
+        if (around) {
             Bitmap small = resized(resized_cover(ls.background, w, h), std::max(2, w / 24), std::max(2, h / 24)); side = enlarged_smooth(small, w, h);   // shrinking and enlarging again blurs it
             for (size_t i = 0; i < side.bgra.size(); i += 4) for (int k = 0; k < 3; k++) side.bgra[i + k] = uint8_t(side.bgra[i + k] * 45 / 100);
         }
     }
-    Bitmap out; if (picture_w < w) { out = side; for (int y = 0; y < h; y++) std::memcpy(&out.bgra[(size_t(y) * w + picture_x) * 4], &bg.bgra[size_t(y) * picture_w * 4], size_t(picture_w) * 4); } else out = bg;
-    const double dp = pw / 360.0; const int bw = back.w, bh = back.h, x0 = px + (pw - bw) / 2, y0 = h - int(24 * dp + 0.5) - bh;
+    Bitmap out; if (around) { out = side; for (int y = 0; y < picture_h; y++) std::memcpy(&out.bgra[(size_t(y + picture_y) * w + picture_x) * 4], &bg.bgra[size_t(y) * picture_w * 4], size_t(picture_w) * 4); } else out = bg;
+    const double dp = std::min(pw, picture_w) / 360.0; const int bw = back.w, bh = back.h, x0 = px + (pw - bw) / 2, y0 = h - int(24 * dp + 0.5) - bh;
     progress = std::min(1.0, std::max(0.0, progress));
     const int shift = -int(bw * (1.0 - progress) + 0.5);   // the fill image slides in from the left
     auto over_px = [&](uint8_t* d, const uint8_t* s, int a) { int inv = 255 - a; for (int k = 0; k < 3; k++) d[k] = uint8_t(std::min(255, s[k] + d[k] * inv / 255)); };

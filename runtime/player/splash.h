@@ -9,7 +9,7 @@ struct Bitmap { int w = 0, h = 0; std::vector<uint8_t> bgra; };   // premultipli
 struct Splash { Bitmap center, bottom; std::string lottie; std::vector<uint8_t> sound; bool ok = false; };
 
 // The Gold Run loading screen: a cropped background and a progress bar made of four images, as the game's Android layout builds it.
-struct LoadingScreen { Bitmap background, bar_back, bar_fill, bar_mask, bar_overlay; bool ok = false; };
+struct LoadingScreen { Bitmap background, bar_back, bar_fill, bar_mask, bar_overlay; bool ok = false; bool chosen = false; };   // chosen: the background is a picture the player picked
 // A picture file, WebP, JPEG or PNG. False if it cannot be read.
 bool load_picture(const std::string& path, Bitmap& out);
 // `picture`: a file with another background for it, WebP, JPEG or PNG; empty for the APK's own.
