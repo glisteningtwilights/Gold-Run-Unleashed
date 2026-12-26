@@ -41,7 +41,7 @@ using namespace gru_launcher;
 
 namespace {
 enum Id { kTabHome = 90, kTabOptions, kTabPatches, kTabEvents, kTabAssets, kTabMods, kTabCreator,
-          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kOpenMods, kOpenDev,
+          kInstall = 100, kPlay, kApi, kRatio, kMode, kScale, kRender, kAA, kVsync, kWide, kWidePatches, kFps, kDebug, kDiscord, kPurchases, kAds, kTheme, kAccent, kImportMod, kRemoveMod, kModUp, kModDown, kOpenFolder, kOpenLogs, kInvite, kOpenMods, kOpenDev,
           kModsEmpty, kModsHint, kStatus, kDetail, kProgress, kModList, kName, kModId, kAuthor, kDescription, kCreate, kCreateResult, kUpdate, kUpdateText, kReloadAssets, kCarnival, kFireworks, kCheckUpdate, kVersion, kPopInstall, kPopLater, kPopIgnore, kPopNotes, kPopTitle, kPopInfo, kAutoUpdate, kChannel, kBackups, kMainEvent, kTrackEvent, kMeowathon, kRoad, kMainDays, kTrackDays, kMeowathonDays, kRoadDays, kMainEnds, kTrackEnds, kMeowathonEnds, kRoadEnds, kRewards, kRestartEvents, kSoccer, kOffer, kOutfits = kOffer + 4, kArena, kCity, kQuestItems, kSideMode, kSideEdit, kAssetList, kAddAssets, kRemoveAssets, kAssetNote, kAssetPicks, kSideWorld, kSideWorldEnd = kSideWorld + 20, kDebugMenu, kHeading = 1 };
 constexpr UINT WM_ASSETS_PROGRESS = WM_APP + 8, WM_ASSETS_DONE = WM_APP + 9;
 constexpr UINT WM_INSTALL_DONE = WM_APP + 1, WM_INSTALL_PROGRESS = WM_APP + 2, WM_UPDATE_FOUND = WM_APP + 3, WM_UPDATE_PROGRESS = WM_APP + 4, WM_UPDATE_READY = WM_APP + 5, WM_UPDATE_FAILED = WM_APP + 6, WM_UPDATE_CHECKED = WM_APP + 7;
@@ -723,8 +723,9 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 SetStretchBltMode(dc, HALFTONE); SetBrushOrgEx(dc, 0, 0, nullptr); StretchDIBits(dc, S(M - 8), S(8), bw, bh, 0, 0, g_bw, g_bh, g_banner.data(), &bi, DIB_RGB_COLORS, SRCCOPY); }
             HPEN p = CreatePen(PS_SOLID, 1, g_p.line); HGDIOBJ o = SelectObject(dc, p); MoveToEx(dc, 0, S(kHeader + kTabs), nullptr); LineTo(dc, r.right, S(kHeader + kTabs)); SelectObject(dc, o); DeleteObject(p);
             EndPaint(h, &ps); return 0; }
+        case WM_SETCURSOR: if (GetDlgCtrlID(HWND(wp)) == kInvite) { SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32649) /* IDC_HAND */)); return TRUE; } break;
         case WM_CTLCOLORSTATIC: { HDC dc = HDC(wp); HWND c = HWND(lp); int id = GetDlgCtrlID(c); SetBkColor(dc, id == kModsEmpty ? g_p.surface : g_p.bg);
-            SetTextColor(dc, id == kVersion ? (g_latest == Latest::Yes ? g_p.good : (g_latest == Latest::No || g_latest == Latest::Failed) ? g_p.bad : g_p.muted) : id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || (id >= kMainEnds && id <= kRoadEnds) || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
+            SetTextColor(dc, id == kInvite ? g_p.accent : id == kVersion ? (g_latest == Latest::Yes ? g_p.good : (g_latest == Latest::No || g_latest == Latest::Failed) ? g_p.bad : g_p.muted) : id == kStatus ? (g_ready ? g_p.good : g_p.text) : (id == kHeading || (id >= kMainEnds && id <= kRoadEnds) || id == kDetail || id == kCreateResult || id == kModsHint || id == kModsEmpty) ? g_p.muted : g_p.text); return LRESULT(id == kModsEmpty ? g_surface_brush : g_bg_brush); }
         case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT: { HDC dc = HDC(wp); SetBkColor(dc, g_p.surface); SetTextColor(dc, g_p.text); return LRESULT(g_surface_brush); }
         case WM_MEASUREITEM: { auto* mi = reinterpret_cast<MEASUREITEMSTRUCT*>(lp); if (mi->CtlID == kModList) { mi->itemHeight = UINT(S(kRow)); return TRUE; } break; }
         case WM_DRAWITEM: { auto* di = reinterpret_cast<DRAWITEMSTRUCT*>(lp); if (di->CtlID == kModList) draw_mod_row(di); else if (di->CtlID == kAssetPicks) draw_asset_row(di); else if (di->CtlID == kCity || di->CtlID == kQuestItems) draw_city(di); else if (di->CtlID == kAssetList) draw_source(di); else draw_button(di); return TRUE; }
@@ -733,6 +734,7 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             int id = LOWORD(wp), code = HIWORD(wp);
             if (id >= kTabHome && id <= kTabCreator && code == BN_CLICKED) { show_tab(id - kTabHome); for (int t = kTabHome; t <= kTabCreator; t++) InvalidateRect(GetDlgItem(h, t), nullptr, FALSE); }
             else if (id == kInstall && code == BN_CLICKED) start_install();
+            else if (id == kInvite && code == STN_CLICKED) ShellExecuteW(h, L"open", L"https://discord.gg/qMBw89yzd2", nullptr, nullptr, SW_SHOW);
             else if (id == kPlay && code == BN_CLICKED) play();
             else if (id == kUpdate && code == BN_CLICKED) { if (g_layout.installed) { if (game_running()) MessageBoxW(h, L"Close the game first, then update.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else begin_update_download(); } else ShellExecuteW(h, L"open", widen(g_update.page_url).c_str(), nullptr, nullptr, SW_SHOW); }
             else if (id == kCheckUpdate && code == BN_CLICKED) { if (!g_updating && g_latest != Latest::Checking) { g_manual_check = true; g_latest = Latest::Checking; refresh_version(); std::thread(check_for_update, update_channel()).detach(); } }
@@ -817,7 +819,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     g_install = button(0, L"Choose APK", M, y + 148, 170, 32, kInstall);
     button(0, L"Open game folder", M + 182, y + 148, 150, 32, kOpenFolder); button(0, L"Open logs", M + 344, y + 148, 110, 32, kOpenLogs);
     button(0, L"Save backups", M, y + 188, 170, 32, kBackups);
-    label(0, L"Your APK and saves stay on this computer. Nothing is uploaded.", M, y + 236, cw, kDetail);
+    label(0, L"Your APK and saves stay on this computer. Nothing is uploaded.", M, y + 236, cw - 130, kDetail);
+    make(0, L"STATIC", L"Join our Discord", SS_NOTIFY | SS_RIGHT | SS_NOPREFIX, M + cw - 120, y + 240, 120, 18, kInvite);
     g_update_text = label(0, L"", M, y + 272, cw - 160, kUpdateText); g_update_btn = button(0, g_layout.installed ? L"Update now" : L"Open download page", M + cw - 150, y + 266, 150, 32, kUpdate);
     ShowWindow(g_update_text, SW_HIDE); ShowWindow(g_update_btn, SW_HIDE);
     g_version_text = label(0, L"", M, y + 310, cw - 170, kVersion); button(0, L"Check for updates", M + cw - 160, y + 306, 160, 30, kCheckUpdate); refresh_version();
