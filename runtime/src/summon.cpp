@@ -3,6 +3,7 @@
 #include "gru/il2cpp_bridge.h"
 #include "gru/misc.h"
 #include "gru/session.h"
+#include "gru/timers.h"
 #include <cctype>
 #include <cstdio>
 #include <string>
@@ -132,6 +133,7 @@ SummonState Session::summon_state() {
 }
 
 bool Session::summon(Summon what, int world) {
+    if (what == Summon::SkipTimer) return skip_timer(*machine_, Timer(world));   // works from the menus too
     Run r(*machine_); if (!r.game || !r.universe || !in_run()) return false;
     if (what == Summon::Boost) { ask_boost(world); return true; }   // misc.cpp starts and keeps it
     if (what == Summon::Plane) {   // the truck turns into the plane, as it does when it has taken enough bombs

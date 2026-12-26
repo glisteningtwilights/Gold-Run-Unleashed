@@ -154,6 +154,21 @@ void items_tab() {
     ImGui::Spacing(); ImGui::TextDisabled("Greyed out means you have it.");
 }
 
+// The game's waits: one is chosen from the list and ended early.
+void timer_row() {
+    static const char* const names[] = {"None", "Vaults", "Floor is Lava attempts", "Daily racing contest", "Daily missions"};
+    static int chosen = 0;
+    bool in_run; { std::lock_guard<std::mutex> l(g_mu); in_run = g_summon.in_run; }
+    ImGui::SeparatorText("Skip a timer");
+    ImGui::BeginDisabled(in_run);
+    ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
+    ImGui::Combo("##timer", &chosen, names, 5);
+    ImGui::SameLine(); ImGui::BeginDisabled(chosen == 0);
+    if (ImGui::Button("Skip")) { std::lock_guard<std::mutex> l(g_mu); g_asked.push_back({Summon::SkipTimer, chosen - 1}); }
+    ImGui::EndDisabled(); ImGui::EndDisabled();
+    ImGui::TextDisabled(chosen == 4 ? "Replaces today's missions with new ones." : "Not during a run.");
+}
+
 void misc_tab() {
     MiscSettings now; { std::lock_guard<std::mutex> l(g_mu); now = g_misc; }
     bool changed = ImGui::Checkbox("God mode", &now.god);
@@ -166,6 +181,7 @@ void misc_tab() {
     ImGui::Spacing(); ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
     changed |= ImGui::SliderFloat("Game speed", &now.game_speed, 0.25f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SameLine(); if (ImGui::Button("Reset##game")) { now.game_speed = 1.0f; changed = true; }
+    timer_row();
     if (changed) { std::lock_guard<std::mutex> l(g_mu); g_misc = now; }
 }
 
