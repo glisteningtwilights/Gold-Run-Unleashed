@@ -53,27 +53,58 @@ struct TimeScale {
     }
 } g_time;
 
-// Auto collect is the game's own magnet, started without using one up and never allowed to run out.
-void magnet(Machine& m, uint64_t game, bool wanted) {
-    static bool ours = false;
-    if (!wanted && !ours) return;
-    Il2cppBridge br(m);
-    const uint64_t data = m.mem().read<uint64_t>(game + kRunData); if (!data || m.mem().read<int32_t>(data + kRunnerDoing) != 0) return;   // not while down, arriving or leaving
-    const uint64_t boosts = br.field_object(game, "CharacterBoostController"); if (!boosts) return;
-    static Machine* of = nullptr; static uint64_t values = 0; if (of != &m) { of = &m; values = m.alloc(16); }
-    auto boxed = [&](const char* getter) { const uint64_t b = br.call_method(boosts, getter), at = b ? br.unbox(b) : 0; return at; };
-    const uint64_t at = boxed("get_MagnetCurrentDurationLeft"); if (!at) return;
-    uint32_t bits = m.mem().read<uint32_t>(at); float left = 0; std::memcpy(&left, &bits, 4);
-    constexpr float kLasts = 10.0f, kEnding = 0.05f;
-    auto give = [&](float seconds) { std::memcpy(&bits, &seconds, 4); m.mem().write<uint32_t>(values + 8, bits); };
-    if (wanted && left <= 0) {
-        m.mem().write<uint8_t>(values, 1); give(kLasts);
-        br.call_method(boosts, "OnMagnetStart", {values, values + 8}); ours = true;
-        std::fprintf(stderr, "[misc] auto collect: magnet started\n");
-    } else if (wanted && left < kLasts / 2) { give(kLasts); br.call_method(boosts, "set_MagnetCurrentDurationLeft", {values + 8}); ours = true; }
-    else if (!wanted) { if (left > kEnding) { give(kEnding); br.call_method(boosts, "set_MagnetCurrentDurationLeft", {values + 8}); } ours = false; }   // it ends the game's own way
-}
+// The Summon tab's boosts, each started through the game's own method for it, which spends no tokens.
+struct Boost { const char *name, *start, *active, *left, *total; };   // fields and properties of CharacterBoostController
+constexpr Boost kBoosts[] = {
+    {"jetpack", "OnJetPackStart", nullptr, "<JetPackCurrentDurationLeft>k__BackingField", "<JetPackTotalDuration>k__BackingField"},
+    {"helmet", "OnHelmetStart", "HelmetOn", "<HelmetDurationLeft>k__BackingField", "<HelmetTotalDuration>k__BackingField"},
+    {"magnet", "OnMagnetStart", "MagnetInProgress", "<MagnetCurrentDurationLeft>k__BackingField", "<MagnetTotalDuration>k__BackingField"},
+    {"score multiplier", "OnMultiplierStart", "MultiplierOn", "<MultiplierCurrentDurationLeft>k__BackingField", "<MultiplierTotalDuration>k__BackingField"},
+    {"double bars", "OnDoubleCoinsStart", "DoubleGoldBarsOn", "<DoubleCoinsCurrentDurationLeft>k__BackingField", "<DoubleCoinsTotalDuration>k__BackingField"},
+    {"laser gun", "OnLaserGunStart", "LaserGunOn", "LaserGunCurrentDurationLeft", "MaxLaserGunDuration"},
+};
+constexpr int kBoostCount = int(sizeof kBoosts / sizeof *kBoosts);
+
+struct Boosts {
+    unsigned asked = 0, mine = 0;   // a bit each: waiting for the run to resume, and started from the menu and still going
+    uint64_t run = 0; int age = 0;
+    bool busy() const { return asked || mine; }
+    void tick(Machine& m, uint64_t game, bool infinite) {
+        const uint64_t data = m.mem().read<uint64_t>(game + kRunData); if (!data) return;
+        if (data != run) { if (run) mine = 0; run = data; }
+        if (m.mem().read<int32_t>(data + kRunnerDoing) != 0) return;   // not while down, arriving or leaving
+        Il2cppBridge br(m);
+        const uint64_t boosts = br.field_object(game, "CharacterBoostController"); if (!boosts) return;
+        const uint64_t klass = br.call_raw("il2cpp_object_get_class", {boosts});
+        auto at = [&](const char* name) -> uint64_t {
+            const uint64_t f = br.call_raw("il2cpp_class_get_field_from_name", {klass, m.alloc_cstr(name)});
+            return f ? boosts + br.call_raw("il2cpp_field_get_offset", {f}) : 0;
+        };
+        static Machine* of = nullptr; static uint64_t no = 0; if (of != &m) { of = &m; no = m.alloc(16); m.mem().write<uint64_t>(no, 0); m.mem().write<uint64_t>(no + 8, 0); }
+        for (int i = 0; i < kBoostCount; i++) {
+            const unsigned bit = 1u << i; if (!((asked | mine) & bit)) continue;
+            const Boost& b = kBoosts[i];
+            const uint64_t left_at = at(b.left), total_at = at(b.total), active_at = b.active ? at(b.active) : 0; if (!left_at || !total_at) { asked &= ~bit; mine &= ~bit; continue; }
+            const float left = read(m, left_at), total = read(m, total_at);
+            const bool active = active_at ? m.mem().read<uint8_t>(active_at) != 0 : left > 0;
+            if (asked & bit) {
+                asked &= ~bit; mine |= bit;
+                if (!active) {
+                    if (i == kBoostCount - 1) br.call_method(boosts, b.start); else br.call_method(boosts, b.start, {no, no + 8});   // false: its usual duration
+                    std::fprintf(stderr, "[misc] boost: %s\n", b.name);
+                }
+            } else if (!active) { mine &= ~bit; std::fprintf(stderr, "[misc] boost over: %s\n", b.name); }
+            else if (infinite && total > 0 && left < total * (i == 0 ? 0.25f : 0.9f)) {
+                // the jetpack is only put back to half way, so its take-off is not begun again
+                const float next = i == 0 ? total * 0.5f : total; uint32_t bits = 0; std::memcpy(&bits, &next, 4); m.mem().write<uint32_t>(left_at, bits);
+            }
+        }
+    }
+    static float read(Machine& m, uint64_t at) { const uint32_t bits = m.mem().read<uint32_t>(at); float v = 0; std::memcpy(&v, &bits, 4); return v; }
+} g_boosts;
 }  // namespace
+
+void ask_boost(int which) { if (which >= 0 && which < kBoostCount) g_boosts.asked |= 1u << which; }
 
 // Called every frame. The game is left alone until a switch has been used.
 void Session::apply_misc(const MiscSettings& want) {
@@ -81,12 +112,11 @@ void Session::apply_misc(const MiscSettings& want) {
     static uint64_t run = 0; static float game_speed = 0, held = 0, written = 0;
     g_time.apply(*machine_, (want.game_speed != 1.0f || g_time.on) && in_run() && !run_paused() ? want.game_speed : 1.0f);
     const bool speed_wanted = want.run_speed != 1.0f || want.freeze_speed;
-    static bool collecting = false; static int age = 0;
-    if ((!want.god && !god_given && !speed_wanted && written == 0 && !want.auto_collect && !collecting) || !in_run() || !g_runner.find(*machine_)) return;
+    if ((!want.god && !god_given && !speed_wanted && written == 0 && !g_boosts.busy()) || !in_run() || !g_runner.find(*machine_)) return;
     auto& mem = machine_->mem();
     const uint64_t runner = mem.read<uint64_t>(g_runner.game + g_runner.runner_at); if (!runner) return;
 
-    if ((want.auto_collect || collecting) && ++age >= 10 && !run_paused()) { age = 0; magnet(*machine_, g_runner.game, want.auto_collect); collecting = want.auto_collect; }
+    if (g_boosts.busy() && !run_paused() && ++g_boosts.age >= 5) { g_boosts.age = 0; g_boosts.tick(*machine_, g_runner.game, want.infinite_boosts); }
 
     // the runner's own developer switch: it runs through obstacles instead of crashing into them
     if ((want.god || god_given) && g_runner.god_field) {

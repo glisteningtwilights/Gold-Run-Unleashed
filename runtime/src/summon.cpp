@@ -1,6 +1,7 @@
 // The debug menu's Summon tab, built on the developers' own switches that are still in the released game: a forced world change for the side worlds,
 // and the two flags that make the next change a raccoon chase or a boss fight. Each is put back once the runner is there.
 #include "gru/il2cpp_bridge.h"
+#include "gru/misc.h"
 #include "gru/session.h"
 #include <cctype>
 #include <cstdio>
@@ -132,6 +133,7 @@ SummonState Session::summon_state() {
 
 bool Session::summon(Summon what, int world) {
     Run r(*machine_); if (!r.game || !r.universe || !in_run()) return false;
+    if (what == Summon::Boost) { ask_boost(world); return true; }   // misc.cpp starts and keeps it
     if (what == Summon::Plane) {   // the truck turns into the plane, as it does when it has taken enough bombs
         const uint64_t boss = r.truck(); if (!boss) return false;
         r.br.call_method(boss, "StartPlaneSequence"); std::fprintf(stderr, "[summon] the plane\n"); return true;

@@ -5,7 +5,7 @@
 #include <vector>
 
 namespace gru {
-enum class Summon { SideWorld, RaccoonChase, BossFight, Plane };
+enum class Summon { SideWorld, RaccoonChase, BossFight, Plane, Boost };
 struct SummonState {
     bool in_run = false, main_road = false, boss = false;
     std::vector<std::string> worlds;   // the side worlds this run knows, by the game's own names

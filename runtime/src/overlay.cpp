@@ -94,6 +94,16 @@ void summon_tab() {
     SummonState now; { std::lock_guard<std::mutex> l(g_mu); now = g_summon; }
     const float em = ImGui::GetFontSize();
     if (!now.in_run) { ImGui::TextUnformatted("Start a run first, then press F1 again."); return; }
+    ImGui::SeparatorText("Boosts");
+    ImGui::BeginDisabled(!now.main_road || now.boss);
+    static const char* const boosts[] = {"Jetpack", "Helmet", "Magnet", "Score multiplier", "Double bars", "Laser gun"};
+    for (int i = 0; i < 6; i++) {
+        if (i % 3) ImGui::SameLine();
+        if (ImGui::Button(boosts[i], {10 * em, 0})) summon(Summon::Boost, i);
+    }
+    ImGui::EndDisabled();
+    { std::lock_guard<std::mutex> l(g_mu); ImGui::Checkbox("Infinite duration", &g_misc.infinite_boosts); }
+    ImGui::SameLine(); ImGui::TextDisabled("Boosts from here don't run out.");
     ImGui::SeparatorText("Raccoons");
     ImGui::BeginDisabled(!now.main_road);
     if (ImGui::Button("Raccoon chase", {10 * em, 0})) summon(Summon::RaccoonChase, 0);
@@ -148,8 +158,6 @@ void misc_tab() {
     MiscSettings now; { std::lock_guard<std::mutex> l(g_mu); now = g_misc; }
     bool changed = ImGui::Checkbox("God mode", &now.god);
     ImGui::SameLine(); ImGui::TextDisabled("Crashes don't end the run.");
-    changed |= ImGui::Checkbox("Auto collect", &now.auto_collect);
-    ImGui::SameLine(); ImGui::TextDisabled("A magnet that never runs out.");
     ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
     changed |= ImGui::SliderFloat("Run speed", &now.run_speed, 0.5f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SameLine(); if (ImGui::Button("Reset")) { now.run_speed = 1.0f; changed = true; }
