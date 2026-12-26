@@ -490,7 +490,8 @@ int main(int argc, char** argv) {
                 for (const auto& s : gru::overlay::summons()) if (!session.summon(s.what, s.world)) std::fprintf(stderr, "[summon] not possible right now\n");
                 if (gru::overlay::open() && frames % 30 == 1) gru::overlay::show_summon(session.summon_state());
                 if (RECT r; gru::overlay::open() && GetClientRect(g_hwnd, &r)) gru::overlay::detail::diagnostics_window(r.right, r.bottom);
-                if (frames % 10 == 0) { session.summon_tick(); session.apply_misc(gru::overlay::misc()); }
+                if (frames % 10 == 0) session.summon_tick();
+                session.apply_misc(gru::overlay::misc());
             }
             {   // the Windows pointer follows what is under it: a hand over a button, busy while the game loads
                 // Where the buttons are is looked up in the game a few times a second at most, only when the mouse has moved, never while a screen is changing
@@ -568,7 +569,8 @@ int main(int argc, char** argv) {
           if (!gifts.empty() || (gru::overlay::open() && i % 30 == 1)) { const auto items = session.item_state(); for (size_t k = 0; k < items.size(); k++) { int have = 0; for (const auto& it : items[k]) have += it.owned; std::fprintf(stderr, "[items] %s: %d of %zu\n", gru::kItemKindNames[k], have, items[k].size()); } gru::overlay::show_items(items); } }
         for (const auto& s2 : gru::overlay::summons()) std::fprintf(stderr, "[summon] menu asked %d %d -> %d\n", int(s2.what), s2.world, session.summon(s2.what, s2.world));
         if (gru::overlay::open() && i % 30 == 1) gru::overlay::show_summon(session.summon_state());
-        if (i % 10 == 0) { session.summon_tick(); session.apply_misc(gru::overlay::misc()); }
+        if (i % 10 == 0) session.summon_tick();
+        session.apply_misc(gru::overlay::misc());
         for (auto& st : steps) {
             if (st.what == "tap") { if (i == st.frame) session.touch(gru::kActionDown, 0, st.x, st.y); if (i == st.frame + 4) session.touch(gru::kActionUp, 0, st.x, st.y); }
             else if (st.what == "swipe") {   // code: 0 left, 1 right, 2 up, 3 down

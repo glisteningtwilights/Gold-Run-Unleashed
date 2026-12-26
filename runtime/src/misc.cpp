@@ -3,21 +3,60 @@
 #include "gru/misc.h"
 #include "gru/session.h"
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 namespace gru {
-// Called a few times a second. The game is left alone until a switch has been used.
+namespace {
+constexpr uint64_t kRunData = 0x50;   // GameController: the run's data, a new one for each run
+// Where things are, looked up again every half second so a new scene is picked up.
+struct Runner {
+    Machine* of = nullptr; uint64_t game = 0, runner_at = 0, speed_at = 0, god_field = 0, value = 0; int age = 0;
+    bool find(Machine& m) {
+        if (of == &m && game && --age > 0) return true;
+        Il2cppBridge br(m);
+        if (of != &m) { of = &m; value = m.alloc(8); runner_at = speed_at = god_field = 0; }
+        game = br.call_static("Outfit7.TalkingTomGoldRun.Runner", "GameController", "get_Instance"); age = 30; if (!game) return false;
+        const uint64_t runner = br.field_object(game, "CharacterPathKinematics"); if (!runner) return false;
+        if (!speed_at) {
+            auto field = [&](uint64_t object, const char* name) { return br.call_raw("il2cpp_class_get_field_from_name", {br.call_raw("il2cpp_object_get_class", {object}), m.alloc_cstr(name)}); };
+            const uint64_t r = field(game, "CharacterPathKinematics"), s = field(runner, "RunningSpeed"); god_field = field(runner, "GodMode");
+            if (!r || !s) return false;
+            runner_at = br.call_raw("il2cpp_field_get_offset", {r}); speed_at = br.call_raw("il2cpp_field_get_offset", {s});
+        }
+        return true;
+    }
+} g_runner;
+}  // namespace
+
+// Called every frame. The game is left alone until a switch has been used.
 void Session::apply_misc(const MiscSettings& want) {
     static bool god_given = false;
-    if ((!want.god && !god_given) || !in_run()) return;
-    Il2cppBridge br(*machine_);
-    const uint64_t game = br.call_static("Outfit7.TalkingTomGoldRun.Runner", "GameController", "get_Instance"); if (!game) return;
+    static uint64_t run = 0; static float game_speed = 0, held = 0, written = 0;
+    const bool speed_wanted = want.run_speed != 1.0f || want.freeze_speed;
+    if ((!want.god && !god_given && !speed_wanted && written == 0) || !in_run() || !g_runner.find(*machine_)) return;
+    auto& mem = machine_->mem();
+    const uint64_t runner = mem.read<uint64_t>(g_runner.game + g_runner.runner_at); if (!runner) return;
+
     // the runner's own developer switch: it runs through obstacles instead of crashing into them
-    const uint64_t runner = br.field_object(game, "CharacterPathKinematics"); if (!runner) return;
-    static uint64_t value = 0, name = 0; static Machine* of = nullptr;
-    if (of != machine_.get()) { of = machine_.get(); value = of->alloc(8); name = of->alloc_cstr("GodMode"); }
-    const uint64_t field = br.call_raw("il2cpp_class_get_field_from_name", {br.call_raw("il2cpp_object_get_class", {runner}), name}); if (!field) return;
-    machine_->mem().write<uint8_t>(value, want.god ? 1 : 0); br.call_raw("il2cpp_field_set_value", {runner, field, value});
-    if (want.god != god_given) std::fprintf(stderr, "[misc] god mode %s\n", want.god ? "on" : "off");
-    god_given = want.god;
+    if ((want.god || god_given) && g_runner.god_field) {
+        Il2cppBridge br(*machine_);
+        mem.write<uint8_t>(g_runner.value, want.god ? 1 : 0); br.call_raw("il2cpp_field_set_value", {runner, g_runner.god_field, g_runner.value});
+        if (want.god != god_given) std::fprintf(stderr, "[misc] god mode %s\n", want.god ? "on" : "off");
+        god_given = want.god;
+    }
+
+    // The running speed: the game sets it from each stretch of street as the run goes on. What it last set is kept, scaled and written back.
+    const uint64_t data = mem.read<uint64_t>(g_runner.game + kRunData);
+    if (data != run) { run = data; game_speed = held = written = 0; }
+    if (!speed_wanted && written == 0) return;
+    const uint32_t bits = mem.read<uint32_t>(runner + g_runner.speed_at); float now = 0; std::memcpy(&now, &bits, 4);
+    if (!(now > 0)) return;
+    if (now != written) game_speed = now;   // the game has set a new one
+    if (!want.freeze_speed || held <= 0) held = game_speed;
+    const float next = speed_wanted ? held * want.run_speed : game_speed;
+    uint32_t out = 0; std::memcpy(&out, &next, 4); mem.write<uint32_t>(runner + g_runner.speed_at, out);
+    written = speed_wanted ? next : 0;
+    static int said = 0; if (std::getenv("GRU_MISC_LOG") && ++said % 60 == 0) std::fprintf(stderr, "[misc] speed: game %.2f, held %.2f, running %.2f\n", game_speed, held, next);
 }
 }  // namespace gru
