@@ -34,7 +34,7 @@ void Session::event_screens_tick() {
     auto fit = [&](uint64_t t, float k, float width = 0) {   // t fills its parent; k = how much smaller it is drawn, 1 puts it back; width = not as wide as its parent but this, in its own measure
         float now[2], rect[4]; if (!t || !get(t, "get_sizeDelta", now, 2) || !get(t, "get_rect", rect, 4)) return; auto it = fits.find(t);
         const bool ours = it != fits.end() && std::fabs(now[0] - it->second.size[0] - it->second.extra[0]) < 1 && std::fabs(now[1] - it->second.size[1] - it->second.extra[1]) < 1;
-        if (k >= 1) { if (ours) { put(t, "set_sizeDelta", it->second.size[0], it->second.size[1]); scale(t, 1, 1, 1); } if (it != fits.end()) fits.erase(it); return; }
+        if (k >= 1 && width <= 0) { if (ours) { put(t, "set_sizeDelta", it->second.size[0], it->second.size[1]); scale(t, 1, 1, 1); } if (it != fits.end()) fits.erase(it); return; }
         Fit f{}; f.scale = k; f.size = ours ? it->second.size : std::array<float, 2>{now[0], now[1]};
         for (int i = 0; i < 2; i++) f.extra[i] = (rect[2 + i] - (ours ? it->second.extra[i] : 0)) * (1 / k - 1);   // of the size it has when untouched
         if (width > 0) f.extra[0] = width - (rect[2] - (ours ? it->second.extra[0] : 0));
@@ -68,8 +68,8 @@ void Session::event_screens_tick() {
         else if (screen.rfind("Runner", 0) == 0) for (const char* stripes : {"LinePlane1", "LinePlane2"}) widen(child(root, (std::string(kEliminated) + stripes).c_str()), aspect > 1.4f ? 200 * aspect : 0);
         else if (screen.rfind("DynamicPrefab", 0) == 0) for (uint64_t page : children(child(root, "pnl_content/pnl_animatedContent/pnl_runtimeContent"))) {
             const std::string what = name_of(page);
-            if (what.rfind("DP_TokenEvent", 0) == 0) {   // the list once more, so that the picture, the rewards and the shop fit together, and as wide as a phone, which the pictures are made for
-                fit(page, tall); fit(child(page, "pnl_wrapper/scroller"), tall < 1 ? tall * 0.92f : 1, 1080);
+            if (what.rfind("DP_TokenEvent", 0) == 0) {   // at its normal size, with the list only as wide as a phone, which the pictures are made for
+                fit(child(page, "pnl_wrapper/scroller"), 1, tall < 1 ? 1080 : 0);
                 for (uint64_t row : children(child(page, "pnl_wrapper/scroller/Container"))) {
                     const std::string kind = name_of(row);
                     if (kind.rfind("RestoreThePlanet", 0) == 0) for (const char* part : {"Container/pnl_progressBar", "Container/pnl_treeScreen", "Container/pnl_treeScreen/InputSystem"}) join(child(row, part), tall < 1);   // its shop front is wider
