@@ -94,6 +94,8 @@ SummonState Session::summon_state() {
     Run r(*machine_); if (!r.game) return out;
     out.main_road = r.running(); out.boss = r.truck() != 0;
     for (uint64_t w : r.worlds()) out.worlds.push_back(label(r.name(w)));
+    // the game's "SideWorlds" are the characters' own; the ones it calls special (Santa's Village and the like) follow them
+    if (r.universe) for (uint64_t w : items(*machine_, r.br.field_object(r.universe, "SideWorlds"))) if (w) out.homes++;
     return out;
 }
 

@@ -66,6 +66,28 @@ void summon(Summon what, int world) {
     set_open(false);   // back to the run, to see it arrive
 }
 
+// A dropdown of the worlds from `first` to `end`, with the button that asks for the chosen one.
+void world_row(const char* title, const std::vector<std::string>& worlds, int first, int end, int& chosen) {
+    const float em = ImGui::GetFontSize();
+    chosen = std::clamp(chosen, 0, std::max(0, end - first - 1));
+    ImGui::PushID(title);
+    ImGui::BeginDisabled(end <= first);
+    ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(title);
+    ImGui::SameLine(8 * em); ImGui::SetNextItemWidth(12 * em);
+    if (ImGui::BeginCombo("##world", end > first ? worlds[size_t(first + chosen)].c_str() : "none", ImGuiComboFlags_HeightLargest)) {
+        for (int i = first; i < end; i++) {
+            ImGui::PushID(i);
+            if (ImGui::Selectable(worlds[size_t(i)].c_str(), i - first == chosen)) chosen = i - first;
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Summon", {6 * em, 0})) summon(Summon::SideWorld, first + chosen);
+    ImGui::EndDisabled();
+    ImGui::PopID();
+}
+
 void summon_tab() {
     SummonState now; { std::lock_guard<std::mutex> l(g_mu); now = g_summon; }
     const float em = ImGui::GetFontSize();
@@ -78,10 +100,10 @@ void summon_tab() {
     ImGui::SameLine(); ImGui::BeginDisabled(!now.boss); if (ImGui::Button("Skip to the plane", {10 * em, 0})) summon(Summon::Plane, 0); ImGui::EndDisabled();
     ImGui::SeparatorText("Side world tunnel");
     ImGui::BeginDisabled(!now.main_road);
-    for (int i = 0; i < int(now.worlds.size()); i++) {
-        if (i % 3) ImGui::SameLine();
-        ImGui::PushID(i); if (ImGui::Button(now.worlds[size_t(i)].c_str(), {10 * em, 0})) summon(Summon::SideWorld, i); ImGui::PopID();
-    }
+    static int home = 0, side = 0;
+    const int count = int(now.worlds.size()), homes = std::min(now.homes, count);
+    world_row("Home world", now.worlds, 0, homes, home);
+    world_row("Side world", now.worlds, homes, count, side);
     ImGui::EndDisabled();
     ImGui::Spacing();
     ImGui::TextUnformatted(now.main_road ? "Resume and keep running. A tunnel has a green arrow: run into it." : "Ask while running on the main road. The plane: during the truck fight.");
@@ -97,7 +119,10 @@ void menu() {
         ImGui::EndTabBar();
     }
     const ImVec2 at = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
-    { std::lock_guard<std::mutex> l(g_mu); g_rect[0] = at.x; g_rect[1] = at.y; g_rect[2] = at.x + size.x; g_rect[3] = at.y + size.y; }
+    const bool dropped = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);   // it can reach past the window
+    { std::lock_guard<std::mutex> l(g_mu);
+      g_rect[0] = dropped ? 0 : at.x; g_rect[1] = dropped ? 0 : at.y;
+      g_rect[2] = dropped ? ImGui::GetIO().DisplaySize.x : at.x + size.x; g_rect[3] = dropped ? ImGui::GetIO().DisplaySize.y : at.y + size.y; }
     ImGui::End();
     if (!keep) set_open(false);
 }
