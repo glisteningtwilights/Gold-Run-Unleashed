@@ -85,6 +85,7 @@ void draw_vulkan(const VulkanFrame& f) {
         std::fprintf(stderr, "[debug menu] Vulkan could not be set up for it\n"); S.failed = true; return; }
     Target& t = S.targets[f.index];
     VK(vkWaitForFences)(f.device, 1, &t.fence, VK_TRUE, ~0ull);
+    if (detail::prepare(int(f.extent.width), int(f.extent.height))) ImGui_ImplVulkan_CreateFontsTexture();   // waits for the queue and drops the old one itself
     ImGui_ImplVulkan_NewFrame(); detail::begin_frame(int(f.extent.width), int(f.extent.height));
     VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO}; bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     if (VK(vkBeginCommandBuffer)(t.cb, &bi) != VK_SUCCESS) return;

@@ -383,6 +383,7 @@ int main(int argc, char** argv) {
     { std::string l = a.log; size_t sl = l.find_last_of("/\\"); g_capture_dir = (sl == std::string::npos ? std::string(".") : l.substr(0, sl)) + "/capture"; }
     g_splash = gru_player::load_splash(a.opt.apk_path); g_loading = gru_player::load_loading_screen(a.opt.apk_path, a.loading); g_started = GetTickCount64(); if (!g_splash.sound.empty()) gru::play_clip(g_splash.sound); std::fprintf(stderr, g_splash.ok ? "launch screen read from the APK\n" : "launch screen not available; using a plain one\n");
     g_free = a.free_window; g_ratio = double(win_w) / std::max(1, win_h); g_rs = win_w > 0 ? float(a.opt.width) / win_w : 1.0f;
+    gru::overlay::set_render_scale(g_rs);
     RECT r{0, 0, win_w, win_h}; DWORD style = windowed_style(); AdjustWindowRect(&r, style, FALSE);
     HWND hwnd = CreateWindowW(wc.lpszClassName, g_fallback ? L"Gold Run: Unleashed (Direct3D 11 - OpenGL was not available)" : L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
@@ -537,6 +538,7 @@ int main(int argc, char** argv) {
     if (g_failed) MessageBoxW(nullptr, L"The game could not start. Details are in logs\\player.log.", L"Gold Run: Unleashed", MB_ICONERROR);
 #else
     if (a.backend == "native-vulkan") { const float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); gru::set_vulkan_render_scale(rs); a.opt.width = int(a.opt.width * rs + 0.5f); a.opt.height = int(a.opt.height * rs + 0.5f); }   // same as the Windows window code above
+    gru::overlay::set_render_scale(std::min(std::max(a.render_scale, 1.0f), 4.0f));
     gru::Session session; std::string err;
     if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); return 1; }
     auto next = Clock::now();

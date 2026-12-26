@@ -24,7 +24,7 @@ std::vector<Event> g_events; std::vector<Change> g_changes; CheatValues g_values
 SummonState g_summon; std::vector<SummonRequest> g_asked;
 float g_rect[4] = {0, 0, 0, 0};
 long long g_amount[kCount];
-float g_scale = 0, g_font_size = 13;
+float g_scale = 0; int g_font_px = 0; std::atomic<float> g_render_scale{1.0f};
 
 void push(Event e) { if (!g_open) return; std::lock_guard<std::mutex> l(g_mu); if (g_events.size() < 256) g_events.push_back(e); }
 void ask(int item, bool set) { std::lock_guard<std::mutex> l(g_mu); g_changes.push_back({item, g_amount[item], set}); }
@@ -113,6 +113,7 @@ void mouse_button(bool down) { push({1, 0, 0, down ? 1u : 0u}); }
 void wheel(float steps) { push({2, 0, steps, 0}); }
 void character(uint32_t c) { push({3, 0, 0, c}); }
 void key(Key k) { push({4, 0, 0, uint32_t(k)}); }
+void set_render_scale(float scale) { g_render_scale = std::max(1.0f, scale); }
 bool over(float x, float y) { std::lock_guard<std::mutex> l(g_mu); return g_open && x >= g_rect[0] && x < g_rect[2] && y >= g_rect[1] && y < g_rect[3]; }
 bool wants_text() { return g_open && g_wants_text; }
 std::vector<Change> changes() { std::vector<Change> out; std::lock_guard<std::mutex> l(g_mu); out.swap(g_changes); return out; }
@@ -125,10 +126,23 @@ void init_context() {
     if (ImGui::GetCurrentContext()) return;
     IMGUI_CHECKVERSION(); ImGui::CreateContext(); ImGuiIO& io = ImGui::GetIO(); io.IniFilename = nullptr; io.LogFilename = nullptr;
     io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
-    const char* windows = std::getenv("WINDIR"); const std::string font = std::string(windows ? windows : "C:\\Windows") + "\\Fonts\\segoeui.ttf";
-    if (FILE* f = std::fopen(font.c_str(), "rb")) { std::fclose(f); io.Fonts->AddFontFromFileTTF(font.c_str(), 32.0f); g_font_size = 32; }   // drawn large and scaled down, so any window size stays sharp
-    else { io.Fonts->AddFontDefault(); g_font_size = 13; }
     for (int i = 0; i < kCount; i++) g_amount[i] = kCheatItems[size_t(i)].id_field ? 1000 : kCheatItems[size_t(i)].wide ? 100000 : 10;
+}
+
+bool prepare(int width, int height) {
+    // Sized by what ends up on screen: with render quality above 1x the surface is larger than the window and is shrunk to fit it, the menu with it.
+    const float rs = g_render_scale, scale = std::clamp(float(std::min(width, height)) / rs / 800.0f, 0.8f, 3.0f) * rs;
+    if (scale == g_scale) return false;
+    g_scale = scale; ImGui::GetStyle() = ImGuiStyle(); ImGui::StyleColorsDark(); ImGui::GetStyle().ScaleAllSizes(scale); ImGui::GetStyle().WindowRounding = 6 * scale;
+    const int px = int(17.0f * scale + 0.5f);
+    if (px == g_font_px) return false;
+    g_font_px = px;   // the font is drawn at exactly this size: stretching one size to another blurs it
+    ImGuiIO& io = ImGui::GetIO(); io.Fonts->Clear();
+    const char* windows = std::getenv("WINDIR"); const std::string font = std::string(windows ? windows : "C:\\Windows") + "\\Fonts\\segoeui.ttf";
+    if (FILE* f = std::fopen(font.c_str(), "rb")) { std::fclose(f); io.Fonts->AddFontFromFileTTF(font.c_str(), float(px)); }
+    else { ImFontConfig c; c.SizePixels = float(px); io.Fonts->AddFontDefault(&c); }
+    io.Fonts->Build();
+    return true;
 }
 
 void begin_frame(int width, int height) {
@@ -136,9 +150,6 @@ void begin_frame(int width, int height) {
     io.DisplaySize = {float(width), float(height)};
     static std::chrono::steady_clock::time_point last; const auto now = std::chrono::steady_clock::now();
     io.DeltaTime = std::clamp(std::chrono::duration<float>(now - last).count(), 1.0f / 1000, 0.1f); last = now;
-    const float scale = std::clamp(float(std::min(width, height)) / 800.0f, 1.0f, 3.0f);
-    if (scale != g_scale) { g_scale = scale; ImGui::GetStyle() = ImGuiStyle(); ImGui::StyleColorsDark(); ImGui::GetStyle().ScaleAllSizes(scale); ImGui::GetStyle().WindowRounding = 6 * scale; }
-    io.FontGlobalScale = 17.0f * scale / g_font_size;
     std::vector<Event> events; { std::lock_guard<std::mutex> l(g_mu); events.swap(g_events); }
     for (const Event& e : events) {
         if (e.type == 0) io.AddMousePosEvent(e.x, e.y);
@@ -173,6 +184,7 @@ void draw_gl(GlHost& host, int width, int height) {
     }
     int draw_fb = 0; get(0x8CA6 /* DRAW_FRAMEBUFFER_BINDING */, &draw_fb);
     bind(0x8CA9 /* DRAW_FRAMEBUFFER */, 0);
+    if (detail::prepare(width, height)) { ImGui_ImplOpenGL3_DestroyFontsTexture(); ImGui_ImplOpenGL3_CreateFontsTexture(); }
     ImGui_ImplOpenGL3_NewFrame(); detail::begin_frame(width, height);
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     bind(0x8CA9, unsigned(draw_fb));

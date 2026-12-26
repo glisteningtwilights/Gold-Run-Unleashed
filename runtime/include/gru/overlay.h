@@ -41,8 +41,12 @@ struct VulkanFrame {
 void draw_vulkan(const VulkanFrame& f);
 
 // Shared by the two renderers (overlay.cpp).
+// Surface pixels per window pixel (the render quality). The menu is sized by the window, so that setting does not change it.
+void set_render_scale(float scale);
+
 namespace detail {
 void init_context();
+bool prepare(int width, int height);       // sizes the menu for the surface; true if the font was remade and needs uploading again
 void begin_frame(int width, int height);   // takes the queued input, builds the menu
 }  // namespace detail
 }  // namespace overlay
