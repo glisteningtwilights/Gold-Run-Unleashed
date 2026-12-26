@@ -7,7 +7,7 @@ notes='The latest commit for Gold Run: Unleashed, everything featured here is ea
 gh release view nightly > /dev/null 2>&1 || gh release create nightly --prerelease --latest=false --title "Latest Nightly" --notes "$notes"
 gh release upload nightly "$setup" "$zip" --clobber
 git tag -f nightly > /dev/null; git push -q -f origin refs/tags/nightly   # after the files, so the new commit is never announced without them
-gh release edit nightly --prerelease --latest=false --title nightly --notes "$notes"
+gh release edit nightly --prerelease --latest=false --title "Latest Nightly" --notes "$notes"
 for name in $(gh release view nightly --json assets -q '.assets[].name' | tr -d '\r'); do
   case "$name" in "$setup"|"$zip") ;; *) gh release delete-asset nightly "$name" --yes ;; esac
 done
