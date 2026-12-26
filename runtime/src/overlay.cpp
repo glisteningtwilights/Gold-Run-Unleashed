@@ -34,13 +34,15 @@ std::string number(long long v) {   // 1234567 -> 1,234,567
     std::string s = std::to_string(v); for (int i = int(s.size()) - 3; i > 0; i -= 3) s.insert(size_t(i), ","); return s;
 }
 
-void currency_tab() {
+void statistics_tab() {
     CheatValues now; { std::lock_guard<std::mutex> l(g_mu); now = g_values; }
-    if (!ImGui::BeginTable("currencies", 5, ImGuiTableFlags_SizingFixedFit)) return;
     const float em = ImGui::GetFontSize();
-    ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed, 7.0f * em); ImGui::TableSetupColumn("now", ImGuiTableColumnFlags_WidthFixed, 5.5f * em);
+    for (const CheatGroup& group : kCheatGroups) {
+    ImGui::SeparatorText(group.name);
+    if (!ImGui::BeginTable(group.name, 5, ImGuiTableFlags_SizingFixedFit)) continue;
+    ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed, 9.0f * em); ImGui::TableSetupColumn("now", ImGuiTableColumnFlags_WidthFixed, 5.5f * em);
     ImGui::TableSetupColumn("amount", ImGuiTableColumnFlags_WidthFixed, 6.0f * em); ImGui::TableSetupColumn("add"); ImGui::TableSetupColumn("set");
-    for (int i = 0; i < kCount; i++) {
+    for (int i = group.first; i < group.first + group.count; i++) {
         const bool multiplier = kCheatItems[size_t(i)].id_field == nullptr;
         ImGui::PushID(i); ImGui::TableNextRow();
         ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(kCheatItems[size_t(i)].name);
@@ -56,6 +58,7 @@ void currency_tab() {
         ImGui::PopID();
     }
     ImGui::EndTable();
+    }
 }
 
 void summon(Summon what, int world) {
@@ -89,7 +92,7 @@ void menu() {
     bool keep = true;
     ImGui::Begin("Debug menu (F1)", &keep, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
     if (ImGui::BeginTabBar("tabs")) {
-        if (ImGui::BeginTabItem("Currency")) { currency_tab(); ImGui::Spacing(); ImGui::TextDisabled("Your save is backed up before the first change."); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Statistics")) { statistics_tab(); ImGui::Spacing(); ImGui::TextDisabled("Your save is backed up before the first change."); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Summon")) { summon_tab(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
