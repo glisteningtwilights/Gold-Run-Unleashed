@@ -153,6 +153,9 @@ void misc_tab() {
     ImGui::SameLine(); if (ImGui::Button("Reset")) { now.run_speed = 1.0f; changed = true; }
     changed |= ImGui::Checkbox("Freeze speed", &now.freeze_speed);
     ImGui::SameLine(); ImGui::TextDisabled("The run stops getting faster.");
+    ImGui::Spacing(); ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
+    changed |= ImGui::SliderFloat("Game speed", &now.game_speed, 0.25f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SameLine(); if (ImGui::Button("Reset##game")) { now.game_speed = 1.0f; changed = true; }
     if (changed) { std::lock_guard<std::mutex> l(g_mu); g_misc = now; }
 }
 

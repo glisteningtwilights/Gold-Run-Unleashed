@@ -2,6 +2,7 @@
 #include "gru/il2cpp_bridge.h"
 #include "gru/misc.h"
 #include "gru/session.h"
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -27,12 +28,36 @@ struct Runner {
         return true;
     }
 } g_runner;
+
+// Game speed is Unity's own time scale. Only a run is changed: menus, and a paused run, keep the speed the game gave them.
+struct TimeScale {
+    Machine* of = nullptr; uint64_t get = 0, set = 0, value = 0; float game = 1, given = 0; bool on = false;
+    void apply(Machine& m, float times) {
+        if (times == 1.0f && !on) return;   // the game is left alone until the slider has been used
+        Il2cppBridge br(m);
+        if (of != &m) {
+            const uint64_t k = br.klass("UnityEngine", "Time"); if (!k) return;
+            get = br.method(k, "get_timeScale", 0); set = br.method(k, "set_timeScale", 1); value = m.alloc(8); of = &m; game = 1; given = 0; on = false;
+        }
+        if (!get || !set) return;
+        const uint64_t boxed = br.invoke(get, 0, {}), at = boxed ? br.unbox(boxed) : 0; if (!at) return;
+        uint32_t bits = m.mem().read<uint32_t>(at); float now = 0; std::memcpy(&now, &bits, 4);
+        if (!(now > 0)) return;   // the game has stopped time: that stays
+        // what was given here can come back from the game (kept over a pause): that is not a speed of its own
+        if (!(given > 0 && std::fabs(now - given) < 0.001f)) game = now;
+        const float next = game * times;
+        if (std::fabs(next - now) >= 0.001f) { std::memcpy(&bits, &next, 4); m.mem().write<uint32_t>(value, bits); br.invoke(set, 0, {value});
+            if (std::getenv("GRU_MISC_LOG")) std::fprintf(stderr, "[misc] time scale %.2f (was %.2f, the game's %.2f)\n", next, now, game); }
+        on = times != 1.0f; if (on) given = next;
+    }
+} g_time;
 }  // namespace
 
 // Called every frame. The game is left alone until a switch has been used.
 void Session::apply_misc(const MiscSettings& want) {
     static bool god_given = false;
     static uint64_t run = 0; static float game_speed = 0, held = 0, written = 0;
+    g_time.apply(*machine_, (want.game_speed != 1.0f || g_time.on) && in_run() && !run_paused() ? want.game_speed : 1.0f);
     const bool speed_wanted = want.run_speed != 1.0f || want.freeze_speed;
     if ((!want.god && !god_given && !speed_wanted && written == 0) || !in_run() || !g_runner.find(*machine_)) return;
     auto& mem = machine_->mem();
