@@ -140,7 +140,7 @@ void items_tab() {
     ItemState now; { std::lock_guard<std::mutex> l(g_mu); now = g_items; }
     if (now[0].empty()) { ImGui::TextDisabled("Waiting for the game to load."); return; }
     for (int kind = 0; kind < kItemKinds; kind++) item_row(kind, now[size_t(kind)], chosen[size_t(kind)]);
-    ImGui::Spacing(); ImGui::TextDisabled("Greyed out means you have it. Your save is backed up first.");
+    ImGui::Spacing(); ImGui::TextDisabled("Greyed out means you have it.");
 }
 
 void menu() {
@@ -148,11 +148,16 @@ void menu() {
     bool keep = true;
     ImGui::Begin("Debug menu (F1)", &keep, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
     if (ImGui::BeginTabBar("tabs")) {
-        if (ImGui::BeginTabItem("Statistics")) { statistics_tab(); ImGui::Spacing(); ImGui::TextDisabled("Your save is backed up before the first change."); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Statistics")) { statistics_tab(); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Items")) { items_tab(); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Summon")) { summon_tab(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
+    ImGui::Spacing(); ImGui::Separator();
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.35f, 0.35f, 1.0f));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 26 * ImGui::GetFontSize());   // the window sizes itself, so the wrap cannot follow its width
+    ImGui::TextUnformatted("Changes you make in this menu can't be reversed, please make a backup if you need to.");
+    ImGui::PopTextWrapPos(); ImGui::PopStyleColor();
     const ImVec2 at = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
     const bool dropped = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);   // it can reach past the window
     { std::lock_guard<std::mutex> l(g_mu);

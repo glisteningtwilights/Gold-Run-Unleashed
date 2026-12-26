@@ -37,7 +37,7 @@ namespace {
 std::atomic<bool> g_quit{false}, g_asking{false};   // g_asking: the error box is open, so no frames finish
 struct Args {
     int fps = 60;   // frame-rate limit, 0 = none
-    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log, cache; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon, loading; float render_scale = 1.0f; std::string window_mode = "windowed"; bool debug_menu = false; std::string cheat_backup, cheat_backup_to; bool free_window = false, widescreen = false, widescreen_patches = false;
+    gru::SessionOptions opt; std::string backend = "d3d11"; int headless_frames = 0, shot_every = 0, tap_at = -1; float tap_x = 0, tap_y = 0; std::string shot, log, cache; bool audio = true, debug = false; std::string aa = "off", script, il2cpp_find, il2cpp_eval, icon, loading; float render_scale = 1.0f; std::string window_mode = "windowed"; bool debug_menu = false; bool free_window = false, widescreen = false, widescreen_patches = false;
 };
 
 gru::Offer offer(const std::string& s) { return s == "ask" ? gru::Offer::Ask : s == "give" ? gru::Offer::Give : gru::Offer::Off; }
@@ -49,7 +49,7 @@ bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; i++) {
         std::string k = argv[i]; auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (k == "--libs") a.opt.lib_dir = val(); else if (k == "--data") a.opt.data_dir = val(); else if (k == "--user") a.opt.user_dir = val();
-        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--assets") a.opt.assets_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--debug-menu") a.debug_menu = true; else if (k == "--cheat-backup") { a.cheat_backup = val(); a.cheat_backup_to = val(); } else if (k == "--icon") a.icon = val(); else if (k == "--loading") a.loading = val(); else if (k == "--no-city-snow") a.opt.city_snow = false; else if (k == "--cache") a.opt.cache_dir = val(); else if (k == "--render-scale") a.render_scale = float(std::atof(val().c_str())); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
+        else if (k == "--width") a.opt.width = std::atoi(val().c_str()); else if (k == "--height") a.opt.height = std::atoi(val().c_str()); else if (k == "--apk") a.opt.apk_path = val(); else if (k == "--assets") a.opt.assets_path = val(); else if (k == "--backend") a.backend = val(); else if (k == "--headless") a.headless_frames = std::atoi(val().c_str()); else if (k == "--shot") { a.shot = val(); a.shot_every = std::atoi(val().c_str()); } else if (k == "--tap") std::sscanf(val().c_str(), "%d:%f:%f", &a.tap_at, &a.tap_x, &a.tap_y); else if (k == "--debug") a.debug = true; else if (k == "--debug-menu") a.debug_menu = true; else if (k == "--icon") a.icon = val(); else if (k == "--loading") a.loading = val(); else if (k == "--no-city-snow") a.opt.city_snow = false; else if (k == "--cache") a.opt.cache_dir = val(); else if (k == "--render-scale") a.render_scale = float(std::atof(val().c_str())); else if (k == "--aa") a.aa = val(); else if (k == "--script") a.script = val(); else if (k == "--il2cpp-find") a.il2cpp_find = val(); else if (k == "--il2cpp-eval") a.il2cpp_eval = val(); else if (k == "--log") a.log = val(); else if (k == "--no-audio") a.audio = false;
         else if (k == "--fps") { int f = std::atoi(val().c_str()); a.fps = (f <= 0 || f > 120) ? 120 : f; } else if (k == "--window-mode") a.window_mode = val(); else if (k == "--free") a.free_window = true; else if (k == "--widescreen") a.widescreen = true; else if (k == "--widescreen-patches") a.widescreen_patches = true; else if (k == "--ads") gru::g_offers.ads = offer(val()); else if (k == "--purchases") gru::g_offers.purchases = offer(val()); else if (k == "--event-plan") a.opt.event_plan = read_text(val());
         else { std::fprintf(stderr, "unknown option %s\n", k.c_str()); return false; }
     }
@@ -57,16 +57,6 @@ bool parse(int argc, char** argv, Args& a) {
         std::fprintf(stderr, "usage: gru_player --libs <dir> --data <dir> --user <dir> --apk <file> [--backend d3d11|opengl|native-vulkan] [--headless <frames>] [--no-audio]\n"); return false; }
     return true;
 }
-
-#ifdef _WIN32
-// The launcher leaves a backup of the saves as they are at the start; the first cheat keeps it.
-void backup_before_cheats(const Args& a) {
-    static bool done = false; if (done || a.cheat_backup.empty()) return; done = true;
-    std::ifstream from(a.cheat_backup, std::ios::binary); if (!from) return;   // nothing saved yet
-    std::ofstream to(a.cheat_backup_to, std::ios::binary); to << from.rdbuf();
-    std::fprintf(stderr, to ? "[cheat] the save from before is in %s\n" : "[cheat] the backup could not be written to %s\n", a.cheat_backup_to.c_str());
-}
-#endif
 
 // Everything the program prints goes to the log file; debug mode also shows it live in a console window.
 void start_logging(const Args& a) {
@@ -490,10 +480,10 @@ int main(int argc, char** argv) {
             } else if (e.kind >= 100) { static const int nav[] = {3, 4, 1, 2, 5, 5}; if (e.kind >= 106 && e.kind <= 109) { static const int extra[] = {10, 7, 8, 9}; session.nav_command(extra[e.kind - 106]); } else if (e.kind < 106) { if (e.kind < 104 && running()) session.move_character(e.kind - 100); else if (e.kind == 105 && running()) session.move_character(2); else if (e.kind != 104 || !running()) { if (e.kind == 104 && session.exit_dialog_submit()) {} else session.nav_command(nav[e.kind - 100]); } } } else { if (e.kind == gru::kActionDown) session.clear_highlight(); session.touch(e.kind, 0, e.x, e.y); } }
             if (g_debug_menu) {   // what the debug menu asked for, and the balances it shows
                 const auto changes = gru::overlay::changes();
-                for (const auto& c : changes) { backup_before_cheats(a); if (!session.cheat(c.item, c.amount, c.set)) std::fprintf(stderr, "[cheat] could not change %s\n", gru::kCheatItems[size_t(c.item)].name); }
+                for (const auto& c : changes) { if (!session.cheat(c.item, c.amount, c.set)) std::fprintf(stderr, "[cheat] could not change %s\n", gru::kCheatItems[size_t(c.item)].name); }
                 if (!changes.empty() || (gru::overlay::open() && frames % 30 == 1)) gru::overlay::show(session.cheat_values());
                 const auto gifts = gru::overlay::gifts();
-                for (const auto& g : gifts) { backup_before_cheats(a); session.give_item(g.kind, g.id); }
+                for (const auto& g : gifts) session.give_item(g.kind, g.id);
                 static bool items_shown = false;   // the lists are read when the menu opens and after a gift, not all the time
                 if (!gru::overlay::open()) items_shown = false;
                 else if (!gifts.empty() || (!items_shown && frames % 30 == 1)) { const auto items = session.item_state(); items_shown = !items[0].empty(); gru::overlay::show_items(items); }

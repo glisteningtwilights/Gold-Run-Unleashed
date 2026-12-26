@@ -563,12 +563,8 @@ void play() {
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + (swapped.empty() ? L"" : L"\" --assets \"" + swapped.wstring()) + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
         L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (plan ? L" --event-plan \"" + events_file(g_layout).wstring() + L"\"" : L"") + L" --ads " + widen(g_set.ads) + L" --purchases " + widen(g_set.purchases) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"") + (loading.empty() ? L"" : L" --loading \"" + loading.wstring() + L"\"") + (city_has_snow(g_layout, g_assets) ? L"" : L" --no-city-snow");
-    if (g_has_debug_menu && g_set.debug_menu) {   // the saves as they are now: the game keeps this copy when the first cheat is used
-        const std::filesystem::path now = g_layout.cache() / L"before-cheats.zip"; std::error_code none; std::filesystem::remove(now, none); std::filesystem::create_directories(g_layout.backups(), none);
-        std::string why;
-        if (has_saves(g_layout) && !export_saves(g_layout, now, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), why)) MessageBoxW(g_win, widen("The debug menu is off this time, because your save could not be backed up first: " + why).c_str(), L"Debug menu", MB_ICONWARNING);
-        else cmd += L" --debug-menu --cheat-backup \"" + now.wstring() + L"\" \"" + (g_layout.backups() / (L"Before cheats " + time_now(L"%04d-%02d-%02d %02d-%02d-%02d") + L".zip")).wstring() + L"\"";
-    }
+    if (g_has_debug_menu && g_set.debug_menu) cmd += L" --debug-menu";
+    { std::error_code none; std::filesystem::remove(g_layout.cache() / L"before-cheats.zip", none); }   // left by builds that backed up for the debug menu
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
