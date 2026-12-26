@@ -42,6 +42,9 @@ void open_offers(Machine& m) {
     if (g_offers.purchases != Offer::Off) for (auto [where, was] : waits) if (const uint64_t call = img->base + where; mem.read<uint32_t>(call) == was) { mem.write<uint32_t>(call, 0x52800020u); m.invalidate_code(call, 4); }
     // PurchaseCharacterState.CanOpenMasterPopup: the full-page advert for an outfit, whose pictures were on the server. It takes the branch for "Character offer not set up properly!".
     if (const uint64_t advert = img->base + 0x2e3a714; mem.read<uint32_t>(advert) == 0x370001C0u) { mem.write<uint32_t>(advert, 0x1400000Eu); m.invalidate_code(advert, 4); }
+    // RewardManager.ProcessLavaPass: ignores a purchase when the game thinks the pass is already bought. It remembers that from one event to the next without showing it, so the
+    // next event's pass could not be activated. The only way to get here is the pass's buy button, so always activate it.
+    if (const uint64_t skip = img->base + 0x2afe880; g_offers.purchases != Offer::Off && mem.read<uint32_t>(skip) == 0x35000068u) { mem.write<uint32_t>(skip, 0xD503201Fu); m.invalidate_code(skip, 4); }
     std::fprintf(stderr, "[offers] ads and purchases: %s\n", ok ? "on" : "not possible in this game build");
 }
 
