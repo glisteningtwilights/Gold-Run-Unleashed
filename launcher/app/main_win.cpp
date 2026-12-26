@@ -66,8 +66,6 @@ Palette make_palette(const std::string& theme, const std::string& accent) {
 
 Layout g_layout; Graphics g_gfx; LauncherSettings g_set; Events g_events;
 const std::string g_version = GRU_VERSION;   // the release this launcher belongs to ("dev" for a local build, which never updates)
-// The debug menu is unfinished, so only nightly and local builds have its setting and start the game with it; releases and pre-releases do not.
-const bool g_has_debug_menu = gru_launcher::channel_of(g_version) == "nightly" || gru_launcher::channel_of(g_version) == "dev";
 enum class Latest { Unknown, Checking, Yes, No, Failed, Dev };   // is this build the newest one on its channel?
 std::string g_check_error; Latest g_latest = Latest::Unknown; HWND g_version_text;
 #ifndef GRU_COMMIT
@@ -574,7 +572,7 @@ void play() {
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + (swapped.empty() ? L"" : L"\" --assets \"" + swapped.wstring()) + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
         L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (plan ? L" --event-plan \"" + events_file(g_layout).wstring() + L"\"" : L"") + L" --ads " + widen(g_set.ads) + L" --purchases " + widen(g_set.purchases) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"") + (loading.empty() ? L"" : L" --loading \"" + loading.wstring() + L"\"") + (city_has_snow(g_layout, g_assets) ? L"" : L" --no-city-snow");
-    if (g_has_debug_menu && g_set.debug_menu) cmd += L" --debug-menu";
+    if (g_set.debug_menu) cmd += L" --debug-menu";
     { std::error_code none; std::filesystem::remove(g_layout.cache() / L"before-cheats.zip", none); }   // left by builds that backed up for the debug menu
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
     if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
@@ -859,7 +857,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Releases", L"Pre-releases", L"Nightly builds"}, cur == "nightly" ? 2 : cur == "prerelease" ? 1 : 0); oy += 44; }
     heading(1, L"DIAGNOSTICS", rx, oy, 270); oy += 26;
     check(1, L"Debug console while playing", rx, oy, 280, kDebug, g_set.debug_console); oy += 30;
-    if (g_has_debug_menu) check(1, L"Debug menu (F1 while playing)", rx, oy, 280, kDebugMenu, g_set.debug_menu);
+    check(1, L"Debug menu (F1 while playing)", rx, oy, 280, kDebugMenu, g_set.debug_menu);
     // Patches
     heading(2, L"WIDESCREEN", M, y, 300);
     check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);

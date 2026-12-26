@@ -51,13 +51,6 @@ _If you have any issues, please open an issue and attach the latest log which ca
 
 **Save backups** on the launcher's home page opens your list of backups. **Back up now** adds one, with a name if you like, **Load** goes back to one and **Delete** sends one to the Recycle Bin. **Export current save** and **Import save file** move your progress to or from a `.zip` anywhere on your computer. Close the game first. Loading a backup replaces your current progress, but a copy of it is added to the list in case you want it back.
 
-<!-- Back when the debug menu is finished and in releases (g_has_debug_menu in launcher/app/main_win.cpp), with "| Debug Menu | F1 |" in the keyboard table:
-
-## Debug Menu
-
-Turn on **Debug menu** on the launcher's Options page, then press **F1** in the game. A menu opens over it where you can give yourself gold bars, diamonds, dynamite, event tokens and power-ups, or change the score multiplier and high score. The **Items** tab gives you a character, bike or skateboard you do not have yet. During a run, the **Summon** tab puts the tunnel to a side world of your choice on the road ahead, or starts a raccoon chase or boss fight (and skips the boss fight from the truck to the plane). The **Diagnostics** tab shows the frame rate and what the game is using of your graphics card, processor and memory. **F1** or **Esc** closes it, and you can drag it by its title bar. Changes made in the menu cannot be undone, so make a backup first (see Save Backups) if you want to be able to go back.
--->
-
 ## Requirements
 
 - Windows 10 or 11, 64-bit
