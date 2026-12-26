@@ -57,6 +57,8 @@ bool setup(const VulkanFrame& f) {
         ii.DescriptorPoolSize = 8; ii.RenderPass = S.pass; ii.MinImageCount = 2; ii.ImageCount = std::max(2u, count);
         if (!ImGui_ImplVulkan_Init(&ii)) return false;
         S.backend = true;
+        VkPhysicalDeviceProperties properties{}; VK(vkGetPhysicalDeviceProperties)(f.physical, &properties);
+        detail::diagnostics_renderer(properties.deviceName, "Vulkan");
     }
     VkCommandPoolCreateInfo pi{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO}; pi.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT; pi.queueFamilyIndex = f.family;
     if (VK(vkCreateCommandPool)(f.device, &pi, nullptr, &S.pool) != VK_SUCCESS) return false;

@@ -2,6 +2,7 @@
 // The drawing code asks for nothing from the game itself: the player feeds it input and picks up what was asked for.
 #pragma once
 #include <cstdint>
+#include <string>
 #include <vector>
 #include "gru/cheats.h"
 #include "gru/items.h"
@@ -52,6 +53,10 @@ namespace detail {
 void init_context();
 bool prepare(int width, int height);       // sizes the menu for the surface; true if the font was remade and needs uploading again
 void begin_frame(int width, int height);   // takes the queued input, builds the menu
+// The Diagnostics tab (diagnostics.cpp).
+void diagnostics_renderer(const std::string& gpu, const std::string& api);
+void diagnostics_frame();   // once for every frame the menu is drawn on
+void diagnostics_tab();
 }  // namespace detail
 }  // namespace overlay
 }  // namespace gru

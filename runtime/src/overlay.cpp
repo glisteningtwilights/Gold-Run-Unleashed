@@ -144,6 +144,7 @@ void items_tab() {
 }
 
 void menu() {
+    bool changes_things = true;
     ImGui::SetNextWindowPos({16 * g_scale, 48 * g_scale}, ImGuiCond_FirstUseEver);
     bool keep = true;
     ImGui::Begin("Debug menu (F1)", &keep, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
@@ -151,13 +152,16 @@ void menu() {
         if (ImGui::BeginTabItem("Statistics")) { statistics_tab(); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Items")) { items_tab(); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Summon")) { summon_tab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Diagnostics")) { detail::diagnostics_tab(); ImGui::EndTabItem(); changes_things = false; }
         ImGui::EndTabBar();
     }
-    ImGui::Spacing(); ImGui::Separator();
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.35f, 0.35f, 1.0f));
-    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 26 * ImGui::GetFontSize());   // the window sizes itself, so the wrap cannot follow its width
-    ImGui::TextUnformatted("Changes you make in this menu can't be reversed, please make a backup if you need to.");
-    ImGui::PopTextWrapPos(); ImGui::PopStyleColor();
+    if (changes_things) {
+        ImGui::Spacing(); ImGui::Separator();
+        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.35f, 0.35f, 1.0f));
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 26 * ImGui::GetFontSize());   // the window sizes itself, so the wrap cannot follow its width
+        ImGui::TextUnformatted("Changes you make in this menu can't be reversed, please make a backup if you need to.");
+        ImGui::PopTextWrapPos(); ImGui::PopStyleColor();
+    }
     const ImVec2 at = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
     const bool dropped = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);   // it can reach past the window
     { std::lock_guard<std::mutex> l(g_mu);
@@ -226,6 +230,7 @@ void begin_frame(int width, int height) {
         else { static const ImGuiKey keys[] = {ImGuiKey_Backspace, ImGuiKey_Delete, ImGuiKey_LeftArrow, ImGuiKey_RightArrow, ImGuiKey_Home, ImGuiKey_End, ImGuiKey_Enter, ImGuiKey_Tab};
             if (e.code < 8) { io.AddKeyEvent(keys[e.code], true); io.AddKeyEvent(keys[e.code], false); } }
     }
+    diagnostics_frame();
     ImGui::NewFrame(); menu(); ImGui::Render();
     g_wants_text = io.WantTextInput;
 }
@@ -248,6 +253,10 @@ void draw_gl(GlHost& host, int width, int height) {
         if (imgl3wInit2([](const char* n) { return reinterpret_cast<GL3WglProc>(g_gl->proc(n)); }) != 0 || !ImGui_ImplOpenGL3_Init(host.desktop() ? "#version 130" : "#version 300 es")) {
             std::fprintf(stderr, "[debug menu] OpenGL could not be set up for it\n"); failed = true; return; }
         ready = true;
+        auto text = reinterpret_cast<const char* (*)(unsigned)>(host.proc("glGetString"));
+        const char* name = text ? text(0x1F01 /* GL_RENDERER */) : nullptr;
+        const std::string gpu = name ? name : "Unknown";
+        detail::diagnostics_renderer(gpu, host.desktop() ? "OpenGL" : gpu.find("Direct3D11") != std::string::npos ? "Direct3D 11" : "OpenGL ES");
     }
     int draw_fb = 0; get(0x8CA6 /* DRAW_FRAMEBUFFER_BINDING */, &draw_fb);
     bind(0x8CA9 /* DRAW_FRAMEBUFFER */, 0);
