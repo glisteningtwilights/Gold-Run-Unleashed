@@ -492,6 +492,11 @@ int main(int argc, char** argv) {
                 const auto changes = gru::overlay::changes();
                 for (const auto& c : changes) { backup_before_cheats(a); if (!session.cheat(c.item, c.amount, c.set)) std::fprintf(stderr, "[cheat] could not change %s\n", gru::kCheatItems[size_t(c.item)].name); }
                 if (!changes.empty() || (gru::overlay::open() && frames % 30 == 1)) gru::overlay::show(session.cheat_values());
+                const auto gifts = gru::overlay::gifts();
+                for (const auto& g : gifts) { backup_before_cheats(a); session.give_item(g.kind, g.id); }
+                static bool items_shown = false;   // the lists are read when the menu opens and after a gift, not all the time
+                if (!gru::overlay::open()) items_shown = false;
+                else if (!gifts.empty() || (!items_shown && frames % 30 == 1)) { const auto items = session.item_state(); items_shown = !items[0].empty(); gru::overlay::show_items(items); }
                 for (const auto& s : gru::overlay::summons()) if (!session.summon(s.what, s.world)) std::fprintf(stderr, "[summon] not possible right now\n");
                 if (gru::overlay::open() && frames % 30 == 1) gru::overlay::show_summon(session.summon_state());
                 if (frames % 10 == 0) session.summon_tick();
@@ -568,6 +573,8 @@ int main(int argc, char** argv) {
         if (i >= 450 && i % 20 == 0) session.frame_rate(a.fps);
         { const auto asked = gru::overlay::changes(); for (const auto& c : asked) std::fprintf(stderr, "[cheat] menu asked %d %lld %d -> %d\n", c.item, c.amount, int(c.set), session.cheat(c.item, c.amount, c.set));
           if (!asked.empty() || (gru::overlay::open() && i % 30 == 1)) gru::overlay::show(session.cheat_values()); }
+        { const auto gifts = gru::overlay::gifts(); for (const auto& g : gifts) session.give_item(g.kind, g.id);
+          if (!gifts.empty() || (gru::overlay::open() && i % 30 == 1)) { const auto items = session.item_state(); for (size_t k = 0; k < items.size(); k++) { int have = 0; for (const auto& it : items[k]) have += it.owned; std::fprintf(stderr, "[items] %s: %d of %zu\n", gru::kItemKindNames[k], have, items[k].size()); } gru::overlay::show_items(items); } }
         for (const auto& s2 : gru::overlay::summons()) std::fprintf(stderr, "[summon] menu asked %d %d -> %d\n", int(s2.what), s2.world, session.summon(s2.what, s2.world));
         if (gru::overlay::open() && i % 30 == 1) gru::overlay::show_summon(session.summon_state());
         if (i % 10 == 0) session.summon_tick();

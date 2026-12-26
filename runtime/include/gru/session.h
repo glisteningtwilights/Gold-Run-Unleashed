@@ -3,6 +3,7 @@
 #include <array>
 #include "gru/android_java.h"
 #include "gru/cheats.h"
+#include "gru/items.h"
 #include "gru/summon.h"
 #include "gru/jni.h"
 #include "gru/machine.h"
@@ -72,6 +73,8 @@ public:
     void patch_tick();                  // call every half second or so once the game is showing: applies / undoes the patches as the window shape changes
     void event_screens_tick();          // the part of it for the event screens; cheap enough to be called often while g_screen_soon counts down
     SummonState summon_state();   // the debug menu's Summon tab (summon.cpp)
+    ItemState item_state();       // the debug menu's Items tab (items.cpp)
+    bool give_item(int kind, const std::string& id);
     bool summon(Summon what, int world);
     void summon_tick();
     CheatValues cheat_values();   // for the debug menu

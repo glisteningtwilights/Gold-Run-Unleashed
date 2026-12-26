@@ -22,6 +22,7 @@ std::mutex g_mu;
 struct Event { int type; float x, y; uint32_t code; };   // 0 move, 1 button, 2 wheel, 3 character, 4 key
 std::vector<Event> g_events; std::vector<Change> g_changes; CheatValues g_values;
 SummonState g_summon; std::vector<SummonRequest> g_asked;
+ItemState g_items; std::vector<ItemRequest> g_gifts;
 float g_rect[4] = {0, 0, 0, 0};
 long long g_amount[kCount];
 float g_scale = 0; int g_font_px = 0; std::atomic<float> g_render_scale{1.0f};
@@ -109,12 +110,46 @@ void summon_tab() {
     ImGui::TextUnformatted(now.main_road ? "Resume and keep running, then run into the world's entrance." : "Ask while running on the main road. The plane: during the truck fight.");
 }
 
+void item_row(int kind, const std::vector<Item>& items, std::string& chosen) {
+    const float em = ImGui::GetFontSize();
+    const Item* picked = nullptr;
+    for (const auto& item : items) if (item.id == chosen && !item.owned) picked = &item;
+    ImGui::PushID(kind);
+    ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(kItemKindNames[kind]); ImGui::SameLine(8 * em);
+    ImGui::SetNextItemWidth(14 * em);
+    if (ImGui::BeginCombo("##item", picked ? picked->name.c_str() : "None", ImGuiComboFlags_HeightLarge)) {
+        if (ImGui::Selectable("None", !picked)) chosen.clear();
+        for (const auto& item : items) {
+            ImGui::PushID(item.id.c_str());
+            ImGui::BeginDisabled(item.owned);
+            if (ImGui::Selectable(item.name.c_str(), picked == &item)) chosen = item.id;
+            ImGui::EndDisabled();
+            ImGui::PopID();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!picked);
+    if (ImGui::Button("Give", {6 * em, 0})) { std::lock_guard<std::mutex> l(g_mu); g_gifts.push_back({kind, chosen}); chosen.clear(); }
+    ImGui::EndDisabled();
+    ImGui::PopID();
+}
+
+void items_tab() {
+    static std::array<std::string, kItemKinds> chosen;
+    ItemState now; { std::lock_guard<std::mutex> l(g_mu); now = g_items; }
+    if (now[0].empty()) { ImGui::TextDisabled("Waiting for the game to load."); return; }
+    for (int kind = 0; kind < kItemKinds; kind++) item_row(kind, now[size_t(kind)], chosen[size_t(kind)]);
+    ImGui::Spacing(); ImGui::TextDisabled("Greyed out means you have it. Your save is backed up first.");
+}
+
 void menu() {
     ImGui::SetNextWindowPos({16 * g_scale, 48 * g_scale}, ImGuiCond_FirstUseEver);
     bool keep = true;
     ImGui::Begin("Debug menu (F1)", &keep, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
     if (ImGui::BeginTabBar("tabs")) {
         if (ImGui::BeginTabItem("Statistics")) { statistics_tab(); ImGui::Spacing(); ImGui::TextDisabled("Your save is backed up before the first change."); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Items")) { items_tab(); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Summon")) { summon_tab(); ImGui::EndTabItem(); }
         ImGui::EndTabBar();
     }
@@ -145,6 +180,8 @@ std::vector<Change> changes() { std::vector<Change> out; std::lock_guard<std::mu
 void show(const CheatValues& now) { std::lock_guard<std::mutex> l(g_mu); g_values = now; }
 std::vector<SummonRequest> summons() { std::vector<SummonRequest> out; std::lock_guard<std::mutex> l(g_mu); out.swap(g_asked); return out; }
 void show_summon(const SummonState& now) { std::lock_guard<std::mutex> l(g_mu); g_summon = now; }
+std::vector<ItemRequest> gifts() { std::vector<ItemRequest> out; std::lock_guard<std::mutex> l(g_mu); out.swap(g_gifts); return out; }
+void show_items(const ItemState& now) { std::lock_guard<std::mutex> l(g_mu); g_items = now; }
 
 namespace detail {
 void init_context() {
