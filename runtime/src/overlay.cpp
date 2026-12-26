@@ -106,7 +106,7 @@ void summon_tab() {
     world_row("Side world", now.worlds, homes, count, side);
     ImGui::EndDisabled();
     ImGui::Spacing();
-    ImGui::TextUnformatted(now.main_road ? "Resume and keep running. A tunnel has a green arrow: run into it." : "Ask while running on the main road. The plane: during the truck fight.");
+    ImGui::TextUnformatted(now.main_road ? "Resume and keep running, then run into the world's entrance." : "Ask while running on the main road. The plane: during the truck fight.");
 }
 
 void menu() {
