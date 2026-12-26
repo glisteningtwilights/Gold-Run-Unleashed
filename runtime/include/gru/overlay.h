@@ -6,6 +6,7 @@
 #include <vector>
 #include "gru/cheats.h"
 #include "gru/items.h"
+#include "gru/misc.h"
 #include "gru/summon.h"
 #include <vulkan/vulkan_core.h>
 
@@ -35,6 +36,7 @@ void show_summon(const SummonState& now);
 struct ItemRequest { int kind; std::string id; };
 std::vector<ItemRequest> gifts();
 void show_items(const ItemState& now);
+MiscSettings misc();   // the Misc tab's switches as they are now
 
 // Drawing, on the thread that presents. Does nothing while the menu is closed.
 void draw_gl(GlHost& host, int width, int height);

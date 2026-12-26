@@ -5,6 +5,7 @@
 #include "gru/cheats.h"
 #include "gru/items.h"
 #include "gru/summon.h"
+#include "gru/misc.h"
 #include "gru/jni.h"
 #include "gru/machine.h"
 #include <functional>
@@ -77,6 +78,7 @@ public:
     bool give_item(int kind, const std::string& id);
     bool summon(Summon what, int world);
     void summon_tick();
+    void apply_misc(const MiscSettings& want);   // the debug menu's Misc tab (misc.cpp)
     CheatValues cheat_values();   // for the debug menu
     bool cheat(int item, long long amount, bool set);   // item: an index into kCheatItems; set = make it this much, else add this much
     void ui_probe();

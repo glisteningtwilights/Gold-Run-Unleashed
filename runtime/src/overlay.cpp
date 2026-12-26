@@ -23,6 +23,7 @@ struct Event { int type; float x, y; uint32_t code; };   // 0 move, 1 button, 2 
 std::vector<Event> g_events; std::vector<Change> g_changes; CheatValues g_values;
 SummonState g_summon; std::vector<SummonRequest> g_asked;
 ItemState g_items; std::vector<ItemRequest> g_gifts;
+MiscSettings g_misc;
 float g_rect[4] = {0, 0, 0, 0};
 long long g_amount[kCount];
 float g_scale = 0; int g_font_px = 0; std::atomic<float> g_render_scale{1.0f};
@@ -143,6 +144,13 @@ void items_tab() {
     ImGui::Spacing(); ImGui::TextDisabled("Greyed out means you have it.");
 }
 
+void misc_tab() {
+    MiscSettings now; { std::lock_guard<std::mutex> l(g_mu); now = g_misc; }
+    bool changed = ImGui::Checkbox("God mode", &now.god);
+    ImGui::SameLine(); ImGui::TextDisabled("Crashes don't end the run.");
+    if (changed) { std::lock_guard<std::mutex> l(g_mu); g_misc = now; }
+}
+
 void menu() {
     bool changes_things = true;
     ImGui::SetNextWindowPos({16 * g_scale, 48 * g_scale}, ImGuiCond_FirstUseEver);
@@ -152,6 +160,7 @@ void menu() {
         if (ImGui::BeginTabItem("Statistics")) { statistics_tab(); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Items")) { items_tab(); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Summon")) { summon_tab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Misc")) { misc_tab(); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Diagnostics")) { detail::diagnostics_tab(); ImGui::EndTabItem(); changes_things = false; }
         ImGui::EndTabBar();
     }
@@ -191,6 +200,7 @@ std::vector<SummonRequest> summons() { std::vector<SummonRequest> out; std::lock
 void show_summon(const SummonState& now) { std::lock_guard<std::mutex> l(g_mu); g_summon = now; }
 std::vector<ItemRequest> gifts() { std::vector<ItemRequest> out; std::lock_guard<std::mutex> l(g_mu); out.swap(g_gifts); return out; }
 void show_items(const ItemState& now) { std::lock_guard<std::mutex> l(g_mu); g_items = now; }
+MiscSettings misc() { std::lock_guard<std::mutex> l(g_mu); return g_misc; }
 
 namespace detail {
 void init_context() {
