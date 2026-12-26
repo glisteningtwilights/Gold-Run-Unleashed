@@ -1,4 +1,4 @@
-// The debug menu's cheats. Balances go through the developers' own CurrencyDebug, which is still in the released game; the multiplier is a number in the player's data.
+// The debug menu's cheats. Balances go through the developers' own CurrencyDebug, which is still in the released game; the multiplier and high score are numbers in the player's data.
 #include "gru/cheats.h"
 #include "gru/il2cpp_bridge.h"
 #include "gru/session.h"
@@ -8,7 +8,7 @@
 
 namespace gru {
 namespace {
-constexpr long long kMostCurrency = 999999999, kMostMultiplier = 9999;
+constexpr long long kMostCurrency = 999999999;
 struct Game {
     Il2cppBridge br; Machine& m; uint64_t currencies = 0, user = 0, scratch = 0;
     explicit Game(Machine& machine) : br(machine), m(machine) {
@@ -31,7 +31,10 @@ struct Game {
         m.mem().write<int32_t>(scratch + 16, value); m.mem().write<uint8_t>(scratch + 24, 1);   // 1: write the change to the save
         br.call_method(currencies, "CurrencyDebug", {id, scratch + 16, scratch + 24});
     }
-    uint64_t multiplier_field() { return user ? field("Outfit7.TalkingTomGoldRun.Models.User", "TtgrUser", "Multiplier") : 0; }
+    uint64_t user_field(const CheatItem& c) { return user ? field("Outfit7.TalkingTomGoldRun.Models.User", "TtgrUser", c.user_field) : 0; }
+    long long read_user(const CheatItem& c, uint64_t f) {
+        br.call_raw("il2cpp_field_get_value", {user, f, scratch}); return c.wide ? m.mem().read<int64_t>(scratch) : m.mem().read<int32_t>(scratch);
+    }
 };
 }  // namespace
 
@@ -39,7 +42,7 @@ CheatValues Session::cheat_values() {
     CheatValues out; out.fill(-1); Game g(*machine_); if (!g.scratch) return out;
     for (size_t i = 0; i < kCheatItems.size(); i++) {
         if (kCheatItems[i].id_field) { out[i] = g.balance(g.id_of(kCheatItems[i].id_field)); continue; }
-        if (const uint64_t f = g.multiplier_field()) { g.br.call_raw("il2cpp_field_get_value", {g.user, f, g.scratch}); out[i] = g.m.mem().read<int32_t>(g.scratch); }
+        if (const uint64_t f = g.user_field(kCheatItems[i])) out[i] = g.read_user(kCheatItems[i], f);
     }
     return out;
 }
@@ -49,11 +52,11 @@ bool Session::cheat(int item, long long amount, bool set) {
     Game g(*machine_); if (!g.scratch) return false;
     const CheatItem& c = kCheatItems[size_t(item)];
     if (!c.id_field) {
-        const uint64_t f = g.multiplier_field(); if (!f) return false;
-        g.br.call_raw("il2cpp_field_get_value", {g.user, f, g.scratch});
-        const long long to = std::clamp<long long>(set ? amount : g.m.mem().read<int32_t>(g.scratch) + amount, 1, kMostMultiplier);
-        g.m.mem().write<int32_t>(g.scratch, int32_t(to)); g.br.call_raw("il2cpp_field_set_value", {g.user, f, g.scratch});
-        std::fprintf(stderr, "[cheat] multiplier set to %lld\n", to); return true;
+        const uint64_t f = g.user_field(c); if (!f) return false;
+        const long long to = std::clamp<long long>(set ? amount : g.read_user(c, f) + amount, c.least, c.most);
+        if (c.wide) g.m.mem().write<int64_t>(g.scratch, to); else g.m.mem().write<int32_t>(g.scratch, int32_t(to));
+        g.br.call_raw("il2cpp_field_set_value", {g.user, f, g.scratch});
+        std::fprintf(stderr, "[cheat] %s set to %lld\n", c.name, to); return true;
     }
     const uint64_t id = g.id_of(c.id_field); const long long had = g.balance(id); if (had < 0 || !g.currencies) return false;
     const long long to = std::clamp<long long>(set ? amount : had + amount, 0, kMostCurrency); if (to == had) return true;

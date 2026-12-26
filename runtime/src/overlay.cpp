@@ -43,7 +43,7 @@ void statistics_tab() {
     ImGui::TableSetupColumn("name", ImGuiTableColumnFlags_WidthFixed, 9.0f * em); ImGui::TableSetupColumn("now", ImGuiTableColumnFlags_WidthFixed, 5.5f * em);
     ImGui::TableSetupColumn("amount", ImGuiTableColumnFlags_WidthFixed, 6.0f * em); ImGui::TableSetupColumn("add"); ImGui::TableSetupColumn("set");
     for (int i = group.first; i < group.first + group.count; i++) {
-        const bool multiplier = kCheatItems[size_t(i)].id_field == nullptr;
+        const CheatItem& item = kCheatItems[size_t(i)];
         ImGui::PushID(i); ImGui::TableNextRow();
         ImGui::TableNextColumn(); ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(kCheatItems[size_t(i)].name);
         ImGui::TableNextColumn(); const std::string value = number(now[size_t(i)]);
@@ -51,8 +51,8 @@ void statistics_tab() {
         ImGui::TableNextColumn(); ImGui::SetNextItemWidth(-1);
         ImGui::InputScalar("##amount", ImGuiDataType_S64, &g_amount[i], nullptr, nullptr, "%lld", ImGuiInputTextFlags_CharsDecimal);   // the number is kept as it is typed, so the buttons use it
         const bool entered = ImGui::IsItemDeactivatedAfterEdit() && ImGui::IsKeyPressed(ImGuiKey_Enter);
-        g_amount[i] = std::clamp(g_amount[i], 0LL, 999999999LL);
-        if (entered) ask(i, multiplier);   // Enter: add, or set the multiplier
+        g_amount[i] = std::clamp(g_amount[i], 0LL, item.most);
+        if (entered) ask(i, item.id_field == nullptr);   // Enter: add to a balance, or set the multiplier or high score
         ImGui::TableNextColumn(); if (ImGui::Button("Add")) ask(i, false);
         ImGui::TableNextColumn(); if (ImGui::Button("Set to")) ask(i, true);
         ImGui::PopID();
@@ -128,7 +128,7 @@ void init_context() {
     const char* windows = std::getenv("WINDIR"); const std::string font = std::string(windows ? windows : "C:\\Windows") + "\\Fonts\\segoeui.ttf";
     if (FILE* f = std::fopen(font.c_str(), "rb")) { std::fclose(f); io.Fonts->AddFontFromFileTTF(font.c_str(), 32.0f); g_font_size = 32; }   // drawn large and scaled down, so any window size stays sharp
     else { io.Fonts->AddFontDefault(); g_font_size = 13; }
-    for (int i = 0; i < kCount; i++) g_amount[i] = kCheatItems[size_t(i)].id_field ? 1000 : 10;
+    for (int i = 0; i < kCount; i++) g_amount[i] = kCheatItems[size_t(i)].id_field ? 1000 : kCheatItems[size_t(i)].wide ? 100000 : 10;
 }
 
 void begin_frame(int width, int height) {
