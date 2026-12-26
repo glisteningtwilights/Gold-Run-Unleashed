@@ -445,24 +445,35 @@ void draw_asset_row(const DRAWITEMSTRUCT* d) {   // the name on the left, the ve
     HDC dc = d->hDC; RECT r = d->rcItem; if (d->itemID >= g_asset_rows.size()) { FillRect(dc, &r, g_surface_brush); return; }
     const AssetRow& row = g_asset_rows[d->itemID]; const bool head = row.asset < 0, on = d->itemState & ODS_SELECTED; HBRUSH b = CreateSolidBrush(on ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); SetBkMode(dc, TRANSPARENT);
     RECT t{r.left + S(head ? 10 : 24), r.top, r.right - S(34), r.bottom}; SelectObject(dc, head ? g_bold : g_font); SetTextColor(dc, g_p.text); DrawTextW(dc, widen(head ? row.category : g_kinds[size_t(row.asset)].name).c_str(), -1, &t, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    std::string now; if (!head) { const AssetKind& a = g_kinds[size_t(row.asset)]; now = version_in_use(g_sources, g_assets, a); SelectObject(dc, g_font); SetTextColor(dc, now.empty() ? g_p.muted : g_p.accent); if (now.empty()) now = a.ours ? "Current game" : "APK not found"; if (const OwnIcon* o = a.id == kIcon ? own_icon_in_use(g_assets) : nullptr) { now = o->name; SetTextColor(dc, g_p.accent); } } else { now = "Change all"; SelectObject(dc, g_font); SetTextColor(dc, g_p.muted); }
+    std::string now; if (!head) { const AssetKind& a = g_kinds[size_t(row.asset)]; now = version_in_use(g_sources, g_assets, a); SelectObject(dc, g_font); SetTextColor(dc, now.empty() ? g_p.muted : g_p.accent); if (now.empty()) now = a.ours ? "Current game" : "APK not found"; if (const OwnIcon* o = a.id == kIcon ? own_icon_in_use(g_assets) : nullptr) { now = o->name; SetTextColor(dc, g_p.accent); }
+        if (a.id == kLoading) { if (auto i = g_assets.find(kLoading); i != g_assets.end() && i->second == kOwnImage) { now = "Your image"; SetTextColor(dc, g_p.accent); } } } else { now = "Change all"; SelectObject(dc, g_font); SetTextColor(dc, g_p.muted); }
     DrawTextW(dc, widen(now).c_str(), -1, &t, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     HPEN p = CreatePen(PS_SOLID, std::max(1, S(1)), g_p.muted); HGDIOBJ o = SelectObject(dc, p); const int x = r.right - S(22), y = (r.top + r.bottom) / 2 - S(2); MoveToEx(dc, x, y, nullptr); LineTo(dc, x + S(4), y + S(4)); LineTo(dc, x + S(9), y - S(1)); SelectObject(dc, o); DeleteObject(p);
+}
+void choose_loading_image() {
+    wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrTitle = L"Choose a loading screen picture";
+    o.lpstrFilter = L"Pictures (*.png;*.jpg;*.jpeg;*.webp)\0*.png;*.jpg;*.jpeg;*.webp\0"; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR; if (!GetOpenFileNameW(&o)) return;
+    std::string error; if (!keep_own_loading(g_layout, file, error)) { MessageBoxW(g_win, widen("The picture could not be used: " + error + ".").c_str(), L"Loading screen", MB_ICONWARNING); return; }
+    g_assets[kLoading] = kOwnImage; save_assets_ui(); InvalidateRect(GetDlgItem(g_win, kAssetPicks), nullptr, FALSE);
 }
 void pick_version(int at) {   // a menu with the versions there are; a category's line changes everything in it
     if (at < 0 || at >= int(g_asset_rows.size())) return; HWND picks = GetDlgItem(g_win, kAssetPicks); const AssetRow row = g_asset_rows[size_t(at)]; std::vector<std::string> ids, versions; std::set<std::string> in_use;
     for (auto& r : g_asset_rows) if (r.asset >= 0 && (row.asset < 0 ? r.category == row.category : r.asset == row.asset)) ids.push_back(g_kinds[size_t(r.asset)].id);
     for (auto& s : g_sources) if (!s.lost && std::any_of(ids.begin(), ids.end(), [&](const std::string& id) { return s.assets.count(id) != 0; })) versions.push_back(s.version);
-    bool ours = false; for (auto& k : g_kinds) if (std::find(ids.begin(), ids.end(), k.id) != ids.end()) { in_use.insert(k.id == kIcon && own_icon_in_use(g_assets) ? g_assets[kIcon] : version_in_use(g_sources, g_assets, k)); ours |= k.ours; }
+    bool ours = false; for (auto& k : g_kinds) if (std::find(ids.begin(), ids.end(), k.id) != ids.end()) { in_use.insert((k.id == kIcon && own_icon_in_use(g_assets)) || (k.id == kLoading && g_assets[kLoading] == kOwnImage) ? g_assets[k.id] : version_in_use(g_sources, g_assets, k)); ours |= k.ours; }
     HMENU menu = CreatePopupMenu(); auto add = [&](size_t n, const std::string& text, const std::string& v) { AppendMenuW(menu, MF_STRING | (in_use.size() == 1 && in_use.count(v) ? MF_CHECKED : 0), n, widen(text).c_str()); };
+    const bool loading = row.asset >= 0 && ids[0] == kLoading;
     if (ours) add(1, "Current game", ""); for (size_t i = 0; i < versions.size(); i++) add(i + 2, versions[i], versions[i]);
     if (row.asset >= 0 && ids[0] == kIcon) { AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); for (size_t i = 0; i < own_icons().size(); i++) add(500 + i, own_icons()[i].name, "own:" + own_icons()[i].id); }   // the others it brings
+    if (loading) { AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); add(600, "Choose image...", kOwnImage); }
     std::string unnamed; if (row.asset >= 0) for (auto& s : g_sources) for (auto& k : s.looks) if (k.id == ids[0] && !k.named) unnamed = s.version;
     if (!unnamed.empty()) { HMENU names = CreatePopupMenu(); for (size_t i = 1; i < known_city_names().size(); i++) AppendMenuW(names, MF_STRING, 1000 + i, widen(known_city_names()[i]).c_str()); AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); AppendMenuW(menu, MF_POPUP, UINT_PTR(names), L"This is"); }   // a theme that could not be told
     RECT r{}; SendMessageW(picks, LB_GETITEMRECT, WPARAM(at), LPARAM(&r)); POINT pt{r.right, r.bottom}; ClientToScreen(picks, &pt); const int chose = int(TrackPopupMenu(menu, TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, g_win, nullptr)); DestroyMenu(menu); if (!chose) return;
+    if (chose == 600) { choose_loading_image(); return; }
     if (chose >= 1000) { g_assets[kNameOf + unnamed] = known_city_names()[size_t(chose - 1000)]; if (auto c = g_assets.find(kCityAsset); c != g_assets.end() && c->second == ids[0]) g_assets.erase(c); save_assets_ui(); show_assets(); return; }
     for (auto& id : ids) { if (chose == 1) { g_assets.erase(id); continue; } if (chose >= 500) { g_assets[id] = "own:" + own_icons()[size_t(chose - 500)].id; continue; } const std::string& v = versions[size_t(chose - 2)]; for (auto& s : g_sources) if (s.version == v && s.assets.count(id)) g_assets[id] = v; }   // those the version does not have stay as they are
     save_assets_ui(); show_cities(); InvalidateRect(picks, nullptr, FALSE);
+    if (auto i = g_assets.find(kLoading); i == g_assets.end() || i->second != kOwnImage) { std::error_code none; std::filesystem::remove(own_loading_file(g_layout), none); }   // not kept once something else is chosen
 }
 LRESULT CALLBACK picks_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR) {
     if (msg == WM_LBUTTONUP) { const LRESULT done = DefSubclassProc(h, msg, wp, lp); const LRESULT hit = SendMessageW(h, LB_ITEMFROMPOINT, 0, lp); if (!HIWORD(hit)) pick_version(int(LOWORD(hit))); return done; }

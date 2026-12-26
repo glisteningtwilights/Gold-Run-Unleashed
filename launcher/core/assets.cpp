@@ -172,7 +172,7 @@ std::vector<AssetKind> asset_kinds(const std::vector<AssetSource>& sources) {
     std::vector<AssetKind> out; for (auto& a : characters()) if (std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.assets.count(a.id) != 0; })) out.push_back(a);
     std::map<std::string, std::map<std::string, AssetKind>> found; for (auto& s : sources) for (auto& k : s.looks) found[k.category].emplace(k.name, AssetKind{k.id, k.category, k.name, {}, {}, (k.id.compare(0, kCity.size(), kCity) != 0 && k.id.compare(0, kQuest.size(), kQuest) != 0 && k.id.compare(0, kSideWorld.size(), kSideWorld) != 0 && k.id.compare(0, kTunnel.size(), kTunnel) != 0 && k.id.compare(0, kSounds.size(), kSounds) != 0) || k.id == kWinterCity || (k.id.compare(0, kSideWorld.size(), kSideWorld) == 0 && own_side_worlds().count(k.id.substr(kSideWorld.size())))});
     for (const char* c : {"City themes", "Quest collectibles", "Sounds", "Worlds", "Side worlds", "Homes"}) for (auto& [n, k] : found[c]) out.push_back(k);
-    for (auto& [id, name] : {std::pair(kIcon, "Game icon"), std::pair(kLoading, "Loading screen")}) if (id == kIcon || std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.pictures.count(id) != 0; })) out.push_back({id, kPictures, name, {}, {}}); return out;
+    for (auto& [id, name] : {std::pair(kIcon, "Game icon"), std::pair(kLoading, "Loading screen")}) out.push_back({id, kPictures, name, {}, {}}); return out;
 }
 std::string version_in_use(const std::vector<AssetSource>& sources, const AssetChoices& c, const AssetKind& a) {
     const auto want = c.find(a.id); std::string best; size_t most = 0; for (auto& s : sources) if (!s.lost && s.assets.count(a.id)) {   // unless one was chosen: the most complete one, and of equals the newest
@@ -182,7 +182,17 @@ std::string version_in_use(const std::vector<AssetSource>& sources, const AssetC
 
 const std::vector<OwnIcon>& own_icons() { static const std::vector<OwnIcon> v = {{"one", "Roy Rakoon"}, {"two", "Wrecking ball"}, {"three", "Ginger"}, {"four", "Santa Tom"}, {"five", "Tom and Smiley"}, {"six", "Tom on purple"}, {"seven", "Tom with a gold bar"}}; return v; }
 const OwnIcon* own_icon_in_use(const AssetChoices& c) { if (auto i = c.find(kIcon); i != c.end()) for (auto& o : own_icons()) if (i->second == "own:" + o.id) return &o; return nullptr; }
+fs::path own_loading_file(const Layout& l) { return l.settings() / "loading-screen.img"; }   // the game tells the kind from what is in it
+bool keep_own_loading(const Layout& l, const fs::path& picture, std::string& error) {
+    std::ifstream in(picture, std::ios::binary); const std::string data((std::istreambuf_iterator<char>(in)), {});
+    const bool png = data.compare(0, 4, "\x89PNG") == 0, jpeg = data.compare(0, 3, "\xFF\xD8\xFF") == 0, webp = data.size() > 12 && data.compare(0, 4, "RIFF") == 0 && data.compare(8, 4, "WEBP") == 0;
+    if (!png && !jpeg && !webp) { error = "that is not a PNG, JPEG or WebP picture"; return false; }
+    std::error_code ec; fs::create_directories(l.settings(), ec);
+    if (!write_file(own_loading_file(l), data.data(), data.size())) { error = "the settings folder cannot be written to"; return false; }
+    return true;
+}
 fs::path picture_in_use(const Layout& l, const std::string& id) {
+    if (const AssetChoices c = load_asset_choices(l); id == kLoading) if (auto i = c.find(kLoading); i != c.end() && i->second == kOwnImage) { std::error_code ec; if (fs::exists(own_loading_file(l), ec)) return own_loading_file(l); }
     if (const AssetChoices c = load_asset_choices(l); id == kIcon) if (const OwnIcon* o = own_icon_in_use(c)) {
         Zip z; if (!z.init(l.apk())) return {}; const Bytes b = z.read(z.find("res/mipmap-xxxhdpi-v4/ic_launcher_" + o->id + ".webp")); std::error_code ec; fs::create_directories(l.cache(), ec); const fs::path to = l.cache() / "icon.webp"; return !b.empty() && write_file(to, b.data(), b.size()) ? to : fs::path(); }
     const auto sources = asset_sources(l); AssetKind k; k.id = id; const std::string v = version_in_use(sources, load_asset_choices(l), k); for (auto& s : sources) if (s.version == v) if (auto p = s.pictures.find(id); p != s.pictures.end()) return p->second; return {};
@@ -234,7 +244,7 @@ bool remove_assets(const Layout& l, const std::string& version, std::string& err
 
 AssetChoices load_asset_choices(const Layout& l) {
     AssetChoices out; std::ifstream f(choices_file(l)); if (!f) return out; const json j = json::parse(f, nullptr, false); if (!j.is_object()) return out; const auto sources = asset_sources(l);
-    for (auto& [id, v] : j.items()) if (v.is_string()) { std::string to = v; const bool name = id.compare(0, kNameOf.size(), kNameOf) == 0; if ((id == kIcon && to.compare(0, 4, "own:") == 0) || (id == kQuestAsset && to.compare(0, kQuest.size(), kQuest) == 0)) { out[id] = to; continue; }
+    for (auto& [id, v] : j.items()) if (v.is_string()) { std::string to = v; const bool name = id.compare(0, kNameOf.size(), kNameOf) == 0; if ((id == kIcon && to.compare(0, 4, "own:") == 0) || (id == kLoading && to == kOwnImage) || (id == kQuestAsset && to.compare(0, kQuest.size(), kQuest) == 0)) { out[id] = to; continue; }
         for (auto& s : sources) if (id == kCityAsset ? to == s.version || to.compare(0, kCity.size(), kCity) == 0 : name ? id == kNameOf + s.version : s.version == to && (s.old || s.assets.count(id))) {
             if (id == kCityAsset && to == s.version) for (auto& k : s.looks) if (k.category == "City themes") to = k.id;   // it was a version at first
             if (id != kCityAsset || to != s.version) out[id] = to; else if (s.old) out[id] = to; break; } }

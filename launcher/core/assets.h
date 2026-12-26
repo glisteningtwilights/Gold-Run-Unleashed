@@ -39,6 +39,9 @@ inline const std::string kIcon = "game-icon", kLoading = "loading-screen";
 struct OwnIcon { std::string id, name; };                                            // the current game brings more icons than the one it uses; chosen as "own:<id>" instead of a version
 const std::vector<OwnIcon>& own_icons();
 const OwnIcon* own_icon_in_use(const AssetChoices& c);                               // null if it is none of them
+inline const std::string kOwnImage = "own:image";                                     // the loading screen chosen as a picture of the player's own
+std::filesystem::path own_loading_file(const Layout& l);                              // our copy of it
+bool keep_own_loading(const Layout& l, const std::filesystem::path& picture, std::string& error);   // PNG, JPEG or WebP
 std::filesystem::path picture_in_use(const Layout& l, const std::string& id);        // the file of one of these two; empty for the current game's
 bool city_has_snow(const Layout& l, const AssetChoices& c);                          // whether snow falls in the city theme in use
 
