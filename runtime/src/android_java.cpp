@@ -247,11 +247,16 @@ void install_android_java(Jvm& jvm, const std::string& data_dir) {
         reg("android/app/Activity", "setUserCountryCodeOverride", "(Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { Store& st = get("unleashed"); st.v["country"] = {'s', str(j, a[0].i)}; save("unleashed", st); set_country(country()); return V{}; });
         // the game's Preferences class (string values only)
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "init", "(Landroid/content/Context;)V", none);
-        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "set", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v[str(j, a[1].i)] = {'s', str(j, a[2].i)}; tidy(st); save(n, st); return V{}; });
+        reg("com/outfit7/enterprise/sharedpreferences/Preferences", "set", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); const std::string key = str(j, a[1].i); st.v[key] = {'s', str(j, a[2].i)};
+            if (key == "FloorIsLavaManager.LavaPassBought" && st.v[key].second == "True") st.v["Unleashed.PassEvent"] = {'s', pass_event_id()};
+            tidy(st); save(n, st); return V{}; });
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "remove", "(Ljava/lang/String;Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); if (st.v.erase(str(j, a[1].i))) save(n, st); return V{}; });
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "clear", "(Ljava/lang/String;)V", [=](Jvm& j, uint64_t, Args& a) { std::string n = str(j, a[0].i); Store& st = get(n); st.v.clear(); save(n, st); return V{}; });
         reg("com/outfit7/enterprise/sharedpreferences/Preferences", "loadPreferences", "(Ljava/lang/String;)Ljava/lang/String;", [=](Jvm& j, uint64_t, Args& a) {
             Store& st = get(str(j, a[0].i)); std::string o = "{"; bool first = true;
+            // The game never forgets that a Lava or Relic pass was bought, so the next event's pass stays out of the shop. It only counts for the event it was bought in.
+            if (auto pass = st.v.find("FloorIsLavaManager.LavaPassBought"); pass != st.v.end() && !pass_event_id().empty()) {
+                const auto bought = st.v.find("Unleashed.PassEvent"); if (bought == st.v.end() || bought->second.second != pass_event_id()) pass->second.second = "False"; }
             for (auto& [k, e] : st.v) { auto q = [](const std::string& x) { std::string r = "\""; for (unsigned char c : x) { if (c == '"' || c == '\\') { r += '\\'; r += char(c); } else if (c == '\n') r += "\\n"; else if (c == '\r') r += "\\r"; else if (c == '\t') r += "\\t"; else if (c < 0x20) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", c); r += b; } else r += char(c); } return r + "\""; };
                 if (!first) o += ","; first = false; o += q(k) + ":" + q(e.second); }
             V v; v.i = j.new_string(o + "}"); return v; });

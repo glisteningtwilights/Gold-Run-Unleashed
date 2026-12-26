@@ -124,6 +124,10 @@ EventSettings event_settings(const std::string& plan_json, int64_t now, const st
 }
 
 const std::string& active_event_settings() { return g_active.text; }
+std::string pass_event_id() {
+    const json all = json::parse(g_active.text, nullptr, false); const json::json_pointer at("/c7/loe/lOFILEs/0/id");
+    return all.is_object() && all.contains(at) ? all.at(at).get<std::string>() : std::string();
+}
 
 namespace {
 constexpr uint64_t kSpecial = 0x38;   // UniverseConfig.SpecialWorlds

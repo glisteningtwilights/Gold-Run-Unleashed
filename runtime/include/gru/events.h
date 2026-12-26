@@ -29,4 +29,5 @@ void install_events(Machine& m, const std::string& plan_json);
 void stop_boss_snow(Machine& m);   // the boss fight is a world of its own that brings its own snow, whatever the city looks like
 void events_between_frames(Machine& m);   // finishes what needs the game's own code; call while no game code is running
 const std::string& active_event_settings();   // what the game is given when it asks; empty until installed
+std::string pass_event_id();                  // the Lava Escape or Relic Rush that is on now; empty if neither
 }  // namespace gru
