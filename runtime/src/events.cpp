@@ -1,3 +1,4 @@
+#include "gru/summon.h"
 #include "gru/portable.h"
 #include "gru/events.h"
 #include <algorithm>
@@ -183,6 +184,7 @@ bool choose_side_worlds(Machine& m, uint64_t base) {
         const uint64_t at = base + 0x2ca8bf4; if (m.mem().read<uint32_t>(at) != 0x1A9F87E0u) return false; m.mem().write<uint32_t>(at, 0x52800000u); m.invalidate_code(at, 4); g_side_done = true; return true; }
     if (!detour(m, base + 0x2c0defc, {0xD100C3FFu, 0xA90157FEu, 0xA9024FF4u, 0xB0006AF5u}, "gru_keep_world", [](Machine&, const uint64_t* a) -> uint64_t { return g_lent.count(a[1]); })) return false;   // PrefabPoolManager.UnloadWorldPrefabPools
     return detour(m, base + 0x2cab764, {0xD10103FFu, 0xF90013FEu, 0xA9034FF4u, 0xF00065F4u}, "gru_side_world", [](Machine&, const uint64_t*) -> uint64_t {   // SpecialSideWorldSelector.GetNextSpecialWorld
+        if (g_summoned_world) return g_summoned_world;
         static std::mt19937 dice{std::random_device{}()}; static size_t last = size_t(-1); const size_t n = g_side_worlds.size(); if (!n) return 0;
         size_t i = dice() % n; if (n > 1 && i == last) i = (i + 1 + dice() % (n - 1)) % n; last = i; return g_side_worlds[i]; });   // never the same one twice in a row, like the game
 }

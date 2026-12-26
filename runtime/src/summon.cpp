@@ -9,6 +9,7 @@
 #include <vector>
 
 namespace gru {
+uint64_t g_summoned_world = 0;
 namespace {
 std::string text(Machine& m, uint64_t s) {   // a managed string: length at 16, UTF-16 from 20 (world names are plain ASCII)
     std::string out; if (!s) return out;
@@ -95,7 +96,7 @@ struct Run {
         const uint64_t array = m.mem().read<uint64_t>(list + 0x10);
         for (size_t i = 0; i < p.offered.size(); i++) m.mem().write<uint64_t>(array + 0x20 + 8 * i, world);
         p.selector = selector; p.mode = m.mem().read<int32_t>(selector + kChoiceMode); m.mem().write<int32_t>(selector + kChoiceMode, 0);
-        p.chances = chances; p.chance = m.mem().read<uint32_t>(chances + kSpecialChance); m.mem().write<uint32_t>(chances + kSpecialChance, 0x40000000u /* 2.0f */); p.rare = true;
+        g_summoned_world = world; p.chances = chances; p.chance = m.mem().read<uint32_t>(chances + kSpecialChance); m.mem().write<uint32_t>(chances + kSpecialChance, 0x40000000u /* 2.0f */); p.rare = true;
         return true;
     }
     void put_back() {
@@ -103,7 +104,7 @@ struct Run {
         if (g_pending.what == Summon::RaccoonChase) developer_switch("CoonChaseDebug", false);
         if (g_pending.what == Summon::BossFight) developer_switch("BossFightDebug", false);
         if (g_pending.what == Summon::SideWorld) developer_switch("NormalSideWorldDebug", false);
-        stop_rare();
+        stop_rare(); g_summoned_world = 0;
         const uint64_t f = g_pending.selector ? pieces() : 0;
         if (f && m.mem().read<uint64_t>(f + kSpecialChoice) == g_pending.selector) {   // not if the picker is gone with its run
             const uint64_t list = m.mem().read<uint64_t>(g_pending.selector + kOffered), array = list ? m.mem().read<uint64_t>(list + 0x10) : 0;
