@@ -49,7 +49,7 @@ _If you have any issues, please open an issue and attach the latest log which ca
 
 ## Save Backups
 
-**Save backups** on the launcher's home page opens your list of backups. **Back up now** adds one, with a name if you like, **Load** goes back to one and **Delete** sends one to the Recycle Bin. **Export** and **Import file** move your progress to or from a `.zip` anywhere on your computer. Close the game first. Loading a backup replaces your current progress, but a copy of it is added to the list in case you want it back.
+**Save backups** on the launcher's home page opens your list of backups. **Back up now** adds one, with a name if you like, **Load** goes back to one and **Delete** sends one to the Recycle Bin. **Export current save** and **Import save file** move your progress to or from a `.zip` anywhere on your computer. Close the game first. Loading a backup replaces your current progress, but a copy of it is added to the list in case you want it back.
 
 <!-- Back when the debug menu is finished and in releases (g_has_debug_menu in launcher/app/main_win.cpp), with "| Debug Menu | F1 |" in the keyboard table:
 

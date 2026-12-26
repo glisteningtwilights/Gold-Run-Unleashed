@@ -77,8 +77,9 @@ struct Window {
         HWND l = add(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_USETABSTOPS | LBS_NOINTEGRALHEIGHT, 20, 78, 540, 230, kList); SetWindowTheme(l, look.dark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
         SendMessageW(l, LB_SETITEMHEIGHT, 0, S(22)); { HDC dc = GetDC(l); HGDIOBJ o = SelectObject(dc, look.font); SIZE z{}; GetTextExtentPoint32W(dc, L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 52, &z); SelectObject(dc, o); ReleaseDC(l, dc);
             const double unit = z.cx / 52.0 / 4; int stop = int(S(376) / unit); SendMessageW(l, LB_SETTABSTOPS, 1, LPARAM(&stop)); }   // tab stops count in quarters of an average letter
-        button(L"Load", 20, 320, 100, kLoad); button(L"Delete", 128, 320, 100, kDelete);
-        button(L"Import file...", 236, 320, 110, kImport); button(L"Export...", 354, 320, 100, kExport); button(L"Open folder", 462, 320, 98, kFolder);
+        button(L"Load", 20, 320, 60, kLoad); button(L"Delete", 86, 320, 66, kDelete); button(L"Open folder", 158, 320, 96, kFolder);   // the backups
+        add(L"STATIC", L"", SS_ETCHEDVERT, 270, 320, 2, 30, kMuted);
+        button(L"Export current save", 288, 320, 146, kExport); button(L"Import save file", 440, 320, 120, kImport);   // the save being played
         refresh();
     }
 };
