@@ -18,7 +18,7 @@ What is in this folder
   logs/                  recent logs
   cache/                 safe to delete
 
-To keep your progress, use "Export saves" in the launcher before you delete or
+To keep your progress, use "Save backups" then "Export" in the launcher before you delete or
 move this folder.
 
 To uninstall, delete this folder. Nothing is stored anywhere else.

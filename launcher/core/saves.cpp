@@ -1,6 +1,7 @@
 #include "saves.h"
 #include "installer.h"
 #include <miniz.h>
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <nlohmann/json.hpp>
@@ -70,6 +71,26 @@ bool has_saves(const Layout& l) {
     std::error_code ec;
     for (auto& e : fs::directory_iterator(l.saves() / "preferences", ec)) if (e.path().extension() == ".prefs" && e.file_size(ec) > 0 && !ec) return true;
     return false;
+}
+
+std::vector<Backup> list_backups(const Layout& l) {
+    std::vector<std::pair<fs::file_time_type, Backup>> found; std::error_code ec;
+    for (fs::directory_iterator it(l.backups(), ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code e; Backup b{it->path(), {}}; std::string why;
+        if (it->is_regular_file(e) && it->path().extension() == ".zip" && check_backup(b.file, b.info, why)) found.push_back({it->last_write_time(e), std::move(b)});
+    }
+    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) { return a.second.info.created != b.second.info.created ? a.second.info.created > b.second.info.created : a.first > b.first; });
+    std::vector<Backup> out; for (auto& f : found) out.push_back(std::move(f.second)); return out;
+}
+
+fs::path new_backup_path(const Layout& l, const std::string& name, const std::string& fallback) {
+    std::string n; for (unsigned char c : name) if (c >= 32 && std::string("/\\:*?\"<>|").find(char(c)) == std::string::npos) n += char(c);
+    while (!n.empty() && (n.back() == ' ' || n.back() == '.')) n.pop_back();
+    while (!n.empty() && n.front() == ' ') n.erase(0, 1);
+    if (n.empty()) n = fallback;
+    std::error_code ec; fs::path p = l.backups() / from_utf8(n + ".zip");
+    for (int i = 2; fs::exists(p, ec); i++) p = l.backups() / from_utf8(n + " (" + std::to_string(i) + ").zip");
+    return p;
 }
 
 bool export_saves(const Layout& l, const fs::path& dest, const std::string& created, std::string& error) {
