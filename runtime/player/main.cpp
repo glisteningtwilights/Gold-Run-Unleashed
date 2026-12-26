@@ -489,6 +489,7 @@ int main(int argc, char** argv) {
                 else if (!gifts.empty() || (!items_shown && frames % 30 == 1)) { const auto items = session.item_state(); items_shown = !items[0].empty(); gru::overlay::show_items(items); }
                 for (const auto& s : gru::overlay::summons()) if (!session.summon(s.what, s.world)) std::fprintf(stderr, "[summon] not possible right now\n");
                 if (gru::overlay::open() && frames % 30 == 1) gru::overlay::show_summon(session.summon_state());
+                if (RECT r; gru::overlay::open() && GetClientRect(g_hwnd, &r)) gru::overlay::detail::diagnostics_window(r.right, r.bottom);
                 if (frames % 10 == 0) session.summon_tick();
             }
             {   // the Windows pointer follows what is under it: a hand over a button, busy while the game loads

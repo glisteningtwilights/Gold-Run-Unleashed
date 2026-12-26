@@ -55,6 +55,7 @@ bool prepare(int width, int height);       // sizes the menu for the surface; tr
 void begin_frame(int width, int height);   // takes the queued input, builds the menu
 // The Diagnostics tab (diagnostics.cpp).
 void diagnostics_renderer(const std::string& gpu, const std::string& api);
+void diagnostics_window(int width, int height);   // the window's own size, which the picture being drawn can be larger than
 void diagnostics_frame();   // once for every frame the menu is drawn on
 void diagnostics_tab();
 }  // namespace detail
