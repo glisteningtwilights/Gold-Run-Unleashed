@@ -80,6 +80,7 @@ std::vector<ModInfo> g_mod_list; std::vector<HBITMAP> g_mod_icons; HWND g_mods_e
 const int kRow = 68, kModsH = 274, kPlainH = 362, kModsTabH = 400, kEventsTabH = 480, kAssetsTabH = 422; DWORD g_style = 0;
 // Features that are not built yet stay out of sight (their saved values are kept). Flip this to see them.
 constexpr bool kShowUnfinished = false;
+constexpr bool kDebugMenuReady = false;   // off until the debug menu is finished: hides its setting, and the game starts without it
 const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18;
 
 int S(int v) { return MulDiv(v, g_dpi, 96); }
@@ -560,7 +561,7 @@ void play() {
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + (swapped.empty() ? L"" : L"\" --assets \"" + swapped.wstring()) + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
         L" --width " + std::to_wstring(ws.width) + L" --height " + std::to_wstring(ws.height) + L" --aa " + widen(g_gfx.anti_aliasing) + L" --render-scale " + std::to_wstring(g_gfx.render_scale) + L" --fps " + std::to_wstring(g_gfx.frame_limit) + L" --window-mode " + widen(g_gfx.window_mode) + (g_gfx.aspect == Aspect::Unlocked ? L" --free" : L"") + (g_gfx.widescreen ? L" --widescreen" : L"") + (g_gfx.widescreen && g_gfx.widescreen_patches ? L" --widescreen-patches" : L"") + (plan ? L" --event-plan \"" + events_file(g_layout).wstring() + L"\"" : L"") + L" --ads " + widen(g_set.ads) + L" --purchases " + widen(g_set.purchases) + (g_set.debug_console ? L" --debug" : L"") + (icon.empty() ? L"" : L" --icon \"" + icon.wstring() + L"\"") + (loading.empty() ? L"" : L" --loading \"" + loading.wstring() + L"\"") + (city_has_snow(g_layout, g_assets) ? L"" : L" --no-city-snow");
-    if (g_set.debug_menu) {   // the saves as they are now: the game keeps this copy when the first cheat is used
+    if (kDebugMenuReady && g_set.debug_menu) {   // the saves as they are now: the game keeps this copy when the first cheat is used
         const std::filesystem::path now = g_layout.cache() / L"before-cheats.zip"; std::error_code none; std::filesystem::remove(now, none); std::filesystem::create_directories(g_layout.backups(), none);
         std::string why;
         if (has_saves(g_layout) && !export_saves(g_layout, now, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), why)) MessageBoxW(g_win, widen("The debug menu is off this time, because your save could not be backed up first: " + why).c_str(), L"Debug menu", MB_ICONWARNING);
@@ -845,7 +846,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Releases", L"Pre-releases", L"Nightly builds"}, cur == "nightly" ? 2 : cur == "prerelease" ? 1 : 0); oy += 44; }
     heading(1, L"DIAGNOSTICS", rx, oy, 270); oy += 26;
     check(1, L"Debug console while playing", rx, oy, 280, kDebug, g_set.debug_console); oy += 30;
-    check(1, L"Debug menu (F1 while playing)", rx, oy, 280, kDebugMenu, g_set.debug_menu);
+    if (kDebugMenuReady) check(1, L"Debug menu (F1 while playing)", rx, oy, 280, kDebugMenu, g_set.debug_menu);
     // Patches
     heading(2, L"WIDESCREEN", M, y, 300);
     check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);

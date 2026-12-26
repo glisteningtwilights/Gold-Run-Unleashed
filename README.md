@@ -36,7 +36,6 @@ _If you have any issues, please open an issue and attach the latest log which ca
 | Head Start | H |
 | Hit Roy Rakoon | R |
 | Select Character/Mobility | B |
-| Debug Menu | F1 |
 
 **Controller:**
 | Action | Keybind |
@@ -52,9 +51,12 @@ _If you have any issues, please open an issue and attach the latest log which ca
 
 **Export saves** on the launcher's home page puts your progress in a single `.zip` file, and **Import saves** loads one back in. Close the game first. Importing replaces your current progress, but a copy of it is kept in the `backups` folder in case you want it back.
 
+<!-- Back when the debug menu is finished (kDebugMenuReady), with "| Debug Menu | F1 |" in the keyboard table:
+
 ## Debug Menu
 
 Turn on **Debug menu** on the launcher's Options page, then press **F1** in the game. A menu opens over it where you can give yourself gold bars, diamonds, dynamite, event tokens and power-ups, or change the score multiplier. During a run, the **Summon** tab puts the tunnel to a side world of your choice on the road ahead, or starts a raccoon chase or boss fight (and skips the boss fight from the truck to the plane). **F1** or **Esc** closes it, and you can drag it by its title bar. Your save from before the first change is kept in the `backups` folder, and **Import saves** brings it back.
+-->
 
 ## Requirements
 
