@@ -51,7 +51,7 @@ _If you have any issues, please open an issue and attach the latest log which ca
 
 **Export saves** on the launcher's home page puts your progress in a single `.zip` file, and **Import saves** loads one back in. Close the game first. Importing replaces your current progress, but a copy of it is kept in the `backups` folder in case you want it back.
 
-<!-- Back when the debug menu is finished (kDebugMenuReady), with "| Debug Menu | F1 |" in the keyboard table:
+<!-- Back when the debug menu is finished and in releases (g_has_debug_menu in launcher/app/main_win.cpp), with "| Debug Menu | F1 |" in the keyboard table:
 
 ## Debug Menu
 
