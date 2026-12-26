@@ -56,6 +56,14 @@ void Session::event_screens_tick() {
         const bool above = mem.read<uint8_t>(q) != 0; if (on ? !above : above || !joined.count(own)) return;
         mem.write<uint64_t>(patch_buf_, on ? 0 : 1); br.call_method(own, "set_overrideSorting", {patch_buf_}); if (on) joined.insert(own); else joined.erase(own);
     };
+    auto click_through = [&](uint64_t t) {   // a text moved beside the characters lies over an arrow: clicks pass through it and what is in it
+        const uint64_t k = br.klass("UnityEngine.UI", "Graphic"); if (!k || !t) return;
+        std::vector<uint64_t> todo{t};
+        for (size_t n = 0; n < todo.size() && n < 20; n++) {
+            if (const uint64_t graphic = br.call_method(todo[n], "GetComponent", {br.type_object(k)})) { mem.write<uint64_t>(patch_buf_, 0); br.call_method(graphic, "set_raycastTarget", {patch_buf_}); }
+            for (uint64_t c : children(todo[n])) todo.push_back(c);
+        }
+    };
     static const char* kEliminated = "pnl_content/DialogRoot/SaveMeDialog/pnl_content/pnl_obstacleArenaSaveMe/ObstacleArenaDialogBase/VFXParent/";   // Arena Wipeout's red stripes
     uint64_t ck = br.klass("UnityEngine", "Canvas"), carr = ck ? br.invoke(find, 0, {br.type_object(ck), 0}) : 0; const int cn = carr ? mem.read<int32_t>(carr + 0x18) : 0;
     for (int j = 0; j < cn && j < 200; j++) {
@@ -66,8 +74,10 @@ void Session::event_screens_tick() {
         if (screen.rfind("FloorIsLavaCharacterSelection", 0) == 0 || screen.rfind("ExtractionMode", 0) == 0) {
             widen(child(top, "3D/Camera/CharacterSelectionBG"), aspect > 1.05f ? 3.3f * aspect : 0);
             if (screen.rfind("ExtractionMode", 0) == 0) {   // Meowathon's texts are across the character's face: to the left of it
-                move(child(root, "pnl_content/pnl_content/pnl_default/txt_title"), aspect > 1.4f, -0.3f * rect[2], -330);
-                move(child(root, "pnl_content/pnl_content/pnl_default/pnl_middle/txt_reward_info"), aspect > 1.4f, -0.3f * rect[2], 0);   // not the whole row: the arrows are in it
+                const uint64_t title = child(root, "pnl_content/pnl_content/pnl_default/txt_title"), info = child(root, "pnl_content/pnl_content/pnl_default/pnl_middle/txt_reward_info");   // not the whole row: the arrows are in it
+                move(title, aspect > 1.4f, -0.3f * rect[2], -330);
+                move(info, aspect > 1.4f, -0.3f * rect[2], 0);
+                if (aspect > 1.4f) { click_through(title); click_through(info); }
             }
         }
         else if (screen.rfind("ExtractionGameOver", 0) == 0) narrow(child(root, "pnl_content/pnl_bottom"), aspect > 0.85f ? rect[3] * 0.75f : 0);   // the button, as at the end of other runs
