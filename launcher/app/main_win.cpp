@@ -862,14 +862,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     heading(2, L"WIDESCREEN", M, y, 300);
     check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);
     check(2, L"Widescreen Patches (experimental)", M, y + 56, 300, kWidePatches, g_gfx.widescreen_patches); sync_widescreen();
-    heading(2, L"ADS AND PURCHASES (EXPERIMENTAL)", M, y + 106, 400);
+    heading(2, L"ADS AND PURCHASES", M, y + 106, 400);
     label(2, L"Watching an ad", M, y + 132, 124); combo(2, kAds, M + 132, y + 132, 220, {L"Instant", L"Ask", L"Offline"}, find(g_set.ads, {"give", "ask", "off"}));
     label(2, L"Buying something", M, y + 166, 124); combo(2, kPurchases, M + 132, y + 166, 220, {L"Instant", L"Ask", L"Offline"}, find(g_set.purchases, {"give", "ask", "off"}));
     label(2, L"Show in the shop", M, y + 204, 124);
     for (size_t i = 0; i <= shop_offers().size(); i++) { const bool sets = i == shop_offers().size();   // three to a row
         check(2, sets ? L"Outfit sets" : widen(shop_offers()[i].name).c_str(), M + 132 + int(i % 3) * 150, y + 202 + int(i / 3) * 28, 146, kOffer + int(i), sets ? g_events.outfits : g_events.offers.count(shop_offers()[i].id) != 0); }
     // Events
-    heading(3, L"EVENTS (EXPERIMENTAL)", M, y, 300); int ey = y + 26; static const wchar_t* rows[] = {L"Main event", L"Track event", L"Meowathon", L"Reward path"};
+    heading(3, L"EVENTS", M, y, 300); int ey = y + 26; static const wchar_t* rows[] = {L"Main event", L"Track event", L"Meowathon", L"Reward path"};
     for (int i = 0; i < 4; i++) {
         const EventRow& r = kEventRows[i]; const Slot& s = g_events.*r.slot; label(3, rows[i], M, ey, 120); combo_named(3, r.event, M + 124, ey, 220, r.all(), s.event);
         int di = 4; for (int d = 0; d < int(std::size(kDays)); d++) if (kDays[d] == s.days) di = d;
@@ -877,7 +877,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     }
     label(3, L"Arena Wipeout", M, ey, 120); combo(3, kArena, M + 124, ey, 220, {L"Off", L"On"}, g_events.arena); ey += 40;
     button(3, L"Customise track rewards...", M + 124, ey, 220, 30, kRewards); button(3, L"Start events again", M + 354, ey, 180, 30, kRestartEvents); ey += 46;
-    heading(3, L"WORLDS (EXPERIMENTAL)", M, ey, 300); ey += 26;
+    heading(3, L"WORLDS", M, ey, 300); ey += 26;
     for (const auto& [name, id] : {std::pair(L"City look", kCity), std::pair(L"Quest collectibles", kQuestItems)}) {   // filled once the added versions are read
         label(3, name, M, ey, 120); HWND c = make(3, L"COMBOBOX", L"", CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, M + 124, ey, 220, 340, id); SendMessageW(c, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(c, CB_SETITEMHEIGHT, 0, S(22)); ey += 32; }
     label(3, L"Carnival props", M, ey, 120); combo(3, kCarnival, M + 124, ey, 220, {L"Off", L"On"}, g_events.carnival_props); ey += 32;
@@ -888,7 +888,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     button(3, L"Choose worlds...", M + 354, ey - 2, 180, 28, kSideEdit); ey += 32;
     show_events();
     // Assets
-    heading(4, L"OTHER VERSIONS (EXPERIMENTAL)", M, y, 300); int ay = y + 24;
+    heading(4, L"OTHER VERSIONS", M, y, 300); int ay = y + 24;
     make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS, M, ay, cw - 150, 106, kAssetList); SendDlgItemMessageW(g_win, kAssetList, LB_SETITEMHEIGHT, 0, S(24));
     button(4, L"Add APK...", M + cw - 138, ay, 138, 30, kAddAssets); button(4, L"Reload APKs", M + cw - 138, ay + 38, 138, 30, kReloadAssets); button(4, L"Remove", M + cw - 138, ay + 76, 138, 30, kRemoveAssets); ay += 108; label(4, L"", M, ay, cw, kAssetNote); ay += 32;
     heading(4, L"ASSETS", M, ay, 300); ay += 24;
