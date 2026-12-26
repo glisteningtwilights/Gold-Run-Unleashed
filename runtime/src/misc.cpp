@@ -10,6 +10,7 @@
 namespace gru {
 namespace {
 constexpr uint64_t kRunData = 0x50;   // GameController: the run's data, a new one for each run
+constexpr uint64_t kRunnerDoing = 0x300;   // in the run's data: 0 while running as usual
 // Where things are, looked up again every half second so a new scene is picked up.
 struct Runner {
     Machine* of = nullptr; uint64_t game = 0, runner_at = 0, speed_at = 0, god_field = 0, value = 0; int age = 0;
@@ -51,6 +52,27 @@ struct TimeScale {
         on = times != 1.0f; if (on) given = next;
     }
 } g_time;
+
+// Auto collect is the game's own magnet, started without using one up and never allowed to run out.
+void magnet(Machine& m, uint64_t game, bool wanted) {
+    static bool ours = false;
+    if (!wanted && !ours) return;
+    Il2cppBridge br(m);
+    const uint64_t data = m.mem().read<uint64_t>(game + kRunData); if (!data || m.mem().read<int32_t>(data + kRunnerDoing) != 0) return;   // not while down, arriving or leaving
+    const uint64_t boosts = br.field_object(game, "CharacterBoostController"); if (!boosts) return;
+    static Machine* of = nullptr; static uint64_t values = 0; if (of != &m) { of = &m; values = m.alloc(16); }
+    auto boxed = [&](const char* getter) { const uint64_t b = br.call_method(boosts, getter), at = b ? br.unbox(b) : 0; return at; };
+    const uint64_t at = boxed("get_MagnetCurrentDurationLeft"); if (!at) return;
+    uint32_t bits = m.mem().read<uint32_t>(at); float left = 0; std::memcpy(&left, &bits, 4);
+    constexpr float kLasts = 10.0f, kEnding = 0.05f;
+    auto give = [&](float seconds) { std::memcpy(&bits, &seconds, 4); m.mem().write<uint32_t>(values + 8, bits); };
+    if (wanted && left <= 0) {
+        m.mem().write<uint8_t>(values, 1); give(kLasts);
+        br.call_method(boosts, "OnMagnetStart", {values, values + 8}); ours = true;
+        std::fprintf(stderr, "[misc] auto collect: magnet started\n");
+    } else if (wanted && left < kLasts / 2) { give(kLasts); br.call_method(boosts, "set_MagnetCurrentDurationLeft", {values + 8}); ours = true; }
+    else if (!wanted) { if (left > kEnding) { give(kEnding); br.call_method(boosts, "set_MagnetCurrentDurationLeft", {values + 8}); } ours = false; }   // it ends the game's own way
+}
 }  // namespace
 
 // Called every frame. The game is left alone until a switch has been used.
@@ -59,9 +81,12 @@ void Session::apply_misc(const MiscSettings& want) {
     static uint64_t run = 0; static float game_speed = 0, held = 0, written = 0;
     g_time.apply(*machine_, (want.game_speed != 1.0f || g_time.on) && in_run() && !run_paused() ? want.game_speed : 1.0f);
     const bool speed_wanted = want.run_speed != 1.0f || want.freeze_speed;
-    if ((!want.god && !god_given && !speed_wanted && written == 0) || !in_run() || !g_runner.find(*machine_)) return;
+    static bool collecting = false; static int age = 0;
+    if ((!want.god && !god_given && !speed_wanted && written == 0 && !want.auto_collect && !collecting) || !in_run() || !g_runner.find(*machine_)) return;
     auto& mem = machine_->mem();
     const uint64_t runner = mem.read<uint64_t>(g_runner.game + g_runner.runner_at); if (!runner) return;
+
+    if ((want.auto_collect || collecting) && ++age >= 10 && !run_paused()) { age = 0; magnet(*machine_, g_runner.game, want.auto_collect); collecting = want.auto_collect; }
 
     // the runner's own developer switch: it runs through obstacles instead of crashing into them
     if ((want.god || god_given) && g_runner.god_field) {

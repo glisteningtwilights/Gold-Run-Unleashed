@@ -148,6 +148,8 @@ void misc_tab() {
     MiscSettings now; { std::lock_guard<std::mutex> l(g_mu); now = g_misc; }
     bool changed = ImGui::Checkbox("God mode", &now.god);
     ImGui::SameLine(); ImGui::TextDisabled("Crashes don't end the run.");
+    changed |= ImGui::Checkbox("Auto collect", &now.auto_collect);
+    ImGui::SameLine(); ImGui::TextDisabled("A magnet that never runs out.");
     ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
     changed |= ImGui::SliderFloat("Run speed", &now.run_speed, 0.5f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SameLine(); if (ImGui::Button("Reset")) { now.run_speed = 1.0f; changed = true; }
