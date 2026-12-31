@@ -41,8 +41,8 @@ bool safe_name(const std::string& n) {
 bool is_progress(const std::string& name) { return name.rfind("preferences/", 0) == 0 && name.size() > 6 && name.compare(name.size() - 6, 6, ".prefs") == 0; }
 
 bool read_backup(const fs::path& source, BackupInfo& info, std::vector<File>& files, std::string& error) {
-    const char* not_ours = "This file is not a Gold Run: Unleashed save backup.";
-    std::string raw; if (!read_file(source, raw)) { error = "The file could not be opened."; return false; }
+    const char* not_ours = "此文件不是 Gold Run: Unleashed 的存档备份。";
+    std::string raw; if (!read_file(source, raw)) { error = "无法打开文件。"; return false; }
     struct Reader { mz_zip_archive z{}; bool open = false; ~Reader() { if (open) mz_zip_reader_end(&z); } } r;
     r.open = mz_zip_reader_init_mem(&r.z, raw.data(), raw.size(), 0); if (!r.open) { error = not_ours; return false; }
     auto entry = [&](mz_uint i, size_t size, std::string& out) { out.resize(size); return size == 0 || mz_zip_reader_extract_to_mem(&r.z, i, out.data(), out.size(), 0); };   // also checks the entry's checksum
@@ -51,18 +51,18 @@ bool read_backup(const fs::path& source, BackupInfo& info, std::vector<File>& fi
     const json m = json::parse(text, nullptr, false);
     auto str = [&](const char* k) { return m.contains(k) && m[k].is_string() ? m[k].get<std::string>() : std::string(); };
     if (!m.is_object() || str("format") != kFormat || !m.contains("format_version") || !m["format_version"].is_number_integer()) { error = not_ours; return false; }
-    if (m["format_version"].get<int>() > kFormatVersion) { error = "This backup was made by a newer version of Gold Run: Unleashed. Update first, then import it."; return false; }
+    if (m["format_version"].get<int>() > kFormatVersion) { error = "此备份由更新版本的 Gold Run: Unleashed 创建。请先更新，再导入。"; return false; }
     info.created = str("created"); info.game_version = str("game_version");
     mz_uint64 total = 0; bool progress = false;
     for (mz_uint i = 0; i < mz_zip_reader_get_num_files(&r.z); i++) {
-        if (!mz_zip_reader_file_stat(&r.z, i, &st)) { error = "The backup is damaged."; return false; }
+        if (!mz_zip_reader_file_stat(&r.z, i, &st)) { error = "备份已损坏。"; return false; }
         std::string name = st.m_filename; if (st.m_is_directory || name.rfind(kPrefix, 0) != 0) continue;
         name.erase(0, kPrefix.size()); total += st.m_uncomp_size;
-        if (!safe_name(name) || total > kMaxTotal) { error = "The backup contains something that does not belong in a save, so it was not used."; return false; }
-        File f; f.name = name; if (!entry(i, size_t(st.m_uncomp_size), f.data)) { error = "The backup is damaged."; return false; }
+        if (!safe_name(name) || total > kMaxTotal) { error = "备份中包含不属于存档的内容，因此未使用。"; return false; }
+        File f; f.name = name; if (!entry(i, size_t(st.m_uncomp_size), f.data)) { error = "备份已损坏。"; return false; }
         progress = progress || (is_progress(name) && !f.data.empty()); files.push_back(std::move(f));
     }
-    if (!progress) { error = "The backup has no progress in it."; return false; }
+    if (!progress) { error = "备份中没有游戏进度。"; return false; }
     return true;
 }
 }  // namespace
@@ -94,24 +94,24 @@ fs::path new_backup_path(const Layout& l, const std::string& name, const std::st
 }
 
 bool export_saves(const Layout& l, const fs::path& dest, const std::string& created, std::string& error) {
-    if (!has_saves(l)) { error = "There are no saves yet."; return false; }
+    if (!has_saves(l)) { error = "还没有存档。"; return false; }
     struct Writer { mz_zip_archive z{}; bool open = false; ~Writer() { if (open) mz_zip_writer_end(&z); } } w;
-    w.open = mz_zip_writer_init_heap(&w.z, 0, 1 << 20); if (!w.open) { error = "Not enough memory."; return false; }
+    w.open = mz_zip_writer_init_heap(&w.z, 0, 1 << 20); if (!w.open) { error = "内存不足。"; return false; }
     const std::string info = json{{"format", kFormat}, {"format_version", kFormatVersion}, {"created", created}, {"game_version", supported_build().version}}.dump(2) + "\n";
     bool ok = mz_zip_writer_add_mem(&w.z, kInfoName, info.data(), info.size(), MZ_BEST_COMPRESSION);
     std::error_code ec; fs::recursive_directory_iterator it(l.saves(), ec), end;
     for (; ok && !ec && it != end; it.increment(ec)) {
         if (!it->is_regular_file() || it->path().extension() == ".tmp") continue;
-        std::string data; if (!read_file(it->path(), data)) { error = "Could not read " + utf8(it->path()) + "."; return false; }
+        std::string data; if (!read_file(it->path(), data)) { error = "无法读取 " + utf8(it->path()) + "。"; return false; }
         ok = mz_zip_writer_add_mem(&w.z, (kPrefix + utf8(it->path().lexically_relative(l.saves()))).c_str(), data.data(), data.size(), MZ_BEST_COMPRESSION);
     }
-    if (ec) { error = "Could not read the saves folder: " + ec.message(); return false; }
-    void* buf = nullptr; size_t size = 0; ok = ok && mz_zip_writer_finalize_heap_archive(&w.z, &buf, &size); if (!ok) { error = "The backup could not be made."; return false; }
+    if (ec) { error = "无法读取存档文件夹：" + ec.message(); return false; }
+    void* buf = nullptr; size_t size = 0; ok = ok && mz_zip_writer_finalize_heap_archive(&w.z, &buf, &size); if (!ok) { error = "无法创建备份。"; return false; }
     fs::path tmp = dest; tmp += ".tmp";   // written whole and then renamed, so an older backup of the same name is never left half replaced
     ok = write_file(tmp, buf, size); mz_free(buf);
-    if (ok) { BackupInfo check; std::vector<File> files; if (!read_backup(tmp, check, files, error)) { fs::remove(tmp, ec); error = "The backup did not read back correctly, so it was not kept. " + error; return false; } }
+    if (ok) { BackupInfo check; std::vector<File> files; if (!read_backup(tmp, check, files, error)) { fs::remove(tmp, ec); error = "备份回读校验失败，因此未保留。" + error; return false; } }
     if (ok) { fs::rename(tmp, dest, ec); ok = !ec; }
-    if (!ok) { fs::remove(tmp, ec); error = "The backup could not be written there. Check that there is space and that you can write to that folder."; return false; }
+    if (!ok) { fs::remove(tmp, ec); error = "无法将备份写入该位置。请检查磁盘空间以及是否有该文件夹的写入权限。"; return false; }
     return true;
 }
 
@@ -122,15 +122,15 @@ bool import_saves(const Layout& l, const fs::path& source, const fs::path& safet
     std::error_code ec;
     if (has_saves(l)) {
         fs::create_directories(safety_copy.parent_path(), ec); std::string why;
-        if (!export_saves(l, safety_copy, now, why)) { error = "Your current saves could not be backed up first, so nothing was changed. " + why; return false; }
+        if (!export_saves(l, safety_copy, now, why)) { error = "无法先备份你当前的存档，因此未做任何更改。" + why; return false; }
     }
     const fs::path fresh = l.root / "saves.new", old = l.root / "saves.old";
     fs::remove_all(fresh, ec); fs::remove_all(old, ec);
     for (auto& f : files) {
         const fs::path to = fresh / from_utf8(f.name); fs::create_directories(to.parent_path(), ec);
-        if (!write_file(to, f.data.data(), f.data.size())) { fs::remove_all(fresh, ec); error = "The backup could not be unpacked, so nothing was changed. Check that there is space on the disk."; return false; }
+        if (!write_file(to, f.data.data(), f.data.size())) { fs::remove_all(fresh, ec); error = "无法解压备份，因此未做任何更改。请检查磁盘空间。"; return false; }
     }
-    const char* busy = "The saves folder is in use, so nothing was changed. Close the game and any window showing that folder, then try again.";
+    const char* busy = "存档文件夹正在被占用，因此未做任何更改。请关闭游戏以及任何打开该文件夹的窗口，然后重试。";
     if (fs::exists(l.saves(), ec)) { fs::rename(l.saves(), old, ec); if (ec) { fs::remove_all(fresh, ec); error = busy; return false; } }
     fs::rename(fresh, l.saves(), ec);
     if (ec) { fs::rename(old, l.saves(), ec); fs::remove_all(fresh, ec); error = busy; return false; }

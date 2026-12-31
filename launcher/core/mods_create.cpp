@@ -12,10 +12,10 @@ bool valid_mod_id(const std::string& id) {
 }
 
 bool create_mod_template(const Layout& l, const NewMod& m, fs::path& created, std::string& error) {
-    if (!valid_mod_id(m.id)) { error = "The id must look like yourname.modname, using lowercase letters, numbers and underscores."; return false; }
+    if (!valid_mod_id(m.id)) { error = "ID 的格式必须类似 yourname.modname，只能使用小写字母、数字和下划线。"; return false; }
     fs::path dir = l.mods() / "dev" / m.id; std::error_code ec;
-    if (fs::exists(dir)) { error = "A mod with that id already exists in mods/dev."; return false; }
-    fs::create_directories(dir / "scripts", ec); if (ec) { error = "Could not create " + dir.string() + ": " + ec.message(); return false; }
+    if (fs::exists(dir)) { error = "mods/dev 中已存在使用该 ID 的模组。"; return false; }
+    fs::create_directories(dir / "scripts", ec); if (ec) { error = "无法创建 " + dir.string() + "：" + ec.message(); return false; }
     nlohmann::json j = {{"id", m.id}, {"name", m.name.empty() ? m.id : m.name}, {"version", "0.1.0"}, {"author", m.author}, {"description", m.description},
                         {"api", 1}, {"depends", nlohmann::json::array()}, {"replaces_base", false}, {"icon", "icon.png"}, {"scripts", {"scripts/main.lua"}}};
     std::ofstream(dir / "mod.json") << j.dump(2) << "\n";

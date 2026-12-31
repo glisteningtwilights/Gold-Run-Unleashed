@@ -25,9 +25,9 @@ std::vector<uint64_t> items(Machine& m, uint64_t list) {   // a C# List: its arr
 }
 // The game's own names are like "santaworld" and "angela1world".
 std::string label(const std::string& name) {
-    static const std::pair<const char*, const char*> known[] = {{"ancientworld", "Ancient"}, {"candyworld", "Candy"}, {"futuristicworld", "Cyber City"}, {"flyingworld", "Flying World"}, {"extractionmedievalworld", "Medieval"}, {"medievalworld", "Medieval"},
-        {"olympicworld", "Olympic"}, {"spaceworld", "Outer Space"}, {"santaworld", "Santa's Village"}, {"skateworld", "Skate World"}, {"underwaterworld", "Underwater"}, {"veniceworld", "Venice Canals"}, {"extractionwackyplanet", "Wacky Planet"},
-        {"wackyplanet", "Wacky Planet"}, {"waterparkworld", "Water Park"}, {"wildwestworld", "Wild West"}};
+    static const std::pair<const char*, const char*> known[] = {{"ancientworld", "远古"}, {"candyworld", "糖果"}, {"futuristicworld", "赛博都市"}, {"flyingworld", "飞行世界"}, {"extractionmedievalworld", "中世纪"}, {"medievalworld", "中世纪"},
+        {"olympicworld", "奥运"}, {"spaceworld", "外太空"}, {"santaworld", "圣诞老人村"}, {"skateworld", "滑板世界"}, {"underwaterworld", "海底"}, {"veniceworld", "威尼斯运河"}, {"extractionwackyplanet", "疯狂星球"},
+        {"wackyplanet", "疯狂星球"}, {"waterparkworld", "水上乐园"}, {"wildwestworld", "狂野西部"}};
     for (const auto& k : known) if (name == k.first) return k.second;
     std::string out = name.size() > 5 && name.compare(name.size() - 5, 5, "world") == 0 ? name.substr(0, name.size() - 5) : name;
     if (!out.empty()) out[0] = char(std::toupper(static_cast<unsigned char>(out[0])));

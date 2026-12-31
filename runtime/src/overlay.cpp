@@ -55,8 +55,8 @@ void statistics_tab() {
         const bool entered = ImGui::IsItemDeactivatedAfterEdit() && ImGui::IsKeyPressed(ImGuiKey_Enter);
         g_amount[i] = std::clamp(g_amount[i], 0LL, item.most);
         if (entered) ask(i, item.id_field == nullptr);   // Enter: add to a balance, or set the multiplier or high score
-        ImGui::TableNextColumn(); if (ImGui::Button("Add")) ask(i, false);
-        ImGui::TableNextColumn(); if (ImGui::Button("Set to")) ask(i, true);
+        ImGui::TableNextColumn(); if (ImGui::Button("添加")) ask(i, false);
+        ImGui::TableNextColumn(); if (ImGui::Button("设为")) ask(i, true);
         ImGui::PopID();
     }
     ImGui::EndTable();
@@ -76,7 +76,7 @@ void world_row(const char* title, const std::vector<std::string>& worlds, int fi
     ImGui::BeginDisabled(end <= first);
     ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(title);
     ImGui::SameLine(8 * em); ImGui::SetNextItemWidth(12 * em);
-    if (ImGui::BeginCombo("##world", end > first ? worlds[size_t(first + chosen)].c_str() : "none", ImGuiComboFlags_HeightLargest)) {
+    if (ImGui::BeginCombo("##world", end > first ? worlds[size_t(first + chosen)].c_str() : "无", ImGuiComboFlags_HeightLargest)) {
         for (int i = first; i < end; i++) {
             ImGui::PushID(i);
             if (ImGui::Selectable(worlds[size_t(i)].c_str(), i - first == chosen)) chosen = i - first;
@@ -85,7 +85,7 @@ void world_row(const char* title, const std::vector<std::string>& worlds, int fi
         ImGui::EndCombo();
     }
     ImGui::SameLine();
-    if (ImGui::Button("Summon", {6 * em, 0})) summon(Summon::SideWorld, first + chosen);
+    if (ImGui::Button("召唤", {6 * em, 0})) summon(Summon::SideWorld, first + chosen);
     ImGui::EndDisabled();
     ImGui::PopID();
 }
@@ -93,32 +93,32 @@ void world_row(const char* title, const std::vector<std::string>& worlds, int fi
 void summon_tab() {
     SummonState now; { std::lock_guard<std::mutex> l(g_mu); now = g_summon; }
     const float em = ImGui::GetFontSize();
-    if (!now.in_run) { ImGui::TextUnformatted("Start a run first, then press F1 again."); return; }
-    ImGui::SeparatorText("Boosts");
+    if (!now.in_run) { ImGui::TextUnformatted("请先开始一局游戏，然后再按 F1。"); return; }
+    ImGui::SeparatorText("道具增益");
     ImGui::BeginDisabled(!now.main_road || now.boss);
-    static const char* const boosts[] = {"Jetpack", "Helmet", "Magnet", "Score multiplier", "Double bars", "Laser gun"};
+    static const char* const boosts[] = {"喷气背包", "头盔", "磁铁", "分数倍率", "双倍金条", "激光枪"};
     for (int i = 0; i < 6; i++) {
         if (i % 3) ImGui::SameLine();
         if (ImGui::Button(boosts[i], {10 * em, 0})) summon(Summon::Boost, i);
     }
     ImGui::EndDisabled();
-    { std::lock_guard<std::mutex> l(g_mu); ImGui::Checkbox("Infinite duration", &g_misc.infinite_boosts); }
-    ImGui::SameLine(); ImGui::TextDisabled("Boosts from here don't run out.");
-    ImGui::SeparatorText("Raccoons");
+    { std::lock_guard<std::mutex> l(g_mu); ImGui::Checkbox("无限时长", &g_misc.infinite_boosts); }
+    ImGui::SameLine(); ImGui::TextDisabled("从这里获得的增益不会到期。");
+    ImGui::SeparatorText("浣熊");
     ImGui::BeginDisabled(!now.main_road);
-    if (ImGui::Button("Raccoon chase", {10 * em, 0})) summon(Summon::RaccoonChase, 0);
-    ImGui::SameLine(); if (ImGui::Button("Boss fight", {10 * em, 0})) summon(Summon::BossFight, 0);
+    if (ImGui::Button("浣熊追逐", {10 * em, 0})) summon(Summon::RaccoonChase, 0);
+    ImGui::SameLine(); if (ImGui::Button("Boss 战", {10 * em, 0})) summon(Summon::BossFight, 0);
     ImGui::EndDisabled();
-    ImGui::SameLine(); ImGui::BeginDisabled(!now.boss); if (ImGui::Button("Skip to the plane", {10 * em, 0})) summon(Summon::Plane, 0); ImGui::EndDisabled();
-    ImGui::SeparatorText("Side world tunnel");
+    ImGui::SameLine(); ImGui::BeginDisabled(!now.boss); if (ImGui::Button("跳到飞机关卡", {10 * em, 0})) summon(Summon::Plane, 0); ImGui::EndDisabled();
+    ImGui::SeparatorText("支线世界隧道");
     ImGui::BeginDisabled(!now.main_road);
     static int home = 0, side = 0;
     const int count = int(now.worlds.size()), homes = std::min(now.homes, count);
-    world_row("Home world", now.worlds, 0, homes, home);
-    world_row("Side world", now.worlds, homes, count, side);
+    world_row("主世界", now.worlds, 0, homes, home);
+    world_row("支线世界", now.worlds, homes, count, side);
     ImGui::EndDisabled();
     ImGui::Spacing();
-    ImGui::TextUnformatted(now.main_road ? "Resume and keep running, then run into the world's entrance." : "Ask while running on the main road. The plane: during the truck fight.");
+    ImGui::TextUnformatted(now.main_road ? "恢复游戏继续奔跑，然后冲进世界的入口。" : "请在主路奔跑时使用。飞机：在卡车战期间使用。");
 }
 
 void item_row(int kind, const std::vector<Item>& items, std::string& chosen) {
@@ -128,8 +128,8 @@ void item_row(int kind, const std::vector<Item>& items, std::string& chosen) {
     ImGui::PushID(kind);
     ImGui::AlignTextToFramePadding(); ImGui::TextUnformatted(kItemKindNames[kind]); ImGui::SameLine(8 * em);
     ImGui::SetNextItemWidth(14 * em);
-    if (ImGui::BeginCombo("##item", picked ? picked->name.c_str() : "None", ImGuiComboFlags_HeightLarge)) {
-        if (ImGui::Selectable("None", !picked)) chosen.clear();
+    if (ImGui::BeginCombo("##item", picked ? picked->name.c_str() : "无", ImGuiComboFlags_HeightLarge)) {
+        if (ImGui::Selectable("无", !picked)) chosen.clear();
         for (const auto& item : items) {
             ImGui::PushID(item.id.c_str());
             ImGui::BeginDisabled(item.owned);
@@ -141,7 +141,7 @@ void item_row(int kind, const std::vector<Item>& items, std::string& chosen) {
     }
     ImGui::SameLine();
     ImGui::BeginDisabled(!picked);
-    if (ImGui::Button("Give", {6 * em, 0})) { std::lock_guard<std::mutex> l(g_mu); g_gifts.push_back({kind, chosen}); chosen.clear(); }
+    if (ImGui::Button("给予", {6 * em, 0})) { std::lock_guard<std::mutex> l(g_mu); g_gifts.push_back({kind, chosen}); chosen.clear(); }
     ImGui::EndDisabled();
     ImGui::PopID();
 }
@@ -149,38 +149,38 @@ void item_row(int kind, const std::vector<Item>& items, std::string& chosen) {
 void items_tab() {
     static std::array<std::string, kItemKinds> chosen;
     ItemState now; { std::lock_guard<std::mutex> l(g_mu); now = g_items; }
-    if (now[0].empty()) { ImGui::TextDisabled("Waiting for the game to load."); return; }
+    if (now[0].empty()) { ImGui::TextDisabled("正在等待游戏加载。"); return; }
     for (int kind = 0; kind < kItemKinds; kind++) item_row(kind, now[size_t(kind)], chosen[size_t(kind)]);
-    ImGui::Spacing(); ImGui::TextDisabled("Greyed out means you have it.");
+    ImGui::Spacing(); ImGui::TextDisabled("灰色表示你已经拥有。");
 }
 
 // The game's waits: one is chosen from the list and ended early.
 void timer_row() {
-    static const char* const names[] = {"None", "Vaults", "Floor is Lava attempts", "Daily racing contest", "Daily missions"};
+    static const char* const names[] = {"无", "保险库", "岩浆地板尝试次数", "每日竞速赛", "每日任务"};
     static int chosen = 0;
     bool in_run; { std::lock_guard<std::mutex> l(g_mu); in_run = g_summon.in_run; }
-    ImGui::SeparatorText("Skip a timer");
+    ImGui::SeparatorText("跳过计时器");
     ImGui::BeginDisabled(in_run);
     ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
     ImGui::Combo("##timer", &chosen, names, 5);
     ImGui::SameLine(); ImGui::BeginDisabled(chosen == 0);
-    if (ImGui::Button("Skip")) { std::lock_guard<std::mutex> l(g_mu); g_asked.push_back({Summon::SkipTimer, chosen - 1}); }
+    if (ImGui::Button("跳过")) { std::lock_guard<std::mutex> l(g_mu); g_asked.push_back({Summon::SkipTimer, chosen - 1}); }
     ImGui::EndDisabled(); ImGui::EndDisabled();
-    ImGui::TextDisabled(chosen == 4 ? "Replaces today's missions with new ones." : "Not during a run.");
+    ImGui::TextDisabled(chosen == 4 ? "用新任务替换今天的任务。" : "游戏进行中不可用。");
 }
 
 void misc_tab() {
     MiscSettings now; { std::lock_guard<std::mutex> l(g_mu); now = g_misc; }
-    bool changed = ImGui::Checkbox("God mode", &now.god);
-    ImGui::SameLine(); ImGui::TextDisabled("Crashes don't end the run.");
+    bool changed = ImGui::Checkbox("无敌模式", &now.god);
+    ImGui::SameLine(); ImGui::TextDisabled("撞车不会结束本局。");
     ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
-    changed |= ImGui::SliderFloat("Run speed", &now.run_speed, 0.5f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::SameLine(); if (ImGui::Button("Reset")) { now.run_speed = 1.0f; changed = true; }
-    changed |= ImGui::Checkbox("Freeze speed", &now.freeze_speed);
-    ImGui::SameLine(); ImGui::TextDisabled("The run stops getting faster.");
+    changed |= ImGui::SliderFloat("奔跑速度", &now.run_speed, 0.5f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SameLine(); if (ImGui::Button("重置")) { now.run_speed = 1.0f; changed = true; }
+    changed |= ImGui::Checkbox("冻结速度", &now.freeze_speed);
+    ImGui::SameLine(); ImGui::TextDisabled("奔跑速度不再提升。");
     ImGui::Spacing(); ImGui::SetNextItemWidth(12 * ImGui::GetFontSize());
-    changed |= ImGui::SliderFloat("Game speed", &now.game_speed, 0.25f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::SameLine(); if (ImGui::Button("Reset##game")) { now.game_speed = 1.0f; changed = true; }
+    changed |= ImGui::SliderFloat("游戏速度", &now.game_speed, 0.25f, 3.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SameLine(); if (ImGui::Button("重置##game")) { now.game_speed = 1.0f; changed = true; }
     timer_row();
     if (changed) { std::lock_guard<std::mutex> l(g_mu); g_misc = now; }
 }
@@ -189,20 +189,20 @@ void menu() {
     bool changes_things = true;
     ImGui::SetNextWindowPos({16 * g_scale, 48 * g_scale}, ImGuiCond_FirstUseEver);
     bool keep = true;
-    ImGui::Begin("Debug menu (F1)", &keep, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
+    ImGui::Begin("调试菜单 (F1)", &keep, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
     if (ImGui::BeginTabBar("tabs")) {
-        if (ImGui::BeginTabItem("Statistics")) { statistics_tab(); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Items")) { items_tab(); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Summon")) { summon_tab(); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Misc")) { misc_tab(); ImGui::EndTabItem(); }
-        if (ImGui::BeginTabItem("Diagnostics")) { detail::diagnostics_tab(); ImGui::EndTabItem(); changes_things = false; }
+        if (ImGui::BeginTabItem("统计")) { statistics_tab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("道具")) { items_tab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("召唤")) { summon_tab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("杂项")) { misc_tab(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("诊断")) { detail::diagnostics_tab(); ImGui::EndTabItem(); changes_things = false; }
         ImGui::EndTabBar();
     }
     if (changes_things) {
         ImGui::Spacing(); ImGui::Separator();
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.35f, 0.35f, 1.0f));
         ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 26 * ImGui::GetFontSize());   // the window sizes itself, so the wrap cannot follow its width
-        ImGui::TextUnformatted("Changes you make in this menu can't be reversed, please make a backup if you need to.");
+        ImGui::TextUnformatted("此菜单中的更改无法撤销，如有需要请先备份。");
         ImGui::PopTextWrapPos(); ImGui::PopStyleColor();
     }
     const ImVec2 at = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
@@ -253,9 +253,16 @@ bool prepare(int width, int height) {
     if (px == g_font_px) return false;
     g_font_px = px;   // the font is drawn at exactly this size: stretching one size to another blurs it
     ImGuiIO& io = ImGui::GetIO(); io.Fonts->Clear();
-    const char* windows = std::getenv("WINDIR"); const std::string font = std::string(windows ? windows : "C:\\Windows") + "\\Fonts\\segoeui.ttf";
-    if (FILE* f = std::fopen(font.c_str(), "rb")) { std::fclose(f); io.Fonts->AddFontFromFileTTF(font.c_str(), float(px)); }
-    else { ImFontConfig c; c.SizePixels = float(px); io.Fonts->AddFontDefault(&c); }
+    const char* windows = std::getenv("WINDIR"); const std::string dir = std::string(windows ? windows : "C:\\Windows") + "\\Fonts\\";
+    ImFontConfig cjk; cjk.FontNo = 0;   // .ttc collections: the first face (Microsoft YaHei)
+    static ImVector<ImWchar> ui_ranges;
+    if (ui_ranges.empty()) { ImFontGlyphRangesBuilder b; b.AddRanges(io.Fonts->GetGlyphRangesDefault()); b.AddText("。一上不世中为主乐予些人今从他代任份会低你使保倍先光入关其具内再冲冻分到加务动包升单博占卡即双口古召可后唤喷器园圣在地增备复外天太头奔奥如始威存尝尼局岩已币市帧库底度开式待得性恢慢戏战打拥按换据提撞撤支改敌数断斯新无日时星显更替最有期未本机杂村束条板果枪染模次正此每气水河法活浆浣海添渲游滑激灰炸然熊狂率球用画界疯的益盔看知石磁示空竞等糖系级纪线经结给统继续置老背能自色药获菜行表西要角计设诊试诞请调货赛跑路跳车载辨过运这进远追逐速道部都里重野金钻铁销长间限险隧需面项飞高，："); b.BuildRanges(&ui_ranges); }
+    ImFont* loaded = nullptr;
+    for (const char* name : {"msyh.ttc", "Deng.ttf", "simhei.ttf", "SourceHanSansCN-Normal.ttf", "NotoSansSC-Regular.ttf"}) {
+        const std::string font = dir + name; if (FILE* f = std::fopen(font.c_str(), "rb")) { std::fclose(f); loaded = io.Fonts->AddFontFromFileTTF(font.c_str(), float(px), &cjk, ui_ranges.Data); if (loaded) break; }
+    }
+    if (!loaded) { const std::string font = dir + "segoeui.ttf"; if (FILE* f = std::fopen(font.c_str(), "rb")) { std::fclose(f); loaded = io.Fonts->AddFontFromFileTTF(font.c_str(), float(px)); } }
+    if (!loaded) { ImFontConfig c; c.SizePixels = float(px); io.Fonts->AddFontDefault(&c); }
     io.Fonts->Build();
     return true;
 }

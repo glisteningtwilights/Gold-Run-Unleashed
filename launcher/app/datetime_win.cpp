@@ -33,15 +33,15 @@ struct Dialog {
         SYSTEMTIME day = t; day.wHour = day.wMinute = day.wSecond = day.wMilliseconds = 0; SendMessageW(cal, MCM_SETCURSEL, 0, LPARAM(&day));
         RECT need{}; SendMessageW(cal, MCM_GETMINREQRECT, 0, LPARAM(&need)); const int w = need.right - need.left, h = need.bottom - need.top, wdp = MulDiv(w, 96, look.dpi), hdp = MulDiv(h, 96, look.dpi);
         width = std::max(390, wdp + 48); SetWindowPos(cal, nullptr, S((width - wdp) / 2), S(16), w, h, SWP_NOZORDER); calendar_bottom = 16 + hdp + 16;
-        add(L"STATIC", L"Time", SS_NOPREFIX, 24, calendar_bottom + 4, 60, 18, kRowLabel, look.font); clock(kHour, kMinute, kColon, 90, calendar_bottom, t.wHour, t.wMinute); calendar_bottom += 40;
+        add(L"STATIC", L"时间", SS_NOPREFIX, 24, calendar_bottom + 4, 60, 18, kRowLabel, look.font); clock(kHour, kMinute, kColon, 90, calendar_bottom, t.wHour, t.wMinute); calendar_bottom += 40;
     }
     void build_window(int from, int to) {
-        add(L"STATIC", L"From", SS_NOPREFIX, 24, 26, 60, 18, kRowLabel, look.font); clock(kHour, kMinute, kColon, 90, 22, from / 60, from % 60);
-        add(L"STATIC", L"To", SS_NOPREFIX, 24, 66, 60, 18, kRowLabel + 1, look.font); clock(kHour2, kMinute2, kColon + 1, 90, 62, to / 60, to % 60);
+        add(L"STATIC", L"开始", SS_NOPREFIX, 24, 26, 60, 18, kRowLabel, look.font); clock(kHour, kMinute, kColon, 90, 22, from / 60, from % 60);
+        add(L"STATIC", L"结束", SS_NOPREFIX, 24, 66, 60, 18, kRowLabel + 1, look.font); clock(kHour2, kMinute2, kColon + 1, 90, 62, to / 60, to % 60);
     }
     void finish(int y) {   // the note and the two buttons
         add(L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS, 24, y, width - 48, 18, kNote, look.font); update_note();
-        add(L"BUTTON", L"Cancel", BS_OWNERDRAW | WS_TABSTOP, width - 204, y + 30, 90, 30, IDCANCEL, look.font); add(L"BUTTON", L"OK", BS_OWNERDRAW | WS_TABSTOP, width - 104, y + 30, 90, 30, IDOK, look.bold); height = y + 78;
+        add(L"BUTTON", L"取消", BS_OWNERDRAW | WS_TABSTOP, width - 204, y + 30, 90, 30, IDCANCEL, look.font); add(L"BUTTON", L"确定", BS_OWNERDRAW | WS_TABSTOP, width - 104, y + 30, 90, 30, IDOK, look.bold); height = y + 78;
     }
 };
 LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
@@ -65,7 +65,7 @@ bool run(Dialog& d) {
     static const bool registered = [] { WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"GoldRunUnleashedDateTime"; wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); return RegisterClassW(&wc) != 0; }();
     if (!registered) return false;
     const DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN; const WindowLook& look = d.look;
-    d.win = CreateWindowW(L"GoldRunUnleashedDateTime", d.dates ? L"Date selection" : L"Time selection", style, 0, 0, 100, 100, look.owner, nullptr, GetModuleHandleW(nullptr), nullptr); if (!d.win) return false;
+    d.win = CreateWindowW(L"GoldRunUnleashedDateTime", d.dates ? L"选择日期" : L"选择时间", style, 0, 0, 100, 100, look.owner, nullptr, GetModuleHandleW(nullptr), nullptr); if (!d.win) return false;
     SetWindowLongPtrW(d.win, GWLP_USERDATA, LONG_PTR(&d));
     using F = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD); static F dwm = reinterpret_cast<F>(GetProcAddress(LoadLibraryW(L"dwmapi.dll"), "DwmSetWindowAttribute")); BOOL dark = look.dark; if (dwm) dwm(d.win, 20, &dark, sizeof dark);
     return true;

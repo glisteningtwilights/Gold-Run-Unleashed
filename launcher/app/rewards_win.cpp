@@ -26,11 +26,11 @@ struct Editor {
     HWND combo(int id, int x, int y, int w) { HWND c = add(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, x, y, w, 240, id); SendMessageW(c, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(c, CB_SETITEMHEIGHT, 0, S(22)); SetWindowTheme(c, look.dark ? L"DarkMode_CFD" : L"Explorer", nullptr); return c; }
     void number(int id, int x, int y, int w) { HWND c = add(L"EDIT", L"", WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL | ES_NUMBER, x, y, w, 26, id); SendMessageW(c, EM_SETLIMITTEXT, 9, 0); SetWindowTheme(c, look.dark ? L"DarkMode_CFD" : L"Explorer", nullptr); }
 
-    static std::wstring reward_text(const Reward& r) { if (r.type == "character") return wide(character_name(r.character)) + L"  (character)"; std::string name = r.type; for (auto& t : reward_types()) if (r.type == t.id) name = t.name; return std::to_wstring(r.amount) + L"  " + wide(name); }
+    static std::wstring reward_text(const Reward& r) { if (r.type == "character") return wide(character_name(r.character)) + L"（角色）"; std::string name = r.type; for (auto& t : reward_types()) if (r.type == t.id) name = t.name; return std::to_wstring(r.amount) + L"  " + wide(name); }
     std::wstring row(size_t i) const { const Step& s = track.steps[i]; return std::to_wstring(i + 1) + L"\t" + std::to_wstring(s.tokens) + L"\t" + reward_text(s.free) + L"\t" + reward_text(s.pass); }
     int selected() const { const int i = int(send(kSteps, LB_GETCURSEL)); return i >= 0 && i < int(track.steps.size()) ? i : -1; }
 
-    void show_problem() { const std::string p = track_problem(track), w = p.empty() ? track_warning(track) : ""; SetWindowTextW(item(kProblem), !p.empty() ? wide("Not ready to save: " + p + ".").c_str() : w.empty() ? L"" : wide("Warning: " + w + ".").c_str()); EnableWindow(item(IDOK), p.empty()); InvalidateRect(item(IDOK), nullptr, FALSE); }
+    void show_problem() { const std::string p = track_problem(track), w = p.empty() ? track_warning(track) : ""; SetWindowTextW(item(kProblem), !p.empty() ? wide("尚不能保存：" + p + "。").c_str() : w.empty() ? L"" : wide("警告：" + w + "。").c_str()); EnableWindow(item(IDOK), p.empty()); InvalidateRect(item(IDOK), nullptr, FALSE); }
     void show_step() {
         filling = true; const int i = selected(); for (int id : {int(kTokens), int(kFreeType), int(kFreeAmount), int(kPassType), int(kPassAmount), int(kFreeStepChar), int(kPassStepChar), int(kRemove)}) EnableWindow(item(id), i >= 0);
         if (i >= 0) {
@@ -65,7 +65,7 @@ struct Editor {
     }
     std::filesystem::path ask_file(bool save) {
         wchar_t file[MAX_PATH] = L""; if (save) wcscpy(file, event == "relic-rush" ? L"Relic Rush rewards.json" : L"Lava Escape rewards.json");
-        OPENFILENAMEW o{}; o.lStructSize = sizeof o; o.hwndOwner = win; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Rewards (*.json)\0*.json\0All files\0*.*\0"; o.lpstrDefExt = L"json";
+        OPENFILENAMEW o{}; o.lStructSize = sizeof o; o.hwndOwner = win; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"奖励 (*.json)\0*.json\0所有文件\0*.*\0"; o.lpstrDefExt = L"json";
         o.Flags = OFN_NOCHANGEDIR | (save ? OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST : OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST); return (save ? GetSaveFileNameW(&o) : GetOpenFileNameW(&o)) ? std::filesystem::path(file) : std::filesystem::path();
     }
     void command(int id, int code) {
@@ -76,12 +76,12 @@ struct Editor {
         else if (code != BN_CLICKED) return;
         else if (id == kGenerate) { track = generate_track(event, int(send(kDifficulty, CB_GETCURSEL)), uint32_t(GetTickCount64() * 2654435761u)); show_all(0); }
         else if (id == kOriginal) { track = original_track(event); show_all(0); }
-        else if (id == kImport) { if (auto f = ask_file(false); !f.empty()) { if (import_track(f, track, err)) show_all(0); else MessageBoxW(win, wide("These rewards could not be imported: " + err + ".").c_str(), L"Import rewards", MB_ICONWARNING); } }
+        else if (id == kImport) { if (auto f = ask_file(false); !f.empty()) { if (import_track(f, track, err)) show_all(0); else MessageBoxW(win, wide("无法导入这些奖励：" + err + "。").c_str(), L"导入奖励", MB_ICONWARNING); } }
         else if (id == kExport) {
-            if (const std::string p = track_problem(track); !p.empty()) MessageBoxW(win, wide("Fix this first: " + p + ".").c_str(), L"Export rewards", MB_ICONWARNING);
-            else if (auto f = ask_file(true); !f.empty() && !export_track(f, track, err)) MessageBoxW(win, wide("The rewards could not be exported: " + err + ".").c_str(), L"Export rewards", MB_ICONWARNING); }
+            if (const std::string p = track_problem(track); !p.empty()) MessageBoxW(win, wide("请先修正：" + p + "。").c_str(), L"导出奖励", MB_ICONWARNING);
+            else if (auto f = ask_file(true); !f.empty() && !export_track(f, track, err)) MessageBoxW(win, wide("无法导出奖励：" + err + "。").c_str(), L"导出奖励", MB_ICONWARNING); }
         else if (id == kAdd) {   // a copy of the chosen one, halfway to the next
-            if (track.steps.size() >= size_t(kHardSteps)) { MessageBoxW(win, (L"There can be at most " + std::to_wstring(kHardSteps) + L" rewards.").c_str(), L"Rewards", MB_ICONINFORMATION); return; }
+            if (track.steps.size() >= size_t(kHardSteps)) { MessageBoxW(win, (L"最多只能有 " + std::to_wstring(kHardSteps) + L" 个奖励。").c_str(), L"奖励", MB_ICONINFORMATION); return; }
             const int i = selected(); Step s = i >= 0 ? track.steps[size_t(i)] : Step{0, {"bar-gold", 50}, {"bar-gold", 800}}; const int next = i + 1 < int(track.steps.size()) ? track.steps[size_t(i + 1)].tokens : track.character_tokens;
             s.tokens += std::max(1, (next - s.tokens) / 2); track.steps.insert(track.steps.begin() + i + 1, s); show_all(i + 1); }
         else if (id == kRemove) { if (const int i = selected(); i >= 0) { track.steps.erase(track.steps.begin() + i); show_all(i); } }
@@ -89,20 +89,20 @@ struct Editor {
         else if (id == IDCANCEL) done = true;
     }
     void build() {
-        const int w = 600; button(L"Generate", 20, 16, 100, kGenerate); HWND d = combo(kDifficulty, 128, 18, 120); for (auto* t : {L"Easy", L"Normal", L"Hard"}) SendMessageW(d, CB_ADDSTRING, 0, LPARAM(t)); SendMessageW(d, CB_SETCURSEL, 1, 0);
-        button(L"Original", 264, 16, 100, kOriginal); button(L"Import...", 372, 16, 100, kImport); button(L"Export...", 480, 16, 100, kExport);
-        label(L"#", 24, 60, 30); label(L"TOKENS NEEDED", 60, 60, 110); label(L"FOR EVERYONE", 180, 60, 150); label(L"WITH THE PASS", 380, 60, 150);
+        const int w = 600; button(L"生成", 20, 16, 100, kGenerate); HWND d = combo(kDifficulty, 128, 18, 120); for (auto* t : {L"简单", L"普通", L"困难"}) SendMessageW(d, CB_ADDSTRING, 0, LPARAM(t)); SendMessageW(d, CB_SETCURSEL, 1, 0);
+        button(L"原始", 264, 16, 100, kOriginal); button(L"导入…", 372, 16, 100, kImport); button(L"导出…", 480, 16, 100, kExport);
+        label(L"#", 24, 60, 30); label(L"所需代币", 60, 60, 110); label(L"所有人", 180, 60, 150); label(L"通行证", 380, 60, 150);
         HWND l = add(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_USETABSTOPS | LBS_NOINTEGRALHEIGHT, 20, 80, w - 40, 230, kSteps); SetWindowTheme(l, look.dark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
         SendMessageW(l, LB_SETITEMHEIGHT, 0, S(20)); { HDC dc = GetDC(l); HGDIOBJ o = SelectObject(dc, look.font); SIZE z{}; GetTextExtentPoint32W(dc, L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 52, &z); SelectObject(dc, o); ReleaseDC(l, dc);
             const double unit = z.cx / 52.0 / 4; int stops[] = {int(S(38) / unit), int(S(158) / unit), int(S(358) / unit)}; SendMessageW(l, LB_SETTABSTOPS, 3, LPARAM(stops)); }   // tab stops count in quarters of an average letter
-        label(L"TOKENS", 20, 322, 80); label(L"FOR EVERYONE", 112, 322, 150); label(L"WITH THE PASS", 356, 322, 150);
+        label(L"代币", 20, 322, 80); label(L"所有人", 112, 322, 150); label(L"通行证", 356, 322, 150);
         number(kTokens, 20, 340, 80); combo(kFreeType, 112, 340, 108); number(kFreeAmount, 226, 340, 64); combo(kFreeStepChar, 226, 340, 118); combo(kPassType, 356, 340, 108); number(kPassAmount, 470, 340, 64); combo(kPassStepChar, 470, 340, 118);
         for (int id : {int(kFreeStepChar), int(kPassStepChar)}) { SendMessageW(item(id), CB_SETDROPPEDWIDTH, WPARAM(S(210)), 0); for (auto& c : track_characters()) send(id, CB_ADDSTRING, 0, LPARAM(wide(character_name(c)).c_str())); }
         for (auto& t : reward_types()) for (int id : {int(kFreeType), int(kPassType)}) send(id, CB_ADDSTRING, 0, LPARAM(wide(t.name).c_str()));
-        button(L"Add reward", 20, 376, 110, kAdd); button(L"Remove", 138, 376, 100, kRemove);
-        label(L"LAST: A CHARACTER.  TOKENS", 20, 422, 190); label(L"FOR EVERYONE", 212, 422, 150); label(L"WITH THE PASS", 396, 422, 150);
+        button(L"添加奖励", 20, 376, 110, kAdd); button(L"移除", 138, 376, 100, kRemove);
+        label(L"最后：角色。代币", 20, 422, 190); label(L"所有人", 212, 422, 150); label(L"通行证", 396, 422, 150);
         number(kCharTokens, 20, 440, 80); combo(kFreeChar, 212, 440, 176); combo(kPassChar, 396, 440, 176); for (auto& c : track_characters()) for (int id : {int(kFreeChar), int(kPassChar)}) send(id, CB_ADDSTRING, 0, LPARAM(wide(character_name(c)).c_str()));
-        add(L"STATIC", L"", SS_NOPREFIX, 20, 484, 330, 34, kProblem, look.small_font); button(L"Cancel", 372, 484, 100, IDCANCEL); button(L"Save", 480, 484, 100, IDOK, look.bold);
+        add(L"STATIC", L"", SS_NOPREFIX, 20, 484, 330, 34, kProblem, look.small_font); button(L"取消", 372, 484, 100, IDCANCEL); button(L"保存", 480, 484, 100, IDOK, look.bold);
         show_all(0);
     }
 };
@@ -126,7 +126,7 @@ bool edit_rewards(const WindowLook& look, const std::string& event, Track& track
     if (!registered) return false;
     Editor e{look, event, track}; const DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN; RECT r{0, 0, e.S(600), e.S(532)}, o; AdjustWindowRect(&r, style, FALSE); GetWindowRect(look.owner, &o);
     const int w = r.right - r.left, h = r.bottom - r.top;
-    e.win = CreateWindowW(L"GoldRunUnleashedRewards", event == "relic-rush" ? L"Relic Rush rewards" : L"Lava Escape rewards", style, std::max(0L, o.left + (o.right - o.left - w) / 2), std::max(0L, o.top + (o.bottom - o.top - h) / 2), w, h, look.owner, nullptr, GetModuleHandleW(nullptr), nullptr);
+    e.win = CreateWindowW(L"GoldRunUnleashedRewards", event == "relic-rush" ? L"遗物冲刺奖励" : L"逃离岩浆奖励", style, std::max(0L, o.left + (o.right - o.left - w) / 2), std::max(0L, o.top + (o.bottom - o.top - h) / 2), w, h, look.owner, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!e.win) return false; SetWindowLongPtrW(e.win, GWLP_USERDATA, LONG_PTR(&e));
     using F = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD); static F dwm = reinterpret_cast<F>(GetProcAddress(LoadLibraryW(L"dwmapi.dll"), "DwmSetWindowAttribute")); BOOL dark = look.dark; if (dwm) dwm(e.win, 20, &dark, sizeof dark);   // dark title bar
     e.build(); EnableWindow(look.owner, FALSE); ShowWindow(e.win, SW_SHOW); SetFocus(e.item(kSteps));

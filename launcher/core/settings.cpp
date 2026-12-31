@@ -32,9 +32,9 @@ json read(const std::filesystem::path& p) {
 bool write(const std::filesystem::path& p, const json& j, std::string& error) {
     std::error_code ec; std::filesystem::create_directories(p.parent_path(), ec);
     std::filesystem::path tmp = p; tmp += ".tmp";   // write beside it, then swap in, so a crash never leaves half a file
-    { std::ofstream f(tmp, std::ios::trunc | std::ios::binary); if (!f) { error = "cannot write " + p.string(); return false; } f << j.dump(2) << "\n"; if (!f) { error = "cannot write " + p.string(); return false; } }
+    { std::ofstream f(tmp, std::ios::trunc | std::ios::binary); if (!f) { error = "无法写入 " + p.string(); return false; } f << j.dump(2) << "\n"; if (!f) { error = "无法写入 " + p.string(); return false; } }
     std::filesystem::rename(tmp, p, ec); if (ec) { std::filesystem::remove(p, ec); std::filesystem::rename(tmp, p, ec); }
-    if (ec) { error = "cannot replace " + p.string() + ": " + ec.message(); return false; }
+    if (ec) { error = "无法替换 " + p.string() + "：" + ec.message(); return false; }
     return true;
 }
 }  // namespace

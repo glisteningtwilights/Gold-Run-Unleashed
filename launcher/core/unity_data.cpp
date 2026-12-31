@@ -405,7 +405,7 @@ bool change_data(const fs::path& original, const Changes& changes, const fs::pat
     try {
         DataFile d; if (!d.open(original, error)) return false; const std::string main = "resources.assets", stream = "resources.assets.resS", first = "globalgamemanagers", added = "unleashed.assets"; DataFile::Node file{}, side{}, start{};
         for (auto& n : d.nodes()) { if (n.name == main) file = n; if (n.name == stream) side = n; if (n.name == first) start = n; }
-        if (!file.size || side.start != file.start + file.size) { error = "the game's data is laid out differently than expected"; return false; }
+        if (!file.size || side.start != file.start + file.size) { error = "游戏数据的布局与预期不同"; return false; }
         std::map<std::string, const Texture*> wanted; for (auto& t : changes.textures) wanted[t.name] = &t;
         const Bytes all = d.read(file.start, file.size); const UnityFile f = read_unity_file(all.data(), all.size());
         auto put = [](Bytes& e, size_t at, uint64_t v, int n) { for (int i = 0; i < n; i++) e[at + size_t(i)] = uint8_t(v >> (8 * i)); };

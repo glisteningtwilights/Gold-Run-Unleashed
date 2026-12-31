@@ -18,9 +18,9 @@ std::string parse_manifest(const std::string& text, ModInfo& m) {
     m.id = str("id"); m.name = str("name"); m.version = str("version"); m.author = str("author"); m.description = str("description");
     m.replaces_base = j.value("replaces_base", false);
     if (j.contains("depends") && j["depends"].is_array()) for (auto& d : j["depends"]) if (d.is_string()) m.depends.push_back(d.get<std::string>());
-    if (!valid_mod_id(m.id)) return "The mod id is missing or not in the form yourname.modname.";
+    if (!valid_mod_id(m.id)) return "缺少模组 ID，或格式不是 yourname.modname。";
     if (m.name.empty()) m.name = m.id;
-    if (j.value("api", 1) > 1) return "This mod needs a newer launcher.";
+    if (j.value("api", 1) > 1) return "此模组需要更新版本的启动器。";
     return "";
 }
 
@@ -29,17 +29,17 @@ static unsigned be32(const unsigned char* p) { return unsigned(p[0]) << 24 | uns
 static void check_icon(ModInfo& m) {
     if (m.icon_png.empty()) return;
     const auto& b = m.icon_png; static const unsigned char sig[8] = {0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
-    if (b.size() < 24 || !std::equal(sig, sig + 8, b.begin())) { m.icon_note = "The icon is not a PNG file."; m.icon_png.clear(); return; }
-    if (be32(&b[16]) < 128 || be32(&b[20]) < 128) m.icon_note = "The icon is smaller than 128x128.";
+    if (b.size() < 24 || !std::equal(sig, sig + 8, b.begin())) { m.icon_note = "图标不是 PNG 文件。"; m.icon_png.clear(); return; }
+    if (be32(&b[16]) < 128 || be32(&b[20]) < 128) m.icon_note = "图标小于 128x128。";
 }
 
 static std::string read_file(const fs::path& p) { std::ifstream f(p, std::ios::binary); return std::string(std::istreambuf_iterator<char>(f), {}); }
 
 static ModInfo load_pack(const fs::path& p) {
     ModInfo m; m.path = p; m.name = p.stem().string(); mz_zip_archive z{};
-    if (!mz_zip_reader_init_file(&z, p.string().c_str(), 0)) { m.problem = "This file is not a mod package."; return m; }
+    if (!mz_zip_reader_init_file(&z, p.string().c_str(), 0)) { m.problem = "此文件不是模组包。"; return m; }
     size_t n = 0; void* d = mz_zip_reader_extract_file_to_heap(&z, "mod.json", &n, 0);
-    if (!d) { m.problem = "There is no mod.json inside."; mz_zip_reader_end(&z); return m; }
+    if (!d) { m.problem = "其中没有 mod.json。"; mz_zip_reader_end(&z); return m; }
     std::string text(static_cast<char*>(d), n); mz_free(d);
     std::string icon = "icon.png"; { json j = json::parse(text, nullptr, false); if (j.is_object() && j.contains("icon") && j["icon"].is_string()) icon = j["icon"].get<std::string>(); }
     std::string fallback = m.name; m.problem = parse_manifest(text, m); if (m.name.empty()) m.name = fallback;
@@ -49,7 +49,7 @@ static ModInfo load_pack(const fs::path& p) {
 
 static ModInfo load_folder(const fs::path& p) {
     ModInfo m; m.path = p; m.in_development = true; m.name = p.filename().string();
-    fs::path mj = p / "mod.json"; if (!fs::exists(mj)) { m.problem = "There is no mod.json in this folder."; return m; }
+    fs::path mj = p / "mod.json"; if (!fs::exists(mj)) { m.problem = "此文件夹中没有 mod.json。"; return m; }
     std::string fallback = m.name; m.problem = parse_manifest(read_file(mj), m); if (m.name.empty()) m.name = fallback;
     std::string icon = "icon.png"; { json j = json::parse(read_file(mj), nullptr, false); if (j.is_object() && j.contains("icon") && j["icon"].is_string()) icon = j["icon"].get<std::string>(); }
     if (icon.find("..") == std::string::npos) { std::string b = read_file(p / icon); m.icon_png.assign(b.begin(), b.end()); }
@@ -63,7 +63,7 @@ std::vector<ModInfo> scan_mods(const Layout& l) {
     for (auto& e : fs::directory_iterator(l.mods(), ec)) if (e.is_regular_file() && e.path().extension() == ".tompack") found.push_back(load_pack(e.path()));
     for (auto& e : fs::directory_iterator(l.mods() / "dev", ec)) if (e.is_directory()) found.push_back(load_folder(e.path()));
     std::map<std::string, int> seen;
-    for (auto& m : found) if (m.problem.empty() && ++seen[m.id] > 1) m.problem = "Another mod already uses the id " + m.id + ".";
+    for (auto& m : found) if (m.problem.empty() && ++seen[m.id] > 1) m.problem = "已有其他模组使用了 ID " + m.id + "。";
 
     std::vector<std::pair<std::string, bool>> saved;
     json j = json::parse(read_file(order_file(l)), nullptr, false);
@@ -82,7 +82,7 @@ bool save_load_order(const Layout& l, const std::vector<ModInfo>& mods, std::str
     json order = json::array();
     for (auto& m : mods) if (m.problem.empty()) order.push_back({{"id", m.id}, {"enabled", m.enabled}});
     std::error_code ec; fs::create_directories(l.mods(), ec);
-    std::ofstream f(order_file(l), std::ios::binary); if (!f) { error = "Could not write " + order_file(l).string(); return false; }
+    std::ofstream f(order_file(l), std::ios::binary); if (!f) { error = "无法写入 " + order_file(l).string(); return false; }
     f << json{{"order", order}}.dump(2) << "\n"; return true;
 }
 
@@ -113,9 +113,9 @@ void check_dependencies(std::vector<ModInfo>& mods) {
             else if (at > i) late += (late.empty() ? "" : ", ") + d;
         }
         std::string w;
-        if (!missing.empty()) w = "Needs a mod you do not have: " + missing + ".";
-        else if (!off.empty()) w = "Needs " + off + " switched on.";
-        else if (!late.empty()) w = "Move it below " + late + ", which it needs.";
+        if (!missing.empty()) w = "需要你没有安装的模组：" + missing + "。";
+        else if (!off.empty()) w = "需要先启用 " + off + "。";
+        else if (!late.empty()) w = "请将它移到它所依赖的 " + late + " 下方。";
         if (!w.empty()) m.warning = w;
     }
 }

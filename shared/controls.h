@@ -124,7 +124,7 @@ inline Controls load(const std::filesystem::path& file) {
 }
 inline bool save(const std::filesystem::path& file, const Controls& c, std::string& error) {
     std::error_code ec; std::filesystem::create_directories(file.parent_path(), ec);
-    std::ofstream out(file, std::ios::trunc); if (!out) { error = "could not write " + file.string(); return false; }
+    std::ofstream out(file, std::ios::trunc); if (!out) { error = "无法写入 " + file.string(); return false; }
     out << to_json(c).dump(2) << "\n"; return bool(out);
 }
 

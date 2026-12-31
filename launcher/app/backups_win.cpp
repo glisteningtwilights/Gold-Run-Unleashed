@@ -32,27 +32,27 @@ struct Window {
     void make_new() {
         if (!actions.saves_free(win)) return;
         wchar_t name[61] = L""; GetWindowTextW(item(kName), name, 61);
-        const std::filesystem::path file = new_backup_path(layout, narrow(name), "Backup " + narrow(now(L"%04d-%02d-%02d %02d-%02d-%02d")));
+        const std::filesystem::path file = new_backup_path(layout, narrow(name), "备份 " + narrow(now(L"%04d-%02d-%02d %02d-%02d-%02d")));
         std::error_code ec; std::filesystem::create_directories(layout.backups(), ec); std::string err;
-        if (!export_saves(layout, file, narrow(now(L"%04d-%02d-%02d %02d:%02d")), err)) { MessageBoxW(win, wide(err).c_str(), L"Could not back up", MB_ICONERROR); return; }
+        if (!export_saves(layout, file, narrow(now(L"%04d-%02d-%02d %02d:%02d")), err)) { MessageBoxW(win, wide(err).c_str(), L"无法备份", MB_ICONERROR); return; }
         SetWindowTextW(item(kName), L""); refresh(); SendMessageW(item(kList), LB_SETCURSEL, 0, 0); enable();
     }
     void load() {
         const int i = selected(); if (i < 0 || !actions.saves_free(win)) return;
         const Backup b = backups[size_t(i)];
-        std::wstring ask = L"Load \"" + b.file.stem().wstring() + L"\"?";
-        if (b.info.game_version != supported_build().version) ask += L"\n\nIt comes from a different game version (" + wide(b.info.game_version) + L"), so it may not work properly.";
-        if (has_saves(layout)) ask += L"\n\nThis replaces your current progress. A copy of it is added to this list first, so you can go back.";
-        if (MessageBoxW(win, ask.c_str(), L"Load backup", MB_OKCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2) != IDOK || !actions.saves_free(win)) return;
-        const std::filesystem::path copy = new_backup_path(layout, "", "Before loading " + narrow(now(L"%04d-%02d-%02d %02d-%02d-%02d"))); std::string err;
-        if (!import_saves(layout, b.file, copy, narrow(now(L"%04d-%02d-%02d %02d:%02d")), err)) MessageBoxW(win, wide(err).c_str(), L"Could not load", MB_ICONERROR);
-        else MessageBoxW(win, L"The backup was loaded.", L"Load backup", MB_ICONINFORMATION);
+        std::wstring ask = L"加载“" + b.file.stem().wstring() + L"”？";
+        if (b.info.game_version != supported_build().version) ask += L"\n\n它来自不同的游戏版本（" + wide(b.info.game_version) + L"），可能无法正常工作。";
+        if (has_saves(layout)) ask += L"\n\n这会替换你当前的进度。原进度会先加入此列表，方便你随时恢复。";
+        if (MessageBoxW(win, ask.c_str(), L"加载备份", MB_OKCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2) != IDOK || !actions.saves_free(win)) return;
+        const std::filesystem::path copy = new_backup_path(layout, "", "加载前 " + narrow(now(L"%04d-%02d-%02d %02d-%02d-%02d"))); std::string err;
+        if (!import_saves(layout, b.file, copy, narrow(now(L"%04d-%02d-%02d %02d:%02d")), err)) MessageBoxW(win, wide(err).c_str(), L"无法加载", MB_ICONERROR);
+        else MessageBoxW(win, L"备份已加载。", L"加载备份", MB_ICONINFORMATION);
         refresh();
     }
     void remove() {
         const int i = selected(); if (i < 0) return;
         const std::filesystem::path file = backups[size_t(i)].file;
-        if (MessageBoxW(win, (L"Delete \"" + file.stem().wstring() + L"\"? It goes to the Recycle Bin.").c_str(), L"Delete backup", MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2) != IDOK) return;
+        if (MessageBoxW(win, (L"删除“" + file.stem().wstring() + L"”？它会被移到回收站。").c_str(), L"删除备份", MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2) != IDOK) return;
         std::wstring from = file.wstring(); from.push_back(L'\0');   // the list of files ends with a second zero
         SHFILEOPSTRUCTW op{}; op.hwnd = win; op.wFunc = FO_DELETE; op.pFrom = from.c_str(); op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING;
         SHFileOperationW(&op); refresh();
@@ -71,15 +71,15 @@ struct Window {
     }
     void build() {
         HWND name = add(L"EDIT", L"", WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL, 20, 18, 390, 26, kName); SendMessageW(name, EM_SETLIMITTEXT, 60, 0); SetWindowTheme(name, look.dark ? L"DarkMode_CFD" : L"Explorer", nullptr);
-        SendMessageW(name, 0x1501 /* EM_SETCUEBANNER */, TRUE, LPARAM(L"Name (optional)"));
-        button(L"Back up now", 420, 16, 140, kNew, look.bold);
-        add(L"STATIC", L"BACKUP", SS_NOPREFIX, 24, 58, 200, 16, kMuted, look.small_font); add(L"STATIC", L"MADE ON", SS_NOPREFIX, 396, 58, 140, 16, kMuted, look.small_font);
+        SendMessageW(name, 0x1501 /* EM_SETCUEBANNER */, TRUE, LPARAM(L"名称（可选）"));
+        button(L"立即备份", 420, 16, 140, kNew, look.bold);
+        add(L"STATIC", L"备份", SS_NOPREFIX, 24, 58, 200, 16, kMuted, look.small_font); add(L"STATIC", L"创建时间", SS_NOPREFIX, 396, 58, 140, 16, kMuted, look.small_font);
         HWND l = add(L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_USETABSTOPS | LBS_NOINTEGRALHEIGHT, 20, 78, 540, 230, kList); SetWindowTheme(l, look.dark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
         SendMessageW(l, LB_SETITEMHEIGHT, 0, S(22)); { HDC dc = GetDC(l); HGDIOBJ o = SelectObject(dc, look.font); SIZE z{}; GetTextExtentPoint32W(dc, L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 52, &z); SelectObject(dc, o); ReleaseDC(l, dc);
             const double unit = z.cx / 52.0 / 4; int stop = int(S(376) / unit); SendMessageW(l, LB_SETTABSTOPS, 1, LPARAM(&stop)); }   // tab stops count in quarters of an average letter
-        button(L"Load", 20, 320, 60, kLoad); button(L"Delete", 86, 320, 66, kDelete); button(L"Open folder", 158, 320, 96, kFolder);   // the backups
+        button(L"加载", 20, 320, 60, kLoad); button(L"删除", 86, 320, 66, kDelete); button(L"打开文件夹", 158, 320, 96, kFolder);   // the backups
         add(L"STATIC", L"", SS_ETCHEDVERT, 270, 320, 2, 30, kMuted);
-        button(L"Export current save", 288, 320, 146, kExport); button(L"Import save file", 440, 320, 120, kImport);   // the save being played
+        button(L"导出当前存档", 288, 320, 146, kExport); button(L"导入存档文件", 440, 320, 120, kImport);   // the save being played
         refresh();
     }
 };
@@ -103,7 +103,7 @@ void show_backups(const WindowLook& look, const Layout& layout, const BackupActi
     if (!registered) return;
     Window e{look, layout, actions}; const DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN; RECT r{0, 0, e.S(580), e.S(368)}, o; AdjustWindowRect(&r, style, FALSE); GetWindowRect(look.owner, &o);
     const int w = r.right - r.left, h = r.bottom - r.top;
-    e.win = CreateWindowW(L"GoldRunUnleashedBackups", L"Save backups", style, std::max(0L, o.left + (o.right - o.left - w) / 2), std::max(0L, o.top + (o.bottom - o.top - h) / 2), w, h, look.owner, nullptr, GetModuleHandleW(nullptr), nullptr);
+    e.win = CreateWindowW(L"GoldRunUnleashedBackups", L"存档备份", style, std::max(0L, o.left + (o.right - o.left - w) / 2), std::max(0L, o.top + (o.bottom - o.top - h) / 2), w, h, look.owner, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!e.win) return; SetWindowLongPtrW(e.win, GWLP_USERDATA, LONG_PTR(&e));
     using F = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD); static F dwm = reinterpret_cast<F>(GetProcAddress(LoadLibraryW(L"dwmapi.dll"), "DwmSetWindowAttribute")); BOOL dark = look.dark; if (dwm) dwm(e.win, 20, &dark, sizeof dark);   // dark title bar
     e.build(); EnableWindow(look.owner, FALSE); ShowWindow(e.win, SW_SHOW); SetFocus(e.item(kList));

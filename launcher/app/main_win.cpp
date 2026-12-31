@@ -90,7 +90,8 @@ const int W = 640, M = 28, kHeader = 96, kTabs = 40, kTop = kHeader + kTabs + 18
 int S(int v) { return MulDiv(v, g_dpi, 96); }
 std::wstring widen(const std::string& s) { if (s.empty()) return L""; int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0); std::wstring w(n - 1, 0); MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, w.data(), n); return w; }
 std::string narrow(const std::wstring& w) { if (w.empty()) return ""; int n = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, nullptr, 0, nullptr, nullptr); std::string s(n - 1, 0); WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, s.data(), n, nullptr, nullptr); return s; }
-HFONT font(int pt, int weight) { return CreateFontW(-MulDiv(pt, g_dpi, 72), 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI"); }
+std::wstring category_name(const std::string& c) { if (c == "City themes") return L"城市主题"; if (c == "Quest collectibles") return L"任务收集品"; if (c == "Side worlds") return L"支线世界"; if (c == "Worlds") return L"世界"; if (c == "Homes") return L"家园"; if (c == "Sounds") return L"音效"; if (c == "Icon and loading screen") return L"图标与加载画面"; return widen(c); }
+HFONT font(int pt, int weight) { return CreateFontW(-MulDiv(pt, g_dpi, 72), 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Microsoft YaHei UI"); }
 
 HWND make(int page, const wchar_t* cls, const wchar_t* text, DWORD style, int x, int y, int w, int h, int id, HFONT f = nullptr) {
     HWND c = CreateWindowExW(0, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(h), g_win, reinterpret_cast<HMENU>(INT_PTR(id)), GetModuleHandleW(nullptr), nullptr);
@@ -190,8 +191,8 @@ bool shift_mod(int i, int d, bool save = true) {
 }
 void remove_mod() {
     int i = selected_mod(); if (i < 0) return; const ModInfo& m = g_mod_list[size_t(i)];
-    if (m.in_development) { MessageBoxW(g_win, L"This mod is a folder in mods\\dev, so it is yours to manage. Delete the folder when you no longer need it.", L"Gold Run: Unleashed", MB_ICONINFORMATION); return; }
-    if (MessageBoxW(g_win, (L"Remove \"" + widen(m.name) + L"\"?\n\nIt goes to the Recycle Bin.").c_str(), L"Remove mod", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    if (m.in_development) { MessageBoxW(g_win, L"这个模组是 mods\\dev 中的文件夹，由你自己管理。不再需要时删除该文件夹即可。", L"Gold Run: Unleashed", MB_ICONINFORMATION); return; }
+    if (MessageBoxW(g_win, (L"移除“" + widen(m.name) + L"”？\n\n它会被移到回收站。").c_str(), L"移除模组", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
     std::wstring from = m.path.wstring(); from.push_back(L'\0'); SHFILEOPSTRUCTW op{}; op.wFunc = FO_DELETE; op.pFrom = from.c_str(); op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT;
     SHFileOperationW(&op); refresh_mods(); persist_mods();
 }
@@ -257,12 +258,12 @@ void draw_mod_row(const DRAWITEMSTRUCT* d) {
     // name, version, author
     std::wstring name = widen(m.name); SelectObject(dc, g_bold); SetTextColor(dc, mainc); GetTextExtentPoint32W(dc, name.c_str(), int(name.size()), &sz);
     RECT nr{tx, r.top + S(9), right - S(40), r.top + S(29)}; DrawTextW(dc, name.c_str(), -1, &nr, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
-    std::wstring meta = (m.version.empty() ? L"" : L"v" + widen(m.version)) + (m.author.empty() ? L"" : (m.version.empty() ? L"by " : L"   by ") + widen(m.author));
+    std::wstring meta = (m.version.empty() ? L"" : L"v" + widen(m.version)) + (m.author.empty() ? L"" : (m.version.empty() ? L"作者 " : L"   作者 ") + widen(m.author));
     if (!meta.empty() && tx + sz.cx + S(10) < right - S(60)) { SelectObject(dc, g_font); SetTextColor(dc, dim); RECT mr{tx + sz.cx + S(10), r.top + S(9), right - S(40), r.top + S(29)}; DrawTextW(dc, meta.c_str(), -1, &mr, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX); }
     // position in the order
     SelectObject(dc, g_small); SetTextColor(dc, dim); std::wstring num = L"#" + std::to_wstring(i + 1); RECT pr{right - S(40), r.top + S(11), right, r.top + S(27)}; if (!bad) DrawTextW(dc, num.c_str(), -1, &pr, DT_RIGHT | DT_SINGLELINE | DT_NOPREFIX);
     // description
-    SelectObject(dc, g_font); SetTextColor(dc, dim); std::wstring desc = widen(m.description.empty() ? "No description." : m.description); RECT dr{tx, r.top + S(30), right, r.top + S(48)};
+    SelectObject(dc, g_font); SetTextColor(dc, dim); std::wstring desc = widen(m.description.empty() ? "暂无描述。" : m.description); RECT dr{tx, r.top + S(30), right, r.top + S(48)};
     if (!bad) DrawTextW(dc, desc.c_str(), -1, &dr, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     // notices: what this mod does to the base game, and anything wrong
     int x = tx, by = r.top + S(bad ? 31 : 49); SelectObject(dc, g_small);
@@ -271,10 +272,10 @@ void draw_mod_row(const DRAWITEMSTRUCT* d) {
         HPEN pen = CreatePen(PS_SOLID, 1, c); HGDIOBJ op = SelectObject(dc, pen), ob = SelectObject(dc, GetStockObject(NULL_BRUSH)); RoundRect(dc, x, by, x + w, by + h, S(8), S(8)); SelectObject(dc, op); SelectObject(dc, ob); DeleteObject(pen);
         SetTextColor(dc, c); RECT tr{x, by, x + w, by + h}; DrawTextW(dc, t.c_str(), -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); x += w + S(8); };
     auto note = [&](const std::wstring& t, COLORREF c) { SelectObject(dc, g_font); SetTextColor(dc, c); RECT nr2{x, by - S(1), right, by + S(18)}; DrawTextW(dc, t.c_str(), -1, &nr2, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX); };
-    if (bad) note(L"Can't load: " + widen(m.problem), g_p.bad);
+    if (bad) note(L"无法加载：" + widen(m.problem), g_p.bad);
     else {
-        if (m.replaces_base) badge(L"Replaces base game", g_p.warn);
-        if (m.in_development) badge(L"In development", g_p.muted);
+        if (m.replaces_base) badge(L"替换原版游戏内容", g_p.warn);
+        if (m.in_development) badge(L"开发中", g_p.muted);
         if (!m.warning.empty()) note(widen(m.warning), g_p.warn); else if (!m.icon_note.empty()) note(widen(m.icon_note), g_p.muted);
     }
 }
@@ -290,27 +291,27 @@ void show_tab(int t) {
 bool game_running();
 void refresh_status() {
     InstallStatus st = check_install(g_layout); g_ready = st.installed;
-    std::wstring t = g_busy ? L"Installing your game" : st.installed ? L"Ready to play" : (st.error.empty() ? L"Game not installed" : widen(st.error));
+    std::wstring t = g_busy ? L"正在安装游戏" : st.installed ? L"准备就绪" : (st.error.empty() ? L"未安装游戏" : widen(st.error));
     std::wstring d;
     if (g_busy) { std::lock_guard<std::mutex> l(g_step_mu); d = widen(g_step); }
-    else if (st.installed) d = L"Talking Tom Gold Run " + widen(st.version) + L"   ·   " + widen(g_layout.game().string());
-    else d = L"Choose your own Talking Tom Gold Run APK bundle to set the game up. It is copied into the game folder and never leaves your computer.";
+    else if (st.installed) d = L"汤姆猫跑酷 " + widen(st.version) + L"   ·   " + widen(g_layout.game().string());
+    else d = L"选择你自己的《汤姆猫跑酷》APK 安装包来完成设置。它会被复制到游戏文件夹，不会离开你的电脑。";
     SetWindowTextW(g_status, t.c_str()); SetWindowTextW(g_detail, d.c_str());
     EnableWindow(g_play, game_running() || (st.installed && !g_busy)); EnableWindow(g_install, !g_busy && !game_running());
-    SetWindowTextW(g_install, st.installed ? L"Reinstall from APK" : L"Choose APK");
+    SetWindowTextW(g_install, st.installed ? L"从 APK 重新安装" : L"选择 APK");
     InvalidateRect(g_win, nullptr, FALSE);
 }
 
 void save_all() {   // every launcher and graphics setting goes to settings\*.json; say so if that fails
     std::string e1, e2; bool a = save_graphics(g_layout, g_gfx, e1), b = save_launcher(g_layout, g_set, e2); static bool warned = false;
-    if (!(a && b) && !warned) { warned = true; MessageBoxW(g_win, widen("Your settings could not be saved:\n" + (a ? e2 : e1) + "\n\nCheck that the launcher folder is writable.").c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
+    if (!(a && b) && !warned) { warned = true; MessageBoxW(g_win, widen("无法保存设置：\n" + (a ? e2 : e1) + "\n\n请检查启动器文件夹是否可写。").c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
 }
 
 // ---- updates. The check runs on a background thread at start; nothing happens when offline or when the project's builds cannot be read.
 std::string update_channel() { if (!g_set.update_channel.empty()) return g_set.update_channel; std::string c = channel_of(g_version); return c == "dev" ? "stable" : c; }
 void refresh_version() {
-    std::string t = g_version == "dev" ? "Local build (updates are off)" : "Build " + g_version; std::string c = GRU_COMMIT; if (!c.empty()) t += "  -  commit " + c;
-    switch (g_latest) { case Latest::Checking: t += "  -  checking..."; break; case Latest::Yes: t += "  -  up to date"; break; case Latest::No: t += "  -  update available"; break; case Latest::Failed: t = "Could not check for updates" + (g_check_error.empty() ? std::string() : " (" + g_check_error + ")") + "  -  " + t; break; default: break; }
+    std::string t = g_version == "dev" ? "本地构建（已关闭更新）" : "版本 " + g_version; std::string c = GRU_COMMIT; if (!c.empty()) t += "  -  提交 " + c;
+    switch (g_latest) { case Latest::Checking: t += "  -  正在检查…"; break; case Latest::Yes: t += "  -  已是最新"; break; case Latest::No: t += "  -  有可用更新"; break; case Latest::Failed: t = "无法检查更新" + (g_check_error.empty() ? std::string() : " (" + g_check_error + ")") + "  -  " + t; break; default: break; }
     if (g_version_text) { SetWindowTextW(g_version_text, widen(t).c_str()); InvalidateRect(g_version_text, nullptr, TRUE); }
 }
 void refresh_update_ui() {
@@ -318,17 +319,17 @@ void refresh_update_ui() {
 }
 void begin_update_download() {
     if (g_updating || !g_update_found || !is_trusted_download(g_update.setup_url)) return;
-    g_updating = true; SetWindowTextW(g_update_text, (L"Downloading update " + widen(g_update.tag) + L"...").c_str()); refresh_update_ui();
+    g_updating = true; SetWindowTextW(g_update_text, (L"正在下载更新 " + widen(g_update.tag) + L"…").c_str()); refresh_update_ui();
     ReleaseInfo info = g_update; std::filesystem::path dir = g_layout.cache() / "update";
     std::thread([info, dir] {
         std::error_code ec; std::filesystem::remove_all(dir, ec); std::filesystem::path to = dir / info.setup_name; std::string err;
         int last = -1;
         if (!http_download(widen(info.setup_url), to, [&](double f) { int p = int(f * 100); if (p != last) { last = p; PostMessageW(g_win, WM_UPDATE_PROGRESS, WPARAM(p), 0); } }, err)) { g_update_error = err; PostMessageW(g_win, WM_UPDATE_FAILED, 0, 0); return; }
-        if (info.setup_size > 0 && std::filesystem::file_size(to, ec) != std::uintmax_t(info.setup_size)) { g_update_error = "the download has the wrong size"; PostMessageW(g_win, WM_UPDATE_FAILED, 0, 0); return; }
+        if (info.setup_size > 0 && std::filesystem::file_size(to, ec) != std::uintmax_t(info.setup_size)) { g_update_error = "下载文件大小不正确"; PostMessageW(g_win, WM_UPDATE_FAILED, 0, 0); return; }
         if (!info.setup_sha256.empty()) {
             Sha256 h; std::ifstream f(to, std::ios::binary); std::vector<char> b(1 << 16);
             while (f.read(b.data(), std::streamsize(b.size())) || f.gcount()) h.update(b.data(), size_t(f.gcount()));
-            if (h.hex() != info.setup_sha256) { g_update_error = "the download does not match its checksum"; PostMessageW(g_win, WM_UPDATE_FAILED, 0, 0); return; }
+            if (h.hex() != info.setup_sha256) { g_update_error = "下载文件校验和不匹配"; PostMessageW(g_win, WM_UPDATE_FAILED, 0, 0); return; }
         }
         g_setup = to; PostMessageW(g_win, WM_UPDATE_READY, 0, 0);
     }).detach();
@@ -366,14 +367,14 @@ int64_t ms_from_local(const SYSTEMTIME& local) {
     return int64_t(u.QuadPart / 10000) - kEpochToFiletime;
 }
 int64_t picked_end(int id) { return int64_t(GetWindowLongPtrW(GetDlgItem(g_win, id), GWLP_USERDATA)); }   // an end button holds the time (ms since 1970) it shows
-std::wstring end_text(int64_t ms) { SYSTEMTIME t = local_from_ms(ms); static const wchar_t* mon[] = {L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun", L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec"}; wchar_t b[48]; swprintf(b, 48, L"%d %ls %d,  %02d:%02d", t.wDay, mon[(t.wMonth - 1) % 12], t.wYear, t.wHour, t.wMinute); return b; }
+std::wstring end_text(int64_t ms) { SYSTEMTIME t = local_from_ms(ms); wchar_t b[48]; swprintf(b, 48, L"%d年%d月%d日  %02d:%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute); return b; }
 std::wstring clock_text(int minutes) { wchar_t b[16]; swprintf(b, 16, L"%02d:%02d", minutes / 60, minutes % 60); return b; }
 void show_end(int id, int64_t ms) {
     HWND c = GetDlgItem(g_win, id); if (!c || ms <= 0 || picked_end(id) / 60000 == ms / 60000) return; SetWindowLongPtrW(c, GWLP_USERDATA, LONG_PTR(ms / 60000 * 60000)); InvalidateRect(c, nullptr, FALSE);
 }
 std::wstring left_text(int64_t end) {   // how long is left until then
-    const int64_t left = end - now_ms(); if (left <= 0) return L"That time has passed"; const int64_t mins = left / 60000, days = mins / 1440, hours = mins % 1440 / 60, m = mins % 60;
-    wchar_t b[64]; if (days > 0) swprintf(b, 64, L"Ends in %lld d %lld h", (long long)days, (long long)hours); else if (hours > 0) swprintf(b, 64, L"Ends in %lld h %lld min", (long long)hours, (long long)m); else swprintf(b, 64, L"Ends in %lld min", (long long)m); return b;
+    const int64_t left = end - now_ms(); if (left <= 0) return L"该时间已过"; const int64_t mins = left / 60000, days = mins / 1440, hours = mins % 1440 / 60, m = mins % 60;
+    wchar_t b[64]; if (days > 0) swprintf(b, 64, L"剩余 %lld 天 %lld 小时", (long long)days, (long long)hours); else if (hours > 0) swprintf(b, 64, L"剩余 %lld 小时 %lld 分钟", (long long)hours, (long long)m); else swprintf(b, 64, L"剩余 %lld 分钟", (long long)m); return b;
 }
 std::wstring ends_text(const Slot&) { return L""; }   // the time left is shown in the date window now
 void show_events() {
@@ -381,14 +382,14 @@ void show_events() {
 
     if (HWND c = GetDlgItem(g_win, kRewards)) { EnableWindow(c, !g_events.track.event.empty()); InvalidateRect(c, nullptr, FALSE); }
 }
-void save_events_ui() { std::string e; if (!save_events(g_layout, g_events, e)) MessageBoxW(g_win, widen("Your event choices could not be saved:\n" + e).c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
+void save_events_ui() { std::string e; if (!save_events(g_layout, g_events, e)) MessageBoxW(g_win, widen("无法保存活动选择：\n" + e).c_str(), L"Gold Run: Unleashed", MB_ICONWARNING); }
 // Side worlds: the game's own rotation, the player's pick (made in a window of its own), or none.
 enum SideMode { kSideDefault, kSideCustom, kSideNone };
 std::set<std::string> g_side_pick;   // the player's pick, kept while another choice is on
 std::set<std::string> wanted_worlds() { const int mode = sel(kSideMode); return mode == kSideDefault ? default_side_worlds() : mode == kSideCustom ? g_side_pick : std::set<std::string>{}; }
 AssetChoices g_assets; std::vector<AssetSource> g_sources;   // what was imported on the Assets tab, and what is used of it
 std::vector<std::string> versions_of(const std::string& id) { std::vector<std::string> v; for (auto& s : g_sources) if (s.assets.count(id)) v.push_back(s.version); return v; }
-void save_assets_ui() { std::string e; if (!save_asset_choices(g_layout, g_assets, e)) MessageBoxW(g_win, widen("Your choice could not be saved: " + e + ".").c_str(), L"Assets", MB_ICONWARNING); }
+void save_assets_ui() { std::string e; if (!save_asset_choices(g_layout, g_assets, e)) MessageBoxW(g_win, widen("无法保存你的选择：" + e + "。").c_str(), L"资源", MB_ICONWARNING); }
 // Two lists of things from other versions, the city themes and what missions ask for. They show everything the game has had; what no added APK has is grey.
 struct FromVersions { int id; const std::string& key; std::vector<CityTheme> (*all)(const std::vector<AssetSource>&); std::vector<CityTheme> list = {}; int at = 0; };   // key: what it is called among the choices; at: which one it showed last
 FromVersions g_lists[] = {{kCity, kCityAsset, city_themes}, {kQuestItems, kQuestAsset, quest_items}};
@@ -402,7 +403,7 @@ void draw_city(const DRAWITEMSTRUCT* d) {
     const auto& list = g_lists[d->CtlID == kCity ? 0 : 1].list;
     HDC dc = d->hDC; RECT r = d->rcItem; const bool box = d->itemState & ODS_COMBOBOXEDIT, there = d->itemID < list.size() && list[d->itemID].there, on = !box && there && d->itemState & ODS_SELECTED;
     HBRUSH b = CreateSolidBrush(on ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); if (d->itemID >= list.size()) return; SetBkMode(dc, TRANSPARENT); SelectObject(dc, g_font); SetTextColor(dc, there ? g_p.text : g_p.muted); r.left += S(4); r.right -= S(6);
-    DrawTextW(dc, widen(list[d->itemID].name).c_str(), -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); if (!there) DrawTextW(dc, L"not added", -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    DrawTextW(dc, widen(list[d->itemID].name).c_str(), -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX); if (!there) DrawTextW(dc, L"未添加", -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
 std::string chosen(int id, const std::vector<Named>& all) { return all[size_t(std::clamp(sel(id), 0, int(all.size()) - 1))].id; }
 void read_events() {   // changing an event or how long it lasts starts it from now
@@ -451,37 +452,37 @@ std::vector<AssetRow> g_asset_rows;
 std::vector<AssetKind> g_kinds;   // what the rows' numbers mean
 int chosen_source() { const int i = int(SendDlgItemMessageW(g_win, kAssetList, LB_GETCURSEL, 0, 0)); return i >= 0 && i < int(g_sources.size()) ? i : -1; }
 void show_reload() {   // the button does what the chosen version needs
-    const int i = chosen_source(); const bool lost = i >= 0 && g_sources[size_t(i)].lost; SetDlgItemTextW(g_win, kReloadAssets, lost ? L"Find APK..." : L"Reload APKs"); for (int id : {kAddAssets, kRemoveAssets, kReloadAssets}) { EnableWindow(GetDlgItem(g_win, id), !g_importing && (id == kAddAssets || !g_sources.empty())); InvalidateRect(GetDlgItem(g_win, id), nullptr, FALSE); }
+    const int i = chosen_source(); const bool lost = i >= 0 && g_sources[size_t(i)].lost; SetDlgItemTextW(g_win, kReloadAssets, lost ? L"查找 APK…" : L"重新加载 APK"); for (int id : {kAddAssets, kRemoveAssets, kReloadAssets}) { EnableWindow(GetDlgItem(g_win, id), !g_importing && (id == kAddAssets || !g_sources.empty())); InvalidateRect(GetDlgItem(g_win, id), nullptr, FALSE); }
 }
 void show_assets() {   // the added versions, and everything found in them
     g_sources = asset_sources(g_layout); g_assets = load_asset_choices(g_layout); g_kinds = asset_kinds(g_sources); show_cities(); HWND list = GetDlgItem(g_win, kAssetList), picks = GetDlgItem(g_win, kAssetPicks); if (!list || !picks) return;
     const int was = int(SendMessageW(picks, LB_GETTOPINDEX, 0, 0)), chosen_row = int(SendMessageW(picks, LB_GETCURSEL, 0, 0)), source = int(SendMessageW(list, LB_GETCURSEL, 0, 0)); g_asset_rows.clear();
     for (size_t i = 0; i < g_kinds.size(); i++) { const AssetKind& a = g_kinds[i]; if (g_asset_rows.empty() || g_asset_rows.back().category != a.category) g_asset_rows.push_back({a.category, -1}); g_asset_rows.push_back({a.category, int(i)}); }
     SendMessageW(list, LB_RESETCONTENT, 0, 0); for (auto& s : g_sources) SendMessageW(list, LB_ADDSTRING, 0, LPARAM(widen(s.version).c_str())); if (!g_sources.empty()) SendMessageW(list, LB_SETCURSEL, WPARAM(std::clamp(source, 0, int(g_sources.size()) - 1)), 0);
-    SendMessageW(picks, WM_SETREDRAW, FALSE, 0); SendMessageW(picks, LB_RESETCONTENT, 0, 0); for (auto& r : g_asset_rows) SendMessageW(picks, LB_ADDSTRING, 0, LPARAM(widen(r.asset < 0 ? r.category : g_kinds[size_t(r.asset)].name).c_str()));
+    SendMessageW(picks, WM_SETREDRAW, FALSE, 0); SendMessageW(picks, LB_RESETCONTENT, 0, 0); for (auto& r : g_asset_rows) SendMessageW(picks, LB_ADDSTRING, 0, LPARAM((r.asset < 0 ? category_name(r.category) : widen(g_kinds[size_t(r.asset)].name)).c_str()));
     SendMessageW(picks, LB_SETCURSEL, WPARAM(chosen_row < int(g_asset_rows.size()) ? chosen_row : -1), 0); SendMessageW(picks, LB_SETTOPINDEX, WPARAM(was), 0); SendMessageW(picks, WM_SETREDRAW, TRUE, 0); InvalidateRect(picks, nullptr, TRUE); show_reload(); if (g_importing) return;
     const bool lost = std::any_of(g_sources.begin(), g_sources.end(), [](auto& s) { return s.lost; }), old = std::any_of(g_sources.begin(), g_sources.end(), [](auto& s) { return s.old; });
-    SetDlgItemTextW(g_win, kAssetNote, g_sources.empty() ? L"Add an APK of an older version to use its looks." : lost ? L"An APK was moved or deleted. It can't be used until you select where it is now." : old ? L"Reload the APKs to get everything this version of the launcher can use." : L"");
+    SetDlgItemTextW(g_win, kAssetNote, g_sources.empty() ? L"添加旧版本的 APK 以使用它的外观。" : lost ? L"某个 APK 已被移动或删除。重新指定它的位置之前无法使用。" : old ? L"重新加载 APK 以获取此版本启动器可用的全部内容。" : L"");
 }
 void draw_source(const DRAWITEMSTRUCT* d) {   // a version, and how much is in it or what is wrong with it
     HDC dc = d->hDC; RECT r = d->rcItem; if (d->itemID >= g_sources.size()) { FillRect(dc, &r, g_surface_brush); return; } const AssetSource& s = g_sources[d->itemID];
     HBRUSH b = CreateSolidBrush(d->itemState & ODS_SELECTED ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); SetBkMode(dc, TRANSPARENT); SelectObject(dc, g_font); r.left += S(10); r.right -= S(10);
     SetTextColor(dc, s.lost ? g_p.muted : g_p.text); DrawTextW(dc, widen(s.version).c_str(), -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    SetTextColor(dc, s.lost ? g_p.bad : g_p.muted); DrawTextW(dc, s.lost ? L"APK not found" : (std::to_wstring(s.assets.size()) + (s.assets.size() == 1 ? L" asset" : L" assets")).c_str(), -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SetTextColor(dc, s.lost ? g_p.bad : g_p.muted); DrawTextW(dc, s.lost ? L"未找到 APK" : (std::to_wstring(s.assets.size()) + L" 项资源").c_str(), -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
 void draw_asset_row(const DRAWITEMSTRUCT* d) {   // the name on the left, the version in use on the right
     HDC dc = d->hDC; RECT r = d->rcItem; if (d->itemID >= g_asset_rows.size()) { FillRect(dc, &r, g_surface_brush); return; }
     const AssetRow& row = g_asset_rows[d->itemID]; const bool head = row.asset < 0, on = d->itemState & ODS_SELECTED; HBRUSH b = CreateSolidBrush(on ? g_p.hot : g_p.surface); FillRect(dc, &r, b); DeleteObject(b); SetBkMode(dc, TRANSPARENT);
-    RECT t{r.left + S(head ? 10 : 24), r.top, r.right - S(34), r.bottom}; SelectObject(dc, head ? g_bold : g_font); SetTextColor(dc, g_p.text); DrawTextW(dc, widen(head ? row.category : g_kinds[size_t(row.asset)].name).c_str(), -1, &t, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    std::string now; if (!head) { const AssetKind& a = g_kinds[size_t(row.asset)]; now = version_in_use(g_sources, g_assets, a); SelectObject(dc, g_font); SetTextColor(dc, now.empty() ? g_p.muted : g_p.accent); if (now.empty()) now = a.ours ? "Current game" : "APK not found"; if (const OwnIcon* o = a.id == kIcon ? own_icon_in_use(g_assets) : nullptr) { now = o->name; SetTextColor(dc, g_p.accent); }
-        if (a.id == kLoading) { if (auto i = g_assets.find(kLoading); i != g_assets.end() && i->second == kOwnImage) { now = "Your image"; SetTextColor(dc, g_p.accent); } } } else { now = "Change all"; SelectObject(dc, g_font); SetTextColor(dc, g_p.muted); }
+    RECT t{r.left + S(head ? 10 : 24), r.top, r.right - S(34), r.bottom}; SelectObject(dc, head ? g_bold : g_font); SetTextColor(dc, g_p.text); DrawTextW(dc, (head ? category_name(row.category) : widen(g_kinds[size_t(row.asset)].name)).c_str(), -1, &t, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    std::string now; if (!head) { const AssetKind& a = g_kinds[size_t(row.asset)]; now = version_in_use(g_sources, g_assets, a); SelectObject(dc, g_font); SetTextColor(dc, now.empty() ? g_p.muted : g_p.accent); if (now.empty()) now = a.ours ? "当前游戏" : "未找到 APK"; if (const OwnIcon* o = a.id == kIcon ? own_icon_in_use(g_assets) : nullptr) { now = o->name; SetTextColor(dc, g_p.accent); }
+        if (a.id == kLoading) { if (auto i = g_assets.find(kLoading); i != g_assets.end() && i->second == kOwnImage) { now = "你的图片"; SetTextColor(dc, g_p.accent); } } } else { now = "全部更改"; SelectObject(dc, g_font); SetTextColor(dc, g_p.muted); }
     DrawTextW(dc, widen(now).c_str(), -1, &t, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     HPEN p = CreatePen(PS_SOLID, std::max(1, S(1)), g_p.muted); HGDIOBJ o = SelectObject(dc, p); const int x = r.right - S(22), y = (r.top + r.bottom) / 2 - S(2); MoveToEx(dc, x, y, nullptr); LineTo(dc, x + S(4), y + S(4)); LineTo(dc, x + S(9), y - S(1)); SelectObject(dc, o); DeleteObject(p);
 }
 void choose_loading_image() {
-    wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrTitle = L"Choose a loading screen picture";
+    wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrTitle = L"选择加载画面图片";
     o.lpstrFilter = L"Pictures (*.png;*.jpg;*.jpeg;*.webp)\0*.png;*.jpg;*.jpeg;*.webp\0"; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR; if (!GetOpenFileNameW(&o)) return;
-    std::string error; if (!keep_own_loading(g_layout, file, error)) { MessageBoxW(g_win, widen("The picture could not be used: " + error + ".").c_str(), L"Loading screen", MB_ICONWARNING); return; }
+    std::string error; if (!keep_own_loading(g_layout, file, error)) { MessageBoxW(g_win, widen("无法使用该图片：" + error + "。").c_str(), L"加载画面", MB_ICONWARNING); return; }
     g_assets[kLoading] = kOwnImage; save_assets_ui(); InvalidateRect(GetDlgItem(g_win, kAssetPicks), nullptr, FALSE);
 }
 void pick_version(int at) {   // a menu with the versions there are; a category's line changes everything in it
@@ -491,11 +492,11 @@ void pick_version(int at) {   // a menu with the versions there are; a category'
     bool ours = false; for (auto& k : g_kinds) if (std::find(ids.begin(), ids.end(), k.id) != ids.end()) { in_use.insert((k.id == kIcon && own_icon_in_use(g_assets)) || (k.id == kLoading && g_assets[kLoading] == kOwnImage) ? g_assets[k.id] : version_in_use(g_sources, g_assets, k)); ours |= k.ours; }
     HMENU menu = CreatePopupMenu(); auto add = [&](size_t n, const std::string& text, const std::string& v) { AppendMenuW(menu, MF_STRING | (in_use.size() == 1 && in_use.count(v) ? MF_CHECKED : 0), n, widen(text).c_str()); };
     const bool loading = row.asset >= 0 && ids[0] == kLoading;
-    if (ours) add(1, "Current game", ""); for (size_t i = 0; i < versions.size(); i++) add(i + 2, versions[i], versions[i]);
+    if (ours) add(1, "当前游戏", ""); for (size_t i = 0; i < versions.size(); i++) add(i + 2, versions[i], versions[i]);
     if (row.asset >= 0 && ids[0] == kIcon) { AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); for (size_t i = 0; i < own_icons().size(); i++) add(500 + i, own_icons()[i].name, "own:" + own_icons()[i].id); }   // the others it brings
-    if (loading) { AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); add(600, "Choose image...", kOwnImage); }
+    if (loading) { AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); add(600, "选择图片…", kOwnImage); }
     std::string unnamed; if (row.asset >= 0) for (auto& s : g_sources) for (auto& k : s.looks) if (k.id == ids[0] && !k.named) unnamed = s.version;
-    if (!unnamed.empty()) { HMENU names = CreatePopupMenu(); for (size_t i = 1; i < known_city_names().size(); i++) AppendMenuW(names, MF_STRING, 1000 + i, widen(known_city_names()[i]).c_str()); AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); AppendMenuW(menu, MF_POPUP, UINT_PTR(names), L"This is"); }   // a theme that could not be told
+    if (!unnamed.empty()) { HMENU names = CreatePopupMenu(); for (size_t i = 1; i < known_city_names().size(); i++) AppendMenuW(names, MF_STRING, 1000 + i, widen(known_city_names()[i]).c_str()); AppendMenuW(menu, MF_SEPARATOR, 0, nullptr); AppendMenuW(menu, MF_POPUP, UINT_PTR(names), L"这是"); }   // a theme that could not be told
     RECT r{}; SendMessageW(picks, LB_GETITEMRECT, WPARAM(at), LPARAM(&r)); POINT pt{r.right, r.bottom}; ClientToScreen(picks, &pt); const int chose = int(TrackPopupMenu(menu, TPM_RIGHTALIGN | TPM_TOPALIGN | TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, g_win, nullptr)); DestroyMenu(menu); if (!chose) return;
     if (chose == 600) { choose_loading_image(); return; }
     if (chose >= 1000) { g_assets[kNameOf + unnamed] = known_city_names()[size_t(chose - 1000)]; if (auto c = g_assets.find(kCityAsset); c != g_assets.end() && c->second == ids[0]) g_assets.erase(c); save_assets_ui(); show_assets(); return; }
@@ -508,16 +509,16 @@ LRESULT CALLBACK picks_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DW
     if (msg == WM_GETDLGCODE && wp == VK_RETURN) return DLGC_WANTALLKEYS; if (msg == WM_KEYDOWN && (wp == VK_RETURN || wp == VK_SPACE)) { pick_version(int(SendMessageW(h, LB_GETCURSEL, 0, 0))); return 0; }
     return DefSubclassProc(h, msg, wp, lp);
 }
-const wchar_t* const kApkFilter = L"APK files (*.apk;*.apkm;*.xapk;*.apks)\0*.apk;*.apkm;*.xapk;*.apks\0All files\0*.*\0";
+const wchar_t* const kApkFilter = L"APK 文件 (*.apk;*.apkm;*.xapk;*.apks)\0*.apk;*.apkm;*.xapk;*.apks\0所有文件\0*.*\0";
 void read_apks(const std::vector<std::pair<std::filesystem::path, std::string>>& list) {   // each with the version it has to be, or ""
     if (g_importing || list.empty()) return; g_importing = true; g_import_error.clear(); show_assets();
     std::thread([list] {
-        std::string errors; for (size_t i = 0; i < list.size(); i++) { std::string version, err; const std::string count = list.size() > 1 ? std::to_string(i + 1) + " of " + std::to_string(list.size()) + ": " : "";
+        std::string errors; for (size_t i = 0; i < list.size(); i++) { std::string version, err; const std::string count = list.size() > 1 ? std::to_string(i + 1) + "/" + std::to_string(list.size()) + "：" : "";
             if (!import_assets(g_layout, list[i].first, list[i].second, [&](const std::string& s, double f) { { std::lock_guard<std::mutex> l(g_step_mu); g_import_step = count + s + "   " + std::to_string(int(f * 100)) + "%"; } PostMessageW(g_win, WM_ASSETS_PROGRESS, 0, 0); }, version, err)) errors += (errors.empty() ? "" : "\n\n") + narrow(list[i].first.filename().wstring()) + "\n" + err + "."; }
         g_import_error = errors; PostMessageW(g_win, WM_ASSETS_DONE, 0, 0); }).detach();
 }
 void add_assets_ui() {   // one or more at a time
-    std::vector<wchar_t> files(32768, 0); OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = files.data(); o.nMaxFile = DWORD(files.size()); o.lpstrTitle = L"Choose APKs of other versions";
+    std::vector<wchar_t> files(32768, 0); OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = files.data(); o.nMaxFile = DWORD(files.size()); o.lpstrTitle = L"选择其他版本的 APK";
     o.lpstrFilter = kApkFilter; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_EXPLORER | OFN_NOCHANGEDIR; if (!GetOpenFileNameW(&o)) return;
     std::vector<std::filesystem::path> list; const std::wstring first = files.data(); for (const wchar_t* p = files.data() + first.size() + 1; *p; p += std::wcslen(p) + 1) list.push_back(std::filesystem::path(first) / p); if (list.empty()) list.push_back(first);   // a folder and names, or one full path
     std::vector<std::pair<std::filesystem::path, std::string>> jobs; for (auto& f : list) jobs.push_back({f, ""}); read_apks(jobs);
@@ -525,15 +526,15 @@ void add_assets_ui() {   // one or more at a time
 void reload_assets_ui() {   // reads the APKs again; for one that is gone, asks where it is now
     const int i = chosen_source(); if (i < 0) return; std::vector<std::pair<std::filesystem::path, std::string>> jobs;
     if (g_sources[size_t(i)].lost) {
-        wchar_t file[32768] = L""; const std::wstring title = L"Where is the APK of version " + widen(g_sources[size_t(i)].version) + L"?"; OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = DWORD(std::size(file)); o.lpstrTitle = title.c_str(); o.lpstrFilter = kApkFilter; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+        wchar_t file[32768] = L""; const std::wstring title = L"版本 " + widen(g_sources[size_t(i)].version) + L" 的 APK 在哪里？"; OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = DWORD(std::size(file)); o.lpstrTitle = title.c_str(); o.lpstrFilter = kApkFilter; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
         if (!GetOpenFileNameW(&o)) return; jobs.push_back({file, g_sources[size_t(i)].version});
     } else for (auto& s : g_sources) if (!s.lost) jobs.push_back({s.apk, s.version});
     read_apks(jobs);
 }
 void remove_assets_ui() {
     const int i = chosen_source(); if (i < 0) return; const std::string v = g_sources[size_t(i)].version;
-    if (MessageBoxW(g_win, widen("Remove the assets of version " + v + "?\n\nWhatever uses them goes back to the current game's look.").c_str(), L"Remove assets", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
-    std::string e; if (!remove_assets(g_layout, v, e)) MessageBoxW(g_win, widen("They could not be removed: " + e).c_str(), L"Remove assets", MB_ICONWARNING); show_assets(); save_asset_choices(g_layout, g_assets, e);
+    if (MessageBoxW(g_win, widen("移除版本 " + v + " 的资源？\n\n使用它们的项目会恢复为当前游戏的外观。").c_str(), L"移除资源", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    std::string e; if (!remove_assets(g_layout, v, e)) MessageBoxW(g_win, widen("无法移除：" + e).c_str(), L"移除资源", MB_ICONWARNING); show_assets(); save_asset_choices(g_layout, g_assets, e);
 }
 
 // True when the file now holds a complete new text (the game replaces these files while the launcher looks at them; a missing, empty or cut-off file is ignored until it is whole).
@@ -591,7 +592,7 @@ HANDLE g_game = nullptr; DWORD g_game_pid = 0; ULONGLONG g_stop_asked = 0;
 bool game_running() { if (!g_game) return false; if (WaitForSingleObject(g_game, 0) == WAIT_TIMEOUT) return true; CloseHandle(g_game); g_game = nullptr; return false; }
 void update_play() {   // one game at a time: while it runs the big button stops it
     static int last = -1; int now = game_running() ? 1 : 0; if (now == last) return; last = now;
-    SetWindowTextW(g_play, now ? L"Stop game" : L"Play"); EnableWindow(g_play, now || (g_ready && !g_busy)); EnableWindow(g_install, !now && !g_busy); InvalidateRect(g_play, nullptr, FALSE);
+    SetWindowTextW(g_play, now ? L"停止游戏" : L"开始游戏"); EnableWindow(g_play, now || (g_ready && !g_busy)); EnableWindow(g_install, !now && !g_busy); InvalidateRect(g_play, nullptr, FALSE);
 }
 void stop_game() {   // ask the game window to close (it saves as it goes); end it if it has not closed a few seconds later
     if (!game_running()) return; g_stop_asked = GetTickCount64();
@@ -599,11 +600,11 @@ void stop_game() {   // ask the game window to close (it saves as it goes); end 
 }
 void play() {
     if (game_running()) { stop_game(); return; }
-    if (g_importing && std::any_of(g_sources.begin(), g_sources.end(), [](auto& s) { return s.old && !s.lost; })) { MessageBoxW(g_win, L"The APKs of your assets are still being read. That takes about a minute; the Assets tab shows how far it is.", L"Play", MB_ICONINFORMATION); return; }
+    if (g_importing && std::any_of(g_sources.begin(), g_sources.end(), [](auto& s) { return s.old && !s.lost; })) { MessageBoxW(g_win, L"仍在读取你的资源 APK，大约需要一分钟；“资源”标签页会显示进度。", L"开始游戏", MB_ICONINFORMATION); return; }
     read_controls(); const bool plan = g_events.any() || g_set.purchases != "off"; if (std::error_code none; plan && !std::filesystem::exists(events_file(g_layout), none)) save_events_ui();   // the shop's extras are on from the start
     std::filesystem::path swapped; std::string wrong; g_assets = load_asset_choices(g_layout);
     { const HCURSOR before = SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32514))); const bool ok = build_assets(g_layout, g_assets, g_gfx.widescreen && g_gfx.widescreen_patches, swapped, wrong); SetCursor(before);   // a moment, and only after a change
-      if (!ok) MessageBoxW(g_win, widen("The game starts with its own looks, because the chosen assets could not be used: " + wrong + ".").c_str(), L"Assets", MB_ICONWARNING); }
+      if (!ok) MessageBoxW(g_win, widen("游戏将以自身的外观启动，因为无法使用所选资源：" + wrong + "。").c_str(), L"资源", MB_ICONWARNING); }
     std::filesystem::path icon = picture_in_use(g_layout, kIcon), loading = picture_in_use(g_layout, kLoading); if (icon.empty()) icon = ensure_icon(); WindowSize ws = window_size(g_gfx); std::wstring exe = g_layout.player_exe().wstring();
     std::wstring cmd = L"\"" + exe + L"\" --libs \"" + (g_layout.libs() / "arm64-v8a").wstring() + L"\" --data \"" + g_layout.data().wstring() + L"\" --user \"" + g_layout.saves().wstring() +
         L"\" --cache \"" + g_layout.cache().wstring() + L"\" --apk \"" + g_layout.apk().wstring() + (swapped.empty() ? L"" : L"\" --assets \"" + swapped.wstring()) + L"\" --log \"" + (g_layout.logs() / "player.log").wstring() + L"\" --backend " + widen(g_gfx.api) +
@@ -615,15 +616,15 @@ void play() {
     { const std::filesystem::path flag = g_layout.settings() / "restart.flag"; std::error_code none; std::filesystem::remove(flag, none); cmd += L" --restart-flag \"" + flag.wstring() + L"\""; }   // the game asks for a restart by writing this file (its Settings page, after a graphics change)   // the game's Settings page shares this choice with the launcher
     { std::error_code none; std::filesystem::remove(g_layout.cache() / L"before-cheats.zip", none); }   // left by builds that backed up for the debug menu
     STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"Could not start the game window (runtime\\GoldRun.exe).", L"Gold Run: Unleashed", MB_ICONERROR); return; }
+    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, g_layout.runtime().c_str(), &si, &pi)) { MessageBoxW(g_win, L"无法启动游戏窗口 (runtime\\GoldRun.exe)。", L"Gold Run: Unleashed", MB_ICONERROR); return; }
     CloseHandle(pi.hThread); g_game = pi.hProcess; g_game_pid = pi.dwProcessId; g_stop_asked = 0; update_play();
 }
 
 void start_install() {
     wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = g_win; o.lpstrFile = file; o.nMaxFile = MAX_PATH;
-    o.lpstrFilter = L"APK bundles (*.apkm;*.xapk;*.apks;*.apk)\0*.apkm;*.xapk;*.apks;*.apk\0All files\0*.*\0"; o.lpstrTitle = L"Choose your Talking Tom Gold Run APK"; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
+    o.lpstrFilter = L"APK 安装包 (*.apkm;*.xapk;*.apks;*.apk)\0*.apkm;*.xapk;*.apks;*.apk\0所有文件\0*.*\0"; o.lpstrTitle = L"选择你的《汤姆猫跑酷》APK"; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST;
     if (!GetOpenFileNameW(&o)) return;
-    g_busy = true; { std::lock_guard<std::mutex> l(g_step_mu); g_step = "Starting"; } refresh_status(); ShowWindow(g_progress, SW_SHOW); SendMessageW(g_progress, PBM_SETPOS, 0, 0);
+    g_busy = true; { std::lock_guard<std::mutex> l(g_step_mu); g_step = "正在开始"; } refresh_status(); ShowWindow(g_progress, SW_SHOW); SendMessageW(g_progress, PBM_SETPOS, 0, 0);
     std::filesystem::path src = file;
     std::thread([src] {
         std::string err; bool ok = install_game(g_layout, src, [](const std::string& s, double f) {
@@ -634,36 +635,36 @@ void start_install() {
 // ---- save backups
 bool saves_free(HWND owner) {   // the game keeps its save in memory and writes it as it goes, so it must be closed (also one that an earlier launcher started)
     if (!game_running() && !FindWindowW(L"GoldRunUnleashedWindow", nullptr)) return true;
-    MessageBoxW(owner, L"Close the game first, then try again.", L"Gold Run: Unleashed", MB_ICONINFORMATION); return false;
+    MessageBoxW(owner, L"请先关闭游戏，然后重试。", L"Gold Run: Unleashed", MB_ICONINFORMATION); return false;
 }
 void export_saves_ui(HWND owner) {
     if (!saves_free(owner)) return;
-    if (!has_saves(g_layout)) { MessageBoxW(owner, L"There are no saves yet. Play the game first.", L"Export saves", MB_ICONINFORMATION); return; }
-    wchar_t file[MAX_PATH]; swprintf(file, MAX_PATH, L"Gold Run saves %ls.zip", time_now(L"%04d-%02d-%02d").c_str());
-    OPENFILENAMEW o{sizeof o}; o.hwndOwner = owner; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Save backup (*.zip)\0*.zip\0"; o.lpstrDefExt = L"zip"; o.lpstrTitle = L"Export saves"; o.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    if (!has_saves(g_layout)) { MessageBoxW(owner, L"还没有存档。请先运行一下游戏。", L"导出存档", MB_ICONINFORMATION); return; }
+    wchar_t file[MAX_PATH]; swprintf(file, MAX_PATH, L"Gold Run 存档 %ls.zip", time_now(L"%04d-%02d-%02d").c_str());
+    OPENFILENAMEW o{sizeof o}; o.hwndOwner = owner; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"存档备份 (*.zip)\0*.zip\0"; o.lpstrDefExt = L"zip"; o.lpstrTitle = L"导出存档"; o.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
     if (!GetSaveFileNameW(&o)) return;
-    std::string err; if (export_saves(g_layout, file, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), err)) MessageBoxW(owner, (std::wstring(L"Your saves were exported to\n\n") + file).c_str(), L"Export saves", MB_ICONINFORMATION);
-    else MessageBoxW(owner, widen(err).c_str(), L"Could not export", MB_ICONERROR);
+    std::string err; if (export_saves(g_layout, file, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), err)) MessageBoxW(owner, (std::wstring(L"存档已导出到\n\n") + file).c_str(), L"导出存档", MB_ICONINFORMATION);
+    else MessageBoxW(owner, widen(err).c_str(), L"无法导出", MB_ICONERROR);
 }
 void import_saves_ui(HWND owner) {
     if (!saves_free(owner)) return;
-    wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = owner; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"Save backup (*.zip)\0*.zip\0"; o.lpstrTitle = L"Import saves"; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    wchar_t file[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = owner; o.lpstrFile = file; o.nMaxFile = MAX_PATH; o.lpstrFilter = L"存档备份 (*.zip)\0*.zip\0"; o.lpstrTitle = L"导入存档"; o.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
     if (!GetOpenFileNameW(&o)) return;
-    BackupInfo info; std::string err; if (!check_backup(file, info, err)) { MessageBoxW(owner, widen(err).c_str(), L"Could not import", MB_ICONERROR); return; }
-    const bool replaces = has_saves(g_layout); std::wstring ask = L"Import the saves from this backup?";
-    if (!info.created.empty()) ask += L"\n\nMade on " + widen(info.created) + L".";
-    if (info.game_version != supported_build().version) ask += L"\n\nIt comes from a different game version (" + widen(info.game_version) + L"), so it may not work properly.";
-    if (replaces) ask += L"\n\nThis replaces your current progress. A copy of it goes into the backups folder first, so you can go back.";
-    if (MessageBoxW(owner, ask.c_str(), L"Import saves", MB_OKCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2) != IDOK || !saves_free(owner)) return;
-    const std::filesystem::path copy = g_layout.backups() / (L"Before import " + time_now(L"%04d-%02d-%02d %02d-%02d-%02d") + L".zip");
-    if (!import_saves(g_layout, file, copy, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), err)) { MessageBoxW(owner, widen(err).c_str(), L"Could not import", MB_ICONERROR); return; }
-    MessageBoxW(owner, replaces ? (L"Your saves were imported. The previous ones were kept in\n\n" + copy.wstring()).c_str() : L"Your saves were imported.", L"Import saves", MB_ICONINFORMATION);
+    BackupInfo info; std::string err; if (!check_backup(file, info, err)) { MessageBoxW(owner, widen(err).c_str(), L"无法导入", MB_ICONERROR); return; }
+    const bool replaces = has_saves(g_layout); std::wstring ask = L"要从此备份导入存档吗？";
+    if (!info.created.empty()) ask += L"\n\n创建于 " + widen(info.created) + L"。";
+    if (info.game_version != supported_build().version) ask += L"\n\n它来自不同的游戏版本（" + widen(info.game_version) + L"），可能无法正常工作。";
+    if (replaces) ask += L"\n\n这会替换你当前的进度。原进度会先复制到备份文件夹，方便你随时恢复。";
+    if (MessageBoxW(owner, ask.c_str(), L"导入存档", MB_OKCANCEL | MB_ICONQUESTION | MB_DEFBUTTON2) != IDOK || !saves_free(owner)) return;
+    const std::filesystem::path copy = g_layout.backups() / (L"导入前 " + time_now(L"%04d-%02d-%02d %02d-%02d-%02d") + L".zip");
+    if (!import_saves(g_layout, file, copy, narrow(time_now(L"%04d-%02d-%02d %02d:%02d")), err)) { MessageBoxW(owner, widen(err).c_str(), L"无法导入", MB_ICONERROR); return; }
+    MessageBoxW(owner, replaces ? (L"存档已导入。之前的存档保存在\n\n" + copy.wstring()).c_str() : L"存档已导入。", L"导入存档", MB_ICONINFORMATION);
 }
 
 void controls_ui() {
     const std::filesystem::path file = g_layout.settings() / "controls.json"; gru_controls::Controls c = gru_controls::load(file);
     if (!edit_controls(window_look(), c)) return;
-    std::string error; if (!gru_controls::save(file, c, error)) MessageBoxW(g_win, widen("The controls could not be saved: " + error + ".").c_str(), L"Controls", MB_ICONWARNING);
+    std::string error; if (!gru_controls::save(file, c, error)) MessageBoxW(g_win, widen("无法保存按键设置：" + error + "。").c_str(), L"按键设置", MB_ICONWARNING);
 }
 void backups_ui() { show_backups(window_look(), g_layout, {saves_free, export_saves_ui, import_saves_ui}); }
 
@@ -674,7 +675,7 @@ void load_banner() {
 
 void make_mod() {
     NewMod m{text_of(kModId), text_of(kName), text_of(kAuthor), text_of(kDescription)}; std::filesystem::path out; std::string err;
-    if (create_mod_template(g_layout, m, out, err)) { SetWindowTextW(g_create_result, (L"Created " + out.wstring()).c_str()); refresh_mods(); ShellExecuteW(g_win, L"open", out.c_str(), nullptr, nullptr, SW_SHOW); }
+    if (create_mod_template(g_layout, m, out, err)) { SetWindowTextW(g_create_result, (L"已创建 " + out.wstring()).c_str()); refresh_mods(); ShellExecuteW(g_win, L"open", out.c_str(), nullptr, nullptr, SW_SHOW); }
     else SetWindowTextW(g_create_result, widen(err).c_str());
 }
 
@@ -752,7 +753,7 @@ LRESULT CALLBACK popup_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_DRAWITEM: draw_button(reinterpret_cast<DRAWITEMSTRUCT*>(lp)); return TRUE;
         case WM_COMMAND: {
             int id = LOWORD(wp);
-            if (id == kPopInstall) { close_popup(); if (g_layout.installed) { if (game_running()) MessageBoxW(g_win, L"Close the game first, then press Update now.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else begin_update_download(); } else ShellExecuteW(g_win, L"open", widen(g_update.page_url).c_str(), nullptr, nullptr, SW_SHOW); }
+            if (id == kPopInstall) { close_popup(); if (g_layout.installed) { if (game_running()) MessageBoxW(g_win, L"请先关闭游戏，然后按“立即更新”。", L"Gold Run: Unleashed", MB_ICONINFORMATION); else begin_update_download(); } else ShellExecuteW(g_win, L"open", widen(g_update.page_url).c_str(), nullptr, nullptr, SW_SHOW); }
             else if (id == kPopLater) close_popup();
             else if (id == kPopIgnore) { close_popup(); g_set.auto_update = false; if (HWND c = GetDlgItem(g_win, kAutoUpdate)) { SetWindowLongPtrW(c, GWLP_USERDATA, 0); InvalidateRect(c, nullptr, FALSE); } save_all(); }
             return 0; }
@@ -765,16 +766,16 @@ void show_update_popup() {
     static bool registered = false; if (!registered) { registered = true; WNDCLASSW wc{}; wc.lpfnWndProc = popup_proc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"GoldRunUnleashedUpdate"; wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512)); RegisterClassW(&wc); }
     DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN; const int pw = 540, ph = 430; RECT r{0, 0, S(pw), S(ph)}; AdjustWindowRect(&r, style, FALSE);
     RECT wr; GetWindowRect(g_win, &wr); int x = wr.left + ((wr.right - wr.left) - (r.right - r.left)) / 2, y = wr.top + ((wr.bottom - wr.top) - (r.bottom - r.top)) / 2;
-    g_popup = CreateWindowW(L"GoldRunUnleashedUpdate", L"Update available", style, x, std::max(y, 0), r.right - r.left, r.bottom - r.top, g_win, nullptr, GetModuleHandleW(nullptr), nullptr);
+    g_popup = CreateWindowW(L"GoldRunUnleashedUpdate", L"有可用更新", style, x, std::max(y, 0), r.right - r.left, r.bottom - r.top, g_win, nullptr, GetModuleHandleW(nullptr), nullptr);
     auto ctl = [&](const wchar_t* cls, const wchar_t* text, DWORD st, int cx, int cy, int cw, int ch, int id, HFONT f) {
         HWND c = CreateWindowExW(0, cls, text, WS_CHILD | WS_VISIBLE | st, S(cx), S(cy), S(cw), S(ch), g_popup, reinterpret_cast<HMENU>(INT_PTR(id)), GetModuleHandleW(nullptr), nullptr); SendMessageW(c, WM_SETFONT, WPARAM(f), TRUE); return c; };
-    ctl(L"STATIC", L"A new version is available", SS_NOPREFIX, 20, 18, 500, 26, kPopTitle, g_big);
-    ctl(L"STATIC", widen("Version  " + g_update.tag).c_str(), SS_NOPREFIX | SS_ENDELLIPSIS, 20, 54, 500, 20, kPopTitle + 100, g_bold);
-    std::wstring when = popup_date(g_update.published_at); ctl(L"STATIC", (L"Released  " + when + L"        You have  " + widen(g_version)).c_str(), SS_NOPREFIX | SS_ENDELLIPSIS, 20, 76, 500, 20, kPopInfo, g_font);
+    ctl(L"STATIC", L"有新版本可用", SS_NOPREFIX, 20, 18, 500, 26, kPopTitle, g_big);
+    ctl(L"STATIC", widen("版本  " + g_update.tag).c_str(), SS_NOPREFIX | SS_ENDELLIPSIS, 20, 54, 500, 20, kPopTitle + 100, g_bold);
+    std::wstring when = popup_date(g_update.published_at); ctl(L"STATIC", (L"发布于  " + when + L"        当前版本  " + widen(g_version)).c_str(), SS_NOPREFIX | SS_ENDELLIPSIS, 20, 76, 500, 20, kPopInfo, g_font);
     HWND notes = ctl(L"EDIT", L"", WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 20, 108, 500, 250, kPopNotes, g_font);
     SetWindowTextW(notes, popup_notes(g_update.body).c_str()); SetWindowTheme(notes, g_p.dark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
-    HWND b1 = ctl(L"BUTTON", g_layout.installed ? L"Install update" : L"Open download page", BS_OWNERDRAW | WS_TABSTOP, 20, 374, 160, 38, kPopInstall, g_bold);
-    ctl(L"BUTTON", L"Close for now", BS_OWNERDRAW | WS_TABSTOP, 190, 374, 150, 38, kPopLater, g_font); ctl(L"BUTTON", L"Ignore (turn updates off)", BS_OWNERDRAW | WS_TABSTOP, 350, 374, 170, 38, kPopIgnore, g_font);
+    HWND b1 = ctl(L"BUTTON", g_layout.installed ? L"安装更新" : L"打开下载页面", BS_OWNERDRAW | WS_TABSTOP, 20, 374, 160, 38, kPopInstall, g_bold);
+    ctl(L"BUTTON", L"暂时关闭", BS_OWNERDRAW | WS_TABSTOP, 190, 374, 150, 38, kPopLater, g_font); ctl(L"BUTTON", L"忽略（关闭更新）", BS_OWNERDRAW | WS_TABSTOP, 350, 374, 170, 38, kPopIgnore, g_font);
     using F = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD); static F dwm = reinterpret_cast<F>(GetProcAddress(LoadLibraryW(L"dwmapi.dll"), "DwmSetWindowAttribute")); BOOL d = g_p.dark; if (dwm) dwm(g_popup, 20, &d, sizeof d);
     EnableWindow(g_win, FALSE); ShowWindow(g_popup, SW_SHOW); SetFocus(b1);
 }
@@ -826,11 +827,11 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
             else if (id == kReloadAssets && code == BN_CLICKED) reload_assets_ui();
             else if (id == kAssetList && code == LBN_SELCHANGE) show_reload();
             else if (code == BN_CLICKED && (id == kMainDays || id == kTrackDays || id == kMeowathonDays || id == kRoadDays)) {   // the date and time an event ends
-                SYSTEMTIME t = local_from_ms(picked_end(id)); if (pick_date_time(window_look(), t, [](const SYSTEMTIME& at) { return left_text(ms_from_local(at)); })) { const int64_t ms = ms_from_local(t) / 60000 * 60000; if (ms <= now_ms()) MessageBoxW(g_win, L"That time has already passed.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else { show_end(id, ms); read_events(); } } }
+                SYSTEMTIME t = local_from_ms(picked_end(id)); if (pick_date_time(window_look(), t, [](const SYSTEMTIME& at) { return left_text(ms_from_local(at)); })) { const int64_t ms = ms_from_local(t) / 60000 * 60000; if (ms <= now_ms()) MessageBoxW(g_win, L"该时间已经过去了。", L"Gold Run: Unleashed", MB_ICONINFORMATION); else { show_end(id, ms); read_events(); } } }
             else if (code == BN_CLICKED && id == kDoubleFrom) {   // the times of day Double Up runs between
                 int from = 0, to = 1439; double_up_window(g_du_window, from, to);
-                if (pick_time_window(window_look(), from, to, [](int f, int t) { return f < t ? L"Double Up runs " + widen(double_up_text(f, t).substr(0, 5) + " to " + double_up_text(f, t).substr(6)) + L", every day" : std::wstring(L"It has to end later in the day than it starts"); })) {
-                    if (from >= to) MessageBoxW(g_win, L"It has to end later in the day than it starts.", L"Gold Run: Unleashed", MB_ICONINFORMATION); else { g_du_window = double_up_text(from, to); read_events(); } } }
+                if (pick_time_window(window_look(), from, to, [](int f, int t) { return f < t ? L"双倍奖励每天 " + widen(double_up_text(f, t).substr(0, 5) + " 至 " + double_up_text(f, t).substr(6)) + L" 开放" : std::wstring(L"结束时间必须晚于开始时间"); })) {
+                    if (from >= to) MessageBoxW(g_win, L"结束时间必须晚于开始时间。", L"Gold Run: Unleashed", MB_ICONINFORMATION); else { g_du_window = double_up_text(from, to); read_events(); } } }
             else if (id == kBackups && code == BN_CLICKED) backups_ui();
             else if (id == kControls && code == BN_CLICKED) controls_ui();
             else if (id == kOpenLogs) ShellExecuteW(h, L"open", g_layout.logs().c_str(), nullptr, nullptr, SW_SHOW);
@@ -851,24 +852,24 @@ LRESULT CALLBACK proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_UPDATE_FOUND: {
             g_latest = Latest::No; refresh_version();
             std::unique_ptr<ReleaseInfo> up(reinterpret_cast<ReleaseInfo*>(lp)); g_update = *up; g_update_found = true;
-            SetWindowTextW(g_update_text, widen(g_layout.installed ? "Update available: " + g_update.tag : "Update available: " + g_update.tag + " (download it from the releases page)").c_str());
+            SetWindowTextW(g_update_text, widen(g_layout.installed ? "有可用更新：" + g_update.tag : "有可用更新：" + g_update.tag + "（请到发布页面下载）").c_str());
             bool popup = g_manual_check || !g_popup_shown; g_manual_check = false; refresh_update_ui(); if (popup && !game_running()) show_update_popup();
             return 0; }
-        case WM_UPDATE_PROGRESS: SetWindowTextW(g_update_text, (L"Downloading update " + widen(g_update.tag) + L"... " + std::to_wstring(int(wp)) + L"%").c_str()); return 0;
-        case WM_UPDATE_FAILED: g_updating = false; SetWindowTextW(g_update_text, widen("Update failed: " + g_update_error).c_str()); refresh_update_ui(); return 0;
+        case WM_UPDATE_PROGRESS: SetWindowTextW(g_update_text, (L"正在下载更新 " + widen(g_update.tag) + L"… " + std::to_wstring(int(wp)) + L"%").c_str()); return 0;
+        case WM_UPDATE_FAILED: g_updating = false; SetWindowTextW(g_update_text, widen("更新失败：" + g_update_error).c_str()); refresh_update_ui(); return 0;
         case WM_UPDATE_READY: {
-            SetWindowTextW(g_update_text, L"Installing the update...");
+            SetWindowTextW(g_update_text, L"正在安装更新…");
             std::wstring cmd = L"\"" + g_setup.wstring() + L"\" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS";
             STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{};
             if (CreateProcessW(g_setup.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi)) { CloseHandle(pi.hThread); CloseHandle(pi.hProcess); SendMessageW(h, WM_CLOSE, 0, 0); }
-            else { g_updating = false; SetWindowTextW(g_update_text, L"The update could not be started."); refresh_update_ui(); }
+            else { g_updating = false; SetWindowTextW(g_update_text, L"无法启动更新。"); refresh_update_ui(); }
             return 0; }
         case WM_ASSETS_PROGRESS: { std::lock_guard<std::mutex> l(g_step_mu); if (g_importing) SetDlgItemTextW(h, kAssetNote, widen(g_import_step).c_str()); return 0; }
-        case WM_ASSETS_DONE: g_importing = false; show_assets(); if (!g_import_error.empty()) MessageBoxW(h, widen("Could not be added:\n\n" + g_import_error).c_str(), L"Add APK", MB_ICONWARNING); return 0;
+        case WM_ASSETS_DONE: g_importing = false; show_assets(); if (!g_import_error.empty()) MessageBoxW(h, widen("无法添加：\n\n" + g_import_error).c_str(), L"添加 APK", MB_ICONWARNING); return 0;
         case WM_INSTALL_PROGRESS: SendMessageW(g_progress, PBM_SETPOS, wp, 0); refresh_status(); return 0;
         case WM_INSTALL_DONE:
             g_busy = false; ShowWindow(g_progress, SW_HIDE); refresh_status();
-            if (!wp) MessageBoxW(h, widen(g_install_error).c_str(), L"Could not install", MB_ICONERROR);
+            if (!wp) MessageBoxW(h, widen(g_install_error).c_str(), L"安装失败", MB_ICONERROR);
             return 0;
         case WM_CLOSE: {
             RECT wr; if (GetWindowRect(h, &wr)) { g_set.window_x = wr.left; g_set.window_y = wr.top; } g_set.last_tab = g_tab; read_controls(); DestroyWindow(h); return 0; }
@@ -883,7 +884,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH); g_layout.program = std::filesystem::path(exe).parent_path(); g_layout.root = g_layout.program;
     if (std::filesystem::exists(g_layout.program / "GoldRunUnleashed.install")) {   // set up by the installer: the program lives in its own folder and the player's data in local app data
         const wchar_t* la = _wgetenv(L"LOCALAPPDATA"); if (la && *la) { g_layout.root = std::filesystem::path(la) / "Gold Run Unleashed"; g_layout.installed = true; } }
-    std::string err; if (!g_layout.create(err)) { MessageBoxW(nullptr, widen("This folder is not writable. Move Gold Run: Unleashed somewhere you can write to.\n\n" + err).c_str(), L"Gold Run: Unleashed", MB_ICONERROR); return 1; }
+    std::string err; if (!g_layout.create(err)) { MessageBoxW(nullptr, widen("此文件夹不可写。请将 Gold Run: Unleashed 移到有写入权限的位置。\n\n" + err).c_str(), L"Gold Run: Unleashed", MB_ICONERROR); return 1; }
     INITCOMMONCONTROLSEX icc{sizeof icc, ICC_PROGRESS_CLASS | ICC_STANDARD_CLASSES | ICC_BAR_CLASSES | ICC_DATE_CLASSES}; InitCommonControlsEx(&icc);
     g_font = font(10, FW_NORMAL); g_bold = font(10, FW_SEMIBOLD); g_big = font(13, FW_SEMIBOLD); g_small = font(8, FW_SEMIBOLD);
     g_gfx = load_graphics(g_layout); g_audio = load_audio(g_layout); g_set = load_launcher(g_layout); g_events = load_events(g_layout); load_banner(); g_p = make_palette(g_set.theme, g_set.accent);
@@ -893,7 +894,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     DWORD style = g_style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN; RECT r{0, 0, S(W), S(H)}; AdjustWindowRect(&r, style, FALSE);
     g_win = CreateWindowW(wc.lpszClassName, L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
 
-    const wchar_t* names[] = {L"Home", L"Options", L"Patches", L"Events", L"Assets", L"Mods", L"Creator"};   // tabs
+    const wchar_t* names[] = {L"主页", L"选项", L"补丁", L"活动", L"资源", L"模组", L"创建器"};   // tabs
     for (int i = 0; i < (kShowUnfinished ? 7 : 5); i++) button(-1, names[i], M + i * 96, kHeader, 92, kTabs, kTabHome + i);
     const int y = kTop, cw = W - 2 * M;
 
@@ -901,111 +902,111 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int show) {
     g_status = make(0, L"STATIC", L"", SS_NOPREFIX, M, y, cw, 26, kStatus, g_big);
     g_detail = make(0, L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS, M, y + 30, cw, 20, kDetail);
     g_progress = make(-1, PROGRESS_CLASSW, L"", PBS_SMOOTH, M, y + 58, cw, 5, kProgress); ShowWindow(g_progress, SW_HIDE); SetWindowTheme(g_progress, L"", L"");
-    g_play = button(0, L"Play", M, y + 76, cw, 56, kPlay);
-    g_install = button(0, L"Choose APK", M, y + 148, 170, 32, kInstall);
-    button(0, L"Open game folder", M + 182, y + 148, 150, 32, kOpenFolder); button(0, L"Open logs", M + 344, y + 148, 110, 32, kOpenLogs);
-    button(0, L"Save backups", M, y + 188, 170, 32, kBackups);
-    label(0, L"Your APK and saves stay on this computer. Nothing is uploaded.", M, y + 236, cw - 130, kDetail);
-    make(0, L"STATIC", L"Join our Discord", SS_NOTIFY | SS_RIGHT | SS_NOPREFIX, M + cw - 120, y + 240, 120, 18, kInvite);
-    g_update_text = label(0, L"", M, y + 272, cw - 160, kUpdateText); g_update_btn = button(0, g_layout.installed ? L"Update now" : L"Open download page", M + cw - 150, y + 266, 150, 32, kUpdate);
+    g_play = button(0, L"开始游戏", M, y + 76, cw, 56, kPlay);
+    g_install = button(0, L"选择 APK", M, y + 148, 170, 32, kInstall);
+    button(0, L"打开游戏文件夹", M + 182, y + 148, 150, 32, kOpenFolder); button(0, L"打开日志", M + 344, y + 148, 110, 32, kOpenLogs);
+    button(0, L"存档备份", M, y + 188, 170, 32, kBackups);
+    label(0, L"你的 APK 和存档都保存在本机，不会上传任何内容。", M, y + 236, cw - 130, kDetail);
+    make(0, L"STATIC", L"加入我们的 Discord", SS_NOTIFY | SS_RIGHT | SS_NOPREFIX, M + cw - 120, y + 240, 120, 18, kInvite);
+    g_update_text = label(0, L"", M, y + 272, cw - 160, kUpdateText); g_update_btn = button(0, g_layout.installed ? L"立即更新" : L"打开下载页面", M + cw - 150, y + 266, 150, 32, kUpdate);
     ShowWindow(g_update_text, SW_HIDE); ShowWindow(g_update_btn, SW_HIDE);
-    g_version_text = label(0, L"", M, y + 310, cw - 170, kVersion); button(0, L"Check for updates", M + cw - 160, y + 306, 160, 30, kCheckUpdate); refresh_version();
+    g_version_text = label(0, L"", M, y + 310, cw - 170, kVersion); button(0, L"检查更新", M + cw - 160, y + 306, 160, 30, kCheckUpdate); refresh_version();
     // Options
     auto find = [](const std::string& v, std::initializer_list<const char*> l) { int i = 0; for (auto* s : l) { if (v == s) return i; i++; } return 0; };
     const int lx = M, rx = M + 318, cb = 108, cwid = 166;
-    heading(1, L"GRAPHICS", lx, y, 270); int gy = y + 26;
-    label(1, L"Graphics API", lx, gy, 104); combo(1, kApi, lx + cb, gy, cwid, {L"Direct3D 11 (ANGLE)", L"OpenGL (native)", L"Vulkan (native)"}, find(g_gfx.api, {"d3d11", "native-opengl", "native-vulkan"})); gy += 34;
-    label(1, L"Window ratio", lx, gy, 104); combo(1, kRatio, lx + cb, gy, cwid, {L"Phone  9:16", L"Tablet  3:4", L"Desktop  16:9", L"Free  (any shape)"}, std::min(int(g_gfx.aspect), 3)); gy += 34;
-    label(1, L"Window size", lx, gy, 104); int si = g_gfx.scale < 0.9 ? 0 : g_gfx.scale < 1.1 ? 1 : g_gfx.scale < 1.4 ? 2 : g_gfx.scale < 1.8 ? 3 : 4;
+    heading(1, L"画面", lx, y, 270); int gy = y + 26;
+    label(1, L"图形 API", lx, gy, 104); combo(1, kApi, lx + cb, gy, cwid, {L"Direct3D 11 (ANGLE)", L"OpenGL（原生）", L"Vulkan（原生）"}, find(g_gfx.api, {"d3d11", "native-opengl", "native-vulkan"})); gy += 34;
+    label(1, L"窗口比例", lx, gy, 104); combo(1, kRatio, lx + cb, gy, cwid, {L"手机  9:16", L"平板  3:4", L"桌面  16:9", L"自由（任意比例）"}, std::min(int(g_gfx.aspect), 3)); gy += 34;
+    label(1, L"窗口大小", lx, gy, 104); int si = g_gfx.scale < 0.9 ? 0 : g_gfx.scale < 1.1 ? 1 : g_gfx.scale < 1.4 ? 2 : g_gfx.scale < 1.8 ? 3 : 4;
     combo(1, kScale, lx + cb, gy, cwid, {L"75%", L"100%", L"125%", L"150%", L"200%"}, si); gy += 34;
-    label(1, L"Window mode", lx, gy, 104); combo(1, kMode, lx + cb, gy, cwid, {L"Windowed", L"Fullscreen (borderless)"}, g_gfx.window_mode == "windowed" ? 0 : 1); gy += 34;
-    label(1, L"Render quality", lx, gy, 104); combo(1, kRender, lx + cb, gy, cwid, {L"Standard  1x", L"Good  1.5x - high", L"Sharp  2x - very high", L"Ultra  3x - extreme"}, g_gfx.render_scale < 1.25 ? 0 : g_gfx.render_scale < 1.75 ? 1 : g_gfx.render_scale < 2.5 ? 2 : 3); gy += 34;
-    label(1, L"Anti-aliasing", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"Off", L"Lite (custom) - low", L"FXAA - medium", L"SMAA - high"}, g_gfx.anti_aliasing == "smaa" ? 3 : g_gfx.anti_aliasing == "fxaa" ? 2 : g_gfx.anti_aliasing == "lite" ? 1 : 0); gy += 36;
+    label(1, L"窗口模式", lx, gy, 104); combo(1, kMode, lx + cb, gy, cwid, {L"窗口化", L"全屏（无边框）"}, g_gfx.window_mode == "windowed" ? 0 : 1); gy += 34;
+    label(1, L"渲染质量", lx, gy, 104); combo(1, kRender, lx + cb, gy, cwid, {L"标准  1x", L"良好  1.5x - 高", L"锐利  2x - 极高", L"极致  3x - 极限"}, g_gfx.render_scale < 1.25 ? 0 : g_gfx.render_scale < 1.75 ? 1 : g_gfx.render_scale < 2.5 ? 2 : 3); gy += 34;
+    label(1, L"抗锯齿", lx, gy, 104); combo(1, kAA, lx + cb, gy, cwid, {L"关闭", L"轻量（自定义）- 低", L"FXAA - 中", L"SMAA - 高"}, g_gfx.anti_aliasing == "smaa" ? 3 : g_gfx.anti_aliasing == "fxaa" ? 2 : g_gfx.anti_aliasing == "lite" ? 1 : 0); gy += 36;
     { static const int caps[] = {30, 60, 90, 120}; int fi = 1, best = 1 << 30;   // the closest listed limit to what is saved (0 = no limit)
       for (int i = 0; i < 4; i++) { int d = std::abs(caps[i] - (g_gfx.frame_limit == 0 ? 120 : g_gfx.frame_limit)); if (d < best) { best = d; fi = i; } }
-      label(1, L"FPS cap", lx, gy, 104); combo(1, kFps, lx + cb, gy, cwid, {L"30 FPS", L"60 FPS (default)", L"90 FPS", L"120 FPS"}, fi); }
-    heading(1, L"AUDIO", lx, y + 280, 270);
-    label(1, L"Music", lx, y + 306, 104); slider(1, kMusicVol, kMusicPct, lx + cb, y + 306, cwid, g_audio.music);
-    label(1, L"Sound effects", lx, y + 340, 104); slider(1, kSfxVol, kSfxPct, lx + cb, y + 340, cwid, g_audio.sfx);
-    heading(1, L"CONTROLS", lx, y + 384, 270); button(1, L"Change keys and buttons...", lx, y + 410, 220, 30, kControls);
+      label(1, L"帧率上限", lx, gy, 104); combo(1, kFps, lx + cb, gy, cwid, {L"30 帧", L"60 帧（默认）", L"90 帧", L"120 帧"}, fi); }
+    heading(1, L"音频", lx, y + 280, 270);
+    label(1, L"音乐", lx, y + 306, 104); slider(1, kMusicVol, kMusicPct, lx + cb, y + 306, cwid, g_audio.music);
+    label(1, L"音效", lx, y + 340, 104); slider(1, kSfxVol, kSfxPct, lx + cb, y + 340, cwid, g_audio.sfx);
+    heading(1, L"按键", lx, y + 384, 270); button(1, L"更改按键与手柄按钮…", lx, y + 410, 220, 30, kControls);
     int oy = y;
-    if (kShowUnfinished) check(1, L"Vertical sync", lx, y + 270, 270, kVsync, g_gfx.vsync);
+    if (kShowUnfinished) check(1, L"垂直同步", lx, y + 270, 270, kVsync, g_gfx.vsync);
     if (kShowUnfinished || kDiscordReady) {
-        heading(1, L"GAME", rx, oy, 270); oy += 26;
-        check(1, L"Show what I'm playing on Discord", rx, oy, 280, kDiscord, g_set.discord_presence); oy += 44;
+        heading(1, L"游戏", rx, oy, 270); oy += 26;
+        check(1, L"在 Discord 上显示我正在玩的游戏", rx, oy, 280, kDiscord, g_set.discord_presence); oy += 44;
     }
-    heading(1, L"APPEARANCE", rx, oy, 270); oy += 26;
-    label(1, L"Theme", rx, oy, 60); combo(1, kTheme, rx + 68, oy, 202, {L"Dark", L"Light", L"Match Windows"}, find(g_set.theme, {"dark", "light", "system"})); oy += 34;
-    label(1, L"Accent", rx, oy, 60); combo(1, kAccent, rx + 68, oy, 202, {L"Blue", L"Teal", L"Green", L"Violet", L"Coral", L"Gold"}, find(g_set.accent, {"blue", "teal", "green", "violet", "coral", "gold"}));
-    oy += 44; heading(1, L"UPDATES", rx, oy, 270); oy += 26;
-    check(1, L"Tell me when an update is out", rx, oy, 280, kAutoUpdate, g_set.auto_update); oy += 34;
-    { std::string cur = update_channel(); label(1, L"Updates from", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"Releases", L"Pre-releases", L"Nightly builds"}, cur == "nightly" ? 2 : cur == "prerelease" ? 1 : 0); oy += 44; }
-    heading(1, L"DIAGNOSTICS", rx, oy, 270); oy += 26;
-    check(1, L"Debug console while playing", rx, oy, 280, kDebug, g_set.debug_console); oy += 30;
-    check(1, L"Debug menu (F1 while playing)", rx, oy, 280, kDebugMenu, g_set.debug_menu);
+    heading(1, L"外观", rx, oy, 270); oy += 26;
+    label(1, L"主题", rx, oy, 60); combo(1, kTheme, rx + 68, oy, 202, {L"深色", L"浅色", L"跟随系统"}, find(g_set.theme, {"dark", "light", "system"})); oy += 34;
+    label(1, L"强调色", rx, oy, 60); combo(1, kAccent, rx + 68, oy, 202, {L"蓝色", L"青色", L"绿色", L"紫色", L"珊瑚", L"金色"}, find(g_set.accent, {"blue", "teal", "green", "violet", "coral", "gold"}));
+    oy += 44; heading(1, L"更新", rx, oy, 270); oy += 26;
+    check(1, L"有更新时通知我", rx, oy, 280, kAutoUpdate, g_set.auto_update); oy += 34;
+    { std::string cur = update_channel(); label(1, L"更新来源", rx, oy, 86); combo(1, kChannel, rx + 94, oy, 176, {L"正式版", L"预发布版", L"每夜构建"}, cur == "nightly" ? 2 : cur == "prerelease" ? 1 : 0); oy += 44; }
+    heading(1, L"诊断", rx, oy, 270); oy += 26;
+    check(1, L"游戏时显示调试控制台", rx, oy, 280, kDebug, g_set.debug_console); oy += 30;
+    check(1, L"调试菜单（游戏时按 F1）", rx, oy, 280, kDebugMenu, g_set.debug_menu);
     // Patches
-    heading(2, L"WIDESCREEN", M, y, 300);
-    check(2, L"Allow Widescreen", M, y + 26, 300, kWide, g_gfx.widescreen);
-    check(2, L"Widescreen Patches (experimental)", M, y + 56, 300, kWidePatches, g_gfx.widescreen_patches); sync_widescreen();
-    heading(2, L"ADS AND PURCHASES", M, y + 106, 400);
-    label(2, L"Watching an ad", M, y + 132, 124); combo(2, kAds, M + 132, y + 132, 220, {L"Instant", L"Ask", L"Offline"}, find(g_set.ads, {"give", "ask", "off"}));
-    label(2, L"Buying something", M, y + 166, 124); combo(2, kPurchases, M + 132, y + 166, 220, {L"Instant", L"Ask", L"Offline"}, find(g_set.purchases, {"give", "ask", "off"}));
-    label(2, L"Show in the shop", M, y + 204, 124);
+    heading(2, L"宽屏", M, y, 300);
+    check(2, L"启用宽屏", M, y + 26, 300, kWide, g_gfx.widescreen);
+    check(2, L"宽屏补丁（实验性）", M, y + 56, 300, kWidePatches, g_gfx.widescreen_patches); sync_widescreen();
+    heading(2, L"广告与购买", M, y + 106, 400);
+    label(2, L"观看广告", M, y + 132, 124); combo(2, kAds, M + 132, y + 132, 220, {L"立即获得", L"询问", L"离线"}, find(g_set.ads, {"give", "ask", "off"}));
+    label(2, L"购买物品", M, y + 166, 124); combo(2, kPurchases, M + 132, y + 166, 220, {L"立即获得", L"询问", L"离线"}, find(g_set.purchases, {"give", "ask", "off"}));
+    label(2, L"在商店中显示", M, y + 204, 124);
     for (size_t i = 0; i <= shop_offers().size(); i++) { const bool sets = i == shop_offers().size();   // three to a row
-        check(2, sets ? L"Outfit sets" : widen(shop_offers()[i].name).c_str(), M + 132 + int(i % 3) * 150, y + 202 + int(i / 3) * 28, 146, kOffer + int(i), sets ? g_events.outfits : g_events.offers.count(shop_offers()[i].id) != 0); }
+        check(2, sets ? L"套装" : widen(shop_offers()[i].name).c_str(), M + 132 + int(i % 3) * 150, y + 202 + int(i / 3) * 28, 146, kOffer + int(i), sets ? g_events.outfits : g_events.offers.count(shop_offers()[i].id) != 0); }
     // Events
-    heading(3, L"EVENTS", M, y, 300); int ey = y + 26; static const wchar_t* rows[] = {L"Main event", L"Track event", L"Meowathon", L"Reward path"};
+    heading(3, L"活动", M, y, 300); int ey = y + 26; static const wchar_t* rows[] = {L"主活动", L"赛道活动", L"Meowathon", L"奖励之路"};
     for (int i = 0; i < 4; i++) {
         const EventRow& r = kEventRows[i]; const Slot& s = g_events.*r.slot; label(3, rows[i], M, ey, 120); combo_named(3, r.event, M + 124, ey, 220, r.all(), s.event);
         HWND pick = button(3, L"", M + 354, ey, 34, 26, r.picker); { const int64_t at = (s.event.empty() ? now_ms() + int64_t(s.days) * kDayMs : s.end) / 60000 * 60000; SetWindowLongPtrW(pick, GWLP_USERDATA, LONG_PTR(at)); }
         if (i == 1) button(3, L"", M + 392, ey, 34, 26, kRewards);   // a pen: the rewards of this event, after the calendar
         ey += 32;
     }
-    check(3, L"Arena Wipeout", M, ey, 140, kArena, g_events.arena);   // three to a row
+    check(3, L"竞技场大乱斗", M, ey, 140, kArena, g_events.arena);   // three to a row
     {   // Double Up is a daily window of time, on the local clock
         int f = 0, t = 1439; const bool on = double_up_window(g_events.double_up, f, t); if (on) g_du_window = g_events.double_up; else double_up_window(g_du_window, f, t);
-        check(3, L"Double Up", M + 160, ey, 110, kDoubleUp, on); HWND c = button(3, L"", M + 270, ey, 34, 26, kDoubleFrom); EnableWindow(c, on);
+        check(3, L"双倍奖励", M + 160, ey, 110, kDoubleUp, on); HWND c = button(3, L"", M + 270, ey, 34, 26, kDoubleFrom); EnableWindow(c, on);
     }
     ey += 40;
-    heading(3, L"WORLDS", M, ey, 300); ey += 26;
-    label(3, L"City look", M, ey, 120); { HWND c = make(3, L"COMBOBOX", L"", CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, M + 124, ey, 220, 340, kCity); SendMessageW(c, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(c, CB_SETITEMHEIGHT, 0, S(22)); }
-    check(3, L"Carnival props", M + 364, ey, 180, kCarnival, g_events.carnival_props); ey += 32;
-    label(3, L"Side worlds", M, ey, 120); g_side_pick = g_events.side_worlds.empty() ? default_side_worlds() : g_events.side_worlds;
-    combo(3, kSideMode, M + 124, ey, 220, {L"Default rotation", L"Custom rotation", L"None"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom);
+    heading(3, L"世界", M, ey, 300); ey += 26;
+    label(3, L"城市外观", M, ey, 120); { HWND c = make(3, L"COMBOBOX", L"", CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, M + 124, ey, 220, 340, kCity); SendMessageW(c, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(c, CB_SETITEMHEIGHT, 0, S(22)); }
+    check(3, L"狂欢节装饰", M + 364, ey, 180, kCarnival, g_events.carnival_props); ey += 32;
+    label(3, L"支线世界", M, ey, 120); g_side_pick = g_events.side_worlds.empty() ? default_side_worlds() : g_events.side_worlds;
+    combo(3, kSideMode, M + 124, ey, 220, {L"默认轮换", L"自定义轮换", L"无"}, g_events.side_worlds == default_side_worlds() ? kSideDefault : g_events.side_worlds.empty() ? kSideNone : kSideCustom);
     button(3, L"", M + 354, ey, 34, 26, kSideEdit); ey += 32;   // a pen: which worlds take turns
 
-    label(3, L"Quest collectibles", M, ey, 120); { HWND c = make(3, L"COMBOBOX", L"", CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, M + 124, ey, 220, 340, kQuestItems); SendMessageW(c, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(c, CB_SETITEMHEIGHT, 0, S(22)); } ey += 32;
-    label(3, L"Soccer zones", M, ey, 120); combo_named(3, kSoccer, M + 124, ey, 220, zone_rates(), g_events.soccer); ey += 32;
-    label(3, L"Firework zones", M, ey, 120); combo_named(3, kFireworks, M + 124, ey, 220, zone_rates(), g_events.fireworks); ey += 32;
+    label(3, L"任务收集品", M, ey, 120); { HWND c = make(3, L"COMBOBOX", L"", CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_TABSTOP | WS_VSCROLL, M + 124, ey, 220, 340, kQuestItems); SendMessageW(c, CB_SETITEMHEIGHT, WPARAM(-1), S(20)); SendMessageW(c, CB_SETITEMHEIGHT, 0, S(22)); } ey += 32;
+    label(3, L"足球区域", M, ey, 120); combo_named(3, kSoccer, M + 124, ey, 220, zone_rates(), g_events.soccer); ey += 32;
+    label(3, L"烟花区域", M, ey, 120); combo_named(3, kFireworks, M + 124, ey, 220, zone_rates(), g_events.fireworks); ey += 32;
     {   // what the two pen buttons do, when the mouse rests on them
         HWND tips = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP, 0, 0, 0, 0, g_win, nullptr, GetModuleHandleW(nullptr), nullptr);
-        for (auto [id, text] : {std::pair(kRewards, L"Customise the rewards"), std::pair(kSideEdit, L"Choose which worlds take turns")}) { TOOLINFOW ti{sizeof ti}; ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS; ti.hwnd = g_win; ti.uId = UINT_PTR(GetDlgItem(g_win, id)); ti.lpszText = const_cast<wchar_t*>(text); SendMessageW(tips, TTM_ADDTOOLW, 0, LPARAM(&ti)); }
+        for (auto [id, text] : {std::pair(kRewards, L"自定义奖励"), std::pair(kSideEdit, L"选择轮换的世界")}) { TOOLINFOW ti{sizeof ti}; ti.uFlags = TTF_IDISHWND | TTF_SUBCLASS; ti.hwnd = g_win; ti.uId = UINT_PTR(GetDlgItem(g_win, id)); ti.lpszText = const_cast<wchar_t*>(text); SendMessageW(tips, TTM_ADDTOOLW, 0, LPARAM(&ti)); }
     }
     show_events();
     // Assets
-    heading(4, L"OTHER VERSIONS", M, y, 300); int ay = y + 24;
+    heading(4, L"其他版本", M, y, 300); int ay = y + 24;
     make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS, M, ay, cw - 150, 106, kAssetList); SendDlgItemMessageW(g_win, kAssetList, LB_SETITEMHEIGHT, 0, S(24));
-    button(4, L"Add APK...", M + cw - 138, ay, 138, 30, kAddAssets); button(4, L"Reload APKs", M + cw - 138, ay + 38, 138, 30, kReloadAssets); button(4, L"Remove", M + cw - 138, ay + 76, 138, 30, kRemoveAssets); ay += 108; label(4, L"", M, ay, cw, kAssetNote); ay += 32;
-    heading(4, L"ASSETS", M, ay, 300); ay += 24;
+    button(4, L"添加 APK…", M + cw - 138, ay, 138, 30, kAddAssets); button(4, L"重新加载 APK", M + cw - 138, ay + 38, 138, 30, kReloadAssets); button(4, L"移除", M + cw - 138, ay + 76, 138, 30, kRemoveAssets); ay += 108; label(4, L"", M, ay, cw, kAssetNote); ay += 32;
+    heading(4, L"资源", M, ay, 300); ay += 24;
     HWND picks = make(4, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS, M, ay, cw, 218, kAssetPicks); SendMessageW(picks, LB_SETITEMHEIGHT, 0, S(28)); SetWindowSubclass(picks, picks_proc, 1, 0);
     show_assets();
     if (kShowUnfinished) {
     // Mods
-    heading(5, L"MODS", M, y, 300);
+    heading(5, L"模组", M, y, 300);
     g_mods = make(5, L"LISTBOX", L"", WS_BORDER | WS_VSCROLL | WS_TABSTOP | WS_CLIPSIBLINGS | LBS_OWNERDRAWFIXED | LBS_NOINTEGRALHEIGHT | LBS_NOTIFY, M, y + 26, cw, kModsH, kModList);
     SendMessageW(g_mods, LB_SETITEMHEIGHT, 0, S(kRow)); SetWindowSubclass(g_mods, list_proc, 1, 0);
-    g_mods_empty = make(5, L"STATIC", L"No mods yet.\nUse Import mod to add a .tompack file, or build your own on the Creator tab.", SS_CENTER | SS_NOPREFIX | WS_CLIPSIBLINGS, M + 40, y + 26 + 96, cw - 80, 54, kModsEmpty);
+    g_mods_empty = make(5, L"STATIC", L"还没有模组。\n使用“导入模组”添加 .tompack 文件，或在“创建器”标签页中创建自己的模组。", SS_CENTER | SS_NOPREFIX | WS_CLIPSIBLINGS, M + 40, y + 26 + 96, cw - 80, 54, kModsEmpty);
     const int by = y + 26 + kModsH + 12;
-    button(5, L"Move up", M, by, 80, 32, kModUp); button(5, L"Move down", M + 90, by, 96, 32, kModDown);
-    button(5, L"Import mod...", M + 214, by, 116, 32, kImportMod); button(5, L"Remove", M + 340, by, 80, 32, kRemoveMod); button(5, L"Open folder", M + 430, by, 110, 32, kOpenMods);
-    make(5, L"STATIC", L"Tick a mod to switch it on. Mods lower in the list load later and win when two change the same thing. Drag a mod to reorder it, or press Ctrl + Up or Down.", SS_NOPREFIX, M, by + 42, cw, 36, kModsHint, g_small);
+    button(5, L"上移", M, by, 80, 32, kModUp); button(5, L"下移", M + 90, by, 96, 32, kModDown);
+    button(5, L"导入模组…", M + 214, by, 116, 32, kImportMod); button(5, L"移除", M + 340, by, 80, 32, kRemoveMod); button(5, L"打开文件夹", M + 430, by, 110, 32, kOpenMods);
+    make(5, L"STATIC", L"勾选模组即可启用。列表靠下的模组加载更晚，两个模组修改同一内容时以靠下的为准。拖动模组可调整顺序，或按 Ctrl + 上/下方向键。", SS_NOPREFIX, M, by + 42, cw, 36, kModsHint, g_small);
     // Creator
-    heading(6, L"NEW MOD", M, y, 300); int cy = y + 26;
-    label(6, L"Name", M, cy, 90); edit(6, kName, M + 100, cy, 300); cy += 34;
-    label(6, L"Mod id", M, cy, 90); edit(6, kModId, M + 100, cy, 300); label(6, L"like yourname.coolmod", M + 412, cy, 170, kHeading); cy += 34;
-    label(6, L"Author", M, cy, 90); edit(6, kAuthor, M + 100, cy, 300); cy += 34;
-    label(6, L"Description", M, cy, 90); edit(6, kDescription, M + 100, cy, 456); cy += 42;
-    button(6, L"Create mod", M, cy, 140, 34, kCreate); button(6, L"Open dev folder", M + 152, cy, 150, 34, kOpenDev);
+    heading(6, L"新建模组", M, y, 300); int cy = y + 26;
+    label(6, L"名称", M, cy, 90); edit(6, kName, M + 100, cy, 300); cy += 34;
+    label(6, L"模组 ID", M, cy, 90); edit(6, kModId, M + 100, cy, 300); label(6, L"例如 yourname.coolmod", M + 412, cy, 170, kHeading); cy += 34;
+    label(6, L"作者", M, cy, 90); edit(6, kAuthor, M + 100, cy, 300); cy += 34;
+    label(6, L"描述", M, cy, 90); edit(6, kDescription, M + 100, cy, 456); cy += 42;
+    button(6, L"创建模组", M, cy, 140, 34, kCreate); button(6, L"打开开发文件夹", M + 152, cy, 150, 34, kOpenDev);
     g_create_result = label(6, L"", M, cy + 44, cw, kCreateResult);
     }
     apply_theme(); refresh_mods(); show_tab(std::clamp(g_set.last_tab, 0, kShowUnfinished ? 6 : 4));

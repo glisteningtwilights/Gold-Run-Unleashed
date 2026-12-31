@@ -7,6 +7,6 @@
 namespace gru {
 struct Item { std::string id, name; bool owned = false; };
 inline constexpr int kItemKinds = 3;
-inline constexpr const char* kItemKindNames[kItemKinds] = {"Characters", "Bikes", "Skateboards"};
+inline constexpr const char* kItemKindNames[kItemKinds] = {"角色", "自行车", "滑板"};
 using ItemState = std::array<std::vector<Item>, kItemKinds>;
 }  // namespace gru

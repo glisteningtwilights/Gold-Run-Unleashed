@@ -223,7 +223,7 @@ void start_logging(const Args& a) {
 // The debug console opens after the game window is up, so the window (and its taskbar icon) comes first and the console does not take the taskbar slot.
 static void start_console(const Args& a) {
     if (a.debug && AllocConsole()) {
-        SetConsoleTitleW(L"Gold Run: Unleashed (debug)");
+        SetConsoleTitleW(L"Gold Run: Unleashed（调试）");
         HANDLE con = CreateFileW(L"CONOUT$", GENERIC_WRITE, FILE_SHARE_WRITE | FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
         std::string path = a.log;
         std::thread([con, path] {   // follow the log file and copy new text to the console
@@ -352,7 +352,7 @@ void set_fullscreen(bool fs) {
 }
 std::atomic<int> g_cursor_kind{2};   // the Windows pointer: 0 arrow, 1 hand (over a button), 2 busy (loading)
 float g_ptr_x = 0, g_ptr_y = 0; bool g_ptr_dirty = false; double g_last_frame_ms = 0;   // how long the last game frame took
-std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "Starting";
+std::atomic<bool> g_shown{false}; std::atomic<double> g_fraction{0.0}; std::mutex g_status_mu; std::string g_status = "正在启动";
 std::string g_capture_dir; bool g_debug = false, g_debug_menu = false; std::atomic<long> g_frames_done{0};
 gru_player::Splash g_splash; HWND g_vk_child = nullptr;
 ULONGLONG g_started = 0;
@@ -360,6 +360,11 @@ void paint_splash(HDC dc, int w, int hgt) {
     gru_player::Bitmap canvas = gru_player::compose_splash_animated(g_splash, w, hgt, double(GetTickCount64() - g_started) / 1000.0);
     BITMAPINFO bi{}; bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth = w; bi.bmiHeader.biHeight = -hgt; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
     SetDIBitsToDevice(dc, 0, 0, w, hgt, 0, 0, 0, hgt, canvas.bgra.data(), &bi, DIB_RGB_COLORS);
+}
+std::wstring wide_utf8(const std::string& s) {
+    if (s.empty()) return L"";
+    const int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), int(s.size()), nullptr, 0);
+    std::wstring w(size_t(n), L'\0'); MultiByteToWideChar(CP_UTF8, 0, s.c_str(), int(s.size()), w.data(), n); return w;
 }
 gru_player::LoadingScreen g_loading; double g_shown_progress = 0.0;
 constexpr ULONGLONG kSplashMs = ULONGLONG(gru_player::kSplashSeconds * 1000.0);   // the Outfit7 launch screen's own length
@@ -372,8 +377,8 @@ void paint_loading(HWND h, HDC dc) {
         SetDIBitsToDevice(dc, 0, 0, b.w, b.h, 0, 0, 0, b.h, b.bgra.data(), &bi, DIB_RGB_COLORS);
         if (g_debug) {   // the game's own loading text style (white, bold, outlined in #143B66 3 dp wide) above the bar, saying what is going on
             const int pw = gru_player::loading_panel_width(b.w, b.h), px0 = (b.w - pw) / 2; const double dp = pw / 360.0; std::string s; { std::lock_guard<std::mutex> l(g_status_mu); s = g_status; }
-            char line[200]; std::snprintf(line, sizeof line, "%s  %d%%", s.c_str(), int(gru::g_game_progress.load() * 100.0f + 0.5f)); std::wstring ws; for (const char* c = line; *c; c++) ws += wchar_t((unsigned char)*c);
-            HFONT f = CreateFontW(-int(18 * dp + 0.5), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Segoe UI"); HGDIOBJ old = SelectObject(dc, f); SetBkMode(dc, TRANSPARENT);
+            char line[200]; std::snprintf(line, sizeof line, "%s  %d%%", s.c_str(), int(gru::g_game_progress.load() * 100.0f + 0.5f)); std::wstring ws = wide_utf8(line);
+            HFONT f = CreateFontW(-int(18 * dp + 0.5), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, L"Microsoft YaHei UI"); HGDIOBJ old = SelectObject(dc, f); SetBkMode(dc, TRANSPARENT);
             const int bar_top = b.h - int(24 * dp + 0.5) - int(32 * dp + 0.5), gap = int(8 * dp + 0.5), ow = std::max(1, int(3 * dp + 0.5));
             RECT base{px0 + int(pw * 0.05), bar_top - gap - int(30 * dp), px0 + int(pw * 0.95), bar_top - gap};
             SetTextColor(dc, RGB(0x14, 0x3B, 0x66));
@@ -382,10 +387,10 @@ void paint_loading(HWND h, HDC dc) {
             SelectObject(dc, old); DeleteObject(f); }
         return; }   // a plain dark screen with the game name, a status line and a progress bar
     RECT r; GetClientRect(h, &r); HBRUSH bg = CreateSolidBrush(RGB(0x1b, 0x1b, 0x1f)); FillRect(dc, &r, bg); DeleteObject(bg);
-    int w = r.right, hgt = r.bottom; HFONT title = CreateFontW(-MulDiv(18, 96, 72), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    HFONT small = CreateFontW(-MulDiv(10, 96, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); SetBkMode(dc, TRANSPARENT);
+    int w = r.right, hgt = r.bottom; HFONT title = CreateFontW(-MulDiv(18, 96, 72), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI");
+    HFONT small = CreateFontW(-MulDiv(10, 96, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Microsoft YaHei UI"); SetBkMode(dc, TRANSPARENT);
     RECT t{0, hgt / 2 - 60, w, hgt / 2 - 20}; SelectObject(dc, title); SetTextColor(dc, RGB(0xec, 0xec, 0xf0)); DrawTextW(dc, L"Gold Run: Unleashed", -1, &t, DT_CENTER | DT_SINGLELINE);
-    std::string s; { std::lock_guard<std::mutex> l(g_status_mu); s = g_status; } std::wstring ws(s.begin(), s.end());
+    std::string s; { std::lock_guard<std::mutex> l(g_status_mu); s = g_status; } std::wstring ws = wide_utf8(s);
     RECT st{0, hgt / 2 + 18, w, hgt / 2 + 44}; SelectObject(dc, small); SetTextColor(dc, RGB(0x9a, 0x9a, 0xa6)); DrawTextW(dc, ws.c_str(), -1, &st, DT_CENTER | DT_SINGLELINE);
     int bw = std::min(w - 80, 320), bx = (w - bw) / 2, by = hgt / 2; RECT track{bx, by, bx + bw, by + 6}; HBRUSH tb = CreateSolidBrush(RGB(0x35, 0x35, 0x3d)); FillRect(dc, &track, tb); DeleteObject(tb);
     double f = g_fraction; RECT fill{bx, by, bx + int(bw * f), by + 6};
@@ -546,7 +551,7 @@ int main(int argc, char** argv) {
     g_free = a.free_window; g_ratio = double(win_w) / std::max(1, win_h); g_rs = win_w > 0 ? float(a.opt.width) / win_w : 1.0f;
     gru::overlay::set_render_scale(g_rs);
     RECT r{0, 0, win_w, win_h}; DWORD style = windowed_style(); AdjustWindowRect(&r, style, FALSE);
-    HWND hwnd = CreateWindowW(wc.lpszClassName, g_fallback ? L"Gold Run: Unleashed (Direct3D 11 - OpenGL was not available)" : L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
+    HWND hwnd = CreateWindowW(wc.lpszClassName, g_fallback ? L"Gold Run: Unleashed（Direct3D 11 - 无法使用 OpenGL）" : L"Gold Run: Unleashed", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
     g_hwnd = hwnd; g_saved_place.length = sizeof g_saved_place; GetWindowPlacement(hwnd, &g_saved_place);
     { WNDCLASSW bw{}; bw.lpfnWndProc = DefWindowProcW; bw.hInstance = inst; bw.lpszClassName = L"GoldRunUnleashedBackdrop"; bw.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)); RegisterClassW(&bw);
@@ -585,7 +590,7 @@ int main(int argc, char** argv) {
             g_asking = true; const bool yes = MessageBoxW(g_hwnd, wide(question).c_str(), wide(title).c_str(), MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES; g_asking = false; return yes; };
         gru::g_open_link = [](const std::string& url) {
             const std::wstring address(url.begin(), url.end());   // plain ASCII, checked where it comes from
-            g_asking = true; const bool yes = MessageBoxW(g_hwnd, (L"Open this link in your browser?\n\n" + address).c_str(), L"Open link", MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES; g_asking = false;
+            g_asking = true; const bool yes = MessageBoxW(g_hwnd, (L"在浏览器中打开此链接？\n\n" + address).c_str(), L"打开链接", MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND) == IDYES; g_asking = false;
             if (yes) ShellExecuteW(nullptr, L"open", address.c_str(), nullptr, nullptr, SW_SHOWNORMAL); };
         gru::Session session; std::string err;
         if (!session.start(a.opt, err)) { std::fprintf(stderr, "could not start the game: %s\n", err.c_str()); g_failed = true; g_quit = true; return; }
@@ -598,7 +603,7 @@ int main(int argc, char** argv) {
             std::wstring what(size_t(MultiByteToWideChar(CP_UTF8, 0, message.c_str(), int(message.size()), nullptr, 0)), L'\0');
             MultiByteToWideChar(CP_UTF8, 0, message.c_str(), int(message.size()), what.data(), int(what.size()));
             if (what.size() > 600) what = what.substr(0, 600) + L"...";
-            const std::wstring body = L"The game hit an error:\n\n" + what + L"\n\nKeep playing? Something may look or behave wrong until you restart.\n\nYes: keep playing\nNo: close the game\n\nDetails are in logs\\player.log.";
+            const std::wstring body = L"游戏遇到错误：\n\n" + what + L"\n\n继续游玩吗？在重启之前，某些内容可能显示或表现异常。\n\n是：继续游玩\n否：关闭游戏\n\n详细信息见 logs\\player.log。";
             g_asking = true;
             const int choice = MessageBoxW(g_hwnd, body.c_str(), L"Gold Run: Unleashed", MB_YESNO | MB_ICONERROR | MB_SETFOREGROUND);
             g_asking = false;
@@ -712,7 +717,7 @@ int main(int argc, char** argv) {
         TranslateMessage(&msg); DispatchMessageW(&msg);
     }
     g_quit = true; game.join(); DestroyWindow(hwnd);
-    if (g_failed) MessageBoxW(nullptr, L"The game could not start. Details are in logs\\player.log.", L"Gold Run: Unleashed", MB_ICONERROR);
+    if (g_failed) MessageBoxW(nullptr, L"游戏无法启动。详细信息见 logs\\player.log。", L"Gold Run: Unleashed", MB_ICONERROR);
 #else
     if (a.backend == "native-vulkan") { const float rs = std::min(std::max(a.render_scale, 1.0f), 4.0f); gru::set_vulkan_render_scale(rs); a.opt.width = int(a.opt.width * rs + 0.5f); a.opt.height = int(a.opt.height * rs + 0.5f); }   // same as the Windows window code above
     gru::overlay::set_render_scale(std::min(std::max(a.render_scale, 1.0f), 4.0f));

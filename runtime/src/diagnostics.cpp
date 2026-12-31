@@ -32,7 +32,7 @@ constexpr int kGraph = 240;
 std::array<float, 3000> g_frames{};   // enough for the 1% low to mean something: most of a minute at 60 FPS
 int g_window_w = 0, g_window_h = 0;
 int g_count = 0; Clock::time_point g_last;
-std::string g_gpu = "Unknown", g_api = "Unknown";
+std::string g_gpu = "未知", g_api = "未知";
 
 // What the game is using, read once a second while the tab is shown. Below 0: not available here.
 struct Usage { double cpu = -1, gpu = -1, memory_mb = -1, video_mb = -1; };
@@ -149,26 +149,26 @@ void diagnostics_tab() {
         double total = 0; for (int i = 0; i < slowest; i++) total += times[size_t(i)];
         low = 1000.0 * slowest / total;
     }
-    ImGui::SeparatorText("Performance");
+    ImGui::SeparatorText("性能");
     row("FPS", "%.0f", sum > 0 ? 1000.0 * n / sum : -1);
-    row("1% low", "%.0f", low);
-    row("Frame time", "%.1f ms", n ? sum / n : -1);
-    row("Slowest frame", "%.1f ms", worst);
+    row("1% 低帧", "%.0f", low);
+    row("帧时间", "%.1f ms", n ? sum / n : -1);
+    row("最慢帧", "%.1f ms", worst);
     ImGui::PlotLines("##frames", g_frames.data() + g_frames.size() - kGraph, kGraph, 0, nullptr, 0.0f, 50.0f, {26 * em, 4 * em});
     const Usage& u = usage();
-    ImGui::SeparatorText("Graphics");
-    row("GPU", g_gpu);
-    row("Renderer", g_api);
+    ImGui::SeparatorText("画面");
+    row("显卡", g_gpu);
+    row("渲染器", g_api);
     // the window is what you see; with render quality above 1x the game draws a larger picture and shrinks it into it
     const int drawn_w = int(ImGui::GetIO().DisplaySize.x), drawn_h = int(ImGui::GetIO().DisplaySize.y);
     const int window_w = g_window_w ? g_window_w : drawn_w, window_h = g_window_h ? g_window_h : drawn_h;
-    char size[64]; std::snprintf(size, sizeof size, "%d x %d", window_w, window_h); row("Resolution", size);
-    if (drawn_w != window_w || drawn_h != window_h) { std::snprintf(size, sizeof size, "%d x %d", drawn_w, drawn_h); row("Rendered at", size); }
-    row("GPU usage", "%.0f%%", u.gpu);
-    row("Video memory", "%.0f MB", u.video_mb);
-    ImGui::SeparatorText("System");
-    row("CPU usage", "%.0f%%", u.cpu);
-    row("Memory", "%.0f MB", u.memory_mb);
-    ImGui::Spacing(); ImGui::TextDisabled("Resume with the menu open to see these during a run.");
+    char size[64]; std::snprintf(size, sizeof size, "%d x %d", window_w, window_h); row("分辨率", size);
+    if (drawn_w != window_w || drawn_h != window_h) { std::snprintf(size, sizeof size, "%d x %d", drawn_w, drawn_h); row("渲染分辨率", size); }
+    row("显卡占用", "%.0f%%", u.gpu);
+    row("显存", "%.0f MB", u.video_mb);
+    ImGui::SeparatorText("系统");
+    row("CPU 占用", "%.0f%%", u.cpu);
+    row("内存", "%.0f MB", u.memory_mb);
+    ImGui::Spacing(); ImGui::TextDisabled("在游戏进行中打开菜单即可看到这些数据。");
 }
 }  // namespace gru::overlay::detail

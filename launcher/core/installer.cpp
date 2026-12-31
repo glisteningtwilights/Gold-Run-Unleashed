@@ -44,54 +44,54 @@ std::string hash_file(const fs::path& p) {
 
 bool unpack(const Layout& l, const fs::path& base, const fs::path& arm64, const Progress& progress, std::string& error) {
     std::error_code ec; fs::remove_all(l.unpacked(), ec);
-    Zip lib_zip; if (!lib_zip.init(arm64)) { error = "cannot read the arm64 library package"; return false; }
+    Zip lib_zip; if (!lib_zip.init(arm64)) { error = "无法读取 arm64 库包"; return false; }
     int i = 0;
     for (const char* n : kLibs) {
-        if (progress) progress(std::string("Unpacking ") + n, 0.20 + 0.03 * i++);
+        if (progress) progress(std::string("正在解压 ") + n, 0.20 + 0.03 * i++);
         int idx = lib_zip.find(std::string("lib/arm64-v8a/") + n);
-        if (idx < 0 || extract(lib_zip, idx, l.libs() / "arm64-v8a" / n).empty()) { error = std::string("the APK has no usable ") + n; return false; }
+        if (idx < 0 || extract(lib_zip, idx, l.libs() / "arm64-v8a" / n).empty()) { error = std::string("APK 中没有可用的 ") + n; return false; }
     }
-    Zip base_zip; if (!base_zip.init(base)) { error = "cannot read the base APK"; return false; }
+    Zip base_zip; if (!base_zip.init(base)) { error = "无法读取基础 APK"; return false; }
     const std::string prefix = "assets/bin/Data/"; const mz_uint entries = mz_zip_reader_get_num_files(&base_zip.z); mz_uint total = 0, done = 0;
     for (mz_uint k = 0; k < entries; k++) {   // count the game data first so the bar is true to the work left
         mz_zip_archive_file_stat st; if (mz_zip_reader_file_stat(&base_zip.z, k, &st) && !st.m_is_directory && std::string(st.m_filename).compare(0, prefix.size(), prefix) == 0) total++; }
     for (mz_uint k = 0; k < entries; k++) {
         mz_zip_archive_file_stat st; if (!mz_zip_reader_file_stat(&base_zip.z, k, &st) || st.m_is_directory) continue;
         std::string name = st.m_filename; if (name.compare(0, prefix.size(), prefix) != 0) continue;
-        if (extract(base_zip, int(k), l.data() / name.substr(prefix.size())).empty()) { error = "could not unpack " + name; return false; }
-        if (progress && (++done % 25 == 0 || done == total)) progress("Unpacking game data", 0.30 + 0.60 * double(done) / double(total ? total : 1));
+        if (extract(base_zip, int(k), l.data() / name.substr(prefix.size())).empty()) { error = "无法解压 " + name; return false; }
+        if (progress && (++done % 25 == 0 || done == total)) progress("正在解压游戏数据", 0.30 + 0.60 * double(done) / double(total ? total : 1));
     }
-    if (progress) progress("Checking the files", 0.92);
+    if (progress) progress("正在检查文件", 0.92);
     return true;
 }
 }  // namespace
 
 bool install_game(const Layout& l, const fs::path& source, const Progress& progress, std::string& error) {
     if (!l.create(error)) return false;
-    Zip top; if (!top.init(source)) { error = "that file is not a valid APK bundle"; return false; }
+    Zip top; if (!top.init(source)) { error = "该文件不是有效的 APK 安装包"; return false; }
     fs::path base_out = l.game() / "base.apk", split_out = l.game() / "split_arm64.apk";
     int base_idx = top.find("base.apk"), split_idx = top.find("split_config.arm64_v8a.apk");
     if (base_idx < 0) base_idx = top.find(std::string(supported_build().package) + ".apk"); if (split_idx < 0) split_idx = top.find("config.arm64_v8a.apk");   // as an .xapk names them
-    if (progress) progress("Copying your APK", 0.02);
+    if (progress) progress("正在复制你的 APK", 0.02);
     if (base_idx >= 0) {   // a bundle: base APK plus config splits
-        if (split_idx < 0) { error = "this bundle has no arm64-v8a package; download the arm64 build"; return false; }
-        if (extract(top, base_idx, base_out).empty() || extract(top, split_idx, split_out).empty()) { error = "could not copy the APK files into the game folder"; return false; }
+        if (split_idx < 0) { error = "此安装包中没有 arm64-v8a 分包；请下载 arm64 版本"; return false; }
+        if (extract(top, base_idx, base_out).empty() || extract(top, split_idx, split_out).empty()) { error = "无法将 APK 文件复制到游戏文件夹"; return false; }
     } else {   // a standalone APK that carries its own libraries
-        if (top.find("lib/arm64-v8a/libil2cpp.so") < 0) { error = "this APK has no arm64-v8a libraries; use the .apkm bundle or an arm64 build"; return false; }
-        top.close(); std::error_code ec; fs::copy_file(source, base_out, fs::copy_options::overwrite_existing, ec); if (ec) { error = "could not copy the APK: " + ec.message(); return false; }
+        if (top.find("lib/arm64-v8a/libil2cpp.so") < 0) { error = "此 APK 没有 arm64-v8a 库；请使用 .apkm 安装包或 arm64 版本"; return false; }
+        top.close(); std::error_code ec; fs::copy_file(source, base_out, fs::copy_options::overwrite_existing, ec); if (ec) { error = "无法复制 APK：" + ec.message(); return false; }
         fs::copy_file(source, split_out, fs::copy_options::overwrite_existing, ec);
     }
-    if (progress) progress("Copied your APK", 0.18);
+    if (progress) progress("已复制你的 APK", 0.18);
     if (!unpack(l, base_out, split_out, progress, error)) return false;
     std::string il2cpp = hash_file(l.libs() / "arm64-v8a" / "libil2cpp.so");
     const SupportedBuild& sb = supported_build();
     if (il2cpp != sb.il2cpp_sha256) {
         std::error_code ec; fs::remove_all(l.unpacked(), ec); fs::remove(base_out, ec); fs::remove(split_out, ec);
-        error = std::string("this is not the supported version. This release needs Talking Tom Gold Run ") + sb.version; return false;
+        error = std::string("这不是受支持的版本。此版本需要《汤姆猫跑酷》") + sb.version; return false;
     }
     json m = {{"version", sb.version}, {"package", sb.package}, {"libil2cpp_sha256", il2cpp}, {"base_apk_sha256", hash_file(base_out)}};
     std::ofstream(l.manifest()) << m.dump(2) << "\n";
-    if (progress) progress("Done", 1.0);
+    if (progress) progress("完成", 1.0);
     return true;
 }
 
@@ -103,13 +103,13 @@ InstallStatus check_install(const Layout& l) {
     for (const char* n : kLibs) have = have && fs::exists(l.libs() / "arm64-v8a" / n);
     have = have && fs::exists(l.data() / "boot.config");
     s.installed = have && s.version == supported_build().version;
-    if (!s.installed && s.version != supported_build().version) s.error = "the installed game version is not supported by this release";
+    if (!s.installed && s.version != supported_build().version) s.error = "已安装的游戏版本不受此版本支持";
     return s;
 }
 
 bool repair_unpacked(const Layout& l, const Progress& progress, std::string& error) {
     fs::path split = l.game() / "split_arm64.apk";
-    if (!fs::exists(l.apk()) || !fs::exists(split)) { error = "your APK is no longer in the game folder; run the install again"; return false; }
+    if (!fs::exists(l.apk()) || !fs::exists(split)) { error = "你的 APK 已不在游戏文件夹中；请重新安装"; return false; }
     return unpack(l, l.apk(), split, progress, error);
 }
 }  // namespace gru_launcher

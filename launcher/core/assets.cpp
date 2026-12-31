@@ -89,28 +89,28 @@ bool load_look(const fs::path& p, SceneryLook& l) {
 }
 
 bool read_apk(const fs::path& apk, const fs::path& scratch, const std::function<void(const std::string&, double)>& progress, Collector& c, ApkInfo& info, std::string& error) {
-    Zip z; if (!z.init(apk)) { error = "that file is not an APK"; return false; }
+    Zip z; if (!z.init(apk)) { error = "该文件不是 APK"; return false; }
     int base = z.find("base.apk"); if (base < 0) base = z.find(std::string(supported_build().package) + ".apk"); if (base >= 0) {   // a bundle; in an .xapk the main part has the game's own name
         if (progress) progress("Unpacking the bundle", 0.02);
         const fs::path inner = scratch / "import.apk"; const bool ok = mz_zip_reader_extract_to_file(&z.z, mz_uint(base), inner.string().c_str(), 0) && read_apk(inner, scratch, progress, c, info, error);
-        if (!ok && error.empty()) error = "the bundle could not be unpacked"; std::error_code ec; fs::remove(inner, ec);
+        if (!ok && error.empty()) error = "无法解压安装包"; std::error_code ec; fs::remove(inner, ec);
         for (mz_uint i = 0, n = mz_zip_reader_get_num_files(&z.z); ok && c.pictures.size() < 2 && i < n; i++) if (const std::string f = z.name(i); f.size() > 4 && f.compare(f.size() - 4, 4, ".apk") == 0 && f.find("dpi") != std::string::npos) { const Bytes b = z.read(int(i)); Zip part; if (part.init(b)) read_pictures(part, c.pictures); }   // pictures can be in a part of their own
         return ok;
     }
     info = read_manifest(z.read(z.find("AndroidManifest.xml")));
-    if (info.package != supported_build().package) { error = "that is not Talking Tom Gold Run"; return false; }
-    if (!safe_name(info.version)) { error = "its version number could not be read"; return false; }
-    c.version = info.version; if (info.version == supported_build().version) { error = "that is the version you are already playing"; return false; } read_pictures(z, c.pictures);
+    if (info.package != supported_build().package) { error = "这不是《汤姆猫跑酷》"; return false; }
+    if (!safe_name(info.version)) { error = "无法读取其版本号"; return false; }
+    c.version = info.version; if (info.version == supported_build().version) { error = "这就是你正在玩的版本"; return false; } read_pictures(z, c.pictures);
     if (const int packed = z.find(kData + "data.unity3d"); packed >= 0) {   // newer versions: one large file
         if (progress) progress("Reading the game's data", 0.1);
         const fs::path file = scratch / "import.unity3d"; bool ok = mz_zip_reader_extract_to_file(&z.z, mz_uint(packed), file.string().c_str(), 0);
         if (ok) try {
             DataFile d; ok = d.open(file, error); size_t i = 0;
             auto other = [&](const std::string& n, uint64_t at, uint64_t size) { for (auto& e : d.nodes()) if (e.name == last_part(n) && at + size <= e.size) return d.read(e.start + at, size); return Bytes(); };
-            if (ok) for (auto& n : d.nodes()) { if (progress) progress("Looking for assets", 0.2 + 0.7 * double(i++) / double(d.nodes().size())); if (n.flags & 4) c.look(n.name, d.read(n.start, n.size), other); }
+            if (ok) for (auto& n : d.nodes()) { if (progress) progress("正在查找资源", 0.2 + 0.7 * double(i++) / double(d.nodes().size())); if (n.flags & 4) c.look(n.name, d.read(n.start, n.size), other); }
             if (ok) c.finish([&](const std::string& n) { for (auto& e : d.nodes()) if (e.name == n) return d.read(e.start, e.size); return Bytes(z.read(z.find(kData + n))); });
         } catch (const std::exception& e) { error = e.what(); ok = false; }
-        std::error_code ec; fs::remove(file, ec); if (!ok && error.empty()) error = "its data could not be unpacked"; return ok;
+        std::error_code ec; fs::remove(file, ec); if (!ok && error.empty()) error = "无法解压其数据"; return ok;
     }
     std::map<std::string, std::vector<int>> files;   // older versions: many files, the large ones cut into .split0, .split1 ...
     for (mz_uint i = 0, n = mz_zip_reader_get_num_files(&z.z); i < n; i++) {
@@ -120,8 +120,8 @@ bool read_apk(const fs::path& apk, const fs::path& scratch, const std::function<
     }
     auto whole = [&](const std::string& n) { Bytes all; if (auto f = files.find(n); f != files.end()) for (int i : f->second) { const Bytes b = z.read(i); all.insert(all.end(), b.begin(), b.end()); } return all; };
     auto other = [&](const std::string& n, uint64_t at, uint64_t size) { const Bytes b = whole(last_part(n)); return at + size <= b.size() ? Bytes(b.begin() + std::ptrdiff_t(at), b.begin() + std::ptrdiff_t(at + size)) : Bytes(); };
-    size_t i = 0; for (auto& [n, parts] : files) { if (progress && i % 50 == 0) progress("Looking for assets", 0.05 + 0.9 * double(i) / double(files.size())); i++; if (n.find(".res") == std::string::npos) c.look(n, whole(n), other); } c.finish(whole);
-    if (files.empty()) { error = "it has no game data in it"; return false; }
+    size_t i = 0; for (auto& [n, parts] : files) { if (progress && i % 50 == 0) progress("正在查找资源", 0.05 + 0.9 * double(i) / double(files.size())); i++; if (n.find(".res") == std::string::npos) c.look(n, whole(n), other); } c.finish(whole);
+    if (files.empty()) { error = "其中没有游戏数据"; return false; }
     return true;
 }
 }  // namespace
@@ -172,7 +172,7 @@ std::vector<AssetKind> asset_kinds(const std::vector<AssetSource>& sources) {
     std::vector<AssetKind> out; for (auto& a : characters()) if (std::any_of(sources.begin(), sources.end(), [&](const AssetSource& s) { return s.assets.count(a.id) != 0; })) out.push_back(a);
     std::map<std::string, std::map<std::string, AssetKind>> found; for (auto& s : sources) for (auto& k : s.looks) found[k.category].emplace(k.name, AssetKind{k.id, k.category, k.name, {}, {}, (k.id.compare(0, kCity.size(), kCity) != 0 && k.id.compare(0, kQuest.size(), kQuest) != 0 && k.id.compare(0, kSideWorld.size(), kSideWorld) != 0 && k.id.compare(0, kTunnel.size(), kTunnel) != 0 && k.id.compare(0, kSounds.size(), kSounds) != 0) || k.id == kWinterCity || (k.id.compare(0, kSideWorld.size(), kSideWorld) == 0 && own_side_worlds().count(k.id.substr(kSideWorld.size())))});
     for (const char* c : {"City themes", "Quest collectibles", "Sounds", "Worlds", "Side worlds", "Homes"}) for (auto& [n, k] : found[c]) out.push_back(k);
-    for (auto& [id, name] : {std::pair(kIcon, "Game icon"), std::pair(kLoading, "Loading screen")}) out.push_back({id, kPictures, name, {}, {}}); return out;
+    for (auto& [id, name] : {std::pair(kIcon, "游戏图标"), std::pair(kLoading, "加载画面")}) out.push_back({id, kPictures, name, {}, {}}); return out;
 }
 std::string version_in_use(const std::vector<AssetSource>& sources, const AssetChoices& c, const AssetKind& a) {
     const auto want = c.find(a.id); std::string best; size_t most = 0; for (auto& s : sources) if (!s.lost && s.assets.count(a.id)) {   // unless one was chosen: the most complete one, and of equals the newest
@@ -186,9 +186,9 @@ fs::path own_loading_file(const Layout& l) { return l.settings() / "loading-scre
 bool keep_own_loading(const Layout& l, const fs::path& picture, std::string& error) {
     std::ifstream in(picture, std::ios::binary); const std::string data((std::istreambuf_iterator<char>(in)), {});
     const bool png = data.compare(0, 4, "\x89PNG") == 0, jpeg = data.compare(0, 3, "\xFF\xD8\xFF") == 0, webp = data.size() > 12 && data.compare(0, 4, "RIFF") == 0 && data.compare(8, 4, "WEBP") == 0;
-    if (!png && !jpeg && !webp) { error = "that is not a PNG, JPEG or WebP picture"; return false; }
+    if (!png && !jpeg && !webp) { error = "这不是 PNG、JPEG 或 WebP 图片"; return false; }
     std::error_code ec; fs::create_directories(l.settings(), ec);
-    if (!write_file(own_loading_file(l), data.data(), data.size())) { error = "the settings folder cannot be written to"; return false; }
+    if (!write_file(own_loading_file(l), data.data(), data.size())) { error = "无法写入设置文件夹"; return false; }
     return true;
 }
 fs::path picture_in_use(const Layout& l, const std::string& id) {
@@ -222,9 +222,9 @@ bool side_world_there(const std::vector<AssetSource>& sources, const std::string
 }
 
 bool import_assets(const Layout& l, const fs::path& apk, const std::string& expected, const std::function<void(const std::string&, double)>& progress, std::string& version, std::string& error) {
-    std::error_code ec; fs::create_directories(l.cache(), ec); ApkInfo info; Scenery scenery; if (!scenery.open(l.data() / "data.unity3d", error)) { error = "the game has to be installed first"; return false; } Collector c(scenery);
+    std::error_code ec; fs::create_directories(l.cache(), ec); ApkInfo info; Scenery scenery; if (!scenery.open(l.data() / "data.unity3d", error)) { error = "需要先安装游戏"; return false; } Collector c(scenery);
     try { if (!read_apk(apk, l.cache(), progress, c, info, error)) return false; } catch (const std::exception& e) { error = e.what(); return false; }
-    version = info.version; if (!expected.empty() && version != expected) { error = "that is version " + version + ", not " + expected; return false; } if (c.found.empty() && c.looks.empty() && c.pictures.empty()) { error = "nothing that can be used was found in version " + version; return false; }
+    version = info.version; if (!expected.empty() && version != expected) { error = "这是版本 " + version + "，而不是 " + expected; return false; } if (c.found.empty() && c.looks.empty() && c.pictures.empty()) { error = "在版本 " + version + " 中没有找到可用的内容"; return false; }
     const fs::path to = root(l) / version, fresh = root(l) / ".import"; fs::remove_all(fresh, ec); fs::create_directories(fresh, ec); json textures = json::object(), looks = json::array(); bool ok = true;
     for (auto& [n, t] : c.found) { textures[n] = {{"width", t.width}, {"height", t.height}, {"format", t.format}, {"mips", t.mips}}; ok = ok && write_file(fresh / (n + ".tex"), t.data.data(), t.data.size()); }
     for (auto& k : c.looks) { size_t parts = 0; if (k.category == "City themes" || k.category == "Sounds") parts = k.clips.size() + size_t(std::count_if(k.parts.begin(), k.parts.end(), [](const SceneryPart& p) { return !p.mesh.empty(); }));
@@ -232,13 +232,13 @@ bool import_assets(const Layout& l, const fs::path& apk, const std::string& expe
     json pictures = json::object(); Pictures own; { Zip z; if (z.init(l.apk())) read_pictures(z, own); }
     for (auto& [id, p] : c.pictures) if (auto o = own.find(id); o == own.end() || o->second.second != p.second) { pictures[id] = id + p.first; ok = ok && write_file(fresh / (id + p.first), p.second.data(), p.second.size()); }   // not if it is the same in the current game
     const std::string text = json{{"version", version}, {"pictures", pictures}, {"format", kFormat}, {"apk", text_of(fs::absolute(apk, ec))}, {"textures", textures}, {"looks", looks}}.dump(2) + "\n"; ok = ok && write_file(fresh / "assets.json", text.data(), text.size());
-    if (!ok) { error = "the assets could not be saved; the disk may be full"; fs::remove_all(fresh, ec); return false; }
-    fs::remove_all(to, ec); fs::rename(fresh, to, ec); if (ec) { error = "the assets could not be saved: " + ec.message(); return false; }
+    if (!ok) { error = "无法保存资源；磁盘可能已满"; fs::remove_all(fresh, ec); return false; }
+    fs::remove_all(to, ec); fs::rename(fresh, to, ec); if (ec) { error = "无法保存资源：" + ec.message(); return false; }
     fs::remove(l.cache() / "assets.json", ec);   // so that what was built from an earlier import of the same version is made again
     if (progress) progress("Done", 1); return true;
 }
 bool remove_assets(const Layout& l, const std::string& version, std::string& error) {
-    if (!safe_name(version)) { error = "unknown version"; return false; }
+    if (!safe_name(version)) { error = "未知版本"; return false; }
     std::error_code ec; fs::remove_all(root(l) / version, ec); if (ec) { error = ec.message(); return false; } return true;
 }
 
@@ -251,7 +251,7 @@ AssetChoices load_asset_choices(const Layout& l) {
     return out;
 }
 bool save_asset_choices(const Layout& l, const AssetChoices& c, std::string& error) {
-    std::error_code ec; fs::create_directories(l.settings(), ec); const std::string text = json(c).dump(2) + "\n"; if (write_file(choices_file(l), text.data(), text.size())) return true; error = "the settings folder cannot be written to"; return false;
+    std::error_code ec; fs::create_directories(l.settings(), ec); const std::string text = json(c).dump(2) + "\n"; if (write_file(choices_file(l), text.data(), text.size())) return true; error = "无法写入设置文件夹"; return false;
 }
 
 bool build_assets(const Layout& l, const AssetChoices& c, bool wide, fs::path& out, std::string& error) {
@@ -277,11 +277,11 @@ bool build_assets(const Layout& l, const AssetChoices& c, bool wide, fs::path& o
     }
     Bytes sound;
     if (!change_data(original, changes, data, sound, missing, error)) { fs::remove(data, ec); return false; }
-    for (auto& n : missing) if (needed.count(n)) { error = "the current game has no " + n; fs::remove(data, ec); return false; }
+    for (auto& n : missing) if (needed.count(n)) { error = "当前游戏没有 " + n; fs::remove(data, ec); return false; }
     Zip game; mz_zip_archive w{}; bool ok = game.init(l.apk()) && mz_zip_writer_init_file(&w, made.string().c_str(), 0);
     if (ok) { for (mz_uint i = 0, n = mz_zip_reader_get_num_files(&game.z); ok && i < n; i++) { const std::string f = game.name(i); if (f.compare(0, 11, "assets/bin/") == 0 && f != kData + "data.unity3d") ok = mz_zip_writer_add_from_zip_reader(&w, &game.z, i); }
         ok = ok && mz_zip_writer_add_file(&w, (kData + "data.unity3d").c_str(), data.string().c_str(), nullptr, 0, MZ_NO_COMPRESSION) && (sound.empty() || mz_zip_writer_add_mem(&w, (kData + kSoundFile).c_str(), sound.data(), sound.size(), MZ_NO_COMPRESSION)) && mz_zip_writer_finalize_archive(&w); ok = mz_zip_writer_end(&w) && ok; }
-    fs::remove(data, ec); if (!ok) { fs::remove(made, ec); error = "the changed game data could not be written; the disk may be full"; return false; }
-    if (!write_file(note, stamp.data(), stamp.size())) { error = "the cache folder cannot be written to"; return false; } out = made; return true;
+    fs::remove(data, ec); if (!ok) { fs::remove(made, ec); error = "无法写入修改后的游戏数据；磁盘可能已满"; return false; }
+    if (!write_file(note, stamp.data(), stamp.size())) { error = "无法写入缓存文件夹"; return false; } out = made; return true;
 }
 }  // namespace gru_launcher
